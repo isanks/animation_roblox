@@ -1,7 +1,8 @@
 -- Desenho liso: tubos, bolas, laminas e panos curvos viram MeshParts, uma por cor e material. Destino: ServerStorage
 -- Uso: local d = Malhas.novo(); d:tubo(...); d:bola(...); d:montar(membro, "Osso").
 -- Toda medida e em studs no espaco do membro; `d.giro` move e gira o que for desenhado depois.
--- tinta = { cor, material, nome, transparencia, dobradica }. Com dobradica (CFrame no membro) a peca fica num Motor6D. Pecas com a mesma tinta viram uma malha so.
+-- tinta = { cor, material, nome, transparencia, dobradica }. Com dobradica (CFrame no membro) a peca fica num Motor6D.
+-- Um sexto valor qualquer separa pecas de tinta igual. Pecas com a mesma tinta viram uma malha so.
 -- As malhas sao criadas por codigo e so existem com o lugar aberto: o servidor refaz as que faltarem (script Malhas).
 
 local AssetService = game:GetService("AssetService")
@@ -33,7 +34,7 @@ end
 Malhas.spline = spline
 
 function Desenho:grupo(ink)
-	local key = tostring(ink[1]) .. tostring(ink[2]) .. tostring(ink[3]) .. tostring(ink[4]) .. tostring(ink[5])
+	local key = tostring(ink[1]) .. tostring(ink[2]) .. tostring(ink[3]) .. tostring(ink[4]) .. tostring(ink[5]) .. tostring(ink[6])
 	local group = self.grupos[key]
 	if not group then
 		group = { ink = ink, points = {}, tones = {}, faces = {} }

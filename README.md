@@ -5,7 +5,7 @@ Projeto de animação e desenvolvimento no Roblox. Para retomar o trabalho, come
 ## Pastas
 
 - `animations/r6/GeradorR6.luau`: monta o personagem R6, as seis armas, os esqueletos, o boneco de treino, os controles e as 111 animações (versão atual)
-- `animations/r6/ModelosArmas.luau`: o desenho das armas, usado pelo gerador
+- `animations/r6/ModelosArmas.luau`: o desenho liso das armas, feito com `Malhas`
 - `animations/r6/ModelosEsqueletos.luau`: o desenho liso dos seis esqueletos
 - `animations/r6/Malhas.luau`: cria as formas lisas por código (tubos, bolas, lâminas, panos). `src/server/r6/RefazMalhas.server.luau` as refaz quando o lugar é aberto, porque o arquivo `.rbxl` não as guarda
 - `src/client/r6`: scripts do R6: movimento, combo, skills, câmera, cena da Ruína (`Cena`), impacto dos golpes, barra de skills e `Vizinhos`, que mostra o que os outros jogadores fazem
@@ -63,7 +63,7 @@ Para ter mais bonecos, duplique `Workspace.BonecoTreino`. Os valores ficam em `B
 
 As animações tocam só dentro do Studio. Para publicar, é preciso enviá-las ao Roblox e preencher `ASSET_IDS` em `Movimento` e `Impactos`.
 
-Os efeitos das skills usam imagens criadas em tempo real. No jogo publicado, ligue Experience Settings > Security > Allow Mesh / Image APIs; sem isso, as skills funcionam, mas com efeitos simplificados.
+Os efeitos das skills usam imagens criadas em tempo real. No jogo publicado, ligue Experience Settings > Security > Allow Mesh / Image APIs; sem isso, as skills funcionam, mas com efeitos simplificados, e as armas e os esqueletos ficam sem modelo.
 
 ## Armas
 
@@ -144,7 +144,7 @@ Os esqueletos seguem o dono, atacam alvos a até 65 studs dele e se desfazem no 
 | Necromante Lanterna | gaiola de costelas com uma alma presa | alma acesa e névoa |
 | Adagas | Presas: lâminas negras curvas com um veio vermelho | fumaça escura e faíscas vermelhas |
 
-Em todas, o núcleo pulsa, um clarão acende ao sacar e um rastro fino aparece quando a lâmina corre (`ArmasVisual`). Guardada, a arma quase se apaga. Em `ModelosArmas`, a lâmina é desenhada por pontos (distância da mão, altura), e os nomes `Nucleo`, `Pedra` e `Alma` são os que os efeitos procuram.
+Em todas, o núcleo pulsa, um clarão acende ao sacar e um rastro aparece quando a lâmina corre. Nas lâminas a energia escorre do cabo para a ponta; nos cajados, duas fitas de luz giram em volta da cabeça (`ArmasVisual`). Guardada, a arma quase se apaga. Em `ModelosArmas`, a lâmina é desenhada por pontos (distância da mão, altura), e os nomes `Nucleo`, `Halo`, `Pedra`, `Mandibula` e `Alma` são os que os efeitos procuram.
 
 Ideias de visual para as armas e de novos esqueletos: [docs/estilos.md](docs/estilos.md).
 

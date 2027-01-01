@@ -9,7 +9,7 @@ Abra a pasta do repositório animation_roblox (https://github.com/isanks/animati
 docs/CONTINUAR.md, README.md e docs/esboco-skills.md.
 Responda em português. Trabalhe direto na main, sem branches.
 Confira se o Roblox Studio está conectado e se o lugar aberto tem os mesmos scripts do repositório.
-Agora é a vez das armas: refazer os modelos lisos, com `Malhas`, como os esqueletos já foram.
+Armas e esqueletos já estão lisos, feitos por código com `Malhas`. O próximo passo ainda não foi escolhido.
 Teste no Studio nesta mesma sessão e faça commit e push ao fechar cada arma.
 ```
 
@@ -36,7 +36,7 @@ Estilos prontos: cajado Astral e Necromante Lanterna (apertar 4 ou 5 de novo). E
 
 ## Em aberto
 
-1. **Armas lisas**: trocar os blocos de `ModelosArmas` por malhas e dar mais efeito a cada uma.
+Nada combinado no momento.
 
 Ainda não testado:
 

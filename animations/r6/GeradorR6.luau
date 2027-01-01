@@ -33,8 +33,8 @@ end
 
 local function addSword(character)
 	local arm = character["Right Arm"]
-	local handle = part("Espada", Vector3.new(0.2, 0.2, 0.6), Modelos.Espada.cabo[2], Enum.Material.SmoothPlastic, character)
-	Modelos.montar(handle, Modelos.Espada)
+	local handle = part("Espada", Vector3.new(0.16, 0.16, 0.6), Modelos.Espada.cor, Enum.Material.SmoothPlastic, character)
+	Modelos.montar(handle, "Espada")
 	local outline = Instance.new("Highlight")
 	outline.Name, outline.FillTransparency, outline.OutlineTransparency = "Contorno", 1, 0.25
 	outline.OutlineColor, outline.DepthMode = Color3.fromRGB(40, 44, 62), Enum.HighlightDepthMode.Occluded
@@ -144,12 +144,12 @@ local function buildWeapons(character)
 			continue
 		end
 		local spec = Modelos[name]
-		local handle = part(name, Vector3.new(0.2, 0.2, 0.6), spec.cabo[2], Enum.Material.SmoothPlastic, folder)
-		Modelos.montar(handle, spec)
+		local handle = part(name, Vector3.new(0.14, 0.14, 0.6), spec.cor, Enum.Material.SmoothPlastic, folder)
+		Modelos.montar(handle, name)
 		if spec.duas then -- o mesmo desenho na peca "Esquerda", da outra mao
 			local second = part("Esquerda", handle.Size, handle.Color, handle.Material, handle)
 			second.CFrame = handle.CFrame * CFrame.new(-2, 0, 0)
-			Modelos.montar(second, spec)
+			Modelos.montar(second, name)
 			handle:SetAttribute("BainhaE", spec.bainhaE)
 		end
 		local outline = character.Espada.Contorno:Clone()

@@ -529,8 +529,8 @@ function Montanha.juizo(character: Model, _duration: number, victim: BasePart?):
 	local weapon = character:FindFirstChild("Espada") :: BasePart
 	local hot = {} -- a lamina em brasa, por cima da de aco
 	for _, p in weapon:GetChildren() do
-		if p:IsA("BasePart") and weapon.CFrame:PointToObjectSpace(p.Position).Z < -2 and p.Size.Z < 2 then
-			local copy = p:Clone() -- mantem o formato: a lamina e feita de cunhas
+		if p:IsA("BasePart") and weapon.CFrame:PointToObjectSpace(p.Position).Z < -2 and p.Size.Z < 3.5 and p.Transparency < 0.3 then
+			local copy = p:Clone() -- mantem o formato da lamina
 			copy:ClearAllChildren()
 			copy.Size, copy.Color, copy.Material = p.Size + Vector3.one * 0.03, EMBER, Enum.Material.Neon
 			copy.Anchored, copy.CastShadow, copy.Transparency, copy.Parent = true, false, 1, folder

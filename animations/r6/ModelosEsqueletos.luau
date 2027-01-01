@@ -212,7 +212,7 @@ local function body(c, opts)
 	end
 end
 
-local M = {}
+local M = { cranio = skull } -- o cajado do necromante usa o mesmo cranio
 
 ---------------------------------------------------------------- Guerreiro: meio elmo, ombreira e uma espada cega maior que ele
 function M.Guerreiro()

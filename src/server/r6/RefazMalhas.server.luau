@@ -2,10 +2,41 @@
 -- As malhas lisas sao criadas por codigo e nao ficam no arquivo do lugar: quando ele e aberto de novo, o servidor as refaz aqui.
 -- No jogo publicado precisa de Allow Mesh / Image APIs (Game Settings > Security). Destino: ServerScriptService
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local Malhas = require(ServerStorage:WaitForChild("Malhas") :: ModuleScript) :: any
 local Esqueletos = require(ServerStorage:WaitForChild("ModelosEsqueletos") :: ModuleScript) :: any
+
+local Armas = require(ServerStorage:WaitForChild("ModelosArmas") :: ModuleScript) :: any
+
+-- a arma e, nas adagas, a peca da outra mao
+local function rearm(handle: Instance, name: string)
+	local second = handle:FindFirstChild("Esquerda")
+	for _, piece in { handle, second } :: { Instance } do
+		local ok, why = pcall(Armas.montar, piece, name)
+		if not ok then
+			warn("Malhas: nao consegui refazer " .. name .. ": " .. tostring(why))
+		end
+	end
+end
+
+local starter = game:GetService("StarterPlayer"):FindFirstChild("StarterCharacter")
+local first = starter and starter:FindFirstChild("Espada")
+if first and Malhas.falta(first) then
+	rearm(first, "Espada")
+	for _, player in Players:GetPlayers() do -- quem entrou antes de ficar pronto
+		local held = player.Character and player.Character:FindFirstChild("Espada")
+		if held then
+			rearm(held, (player.Character :: Model):GetAttribute("Estilo") or "Espada")
+		end
+	end
+end
+for _, handle in ReplicatedStorage:WaitForChild("ArmasModelos"):GetChildren() do
+	if Malhas.falta(handle) then
+		rearm(handle, handle.Name)
+	end
+end
 
 for _, model in ReplicatedStorage:WaitForChild("InvocadosModelos"):GetChildren() do
 	if Malhas.falta(model) then

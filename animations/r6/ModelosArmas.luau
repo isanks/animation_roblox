@@ -1,372 +1,438 @@
--- Desenho das armas. GeradorR6 le esta tabela e monta ReplicatedStorage.ArmasModelos. Destino: ServerStorage
--- A arma aponta para -Z e a mao fica na origem. Nos desenhos, um ponto e (f, y): f = distancia da mao para a ponta, y = altura da lamina.
--- Peca pronta: { classe, tamanho, posicao, cor, material (true = Neon), nome, transparencia }.
--- Nomes que os scripts do cliente conhecem: "Pedra" gira em volta do cabo, "Alma" sai nas skills e "Nucleo" pulsa (ArmasVisual, EfeitosArmas).
--- Por arma: cabo, bainha (lugar guardado, em relacao ao tronco), brilho (centro da luz) e fio (trecho da lamina que deixa rastro).
+-- Desenho liso das armas, feito com Malhas. GeradorR6 monta ReplicatedStorage.ArmasModelos com ele. Destino: ServerStorage
+-- A arma aponta para -Z e a mao fica na origem. p(f, y, x): f = distancia da mao para a ponta, y = altura da lamina, x = espessura.
+-- Nomes que o cliente conhece: "Nucleo" pulsa, "Halo" e a luz em volta dele, "Pedra" gira em volta do cabo, "Alma" sai nas skills,
+-- "Mandibula" bate (ArmasVisual, EfeitosArmas).
+-- Por arma: cor do cabo, bainha (lugar guardado, em relacao ao tronco), brilho (centro da luz) e fio (trecho da lamina que deixa rastro).
 
-local Neon, Slate, Metal, Glass, Wood = Enum.Material.Neon, Enum.Material.Slate, Enum.Material.Metal, Enum.Material.Glass, Enum.Material.Wood
-local rgb = Color3.fromRGB
-local P = Vector2.new
+local ServerStorage = game:GetService("ServerStorage")
+local Malhas = require(ServerStorage.Malhas:Clone())
+local Esqueletos = require(ServerStorage.ModelosEsqueletos:Clone())
 
-local function turned(x, y, z, rx, ry, rz)
-	return CFrame.new(x, y, z) * CFrame.Angles(math.rad(rx or 0), math.rad(ry or 0), math.rad(rz or 0))
+local Neon, Slate, Metal, Glass, Wood, Fabric = Enum.Material.Neon, Enum.Material.Slate, Enum.Material.Metal, Enum.Material.Glass, Enum.Material.Wood, Enum.Material.Fabric
+local rgb, V = Color3.fromRGB, Vector3.new
+local PI, TAU = math.pi, math.pi * 2
+
+local function p(f, y, x)
+	return V(x or 0, y or 0, -f)
+end
+local function at(f, y, x)
+	return CFrame.new(x or 0, y or 0, -f)
+end
+local function spin(a) -- roda em volta do cabo
+	return CFrame.Angles(0, 0, a)
+end
+local FLAT = V(1, 0, 0) -- para tubos achatados no plano da lamina
+
+local STEEL, CHROME = { rgb(226, 230, 242), Metal }, { rgb(196, 200, 216), Metal }
+local GOLD, OLD_GOLD = { rgb(246, 178, 74), Metal }, { rgb(196, 148, 70), Metal }
+local BONE, WORN = { rgb(214, 198, 160) }, { rgb(168, 148, 112) }
+local SOUL = rgb(50, 235, 110)
+local function core(color)
+	return { color, Neon, "Nucleo" }
+end
+local function halo(color, clear)
+	return { color, Neon, "Halo", clear or 0.8 }
 end
 
----------------------------------------------------------------- desenho
-
--- Cada desenho guarda as pecas em `pecas`. `giro` roda tudo em volta do cabo.
-local Desenho = {}
-Desenho.__index = Desenho
-local function novo()
-	return setmetatable({ pecas = {}, giro = CFrame.identity }, Desenho)
-end
-function Desenho:peca(class, size, at, color, material, name, clear)
-	table.insert(self.pecas, { class, size, self.giro * at, color, material or false, name or false, clear or 0 })
-end
-function Desenho:bloco(size, at, color, material, name)
-	self:peca("Part", size, at, color, material, name)
-end
--- triangulo no plano da lamina: duas cunhas encostadas na altura
-function Desenho:tri(thick, a, b, c, color, material, name, clear)
-	local ab, bc, ca = (b - a).Magnitude, (c - b).Magnitude, (a - c).Magnitude
-	if bc >= ab and bc >= ca then
-		a, b, c = b, c, a
-	elseif ca >= ab and ca >= bc then
-		a, b, c = c, a, b
-	end
-	local function at(p)
-		return Vector3.new(0, p.Y, -p.X)
-	end
-	local A, B, C = at(a), at(b), at(c)
-	local along = (B - A).Unit
-	local foot = A + along * (C - A):Dot(along)
-	local up = C - foot
-	if up.Magnitude < 0.004 then
-		return
-	end
-	local h = up.Unit
-	for _, side in { { A, along }, { B, -along } } do
-		local length = (foot - side[1]).Magnitude
-		if length > 0.004 then
-			self:peca("WedgePart", Vector3.new(thick, up.Magnitude, length), CFrame.fromMatrix((side[1] + C) / 2, h:Cross(side[2]), h, side[2]), color, material, name, clear)
-		end
-	end
-end
--- faixa entre duas linhas com o mesmo numero de pontos
-function Desenho:faixa(thick, top, low, color, material, name, clear)
-	for i = 1, #top - 1 do
-		self:tri(thick, low[i], top[i], top[i + 1], color, material, name, clear)
-		self:tri(thick, low[i], top[i + 1], low[i + 1], color, material, name, clear)
-	end
-end
--- lamina: cada corte e { f, alto, baixo }; sem `baixo`, e simetrica
-function Desenho:lamina(thick, cuts, color, material, name, clear)
-	local top, low = {}, {}
-	for i, cut in cuts do
-		top[i], low[i] = P(cut[1], cut[2]), P(cut[1], cut[3] or -cut[2])
-	end
-	self:faixa(thick, top, low, color, material, name, clear)
-end
--- losango comprido de `from` ate `to`, mais largo perto de `belly` (0 a 1)
-function Desenho:pena(thick, from, to, wide, belly, color, material, name, clear)
-	local way = to - from
-	local side = P(-way.Y, way.X).Unit * wide / 2
-	local mid = from + way * belly
-	self:tri(thick, from, mid + side, to, color, material, name, clear)
-	self:tri(thick, from, mid - side, to, color, material, name, clear)
-end
--- barra entre dois pontos
-function Desenho:barra(thick, a, b, wide, color, material, name)
-	local way, mid = b - a, (a + b) / 2
-	self:bloco(Vector3.new(thick, wide, way.Magnitude + wide * 0.4), CFrame.new(0, mid.Y, -mid.X) * CFrame.Angles(math.atan2(way.Y, way.X), 0, 0), color, material, name)
-end
-function Desenho:curva(thick, points, wide, color, material, name)
-	for i = 1, #points - 1 do
-		local w = if type(wide) == "table" then wide[1] + (wide[2] - wide[1]) * (i - 1) / math.max(1, #points - 2) else wide
-		self:barra(if thick == 0 then w else thick, points[i], points[i + 1], w, color, material, name)
-	end
-end
--- pontos de um arco: 0 grau aponta para a ponta da arma
+-- pontos de um arco no plano da lamina: 0 grau aponta para a ponta da arma
 local function arco(f, y, radius, from, to, count)
 	local list = {}
 	for i = 0, count do
 		local a = math.rad(from + (to - from) * i / count)
-		list[i + 1] = P(f + math.cos(a) * radius, y + math.sin(a) * radius)
+		list[i + 1] = p(f + math.cos(a) * radius, y + math.sin(a) * radius)
 	end
 	return list
 end
--- aneis em volta do cabo, nas distancias dadas
-function Desenho:aneis(size, places, color, material)
-	for _, f in places do
-		self:bloco(Vector3.new(size, size, 0.1), turned(0, 0, -f), color, material)
+
+-- cordao enrolado no cabo, nos dois sentidos
+local function braid(d, ink, from, to, radius, turns, thick)
+	for s = -1, 1, 2 do
+		local list, n = {}, turns * 8
+		for i = 0, n do
+			local a = i / 8 * TAU * s
+			list[i + 1] = p(from + (to - from) * i / n, math.cos(a) * radius, math.sin(a) * radius)
+		end
+		d:tubo(ink, list, thick, { lados = 6, passo = 1 })
 	end
+end
+
+-- anel em volta do cabo
+local function ring(d, ink, f, radius, thick)
+	d:argola(ink, at(f), radius, thick, 18)
+end
+
+-- haste torneada, com nos
+local function shaft(d, ink, from, to, radius, knots)
+	local list, radii = {}, {}
+	for i = 0, 12 do
+		local f = from + (to - from) * i / 12
+		list[i + 1] = p(f)
+		radii[i + 1] = radius * (1 + (if knots and i % 3 == 0 then 0.16 else 0))
+	end
+	d:tubo(ink, list, radii, { lados = 12, passo = 2, tom = function(t)
+		return 0.8 + 0.2 * math.sin(t * 90) ^ 2
+	end })
+end
+
+-- pena ou garra curva: nasce em `a`, passa por `b` e afina ate `c`
+local function claw(d, ink, a, b, c, wide, flat)
+	d:tubo(ink, { a, a:Lerp(b, 0.6), b, c }, { wide * (if flat then 1.5 else 0.9), wide * 1.1, wide * 0.7, 0.005 }, { lados = 9, chato = flat or 1, cima = if flat then FLAT else nil })
+end
+
+-- lamina que so tem gume de um lado: `thick` no dorso
+local function polished(f, v)
+	return 0.72 + 0.28 * math.abs(2 * v - 1) ^ 0.8
 end
 
 ---------------------------------------------------------------- lugares guardados
 
-local BACK_DOWN = Vector3.new(-0.55, -0.83, 0).Unit
+local BACK_DOWN = V(-0.55, -0.83, 0).Unit
 local function onBack(slide)
-	return CFrame.fromMatrix(Vector3.new(0, 0, 0.68) - BACK_DOWN * slide, Vector3.zAxis, (-BACK_DOWN):Cross(Vector3.zAxis), -BACK_DOWN)
+	return CFrame.fromMatrix(V(0, 0, 0.72) - BACK_DOWN * slide, Vector3.zAxis, (-BACK_DOWN):Cross(Vector3.zAxis), -BACK_DOWN)
 end
 -- as adagas ficam cruzadas nas costas, um cabo sobre cada ombro
 local function crossed(side)
-	local down = Vector3.new(-0.55 * side, -0.83, 0).Unit
-	return CFrame.fromMatrix(Vector3.new(0, 0, 0.68 + 0.1 * side) - down * 1.05, Vector3.zAxis, (-down):Cross(Vector3.zAxis), -down)
+	local down = V(-0.55 * side, -0.83, 0).Unit
+	return CFrame.fromMatrix(V(0, 0, 0.7 + 0.12 * side) - down * 1.05, Vector3.zAxis, (-down):Cross(Vector3.zAxis), -down)
 end
-local FLIP = CFrame.Angles(0, math.pi, 0) -- ponta para cima
+local FLIP = CFrame.Angles(0, PI, 0) -- ponta para cima
 
 ---------------------------------------------------------------- armas
 
-local STEEL, SHADOW, GOLD = rgb(226, 231, 244), rgb(36, 38, 56), rgb(236, 166, 62)
-local DARK_WOOD, BONE, PIT = rgb(62, 46, 50), rgb(226, 219, 196), rgb(22, 20, 28)
-local SOUL, CRIMSON = rgb(90, 255, 150), rgb(255, 44, 68)
 local Armas = {}
 
--- Lua Partida: lamina curva com um vao aceso no meio e a guarda em lua crescente
-do
-	local d, moon, night = novo(), rgb(98, 112, 255), rgb(46, 52, 104)
-	d:lamina(0.08, { { 0.8, 0.27 }, { 1.2, 0.3, -0.27 }, { 1.6, 0.3, -0.29 } }, STEEL)
-	d:faixa(0.08, { P(1.6, 0.3), P(2.4, 0.32), P(3.2, 0.38), P(3.9, 0.46) }, { P(1.6, 0.07), P(2.4, 0.06), P(3.2, 0.09), P(3.9, 0.16) }, STEEL)
-	d:faixa(0.08, { P(1.6, -0.05), P(2.4, -0.08), P(3.2, -0.05), P(3.9, 0.02) }, { P(1.6, -0.29), P(2.4, -0.37), P(3.2, -0.38), P(3.9, -0.29) }, STEEL)
-	d:lamina(0.08, { { 3.9, 0.46, -0.29 }, { 4.5, 0.53, -0.1 }, { 5, 0.6, 0.2 }, { 5.35, 0.68, 0.66 } }, STEEL)
-	-- dorso azul-noite, mais grosso: da o chanfro
-	d:faixa(0.15, { P(0.85, 0.2), P(1.6, 0.22), P(2.4, 0.24), P(3.2, 0.3), P(3.9, 0.38), P(4.6, 0.48) }, { P(0.85, -0.14), P(1.6, 0.09), P(2.4, 0.08), P(3.2, 0.11), P(3.9, 0.18), P(4.6, 0.4) }, night)
-	d:faixa(0.11, { P(1.45, 0.025), P(2.4, 0.01), P(3.2, 0.04), P(4, 0.11) }, { P(1.45, -0.015), P(2.4, -0.035), P(3.2, -0.005), P(4, 0.08) }, moon, Neon, "Nucleo")
-	d:faixa(0.3, arco(1.36, 0, 0.76, 80, 280, 10), arco(1.52, 0, 0.66, 88, 272, 10), rgb(206, 212, 236), Metal)
-	d:faixa(0.34, arco(1.36, 0, 0.7, 110, 250, 7), arco(1.4, 0, 0.66, 112, 248, 7), night)
-	d:peca("Bola", Vector3.one * 0.34, turned(0, 0, -0.84), moon, Neon, "Nucleo")
-	d:aneis(0.28, { -0.5, -0.17, 0.17, 0.5 }, rgb(120, 128, 176), Metal)
-	d:faixa(0.24, arco(-0.84, 0, 0.26, -110, 110, 6), arco(-0.92, 0, 0.2, -100, 100, 6), rgb(206, 212, 236), Metal)
-	d:peca("Bola", Vector3.one * 0.2, turned(0, 0, 0.84), moon, Neon)
-	Armas.Espada = { cabo = { Vector3.new(0.22, 0.24, 1.3), rgb(40, 42, 62) }, pecas = d.pecas, brilho = Vector3.new(0, 0, -0.84), fio = { Vector3.new(0, 0, -1.6), Vector3.new(0, 0.6, -5.2) } }
-end
+-- Lua Partida: lamina curva com um veio de luar e a guarda em lua crescente
+Armas.Espada = { cor = rgb(40, 42, 62), brilho = p(0.84), fio = { p(1.6), p(5.3, 0.6) }, desenho = function(d)
+	local moon, night = rgb(98, 112, 255), { rgb(52, 58, 122), Metal }
+	d:lamina(STEEL, 0.15, { { 0.75, 0.2, -0.16 }, { 1.05, 0.29, -0.27 }, { 1.8, 0.29, -0.31 }, { 2.8, 0.32, -0.34 }, { 3.7, 0.42, -0.27 }, { 4.5, 0.55, -0.06 }, { 5.1, 0.68, 0.28 }, { 5.55, 0.86, 0.84 } }, { perfil = 0.75, fatias = 12, passo = 5, tom = polished })
+	-- dorso azul-noite, mais grosso
+	d:lamina(night, 0.22, { { 0.78, 0.22, 0 }, { 1.2, 0.33, 0.04 }, { 2, 0.33, 0.07 }, { 2.9, 0.37, 0.09 }, { 3.8, 0.48, 0.2 }, { 4.5, 0.6, 0.4 }, { 5, 0.72, 0.66 } }, { perfil = 0.5, fatias = 8 })
+	d:tubo(core(moon), { p(0.95, -0.02), p(1.8, 0.01), p(2.8, 0.03), p(3.7, 0.13), p(4.4, 0.3), p(4.85, 0.5) }, { 0.03, 0.045, 0.05, 0.045, 0.03, 0.004 }, { lados = 8, chato = 2.1, cima = FLAT })
+	for i = 0, 2 do -- lascas de luz no dorso
+		claw(d, night, p(1.42 + i * 0.75, 0.22 + i * 0.03), p(1.62 + i * 0.75, 0.39 + i * 0.03), p(1.98 + i * 0.75, 0.52 + i * 0.05), 0.085, 0.6)
+	end
+	-- lua crescente em volta da gema
+	d:tubo(CHROME, arco(1.28, 0, 0.78, 62, 298, 10), { 0.006, 0.07, 0.11, 0.14, 0.155, 0.16, 0.155, 0.14, 0.11, 0.07, 0.006 }, { lados = 12 })
+	d:tubo(night, arco(1.3, 0, 0.66, 100, 260, 8), { 0.01, 0.05, 0.07, 0.08, 0.08, 0.08, 0.07, 0.05, 0.01 }, { lados = 8 })
+	d:bola({ rgb(150, 160, 255), Neon, "Nucleo" }, p(0.84), V(0.36, 0.36, 0.36), nil, 1)
+	d:bola(halo(moon), p(0.84), V(0.58, 0.58, 0.58), nil, 1)
+	ring(d, CHROME, 0.66, 0.15, 0.05)
+	shaft(d, { rgb(34, 36, 54) }, 0.66, -0.66, 0.115)
+	braid(d, { rgb(112, 122, 190) }, 0.58, -0.6, 0.118, 4, 0.026)
+	ring(d, CHROME, -0.66, 0.14, 0.05)
+	d:tubo(CHROME, arco(-0.94, 0, 0.24, -120, 120, 6), { 0.005, 0.05, 0.075, 0.085, 0.075, 0.05, 0.005 }, { lados = 9 })
+	d:bola(core(moon), p(-0.92), 0.2, nil, 0.75)
+end }
 
--- Asa de Falcao: folha longa com vinco aceso e duas asas douradas
-do
-	local d, wind, sea = novo(), rgb(96, 214, 255), rgb(28, 62, 84)
-	d:lamina(0.07, { { 3.7, 0.1 }, { 4, 0.33 }, { 4.35, 0.3 }, { 4.9, 0.2 }, { 5.9, 0 } }, STEEL)
-	d:lamina(0.15, { { 3.7, 0.08 }, { 4.02, 0.2 }, { 4.4, 0.17 }, { 4.9, 0.1 }, { 5.45, 0 } }, sea)
-	d:lamina(0.2, { { 3.8, 0.03 }, { 4.2, 0.05 }, { 5.2, 0 } }, wind, Neon, "Nucleo")
-	for _, s in { -1, 1 } do
-		-- penas de fora para dentro, cada uma um pouco mais curta
-		for i, tip in { P(4.5, 0.98), P(4.12, 1.12), P(3.72, 1.08), P(3.36, 0.9), P(3.08, 0.66) } do
-			d:pena(0.1 + i * 0.022, P(3.42 - i * 0.03, 0.06 * s), P(tip.X, tip.Y * s), 0.27, 0.55, if i % 2 == 1 then GOLD else rgb(250, 222, 160))
+-- Asa de Falcao: folha longa com veio de vento e duas asas douradas
+Armas.Lanca = { bainha = onBack(-0.4) * FLIP, cor = rgb(70, 52, 52), brilho = p(3.5), fio = { p(4), p(5.9) }, desenho = function(d)
+	local wind, sea, cream = rgb(70, 196, 255), { rgb(34, 84, 120), Metal }, { rgb(255, 226, 160), Metal }
+	d:lamina(STEEL, 0.15, { { 3.66, 0.05 }, { 3.85, 0.24 }, { 4.12, 0.36 }, { 4.5, 0.3 }, { 5.1, 0.19 }, { 5.7, 0.08 }, { 6.15, 0 } }, { perfil = 0.75, fatias = 12, passo = 5, tom = polished })
+	d:lamina(sea, 0.24, { { 3.66, 0.05 }, { 3.9, 0.16 }, { 4.2, 0.2 }, { 4.7, 0.12 }, { 5.5, 0 } }, { perfil = 0.6 })
+	d:tubo(core(wind), { p(3.7), p(4.1), p(4.6), p(5.4) }, { 0.045, 0.06, 0.045, 0.004 }, { lados = 8, chato = 2.3, cima = FLAT })
+	for s = -1, 1, 2 do
+		for i, tip in { V(4.72, 1.12, 0), V(4.3, 1.3, 0), V(3.86, 1.28, 0), V(3.46, 1.1, 0), V(3.12, 0.82, 0), V(2.88, 0.55, 0) } do -- penas em leque, de fora para dentro
+			local base = p(3.44 - i * 0.05, 0.08 * s)
+			local tipAt = p(tip.X, tip.Y * s)
+			local belly = base:Lerp(tipAt, 0.55) + p(-0.24 + i * 0.015, 0.1 * s)
+			d:tubo(if i % 2 == 1 then GOLD else cream, { base, base:Lerp(belly, 0.55), belly, tipAt }, { 0.06, 0.12, 0.115, 0.006 }, { lados = 10, chato = 0.34, cima = FLAT, passo = 4, tom = function(t)
+				return 0.68 + 0.32 * t
+			end })
 		end
 	end
-	d:bloco(Vector3.new(0.34, 0.34, 0.5), turned(0, 0, -3.45), sea)
-	d:bloco(Vector3.new(0.4, 0.28, 0.28), turned(0, 0, -3.5, 45), wind, Neon, "Nucleo")
-	d:aneis(0.32, { 3.16, 2.6, 0.62, -0.62, -2.9 }, GOLD)
-	d:bloco(Vector3.new(0.27, 0.27, 1.2), turned(0, 0, 0), sea)
-	d:lamina(0.26, { { -4.1, 0 }, { -3.6, 0.16 }, { -3.3, 0.13 } }, GOLD)
-	Armas.Lanca = { bainha = onBack(-0.4) * FLIP, cabo = { Vector3.new(0.21, 0.21, 7), rgb(70, 52, 52), 0, Wood }, pecas = d.pecas, brilho = Vector3.new(0, 0, -3.5), fio = { Vector3.new(0, 0, -4), Vector3.new(0, 0, -5.8) } }
-end
+	d:bola(GOLD, p(3.42), V(0.42, 0.42, 0.56), nil, 1.5)
+	for s = -1, 1, 2 do
+		d:bola(core(wind), p(3.44, 0, 0.17 * s), V(0.2, 0.26, 0.34), nil, 1)
+	end
+	d:bola(halo(wind), p(3.46), V(0.66, 0.6, 0.8), nil, 1)
+	shaft(d, { rgb(74, 54, 50), Wood }, 3.3, -3.3, 0.1)
+	for _, f in { 3.1, 2.5, 0.72, -0.72, -2.7 } do
+		ring(d, GOLD, f, 0.125, 0.045)
+	end
+	braid(d, { rgb(40, 96, 132) }, 2.44, 0.78, 0.108, 3, 0.02)
+	braid(d, { rgb(46, 110, 150) }, 0.64, -0.64, 0.108, 4, 0.026)
+	-- flamulas presas abaixo da folha
+	for s = -1, 1, 2 do
+		d:pano({ rgb(40, 112, 156), Fabric }, 4, 12, function(u, v)
+			return p(3.02 - v * 1.25, (0.1 + 0.13 * v + 0.07 * math.sin(v * 8)) * s + (u - 0.5) * 0.24 * (1 - v * 0.8), 0.1 * s * (1 + math.sin(v * 6)))
+		end, 0.02)
+	end
+	d:tubo(GOLD, { p(-3.2), p(-3.45), p(-3.8), p(-4.25) }, { 0.1, 0.17, 0.11, 0.005 }, { lados = 12 })
+end }
 
--- Rocha Viva: duas laminas de basalto lascado, com brasa nas rachaduras e fio de aco
-do
-	local d, rock, deep, ember = novo(), rgb(84, 84, 96), rgb(56, 54, 64), rgb(255, 138, 48)
-	for _, s in { -1, 1 } do
-		local function side(list)
-			local out = {}
-			for i, p in list do
-				out[i] = P(p.X, p.Y * s)
+-- Rocha Viva: duas luas de basalto com lava nas rachaduras e fio de aco
+Armas.Machado = {
+	-- atravessado atras da cintura, com a lamina para a direita
+	bainha = CFrame.fromMatrix(V(-0.95, -0.95, 0.78), Vector3.zAxis, V(-0.97, -0.24, 0).Unit:Cross(Vector3.zAxis), V(-0.97, -0.24, 0).Unit),
+	cor = rgb(62, 46, 50), brilho = p(2.5), fio = { p(2.5, 1.6), p(2.5, -1.6) },
+	desenho = function(d)
+		local rock, deep, ember = { rgb(98, 96, 108), Slate }, { rgb(62, 58, 68), Slate }, rgb(255, 84, 14)
+		local function lumps(dir)
+			return 1 + 0.09 * math.sin(dir.X * 7 + dir.Y * 5) * math.cos(dir.Z * 6 + dir.Y * 3)
+		end
+		for s = -1, 1, 2 do
+			local function cut(f, outer, inner)
+				return if s > 0 then { f, outer, inner } else { f, -inner, -outer }
 			end
-			return out
+			local big = if s > 0 then 1 else 0.93 -- um lado e mais lascado que o outro
+			d:lamina(rock, 0.52, { cut(1.16, 1.34 * big, 1.28 * big), cut(1.42, 1.4 * big, 0.86), cut(1.85, 1.46 * big, 0.42), cut(2.2, 1.44 * big, 0.18), cut(2.5, 1.4 * big, 0.1), cut(2.8, 1.44 * big, 0.18), cut(3.15, 1.46 * big, 0.42), cut(3.58, 1.4 * big, 0.86), cut(3.84, 1.34 * big, 1.28 * big) }, { perfil = 0.5, fatias = 12 })
+			d:lamina(STEEL, 0.3, { cut(1.02, 1.4 * big, 1.36 * big), cut(1.4, 1.58 * big, 1.16 * big), cut(1.9, 1.7 * big, 1.2 * big), cut(2.5, 1.74 * big, 1.2 * big), cut(3.1, 1.7 * big, 1.2 * big), cut(3.6, 1.58 * big, 1.16 * big), cut(3.98, 1.4 * big, 1.36 * big) }, { perfil = 0.8, fatias = 10, tom = polished })
+			for side = -1, 1, 2 do -- lava, nas duas faces
+				local function lava(list, thick)
+					local line, radii = {}, {}
+					for i, q in list do
+						line[i] = p(q.X, q.Y * s * big, (0.2 - math.abs(q.Y - 0.8) * 0.05) * side)
+						radii[i] = thick * (1.05 - i / #list)
+					end
+					d:tubo(core(ember), line, radii, { lados = 7 })
+				end
+				lava({ Vector2.new(2.5, 0.2), Vector2.new(2.42, 0.5), Vector2.new(2.56, 0.78), Vector2.new(2.44, 1.02), Vector2.new(2.5, 1.26) }, 0.1)
+				lava({ Vector2.new(2.44, 0.52), Vector2.new(2.16, 0.72), Vector2.new(2.08, 0.96), Vector2.new(1.74, 1.14) }, 0.075)
+				lava({ Vector2.new(2.55, 0.76), Vector2.new(2.84, 0.86), Vector2.new(2.96, 1.08), Vector2.new(3.28, 1.16) }, 0.075)
+			end
 		end
-		local inner = side({ P(2.1, 0.2), P(2.3, 0.2), P(2.5, 0.2), P(2.7, 0.2), P(2.9, 0.2) })
-		local waist = side({ P(2.02, 0.62), P(2.26, 0.66), P(2.5, 0.66), P(2.74, 0.66), P(2.98, 0.62) })
-		-- um lado e mais lascado que o outro
-		local rim = side(if s > 0 then { P(1.45, 1.12), P(1.95, 1.32), P(2.5, 1.38), P(3.05, 1.32), P(3.6, 1.06) } else { P(1.6, 1.02), P(1.98, 1.3), P(2.5, 1.24), P(3.02, 1.36), P(3.5, 1.12) })
-		local edge = side(if s > 0 then { P(1.28, 1.26), P(1.9, 1.52), P(2.5, 1.6), P(3.1, 1.52), P(3.78, 1.18) } else { P(1.45, 1.16), P(1.9, 1.5), P(2.5, 1.46), P(3.1, 1.56), P(3.66, 1.24) })
-		d:faixa(0.34, inner, waist, deep, Slate)
-		d:faixa(0.24, waist, rim, rock, Slate)
-		d:faixa(0.1, rim, edge, rgb(214, 216, 226), Metal)
-		for _, crack in { { P(2.5, 0.34), P(2.38, 0.66), P(2.52, 0.94), P(2.4, 1.24) }, { P(2.38, 0.66), P(2.08, 0.9), P(1.9, 1.16) }, { P(2.52, 0.94), P(2.86, 1.04), P(3.06, 1.24) } } do
-			d:curva(0.27, side(crack), { 0.075, 0.035 }, ember, Neon, "Nucleo")
+		d:bola(deep, p(2.5), V(0.62, 0.78, 1.1), lumps, 1.5)
+		for side = -1, 1, 2 do
+			d:bola({ rgb(255, 140, 40), Neon, "Nucleo" }, p(2.5, 0, 0.28 * side), V(0.18, 0.34, 0.42), nil, 1)
+			d:argola(CHROME, at(2.5, 0, 0.3 * side) * CFrame.Angles(0, PI / 2, 0), 0.23, 0.045, 18)
 		end
-	end
-	d:bloco(Vector3.new(0.5, 0.56, 0.86), turned(0, 0, -2.5), deep, Slate)
-	d:bloco(Vector3.new(0.58, 0.34, 0.34), turned(0, 0, -2.5, 45), ember, Neon, "Nucleo")
-	d:lamina(0.28, { { 2.9, 0.24 }, { 3.25, 0.2 }, { 3.85, 0.02, -0.02 } }, rock, Slate)
-	for i = 0, 3 do -- tiras cruzadas que prendem a pedra
-		d:bloco(Vector3.new(0.36, 0.36, 0.1), turned(0, 0, -1.98 + i * 0.16, if i % 2 == 0 then 10 else -10), rgb(128, 86, 54))
-	end
-	d:bloco(Vector3.new(0.3, 0.32, 1.1), turned(0, 0, 0.1), rgb(46, 36, 40))
-	d:aneis(0.36, { -0.66, -0.3, 0.1, 0.46 }, rgb(120, 126, 146), Metal)
-	d:bloco(Vector3.new(0.42, 0.42, 0.42), turned(0, 0, 1.02, 30, 20, 45), rock, Slate)
-	Armas.Machado = {
-		-- atravessado atras da cintura, com a lamina para a direita
-		bainha = CFrame.fromMatrix(Vector3.new(-0.95, -0.95, 0.72), Vector3.zAxis, Vector3.new(-0.97, -0.24, 0).Unit:Cross(Vector3.zAxis), Vector3.new(-0.97, -0.24, 0).Unit),
-		cabo = { Vector3.new(0.24, 0.26, 3.8), DARK_WOOD, -0.9, Wood }, pecas = d.pecas,
-		brilho = Vector3.new(0, 0, -2.5), fio = { Vector3.new(0, 1.5, -2.5), Vector3.new(0, -1.5, -2.5) },
-	}
-end
+		d:bola(halo(ember, 0.84), p(2.5), V(0.86, 0.72, 0.9), nil, 1)
+		d:tubo(rock, { p(2.9), p(3.2), p(3.6, 0.03), p(4.15) }, { 0.2, 0.19, 0.12, 0.006 }, { lados = 8 })
+		shaft(d, { rgb(74, 52, 48), Wood }, 2.1, -0.95, 0.125, true)
+		braid(d, { rgb(146, 98, 60) }, 2.02, 1.3, 0.135, 3, 0.04)
+		braid(d, { rgb(52, 40, 44) }, 0.62, -0.72, 0.132, 5, 0.032)
+		for _, f in { 1.22, 0.7, -0.8 } do
+			ring(d, CHROME, f, 0.155, 0.05)
+		end
+		d:bola(rock, p(-1.12), V(0.46, 0.46, 0.5), lumps, 1.5)
+		d:tubo(core(ember), { p(-0.94, 0.16, 0.12), p(-1.1, 0.2, 0.1), p(-1.26, 0.1, 0.16) }, { 0.01, 0.04, 0.01 }, { lados = 6 })
+	end,
+}
 
--- Cristal do Ceu: galho de tres garras que segura um cristal, com lascas em orbita
-do
-	local d, ice, bark = novo(), rgb(96, 206, 255), rgb(92, 64, 54)
+-- Cristal do Ceu: galho vivo de tres garras que segura um cristal, com lascas em orbita
+Armas.Cajado = { bainha = onBack(-0.2) * FLIP, cor = rgb(92, 64, 54), brilho = p(3.35), desenho = function(d)
+	local ice, bark = rgb(70, 190, 255), { rgb(112, 78, 62), Wood }
 	for i = 0, 2 do
-		d.giro = CFrame.Angles(0, 0, math.rad(i * 120 + 90))
-		d:curva(0, { P(2.3, 0.1), P(2.62, 0.38), P(3.02, 0.6), P(3.5, 0.64), P(3.95, 0.48), P(4.3, 0.22) }, { 0.24, 0.1 }, bark, Wood)
-		d:barra(0.1, P(3.1, 0.62), P(3.42, 0.9), 0.1, bark, Wood)
-		-- o cristal: tres losangos cruzados, vidro por fora e luz por dentro
-		d.giro = CFrame.Angles(0, 0, math.rad(i * 60))
-		d:lamina(0.3, { { 2.62, 0 }, { 3.15, 0.36 }, { 3.45, 0.36 }, { 4.35, 0 } }, ice, Glass, nil, 0.45)
-		d:lamina(0.12, { { 2.85, 0 }, { 3.25, 0.2 }, { 3.95, 0 } }, rgb(190, 240, 255), Neon, "Nucleo")
-		local a = i * math.pi * 2 / 3
-		d.giro = CFrame.identity
-		d:bloco(Vector3.new(0.15, 0.15, 0.46), turned(math.cos(a) * 1.05, math.sin(a) * 1.05, -3.35, 0, 0, 45), ice, Neon, "Pedra")
+		d.giro = spin(i * TAU / 3 + PI / 2)
+		-- as garras sobem torcidas
+		d:tubo(bark, { p(1.7, 0.06, 0.03), p(2.15, 0.12, -0.05), p(2.5, 0.36, 0.06), p(2.95, 0.64, 0.02), p(3.5, 0.7, -0.08), p(4, 0.5, -0.06), p(4.42, 0.16, 0.02) }, { 0.09, 0.13, 0.12, 0.105, 0.085, 0.06, 0.006 }, { lados = 10 })
+		claw(d, bark, p(3.05, 0.66), p(3.3, 0.86, 0.06), p(3.66, 0.98, 0.1), 0.06)
+		d:bola({ rgb(96, 190, 130) }, at(3.4, 0.98, 0.1) * CFrame.Angles(0.5, 0.4, 0), V(0.06, 0.2, 0.34), nil, 0.75) -- folha
+		d:tubo(core(ice), { p(2.2, 0.2, 0.09), p(2.7, 0.56, 0.1), p(3.3, 0.76, 0) }, { 0.004, 0.026, 0.004 }, { lados = 6 })
+		local a = i * TAU / 3
+		d.giro = CFrame.new(math.cos(a) * 1.15, math.sin(a) * 1.15, -3.35)
+		d:tubo({ rgb(120, 215, 255), Neon, "Pedra", 0, nil, i }, { p(-0.34), p(-0.06), p(0.1), p(0.38) }, { 0.005, 0.1, 0.1, 0.005 }, { lados = 6, passo = 1 })
 	end
-	d:aneis(0.34, { 2.28, 2.1, 0.66, -0.66, -2.2 }, GOLD)
-	d:aneis(0.29, { 1.7, 1.45, 1.2 }, ice, Neon)
-	d:bloco(Vector3.new(0.29, 0.29, 1.2), turned(0, 0, 0), rgb(40, 48, 78))
-	d:lamina(0.24, { { -3.05, 0 }, { -2.6, 0.17 }, { -2.3, 0.14 } }, GOLD)
-	Armas.Cajado = { bainha = onBack(-0.2) * FLIP, cabo = { Vector3.new(0.23, 0.23, 4.8), bark, -0.1, Wood }, pecas = d.pecas, brilho = Vector3.new(0, 0, -3.35) }
-end
+	d.giro = CFrame.identity
+	-- o cristal: luz por dentro, vidro por fora, lascas na base
+	d:tubo({ rgb(150, 225, 255), Neon, "Nucleo" }, { p(2.72), p(3.1), p(3.45), p(4.1) }, { 0.005, 0.17, 0.17, 0.005 }, { lados = 6, passo = 1 })
+	d:tubo({ ice, Glass, nil, 0.45 }, { p(2.56), p(3.05), p(3.5), p(4.5) }, { 0.01, 0.36, 0.34, 0.006 }, { lados = 6, passo = 1 })
+	d:bola(halo(ice, 0.86), p(3.4), V(0.98, 0.98, 1.6), nil, 1.5)
+	for i = 0, 4 do
+		local a = i / 5 * TAU
+		d:tubo({ ice, Glass, nil, 0.3 }, { p(2.55, math.sin(a) * 0.12, math.cos(a) * 0.12), p(2.75, math.sin(a) * 0.26, math.cos(a) * 0.26), p(3.06 + i % 2 * 0.14, math.sin(a) * 0.4, math.cos(a) * 0.4) }, { 0.07, 0.08, 0.005 }, { lados = 6, passo = 1 })
+	end
+	shaft(d, bark, 2.3, -2.4, 0.115, true)
+	d:tubo(core(ice), (function()
+		local list = {}
+		for i = 0, 24 do -- fita de gelo que sobe enrolada
+			list[i + 1] = p(0.8 + i * 0.065, math.cos(i * 0.62) * 0.135, math.sin(i * 0.62) * 0.135)
+		end
+		return list
+	end)(), 0.022, { lados = 6, passo = 2 })
+	for _, f in { 2.4, 0.7, -0.7, -2.2 } do
+		ring(d, GOLD, f, 0.15, 0.05)
+	end
+	braid(d, { rgb(58, 76, 128) }, 0.62, -0.62, 0.128, 4, 0.03)
+	d:tubo(GOLD, { p(-2.3), p(-2.55), p(-2.8), p(-3.15) }, { 0.11, 0.17, 0.11, 0.005 }, { lados = 12 })
+end }
 
--- Astral: lua aberta com uma estrela no meio e tres pedras em orbita
-do
-	local d, night, star = novo(), rgb(36, 44, 108), rgb(255, 184, 72)
-	d:faixa(0.2, arco(3.5, 0, 1.1, 28, 332, 14), arco(3.62, 0, 0.94, 22, 338, 14), night)
-	d:faixa(0.27, arco(3.5, 0, 1.13, 50, 310, 12), arco(3.5, 0, 1.05, 50, 310, 12), GOLD)
-	d:faixa(0.24, arco(3.6, 0, 0.94, 75, 285, 8), arco(3.6, 0, 0.88, 75, 285, 8), star, Neon)
-	for i = 0, 3 do
-		local a = i * math.pi / 2
-		local long, short = P(math.cos(a), math.sin(a)), P(math.cos(a + math.pi / 4), math.sin(a + math.pi / 4))
-		d:pena(0.16, P(3.5, 0), P(3.5, 0) + long * 0.66, 0.24, 0.16, star, Neon, "Nucleo")
-		d:pena(0.1, P(3.5, 0), P(3.5, 0) + short * 0.36, 0.18, 0.2, rgb(255, 246, 214), Neon, "Nucleo")
+-- Astral: lua aberta com uma estrela no meio e pedras em orbita
+Armas.Astral = { bainha = onBack(-0.2) * FLIP, cor = rgb(36, 44, 108), brilho = p(3.5), desenho = function(d)
+	local night, star, pale = { rgb(58, 70, 168), Metal }, rgb(255, 176, 56), rgb(255, 240, 190)
+	local radii, rim = {}, {}
+	for i = 0, 14 do
+		local k = math.sin(i / 14 * PI)
+		radii[i + 1], rim[i + 1] = 0.006 + 0.21 * k, 0.005 + 0.06 * k
 	end
-	d:peca("Bola", Vector3.one * 0.26, turned(0, 0, -3.5), rgb(255, 246, 214), Neon, "Nucleo")
+	d:tubo(night, arco(3.5, 0, 1, 32, 328, 14), radii, { lados = 12, chato = 0.7, cima = FLAT, passo = 4 })
+	d:tubo(GOLD, arco(3.44, 0, 1.17, 40, 320, 14), rim, { lados = 8, passo = 4 })
+	d:tubo(core(star), arco(3.56, 0, 0.8, 52, 308, 14), rim, { lados = 8, passo = 4 })
+	for i = -2, 2 do -- raios na borda de fora
+		local a = PI + i * 0.5
+		if i ~= 0 then
+			claw(d, GOLD, p(3.44 + math.cos(a) * 1.14, math.sin(a) * 1.14), p(3.44 + math.cos(a) * 1.3, math.sin(a) * 1.3), p(3.5 + math.cos(a) * 1.56, math.sin(a) * 1.6), 0.08)
+		end
+	end
+	for i = 0, 7 do
+		local a, long = i * PI / 4, if i % 2 == 0 then 0.72 else 0.38
+		local way = p(math.cos(a), math.sin(a))
+		local from = p(3.5)
+		d:tubo(if i % 2 == 0 then core(star) else core(pale), { from, from + way * 0.12, from + way * long * 0.45, from + way * long }, { 0.12, 0.12, 0.05, 0.004 }, { lados = 8 })
+	end
+	d:bola(core(pale), p(3.5), 0.34, nil, 1)
+	d:bola(halo(star, 0.82), p(3.5), 0.85, nil, 1.5)
 	for i = 1, 3 do
-		local a = i / 3 * math.pi * 2
-		d:bloco(Vector3.new(0.22, 0.22, 0.36), turned(math.cos(a) * 1.35, math.sin(a) * 1.35, -3.5, 45, 45, 0), rgb(120, 150, 255), Neon, "Pedra")
+		local a = i / 3 * TAU
+		d.giro = CFrame.new(math.cos(a) * 1.42, math.sin(a) * 1.42, -3.5)
+		d:bola({ rgb(120, 150, 255), Neon, "Pedra", 0, nil, i }, V(0, 0, 0), V(0.2, 0.2, 0.2), nil, 0.75)
+		d:argola({ GOLD[1], Metal, "Pedra", 0, nil, i + 3 }, CFrame.Angles(1, i, 0), 0.18, 0.018, 18) -- aneis, como Saturno
 	end
-	d:bloco(Vector3.new(0.34, 0.34, 0.3), turned(0, 0, -2.38), GOLD)
-	d:aneis(0.32, { 1.9, 1.62, 0.66, -0.66 }, GOLD)
-	d:pena(0.3, P(-2.2, 0), P(-3, 0), 0.4, 0.4, GOLD)
-	Armas.Astral = { bainha = onBack(-0.2) * FLIP, cabo = { Vector3.new(0.24, 0.24, 4.8), night, -0.1 }, pecas = d.pecas, brilho = Vector3.new(0, 0, -3.5) }
+	d.giro = CFrame.identity
+	d:tubo(GOLD, { p(1.9), p(2.15), p(2.35), p(2.55) }, { 0.13, 0.16, 0.24, 0.12 }, { lados = 14 })
+	shaft(d, night, 2.2, -2.3, 0.115)
+	d:tubo(GOLD, (function()
+		local list = {}
+		for i = 0, 24 do
+			list[i + 1] = p(0.75 + i * 0.048, math.cos(i * 0.52) * 0.125, math.sin(i * 0.52) * 0.125)
+		end
+		return list
+	end)(), 0.024, { lados = 6, passo = 2 })
+	for _, f in { 1.92, 0.7, -0.7, -2.2 } do
+		ring(d, GOLD, f, 0.14, 0.05)
+	end
+	braid(d, { rgb(96, 112, 214) }, 0.62, -0.62, 0.124, 4, 0.026)
+	d:tubo(GOLD, { p(-2.2), p(-2.45), p(-2.7), p(-3.05) }, { 0.1, 0.18, 0.1, 0.005 }, { lados = 12 })
+	d:bola(core(star), p(-2.45), V(0.4, 0.4, 0.12), nil, 1)
+end }
+
+-- caveira em pe no alto do cajado, olhando para -Y: para o inimigo na mao, para fora nas costas
+local function standing(f, y)
+	return CFrame.fromMatrix(p(f, y), V(1, 0, 0), V(0, 0, -1), V(0, 1, 0))
+end
+local function spine(d, from, count, step)
+	for i = 0, count - 1 do
+		local f = from - i * step
+		d:bola(if i % 2 == 0 then BONE else WORN, p(f), V(0.4, 0.4, step * 0.95) * (1 - i * 0.03), nil, 1)
+		for k = 0, 2 do
+			local a = k * TAU / 3 + i * 0.35
+			claw(d, WORN, p(f, math.sin(a) * 0.14, math.cos(a) * 0.14), p(f - 0.02, math.sin(a) * 0.25, math.cos(a) * 0.25), p(f - 0.14, math.sin(a) * 0.35, math.cos(a) * 0.35), 0.055)
+		end
+	end
 end
 
 -- Coroa: caveira coroada sobre uma coluna com costelas e um manto rasgado
-do
-	local d, old, cloth = novo(), rgb(196, 152, 70), rgb(66, 34, 84)
-	d:bloco(Vector3.new(0.74, 0.76, 0.62), turned(0, 0, -3.1), BONE)
-	d:bloco(Vector3.new(0.6, 0.62, 0.2), turned(0, -0.02, -3.48), BONE)
-	d:bloco(Vector3.new(0.5, 0.5, 0.25), turned(0, 0.08, -2.7), BONE)
-	d:bloco(Vector3.new(0.44, 0.1, 0.1), turned(0, 0.34, -2.56, 14), BONE)
-	for _, s in { -1, 1 } do
-		d:bloco(Vector3.new(0.23, 0.07, 0.22), turned(0.18 * s, 0.37, -3.1, 0, 12 * s), PIT)
-		d:bloco(Vector3.new(0.13, 0.07, 0.12), turned(0.18 * s, 0.4, -3.1), SOUL, Neon, "Nucleo")
-		d:bloco(Vector3.new(0.07, 0.06, 0.14), turned(0.12 * s, 0.34, -2.68), PIT)
+Armas.Necromante = { bainha = onBack(-0.2) * FLIP, cor = rgb(44, 36, 46), brilho = p(3.15, -0.2), desenho = function(d)
+	local cloth = { rgb(92, 46, 120), Fabric }
+	Esqueletos.cranio(d, standing(3.1, 0), 0.86, BONE, 3, true, true)
+	d:chama(halo(SOUL, 0.7), at(3.3) * CFrame.Angles(-PI / 2, 0, 0), 1.15, 0.6, 0.06) -- a alma escapa pela coroa
+	-- coroa de pontas curvas; uma quebrou
+	d:argola(OLD_GOLD, at(3.4), 0.45, 0.065, 28, 1.3)
+	d:argola(OLD_GOLD, at(3.27), 0.48, 0.03, 28)
+	for i = 0, 7 do
+		local a = i * PI / 4 + PI / 8
+		local high = if i == 1 then 0.18 elseif i % 2 == 0 then 0.72 else 0.46
+		local c, s = math.cos(a), math.sin(a)
+		d:tubo(OLD_GOLD, { p(3.38, s * 0.45, c * 0.45), p(3.5 + high * 0.3, s * 0.5, c * 0.5), p(3.44 + high, s * 0.44, c * 0.44) }, { 0.1, 0.06, if i == 1 then 0.04 else 0.005 }, { lados = 8 })
+		d:bola(core(SOUL), p(3.41, s * 0.52, c * 0.52), 0.085, nil, 0.5)
 	end
-	d:bloco(Vector3.new(0.1, 0.06, 0.12), turned(0, 0.38, -2.92), PIT)
-	d:bloco(Vector3.new(0.84, 0.86, 0.13), turned(0, 0, -3.5), old)
-	for i = 0, 7 do -- uma ponta quebrada
-		d.giro = CFrame.Angles(0, 0, i * math.pi / 4)
-		local high = if i == 1 then 0.16 elseif i % 2 == 0 then 0.56 else 0.38
-		local at = CFrame.new(0.4, 0, 0)
-		d.giro = d.giro * at
-		d:tri(0.09, P(3.54, -0.16), P(3.54, 0.16), P(3.54 + high, 0), old)
-	end
-	for i = 0, 2 do -- costelas que abracam o cabo
-		local f = 2.28 - i * 0.28
-		for _, s in { 0, 180 } do
-			d.giro = CFrame.Angles(0, 0, math.rad(s))
-			d:curva(0.11, { P(f, 0.08), P(f - 0.03, 0.34 - i * 0.03), P(f + 0.14, 0.52 - i * 0.05), P(f + 0.34, 0.5 - i * 0.05) }, { 0.12, 0.07 }, BONE)
+	spine(d, 2.5, 7, 0.24)
+	for i = 0, 3 do -- costelas que abracam o cabo e sobem
+		local f = 2.36 - i * 0.24
+		for s = -1, 1, 2 do
+			d:tubo(if i == 1 then WORN else BONE, { p(f, 0.1 * s), p(f - 0.08, 0.4 * s, -0.12), p(f + 0.06, 0.56 * s * (1 - i * 0.07), 0.02), p(f + 0.34, 0.44 * s * (1 - i * 0.07), 0.16), p(f + 0.42, 0.2 * s, 0.22) }, { 0.06, 0.07, 0.06, 0.045, 0.005 }, { lados = 8 })
 		end
 	end
-	d.giro = CFrame.identity
-	for i = 0, 5 do
-		d:bloco(Vector3.new(0.36, 0.36, 0.15), turned(0, 0, -2.42 + i * 0.28, 0, 0, i * 12), BONE)
+	d:chama(core(SOUL), at(1.75, 0, 0.16) * CFrame.Angles(-PI / 2, 0, 0), 0.7, 0.2, 0.03)
+	for s = -1, 1, 2 do -- manto rasgado
+		d:pano(cloth, 12, 10, function(u, v)
+			local a = (u - 0.5) * 2.5
+			local long = 1.5 + 0.5 * math.abs(math.sin(u * 9 + s)) + 0.3 * math.abs(math.sin(u * 21))
+			local r = 0.2 + 0.26 * math.sin(math.min(1, v * 1.5) * PI / 2) + 0.05 * math.sin(u * 20) * v
+			return p(2.56 - v * long, math.sin(a) * r, math.cos(a) * r * s), 0.95 - 0.5 * v
+		end, 0.025)
 	end
-	for _, s in { -1, 1 } do -- tiras do manto, rasgadas na ponta
-		d.giro = CFrame.new(0.17 * s, 0, 0) * CFrame.Angles(0, math.rad(-5 * s), 0)
-		d:faixa(0.05, { P(2.5, 0.3), P(1.7, 0.36), P(1, 0.3), P(0.72, 0.22) }, { P(2.5, 0.02), P(1.7, 0), P(1.15, 0.02), P(1.1, 0.14) }, cloth)
-		d:faixa(0.05, { P(2.5, 0.02), P(1.7, 0), P(1.15, 0.02) }, { P(2.5, -0.3), P(1.6, -0.38), P(0.8, -0.26) }, cloth:Lerp(Color3.new(), 0.25))
+	shaft(d, { rgb(58, 46, 58), Wood }, 1, -2.4, 0.115, true)
+	braid(d, { rgb(120, 62, 150) }, 0.6, -0.62, 0.128, 4, 0.028)
+	for _, f in { 0.68, -0.7, -2.1 } do
+		ring(d, OLD_GOLD, f, 0.145, 0.05)
 	end
-	d.giro = CFrame.identity
-	d:bloco(Vector3.new(0.27, 0.27, 1.1), turned(0, 0, 0), cloth)
-	d:aneis(0.32, { -0.62, 0.6 }, old)
-	d:lamina(0.22, { { -3, 0 }, { -2.5, 0.16 }, { -2.2, 0.15 } }, BONE)
-	Armas.Necromante = { bainha = onBack(-0.2) * FLIP, cabo = { Vector3.new(0.24, 0.24, 4.8), rgb(44, 36, 46), -0.1, Wood }, pecas = d.pecas, brilho = Vector3.new(0, 0.3, -3.1) }
-end
+	d:tubo(BONE, { p(-2.2), p(-2.45), p(-2.7), p(-3.15) }, { 0.1, 0.16, 0.1, 0.005 }, { lados = 10 })
+end }
 
 -- Lanterna: gaiola de costelas com uma alma presa e garras na ponta
-do
-	local d, iron = novo(), rgb(92, 88, 96)
-	d:bloco(Vector3.new(0.92, 0.92, 0.16), turned(0, 0, -2.6), iron, Metal)
-	d:bloco(Vector3.new(0.62, 0.62, 0.2), turned(0, 0, -2.44, 0, 0, 45), iron, Metal)
-	d:bloco(Vector3.new(0.8, 0.8, 0.14), turned(0, 0, -4.16), iron, Metal)
-	d:bloco(Vector3.new(0.52, 0.52, 0.2), turned(0, 0, -4.3, 0, 0, 45), iron, Metal)
+Armas.Lanterna = { bainha = onBack(-0.2) * FLIP, cor = rgb(54, 56, 66), brilho = p(3.38), desenho = function(d)
+	local iron = { rgb(132, 130, 140), Metal }
+	d:tubo(iron, { p(2.2), p(2.4), p(2.55), p(2.68) }, { 0.14, 0.24, 0.46, 0.4 }, { lados = 18 })
+	d:argola(iron, at(2.66), 0.46, 0.07, 26)
+	d:tubo(iron, { p(4.1), p(4.22), p(4.36), p(4.6) }, { 0.38, 0.42, 0.22, 0.05 }, { lados = 18 })
+	d:argola(iron, at(4.14), 0.4, 0.06, 26)
 	for i = 0, 5 do
-		d.giro = CFrame.Angles(0, 0, i * math.pi / 3)
-		d:curva(0.12, { P(2.62, 0.4), P(2.95, 0.6), P(3.38, 0.68), P(3.8, 0.58), P(4.14, 0.36) }, 0.13, BONE)
+		d.giro = spin(i * PI / 3)
+		d:tubo(if i % 2 == 0 then BONE else WORN, { p(2.6, 0.42), p(2.86, 0.66, 0.03), p(3.35, 0.78), p(3.84, 0.66, -0.03), p(4.16, 0.38) }, { 0.075, 0.085, 0.075, 0.08, 0.07 }, { lados = 9 })
+		claw(d, WORN, p(3.35, 0.78), p(3.5, 0.94), p(3.78, 1.04), 0.055)
 		if i % 2 == 0 then
-			d:curva(0, { P(4.2, 0.3), P(4.5, 0.42), P(4.85, 0.32), P(5.1, 0.1) }, { 0.16, 0.07 }, BONE)
+			claw(d, BONE, p(4.2, 0.32), p(4.62, 0.48), p(5.2, 0.1), 0.1)
 		end
 	end
 	d.giro = CFrame.identity
-	d:peca("Bola", Vector3.one * 0.72, turned(0, 0, -3.38), SOUL, Neon, "Alma")
-	d:bloco(Vector3.new(0.12, 0.06, 0.16), turned(0.15, 0.36, -3.45), PIT, nil, "Alma")
-	d:bloco(Vector3.new(0.12, 0.06, 0.16), turned(-0.15, 0.36, -3.45), PIT, nil, "Alma")
-	for i = 0, 4 do
-		d:bloco(Vector3.new(0.35, 0.35, 0.14), turned(0, 0, -2.16 + i * 0.27, 0, 0, i * 14), BONE)
+	-- a alma: chama com olhos, que sai nas skills
+	local soul = { rgb(60, 240, 120), Neon, "Alma" }
+	d:tubo(soul, { p(2.9), p(3.08), p(3.3), p(3.6, 0.05, 0.04), p(4.05, -0.03) }, { 0.1, 0.27, 0.31, 0.19, 0.01 }, { lados = 12 })
+	for k = 0, 2 do
+		local a = k * TAU / 3 + 0.6
+		d:tubo(soul, { p(3.1, math.sin(a) * 0.16, math.cos(a) * 0.16), p(3.4, math.sin(a) * 0.34, math.cos(a) * 0.34), p(3.78, math.sin(a) * 0.3, math.cos(a) * 0.3) }, { 0.12, 0.09, 0.006 }, { lados = 8 })
 	end
-	d:bloco(Vector3.new(0.27, 0.27, 1.1), turned(0, 0, 0), rgb(44, 62, 56))
-	d:aneis(0.31, { -0.62, 0.62 }, iron, Metal)
-	d:lamina(0.22, { { -3, 0 }, { -2.5, 0.16 }, { -2.2, 0.15 } }, BONE)
-	Armas.Lanterna = { bainha = onBack(-0.2) * FLIP, cabo = { Vector3.new(0.24, 0.24, 4.8), rgb(54, 56, 66), -0.1, Metal }, pecas = d.pecas, brilho = Vector3.new(0, 0, -3.38) }
-end
+	for s = -1, 1, 2 do
+		d:bola({ rgb(14, 40, 28), nil, "Alma" }, p(3.3, 0.285, 0.12 * s), V(0.11, 0.08, 0.17), nil, 0.75)
+	end
+	d:bola({ rgb(60, 240, 120), Neon, "Halo", 0.86 }, p(3.38), V(1.2, 1.2, 1.4), nil, 1.5)
+	spine(d, 2.1, 5, 0.25)
+	shaft(d, { rgb(74, 76, 88), Metal }, 1, -2.4, 0.115)
+	braid(d, { rgb(56, 120, 88) }, 0.6, -0.62, 0.126, 4, 0.028)
+	for _, f in { 0.86, 0.68, -0.7, -2.1 } do
+		ring(d, iron, f, 0.145, 0.05)
+	end
+	for i = 0, 4 do -- corrente pendurada
+		d:argola(iron, at(2.42 - i * 0.16, 0.34 + math.sin(i * 0.8) * 0.05) * CFrame.Angles(0, PI / 2, 0) * CFrame.Angles(i % 2 * PI / 2, 0, 0), 0.085, 0.028, 12)
+	end
+	d:tubo(BONE, { p(-2.2), p(-2.45), p(-2.7), p(-3.15) }, { 0.1, 0.16, 0.1, 0.005 }, { lados = 10 })
+end }
 
--- Presas: laminas negras curvas, serrilha no dorso, fio claro e um veio vermelho
-do
-	local d, black = novo(), rgb(40, 36, 50)
-	d:lamina(0.06, { { 0.55, 0.2 }, { 0.95, 0.26, -0.27 }, { 1.5, 0.25, -0.3 }, { 2, 0.28, -0.18 }, { 2.4, 0.38, 0.06 }, { 2.75, 0.56, 0.52 } }, STEEL)
-	d:lamina(0.14, { { 0.55, 0.17, -0.12 }, { 0.95, 0.24, -0.13 }, { 1.5, 0.24, -0.15 }, { 2, 0.27, -0.03 }, { 2.4, 0.37, 0.2 }, { 2.6, 0.45, 0.4 } }, black)
-	d:faixa(0.18, { P(0.6, 0.06), P(1.5, 0.05), P(2, 0.13), P(2.35, 0.29) }, { P(0.6, 0), P(1.5, -0.02), P(2, 0.08), P(2.35, 0.27) }, CRIMSON, Neon, "Nucleo")
-	for i = 0, 2 do
-		local f = 0.98 + i * 0.32
-		d:tri(0.1, P(f, 0.22), P(f + 0.3, 0.22), P(f - 0.02, 0.42 - i * 0.03), black)
+-- Presas: laminas negras curvas como dentes, fio claro e um veio de sangue
+Armas.Adagas = { duas = true, bainha = crossed(1), bainhaE = crossed(-1), cor = rgb(44, 30, 42), brilho = p(0.52), fio = { p(0.9), p(2.8, 0.55) }, desenho = function(d)
+	local black, blood, dark = { rgb(66, 58, 80), Metal }, rgb(255, 36, 60), { rgb(136, 130, 152), Metal }
+	d:lamina(STEEL, 0.11, { { 0.45, 0.12, -0.12 }, { 0.75, 0.24, -0.26 }, { 1.25, 0.27, -0.33 }, { 1.8, 0.28, -0.24 }, { 2.3, 0.4, 0 }, { 2.7, 0.58, 0.34 }, { 3, 0.86, 0.84 } }, { perfil = 0.8, fatias = 10, passo = 5, tom = polished })
+	d:lamina(black, 0.19, { { 0.45, 0.12, -0.08 }, { 0.8, 0.26, -0.14 }, { 1.3, 0.28, -0.16 }, { 1.8, 0.31, -0.06 }, { 2.3, 0.43, 0.18 }, { 2.75, 0.64, 0.54 } }, { perfil = 0.55, fatias = 8 })
+	d:tubo(core(blood), { p(0.6, 0.04), p(1.1, 0.06), p(1.6, 0.08), p(2.05, 0.18), p(2.5, 0.42) }, { 0.02, 0.045, 0.045, 0.035, 0.004 }, { lados = 8, chato = 2.2, cima = FLAT })
+	for i = 0, 2 do -- espinhos curvados para tras, no dorso
+		claw(d, black, p(1.24 + i * 0.36, 0.16 + i * 0.03), p(1.15 + i * 0.36, 0.36 + i * 0.03), p(0.94 + i * 0.36, 0.52 + i * 0.04), 0.085, 0.6)
 	end
-	-- guarda em garras e argola no fim do cabo
-	d:curva(0.22, { P(0.5, 0.1), P(0.52, 0.34), P(0.74, 0.52) }, { 0.17, 0.1 }, rgb(120, 118, 140), Metal)
-	d:curva(0.22, { P(0.5, -0.1), P(0.52, -0.34), P(0.78, -0.56) }, { 0.17, 0.1 }, rgb(120, 118, 140), Metal)
-	d:bloco(Vector3.new(0.28, 0.2, 0.2), turned(0, 0, -0.52, 45), CRIMSON, Neon, "Nucleo")
-	d:faixa(0.13, arco(-0.66, 0, 0.27, 0, 360, 10), arco(-0.66, 0, 0.17, 0, 360, 10), rgb(120, 118, 140), Metal)
-	d:aneis(0.27, { -0.3, -0.08, 0.14, 0.34 }, rgb(112, 28, 44))
-	Armas.Adagas = { duas = true, bainha = crossed(1), bainhaE = crossed(-1), cabo = { Vector3.new(0.21, 0.25, 0.85), rgb(44, 30, 42) }, pecas = d.pecas, brilho = Vector3.new(0, 0, -0.52), fio = { Vector3.new(0, 0, -0.9), Vector3.new(0, 0.5, -2.7) } }
-end
+	-- guarda em garras
+	d:bola(dark, p(0.46), V(0.3, 0.36, 0.28), nil, 1)
+	claw(d, dark, p(0.46, 0.12), p(0.5, 0.42), p(0.92, 0.6), 0.09)
+	claw(d, dark, p(0.46, -0.12), p(0.5, -0.44), p(0.96, -0.66), 0.09)
+	for side = -1, 1, 2 do
+		d:bola(core(blood), p(0.5, 0, 0.13 * side), V(0.12, 0.2, 0.26), nil, 0.75)
+	end
+	d:bola(halo(blood, 0.84), p(0.52), V(0.44, 0.44, 0.5), nil, 1)
+	shaft(d, { rgb(48, 34, 46) }, 0.4, -0.46, 0.105)
+	braid(d, { rgb(150, 34, 56) }, 0.32, -0.42, 0.112, 3, 0.026)
+	d:argola(dark, at(-0.7) * CFrame.Angles(0, PI / 2, 0), 0.22, 0.055, 22)
+	claw(d, dark, p(-0.84, 0.14), p(-0.98, 0.18), p(-1.14, 0.1), 0.045)
+end }
 
 ---------------------------------------------------------------- montagem
 
--- Solda o desenho em `handle`. As pecas "Pedra" usam Weld, que o cliente gira.
-local MOVES = { Pedra = true }
-function Armas.montar(handle, spec)
-	local list = table.clone(spec.pecas)
-	table.insert(list, { "Part", spec.cabo[1], turned(0, 0, spec.cabo[3] or 0), spec.cabo[2], spec.cabo[4] or false, false, 0 })
-	for _, row in list do
-		local p = Instance.new(if row[1] == "Bola" then "Part" else row[1])
-		if row[1] == "Bola" then
-			p.Shape = Enum.PartType.Ball
+Armas.NOMES = { "Espada", "Lanca", "Machado", "Cajado", "Astral", "Necromante", "Lanterna", "Adagas" }
+
+-- Tira as pecas antigas de `handle` e solda o desenho da arma `name`. Devolve o numero de triangulos.
+function Armas.montar(handle, name)
+	local spec = Armas[name]
+	for _, piece in handle:GetChildren() do
+		if piece:IsA("BasePart") and piece.Name ~= "Esquerda" then
+			piece:Destroy()
 		end
-		p.Name, p.Size, p.Color, p.Transparency = row[6] or "Peca", row[2], row[4], row[7]
-		p.Material = row[5] or Enum.Material.SmoothPlastic
-		p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = false, false, false, true
-		p.CastShadow = p.Material ~= Neon
-		p.CFrame, p.Parent = handle.CFrame * row[3], handle
-		local w = Instance.new(if MOVES[p.Name] then "Weld" else "WeldConstraint")
-		w.Part0, w.Part1 = handle, p
-		if w:IsA("Weld") then
-			w.C0 = row[3]
-		end
-		w.Parent = p
 	end
+	local d = Malhas.novo()
+	spec.desenho(d)
+	local triangles = d:montar(handle, nil, name)
 	handle:SetAttribute("Brilho", spec.brilho)
 	if spec.fio then
 		handle:SetAttribute("FioA", spec.fio[1])
 		handle:SetAttribute("FioB", spec.fio[2])
 	end
+	return triangles
 end
 
-Armas.NOMES = { "Espada", "Lanca", "Machado", "Cajado", "Astral", "Necromante", "Lanterna", "Adagas" }
-Armas.novo, Armas.arco = novo, arco -- ModelosEsqueletos desenha com as mesmas funcoes
 return Armas
