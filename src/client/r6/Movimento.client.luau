@@ -139,12 +139,12 @@ local function setGait(gait: Gait?)
 		local first = activeGait.tracks[1]
 		phase = if first.Length > 0 then first.TimePosition / first.Length else 0
 		for _, track in activeGait.tracks do
-			track:Stop(0.15)
+			track:Stop(if gait then 0.22 else 0.28) -- parar e mudar de passo sem corte; o Molejo da o tranco do corpo
 		end
 	end
 	if gait then
 		for i, track in gait.tracks do
-			track:Play(0.15, 0.001)
+			track:Play(0.2, 0.001)
 			track.TimePosition = phase * track.Length
 			gait.weights[i] = 0
 		end
@@ -180,7 +180,7 @@ local function updateGait(dt: number)
 	right *= sign
 	local target = { math.abs(forward), math.max(0, -right), math.max(0, right) }
 	local total = target[1] + target[2] + target[3]
-	local alpha = 1 - math.exp(-14 * dt)
+	local alpha = 1 - math.exp(-11 * dt)
 	local natural = 0
 	for i = 1, 3 do
 		gait.weights[i] += (target[i] / total - gait.weights[i]) * alpha
@@ -379,6 +379,17 @@ end
 
 -- Combo ---------------------------------------------------------------------
 
+-- Golpe com volta (o fim da animacao leva a arma ate a guarda): termina sozinho se a pessoa fica parada; andar o solta.
+local function recover(track: AnimationTrack)
+	while track.IsPlaying and not attacking and track.TimePosition < track.Length - 0.05 do
+		if humanoid.MoveDirection.Magnitude > 0.1 or stance ~= armed then
+			track:Stop(0.3)
+			return
+		end
+		task.wait()
+	end
+end
+
 -- O avanco do golpe para antes de entrar no corpo do alvo.
 local LUNGE_TIME, TARGET_GAP = 0.14, 3.6
 local function lungeSpeed(speed: number): number
@@ -422,12 +433,13 @@ local function attack()
 		local sequence = folder:FindFirstChild(blow.anim) :: KeyframeSequence
 		local cutStart = sequence:GetAttribute("CorteInicio") :: number
 		local cutEnd = sequence:GetAttribute("CorteFim") :: number
+		local fade = if sequence:GetAttribute("Volta") then 0.1 else 0.06
 		for i, other in slashes do
 			if i ~= blow.anim then
-				other:Stop(0.06)
+				other:Stop(fade)
 			end
 		end
-		track:Play(0.06)
+		track:Play(fade)
 		task.wait(cutStart)
 		if interrupted() then
 			break
@@ -444,7 +456,11 @@ local function attack()
 		task.wait(math.max(0, blow.dura - cutEnd))
 		lastAttack = os.clock()
 		if not queued then
-			track:Stop(0.18)
+			if sequence:GetAttribute("Volta") and not interrupted() then
+				task.defer(recover, track)
+			else
+				track:Stop(0.22)
+			end
 		end
 	until not queued or interrupted()
 	attacking, queued = false, false

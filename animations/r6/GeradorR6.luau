@@ -430,8 +430,41 @@ local function newPose(name, cf, weight, parent)
 	return p
 end
 
--- def: length, loop, priority, fn(t) -> P, ground ("follow" | "clamp"), air(t), attrs, so (partes que ela move)
+-- Altura do corpo nas passadas: em vez de seguir o pe quadro a quadro, que da trancos na troca de perna, segue uma onda
+-- com os mesmos altos e baixos (dois por ciclo). Devolve a altura de cada quadro.
+local function wave(want, n)
+	local a0, terms = 0, {}
+	for i = 0, n - 1 do
+		a0 += want[i] / n
+	end
+	for _, k in { 2, 4 } do
+		local a, b = 0, 0
+		for i = 0, n - 1 do
+			a += want[i] * math.cos(2 * math.pi * k * i / n) * 2 / n
+			b += want[i] * math.sin(2 * math.pi * k * i / n) * 2 / n
+		end
+		terms[k] = { a, b }
+	end
+	local out, over = {}, 0
+	for i = 0, n do
+		local y = a0
+		for k, c in terms do
+			local x = 2 * math.pi * k * i / n
+			y += (c[1] * math.cos(x) + c[2] * math.sin(x)) * (if k == 4 then 0.5 else 1)
+		end
+		out[i] = y
+		over = math.max(over, y - want[i])
+	end
+	for i = 0, n do
+		out[i] -= over * 0.85 -- o pe de apoio fica no chao; a perna recolhe a diferenca
+	end
+	return out
+end
+
+-- def: length, loop, priority, fn(t) -> P, ground ("follow" | "clamp"), air(t), attrs, so (partes que ela move),
+-- liso (passada com altura em onda), fps
 local function bake(name, def)
+	local FPS = def.fps or FPS
 	local n = math.floor(def.length * FPS + 0.5)
 	local poses, shift = {}, {}
 	for i = 0, n do
@@ -448,14 +481,26 @@ local function bake(name, def)
 		end
 		smooth[i] = math.max(at(i), (at(i - 1) + at(i) + at(i + 1)) / 3)
 	end
+	if def.liso then
+		for i = 0, n do
+			smooth[i] = shift[i] + (if def.air then def.air((i / n) % 1) else 0)
+		end
+		smooth = wave(smooth, n)
+	end
 	local ks = Instance.new("KeyframeSequence")
 	ks.Name, ks.Loop, ks.Priority, ks.AuthoredHipHeight = name, def.loop, def.priority, 0
 	local report = { low = math.huge, high = -math.huge }
 	for i = 0, n do
 		local P = poses[i]
-		local air = if def.air then def.air((i / n) % 1) else 0
+		local air = if def.air and not def.liso then def.air((i / n) % 1) else 0
 		P.torso = CFrame.new(0, smooth[i] + air, 0) * P.torso
 		local s = solve(P)
+		if def.liso then
+			-- a perna que passaria do chao recolhe para dentro do quadril
+			P.liftL = (P.liftL or Vector3.zero) + Vector3.new(0, math.max(0, GROUND - lowest(s.left)), 0)
+			P.liftR = (P.liftR or Vector3.zero) + Vector3.new(0, math.max(0, GROUND - lowest(s.right)), 0)
+			s = solve(P)
+		end
 		report.low, report.high = math.min(report.low, s.low - GROUND), math.max(report.high, s.low - GROUND)
 		local kf = Instance.new("Keyframe")
 		kf.Time = i / FPS
@@ -630,7 +675,16 @@ end
 
 -- o: cycle, duty, front e back (angulo do pe ao tocar e ao sair do chao), chute e joelho (sobra do balanco atras e na frente),
 -- sobe (quanto a perna recolhe ao passar), cede (o corpo afunda no apoio), lean, twist, roll, peso (desvio para o pe de apoio),
--- braco e bracoBase (balanco), cruza (mao entra na frente do peito), abre, torsoYaw, legYaw, headYaw, air
+-- braco e bracoBase (balanco), cruza (mao entra na frente do peito), abre, torsoYaw, legYaw, headYaw, air,
+-- atraso (os bracos chegam depois do tronco). Com arma: espada {arm, blade} numa mao, ou cabo {grip, blade} no espadao; a lamina
+-- afunda e sobe (sobe, em graus) um pouco depois do corpo e balanca de lado (giro), como algo que pesa
+local function hang(x) -- demora nas pontas do balanco
+	return x * (1.25 - 0.25 * x * x)
+end
+local function tip(blade, up, side) -- levanta a ponta `up` graus e a leva `side` graus para a esquerda
+	blade = blade.Unit
+	return ori(0, side, 0) * CFrame.fromAxisAngle(blade:Cross(Vector3.yAxis).Unit, math.rad(up)) * blade
+end
 local function freeGait(o)
 	local swingTime = 1 - o.duty
 	local rate = -(o.front + o.back) / o.duty * swingTime -- a perna sai do chao na mesma velocidade em que vinha
@@ -651,17 +705,19 @@ local function freeGait(o)
 		local p = t / o.cycle
 		local lp, ll = step(p)
 		local rp, rl = step(p + 0.5)
-		local arms = math.cos(TAU * (p - 0.04)) -- positivo: braco direito na frente, junto da perna esquerda
+		local late = o.atraso or 0.07
+		local trunk = math.cos(TAU * (p - 0.02)) -- o tronco gira primeiro
+		local arms = hang(math.cos(TAU * (p - late))) -- positivo: braco direito na frente, junto da perna esquerda
 		local support = math.cos(TAU * (p - o.duty / 2)) -- positivo: peso na perna esquerda
-		local dip = math.cos(2 * TAU * (p - o.duty / 2)) -- afunda no meio de cada apoio
-		local lean = legs * ori(o.lean - 2 * dip, 0, 0) * legs:Inverse()
+		local dip = math.cos(2 * TAU * (p - o.duty / 2 - 0.03)) -- afunda no meio de cada apoio
+		local lean = legs * ori(o.lean - (o.aceno or 2.5) * dip, 0, 0) * legs:Inverse()
 		local function arm(side, swing)
 			return ori(0, side * o.cruza, side * (o.abre + 4 * math.max(0, -swing))) * ori(o.bracoBase + o.braco * swing + 3 * dip, 0, 0)
 		end
 		local right = arm(1, arms)
-		return {
-			torso = CFrame.new(legs * V(-o.peso * support, 0, 0)) * lean * ori(0, (o.torsoYaw or 0) + o.twist * arms, o.roll * support),
-			head = lean:Lerp(CFrame.identity, 0.75) * ori(1.5 * dip, (o.headYaw or 0) + o.twist * 0.15 * arms, 0),
+		local P = {
+			torso = CFrame.new(legs * V(-o.peso * support, 0, 0)) * lean * ori(0, (o.torsoYaw or 0) + o.twist * trunk, o.roll * support),
+			head = lean:Lerp(CFrame.identity, 0.75) * ori(2 * math.cos(2 * TAU * (p - o.duty / 2 - 0.1)), (o.headYaw or 0) + o.twist * 0.15 * arms, -o.roll * 0.3 * support),
 			la = arm(-1, -arms),
 			ra = right,
 			blade = right * V(0, 0, -1),
@@ -670,18 +726,34 @@ local function freeGait(o)
 			liftL = V(0, ll, 0),
 			liftR = V(0, rl, 0),
 		}
+		local sink = math.cos(2 * TAU * (p - o.duty / 2 - 0.13)) -- a arma afunda depois do corpo
+		local side = math.cos(TAU * (p - 0.12))
+		if o.cabo then
+			local blade = tip(o.cabo.blade, -(o.sobe2 or 5) * sink, (o.giro or 7) * side)
+			local k = o.solto or 1
+			return hands(P, o.cabo.grip + V(0.09 * side, -0.1 * sink, 0.07 * side) * k, P.torso:VectorToObjectSpace(blade), P.torso:VectorToObjectSpace(ori(0, 0, 6 * side) * Vector3.yAxis))
+		elseif o.espada then
+			-- de lado o tronco gira, mas a espada continua apontando para a direita
+			local yaw = o.torsoYaw or 0
+			local swing = ori((o.balanco or 9) * arms - 3 * sink, 0, 2 * sink)
+			P.ra = swing * armTo(ori(0, -yaw * 0.4, 0) * o.espada.arm, ori(0, -yaw * 0.85, 0) * o.espada.blade)
+			P.blade = swing * tip(ori(0, -yaw * 0.85, 0) * o.espada.blade, -(o.sobe2 or 5) * sink, (o.giro or 5) * side)
+		end
+		return P
 	end
 end
 
-local FREE_WALK = { cycle = 0.68, duty = 0.44, front = 36, back = 42, chute = 5, joelho = 7, sobe = 0.3, cede = 0.04, lean = -5, twist = 9, roll = 2.5, peso = 0.07, braco = 34, bracoBase = 7, cruza = 12, abre = 5 }
-local FREE_RUN = { cycle = 0.6, duty = 0.23, front = 30, back = 48, chute = 22, joelho = 30, sobe = 0.75, cede = 0.16, lean = -17, twist = 17, roll = 4, peso = 0.05, braco = 72, bracoBase = 20, cruza = 24, abre = 9, air = 0.42 }
+local FREE_WALK = { cycle = 0.68, duty = 0.44, front = 36, back = 42, chute = 6, joelho = 8, sobe = 0.32, cede = 0.04, lean = -5, twist = 13, roll = 3.5, peso = 0.11, braco = 36, bracoBase = 7, cruza = 15, abre = 6 }
+local FREE_RUN = { cycle = 0.6, duty = 0.23, front = 30, back = 48, chute = 22, joelho = 30, sobe = 0.75, cede = 0.16, lean = -17, aceno = 4, twist = 20, roll = 5, peso = 0.08, braco = 74, bracoBase = 20, cruza = 26, abre = 10, atraso = 0.06, air = 0.42 }
 
 local function freeVariant(base, extra)
 	local o = table.clone(base)
 	for k, v in extra do
 		o[k] = v
 	end
-	return gaitDef(o, freeGait(o))
+	local def = gaitDef(o, freeGait(o))
+	def.liso = true
+	return def
 end
 
 ---------------------------------------------------------------- golpes e dash
@@ -1638,6 +1710,10 @@ local ESPADAO_1 = espadao({
 	{ 0.32, V(-19, 52, -5), V(-0.3, -0.25, -1.4), round(-98, -0.04), false, V(45, 8, 0), V(-48, -20, 0) },
 	{ 0.46, V(-15, 66, -5), V(-0.45, -0.3, -1.15), round(-138, -0.06), false, V(43, 10, 0), V(-46, -18, 0) },
 	{ 0.66, V(-13, 62, -4), V(-0.45, -0.34, -1.12), round(-134, -0.08), false, V(39, 10, 0), V(-42, -18, 0) },
+	-- a volta: a ponta desce e varre o chao ate a guarda, com um passo
+	{ 0.86, V(-16, 46, -2), V(-0.25, -0.52, -1.3), round(-82, -0.2), false, V(26, 12, 0), V(-22, -16, 0), V(3, -8, 0) },
+	{ 1.03, V(-11, 24, 1), V(0.1, -0.64, -1.35), round(-4, -0.23), V(-0.7, 0.7, 0.06), V(2, 17, -2), V(0, -11, 2), V(2, -4, 0) },
+	low(1.25),
 })
 -- a volta, da esquerda para a direita, trocando o pe da frente
 local ESPADAO_2 = espadao({
@@ -1648,6 +1724,9 @@ local ESPADAO_2 = espadao({
 	{ 0.3, V(-16, -42, 6), V(0.45, -0.1, -1.4), round(98, 0.05), false, V(-44, 25, 0), V(42, -10, 0) },
 	{ 0.45, V(-11, -60, 6), V(0.7, -0.15, -1), round(142, 0.1), false, V(-42, 25, 0), V(40, -12, 0) },
 	{ 0.66, V(-10, -57, 5), V(0.7, -0.2, -1), round(138, 0.06), false, V(-38, 25, 0), V(36, -12, 0) },
+	{ 0.85, V(-13, -36, 3), V(0.6, -0.48, -1.12), round(114, -0.13), false, V(-32, 24, -1), V(30, -11, 2), V(3, 8, 0) },
+	{ 1.02, V(-9, -6, 1), V(0.42, -0.64, -1.22), round(76, -0.2), V(-0.2, 0.7, -0.68), V(-24, 22, -2), V(22, -9, 3), V(2, 3, 0) },
+	low(1.22),
 })
 -- arrasta a ponta pelo chao e sobe rasgando
 local ESPADAO_3 = espadao({
@@ -1658,6 +1737,9 @@ local ESPADAO_3 = espadao({
 	{ 0.34, V(9, 42, -7), V(-0.1, 0.8, -1.2), V(-0.35, 0.93, -0.1), V(-0.25, 0, 0.95), V(33, 10, 0), V(-40, -18, 0), V(6, 0, 0), V(0, 0.15, 0) },
 	{ 0.5, V(11, 46, -7), V(-0.05, 1.02, -1), V(-0.36, 0.9, 0.25), V(-0.15, -0.3, 0.93), V(30, 10, 0), V(-36, -18, 0), V(8, 0, 0) },
 	{ 0.7, V(10, 42, -6), V(-0.05, 1, -1), V(-0.34, 0.92, 0.2), V(-0.15, -0.26, 0.93), V(28, 10, 0), V(-33, -18, 0), V(6, 0, 0) },
+	{ 0.92, V(0, 30, -3), V(0.1, 0.5, -1.28), V(0.05, 0.72, -0.69), V(-0.1, 0.5, 0.85), V(18, 13, 0), V(-18, -15, 1), V(4, -4, 0) },
+	{ 1.1, V(-12, 15, 0), V(0.3, -0.42, -1.36), V(0.55, 0.02, -0.83), UP, V(0, 17, -2), V(0, -11, 3), V(-2, -2, 0) },
+	low(1.34),
 })
 -- salta com o espadao atras da cabeca e racha o chao
 local ESPADAO_4 = espadao({
@@ -2071,12 +2153,12 @@ local GOLEM_3 = {
 function M.definicoes()
 	local d = table.clone(DEFS)
 	-- os mesmos com a espada na mao ou guardada
-	d.Andar = variant(WALK, {})
-	d.AndarEsq = variant(WALK, { torsoYaw = 42, legYaw = 82, amp = 27, lean = -5 })
-	d.AndarDir = variant(WALK, { torsoYaw = -42, legYaw = -82, amp = 27, lean = -5 })
-	d.Correr = variant(RUN, {})
-	d.CorrerEsq = variant(RUN, { torsoYaw = 55, legYaw = 84, amp = 38, lean = -24, headYaw = 12, twist = 9 })
-	d.CorrerDir = variant(RUN, { torsoYaw = -55, legYaw = -84, amp = 38, lean = -24, headYaw = -12, twist = 9 })
+	d.Andar = freeVariant(FREE_WALK, { espada = SIDE_SWORD, lean = -7, twist = 9 })
+	d.AndarEsq = freeVariant(FREE_WALK, { espada = SIDE_SWORD, torsoYaw = 42, legYaw = 80, braco = 24, twist = 7, headYaw = 6 })
+	d.AndarDir = freeVariant(FREE_WALK, { espada = SIDE_SWORD, torsoYaw = -42, legYaw = -80, braco = 24, twist = 7, headYaw = -6 })
+	d.Correr = freeVariant(FREE_RUN, { espada = RUN_SWORD, lean = -22, twist = 13, balanco = 12 })
+	d.CorrerEsq = freeVariant(FREE_RUN, { espada = RUN_SWORD, torsoYaw = 55, legYaw = 84, lean = -20, twist = 9, headYaw = 12 })
+	d.CorrerDir = freeVariant(FREE_RUN, { espada = RUN_SWORD, torsoYaw = -55, legYaw = -84, lean = -20, twist = 9, headYaw = -12 })
 	-- com a arma guardada, os dois bracos balancam
 	d.AndarLivre = freeVariant(FREE_WALK, {})
 	d.AndarLivreEsq = freeVariant(FREE_WALK, { torsoYaw = 40, legYaw = 80, braco = 24, headYaw = 6 })
@@ -2415,11 +2497,16 @@ function M.definicoes()
 	d.BonecoAndar = variant(WALK, { livre = true })
 	-- Espadao (arma com duasMaos em Armas): o nome da animacao de sempre com Duas no fim
 	d.ParadoDuas = {
-		length = 3, loop = true, priority = Enum.AnimationPriority.Idle, ground = "follow",
+		length = 5, loop = true, priority = Enum.AnimationPriority.Idle, ground = "follow",
 		fn = function(t)
-			local b = math.sin(TAU * t / 3)
-			local P = { torso = ori(-6 - 1.6 * b, 12, 0), head = ori(1.2 * b, 0, 0), ll = ori(-17, 20, -3), rl = ori(16, -8, 4) }
-			return hands(P, LOW.grip + V(0, 0.05 * b, 0), P.torso:VectorToObjectSpace(ori(0.8 * b, 0, 0) * LOW.blade), P.torso:VectorToObjectSpace(UP))
+			-- respira duas vezes por volta, passa o peso de um pe para o outro e a ponta da lamina desenha um oito, sempre atrasada
+			local a = TAU * t / 5
+			local b, w, late, slow = math.sin(2 * a), math.sin(a), math.sin(2 * a - 0.9), math.sin(a - 0.6)
+			local P = {
+				torso = CFrame.new(-0.07 * w, 0, 0) * ori(-7 - 2.2 * b, 12 + 3.5 * w, -1.8 * w),
+				head = ori(1.8 * b, 5 * slow, 0.8 * w), ll = ori(-17 - 1.5 * w, 20, -3), rl = ori(16 - 1.5 * w, -8, 4),
+			}
+			return hands(P, LOW.grip + V(0.05 * slow, 0.09 * late, 0.03 * slow), P.torso:VectorToObjectSpace(tip(LOW.blade, 2.6 * late, -4 * slow)), P.torso:VectorToObjectSpace(UP))
 		end,
 	}
 	d.ArDuas = {
@@ -2433,20 +2520,21 @@ function M.definicoes()
 	local function held(angle, y)
 		return { grip = LOW.grip, blade = round(angle, y) }
 	end
-	d.AndarDuas = variant(WALK, { torsoYaw = 12, twist = 5, lean = -9, cabo = held(50, -0.15) })
-	d.AndarDuasEsq = variant(WALK, { torsoYaw = 42, legYaw = 82, amp = 27, lean = -6, twist = 5, cabo = held(22, -0.12) })
-	d.AndarDuasDir = variant(WALK, { torsoYaw = -42, legYaw = -82, amp = 27, lean = -6, twist = 5, cabo = held(108, -0.12) })
+	d.AndarDuas = freeVariant(FREE_WALK, { torsoYaw = 12, twist = 10, lean = -9, cabo = held(50, -0.12) })
+	d.AndarDuasEsq = freeVariant(FREE_WALK, { torsoYaw = 42, legYaw = 80, lean = -6, twist = 8, headYaw = 6, cabo = held(22, -0.1) })
+	d.AndarDuasDir = freeVariant(FREE_WALK, { torsoYaw = -42, legYaw = -80, lean = -6, twist = 8, headYaw = -6, cabo = held(108, -0.1) })
 	-- correndo, a lamina vai para tras, rente ao chao
 	local function trail(angle)
 		return { grip = V(0.62, -0.72, -1), blade = round(angle, -0.06) }
 	end
-	d.CorrerDuas = variant(RUN, { torsoYaw = -24, twist = 7, lean = -30, cabo = trail(138) })
-	d.CorrerDuasEsq = variant(RUN, { torsoYaw = 50, legYaw = 84, amp = 38, lean = -24, headYaw = 12, twist = 6, cabo = trail(62) })
-	d.CorrerDuasDir = variant(RUN, { torsoYaw = -55, legYaw = -84, amp = 38, lean = -24, headYaw = -12, twist = 6, cabo = trail(164) })
+	d.CorrerDuas = freeVariant(FREE_RUN, { torsoYaw = -20, twist = 13, lean = -25, sobe2 = 6, giro = 10, solto = 1.2, cabo = trail(138) })
+	d.CorrerDuasEsq = freeVariant(FREE_RUN, { torsoYaw = 50, legYaw = 84, lean = -20, headYaw = 12, twist = 10, sobe2 = 6, giro = 9, cabo = trail(62) })
+	d.CorrerDuasDir = freeVariant(FREE_RUN, { torsoYaw = -55, legYaw = -84, lean = -20, headYaw = -12, twist = 10, sobe2 = 6, giro = 9, cabo = trail(164) })
 	d.EspadaoGolpe1, d.EspadaoGolpe2 = action(ESPADAO_1, 0.15, 0.4), action(ESPADAO_2, 0.13, 0.38)
 	d.EspadaoGolpe3, d.EspadaoGolpe4 = action(ESPADAO_3, 0.17, 0.42), action(ESPADAO_4, 0.33, 0.55)
 	for i = 1, 4 do
-		d["EspadaoGolpe" .. i].priority = Enum.AnimationPriority.Action2
+		d["EspadaoGolpe" .. i].priority, d["EspadaoGolpe" .. i].fps = Enum.AnimationPriority.Action2, 60 -- rapido: com 30 o arco da lamina fica quebrado
+		d["EspadaoGolpe" .. i].attrs.Volta = true -- o fim da animacao volta para a guarda: Movimento a deixa terminar se a pessoa ficar parada
 	end
 	for _, name in { "DashFrente", "DashFrente2", "DashTras", "DashEsq", "DashDir", "Eclipse", "Vortice", "Laminas", "RuinaRaio", "Ruina" } do
 		d[name .. "Duas"] = duas(d[name])

@@ -937,10 +937,23 @@ weaponRemote.OnServerEvent:Connect(function(player: Player, drawn: unknown, want
 		if character:GetAttribute("Estilo") == styles[chosen] and old then
 			return
 		end
+		local source = ReplicatedStorage.ArmasModelos[styles[chosen]]
+		if not source:GetAttribute("Pronta") then
+			-- primeiros segundos do servidor: as malhas ainda estao sendo feitas (RefazMalhas), e a copia sairia sem pedacos
+			local ask = os.clock()
+			character:SetAttribute("PedidoArma", ask)
+			repeat
+				task.wait(0.2)
+			until source:GetAttribute("Pronta") or not character.Parent
+			if not character.Parent or character:GetAttribute("PedidoArma") ~= ask then
+				return
+			end
+			old = character:FindFirstChild("Espada")
+		end
 		player:SetAttribute("Estilo" .. drawn, chosen)
 		player:SetAttribute("Estilo", styles[chosen])
 		character:SetAttribute("Estilo", styles[chosen])
-		local new = ReplicatedStorage.ArmasModelos[styles[chosen]]:Clone()
+		local new = source:Clone()
 		new.Name = "Espada" -- o nome que as animacoes movem
 		new.Parent = character
 		grip.Part1, sheath.Part1 = new, new
