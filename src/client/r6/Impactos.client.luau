@@ -42,6 +42,8 @@ local STYLES: { Style } = {
 	{ cor = Color3.fromRGB(80, 200, 255), tamanho = 1.7, tremor = 1.4, forte = true, som = "acertoForte" }, -- 18 = orbe grande, Meteoro
 	{ cor = Color3.fromRGB(120, 255, 170), tamanho = 0.95, tremor = 0.2, forte = false, som = "acerto" }, -- 19 = alma, invocados
 	{ cor = Color3.fromRGB(90, 255, 150), tamanho = 1.7, tremor = 1.2, forte = true, som = "acertoForte" }, -- 20 = alma forte, colosso
+	{ cor = Color3.fromRGB(255, 120, 132), tamanho = 0.85, tremor = 0.3, forte = false, som = "acerto" }, -- 21 = adagas
+	{ cor = Color3.fromRGB(255, 58, 82), tamanho = 1.7, tremor = 1.6, forte = true, som = "acertoForte" }, -- 22 = adagas forte, Cruz Rubra
 }
 
 local player = Players.LocalPlayer
@@ -52,6 +54,7 @@ local attackRemote = ReplicatedStorage:WaitForChild("Combate"):WaitForChild("Ata
 local Sons = require(ReplicatedStorage:WaitForChild("Sons") :: ModuleScript) :: any
 local EfeitosFalcao = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosFalcao") :: ModuleScript) :: any
 local EfeitosMontanha = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosMontanha") :: ModuleScript) :: any
+local EfeitosAdagas = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosAdagas") :: ModuleScript) :: any
 local EfeitosCeu = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosCeu") :: ModuleScript) :: any
 local EfeitosCova = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosCova") :: ModuleScript) :: any
 local EfeitosSelo = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosSelo") :: ModuleScript) :: any
@@ -235,6 +238,8 @@ local function addView(instance: Instance)
 			EfeitosFalcao.sombra(instance)
 		elseif instance:GetAttribute("Travado") == "Lajes" then
 			EfeitosMontanha.lajes(instance)
+		elseif instance:GetAttribute("Travado") == "Facas" then
+			EfeitosAdagas.facas(instance)
 		else
 			EfeitosSelo.prender(instance)
 		end

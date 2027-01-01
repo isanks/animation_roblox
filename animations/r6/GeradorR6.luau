@@ -76,6 +76,10 @@ local function addSword(character)
 	sheath.C0 = CFrame.fromMatrix(Vector3.new(0, 0, 0.62) - down * 2, Vector3.zAxis, (-down):Cross(Vector3.zAxis), -down)
 	sheath.Parent = character.Torso
 	joint.Enabled = false -- comeca guardada; Movimento saca
+	-- juntas da segunda lamina: sem peca, a nao ser com as adagas (Combate liga a peca "Esquerda")
+	local second, holster = joint:Clone(), sheath:Clone()
+	second.Name, second.Part0, second.Part1, second.Parent = "PunhoE", character["Left Arm"], nil, character["Left Arm"]
+	holster.Name, holster.Part1, holster.Parent = "BainhaE", nil, character.Torso
 end
 
 -- As outras armas. A peca principal tambem se chama "Espada": e o nome que as animacoes movem na junta Punho.
@@ -89,7 +93,30 @@ end
 local function turned(x, y, z, rx, ry, rz)
 	return CFrame.new(x, y, z) * CFrame.Angles(math.rad(rx or 0), math.rad(ry or 0), math.rad(rz or 0))
 end
+-- as adagas ficam cruzadas nas costas, um cabo sobre cada ombro
+local function crossed(side)
+	local down = Vector3.new(-0.55 * side, -0.83, 0).Unit
+	return CFrame.fromMatrix(Vector3.new(0, 0, 0.68 + 0.1 * side) - down * 1.05, Vector3.zAxis, (-down):Cross(Vector3.zAxis), -down)
+end
+local CRIMSON, DAGGER = Color3.fromRGB(255, 44, 68), Color3.fromRGB(206, 210, 226)
 local WEAPONS = {
+	-- duas = o mesmo desenho repetido na peca "Esquerda", da outra mao
+	Adagas = {
+		duas = true, bainha = crossed(1), bainhaE = crossed(-1),
+		cabo = { Vector3.new(0.22, 0.26, 0.85), Color3.fromRGB(44, 30, 42) },
+		pecas = {
+			{ "Part", Vector3.new(0.26, 0.3, 0.12), turned(0, 0, 0.2), DARK_WOOD },
+			{ "Part", Vector3.new(0.3, 0.3, 0.3), turned(0, 0, 0.52, 45, 0, 0), IRON },
+			{ "Part", Vector3.new(0.2, 0.18, 0.18), turned(0, 0, 0.72, 45, 0, 0), CRIMSON, true },
+			{ "WedgePart", Vector3.new(0.24, 0.24, 0.6), turned(0, 0.3, -0.52, 50, 0, 0), IRON },
+			{ "WedgePart", Vector3.new(0.24, 0.24, 0.6), turned(0, -0.3, -0.52, -50, 0, 180), IRON },
+			{ "Part", Vector3.new(0.14, 0.42, 0.9), turned(0, 0.02, -0.95, -4, 0, 0), DAGGER },
+			{ "Part", Vector3.new(0.13, 0.36, 0.7), turned(0, 0.02, -1.6, 7, 0, 0), DAGGER },
+			{ "WedgePart", Vector3.new(0.12, 0.34, 0.75), turned(0, -0.06, -2.25, 7, 0, 180), DAGGER },
+			{ "WedgePart", Vector3.new(0.12, 0.22, 0.4), turned(0, 0.3, -1.1, 0, 180, 0), DAGGER },
+			{ "Part", Vector3.new(0.18, 0.07, 1.5), turned(0, 0.02, -1.25, 1, 0, 0), CRIMSON, true },
+		},
+	},
 	Lanca = {
 		bainha = onBack(-0.4) * CFrame.Angles(0, math.pi, 0), -- ponta para cima
 		cabo = { Vector3.new(0.22, 0.22, 7), WOOD },
@@ -488,9 +515,10 @@ local function buildWeapons(character)
 	sword.Name, sword.Parent = "Espada", folder
 	for name, spec in WEAPONS do
 		-- o cabo fica centrado na mao; `cabo[3]` empurra a madeira para a frente
-		local handle = part(name, Vector3.new(0.2, 0.2, 0.6), spec.cabo[2], Enum.Material.Wood, folder)
 		local list = table.clone(spec.pecas)
 		table.insert(list, { "Part", spec.cabo[1], turned(0, 0, spec.cabo[3] or 0), spec.cabo[2] })
+		local handle = part(name, Vector3.new(0.2, 0.2, 0.6), spec.cabo[2], Enum.Material.Wood, folder)
+		local function fill(handle)
 		for _, row in list do
 			local p = Instance.new(if row[1] == "Bola" then "Part" else row[1])
 			if row[1] == "Bola" then
@@ -506,6 +534,14 @@ local function buildWeapons(character)
 				w.C0 = row[3]
 			end
 			w.Parent = p
+		end
+		end
+		fill(handle)
+		if spec.duas then
+			local second = part("Esquerda", handle.Size, handle.Color, handle.Material, handle)
+			second.CFrame = handle.CFrame * CFrame.new(-2, 0, 0)
+			fill(second)
+			handle:SetAttribute("BainhaE", spec.bainhaE)
 		end
 		local outline = character.Espada.Contorno:Clone()
 		outline.Adornee, outline.Parent = handle, handle
@@ -621,7 +657,9 @@ local joints = {}
 local function readJoints(c)
 	joints = {}
 	for _, j in c:GetDescendants() do
-		if j:IsA("Motor6D") then
+		if j.Name == "PunhoE" then
+			joints.Esquerda = { c0 = j.C0, c1 = j.C1 }
+		elseif j:IsA("Motor6D") then
 			joints[j.Part1.Name] = { c0 = j.C0, c1 = j.C1 }
 		end
 	end
@@ -654,13 +692,15 @@ local function lowest(cf)
 	return low
 end
 
--- P: torso (CFrame), head/ll/rl (rotacao no mundo), la/ra (no tronco), blade (direcao no tronco), liftL/liftR
+-- P: torso (CFrame), head/ll/rl (rotacao no mundo), la/ra (no tronco), blade (direcao no tronco), liftL/liftR;
+-- bladeL = direcao da adaga da mao esquerda, so nas animacoes delas
 local function solve(P)
 	local tr = rotOf(P.torso)
 	local dl = legMotion(tr, P.ll, P.liftL or Vector3.zero, -1)
 	local dr = legMotion(tr, P.rl, P.liftR or Vector3.zero, 1)
 	local left, right = legPart(P.torso, "Left Leg", dl), legPart(P.torso, "Right Leg", dr)
 	local ba = P.ra:VectorToObjectSpace(P.blade)
+	local bl = P.bladeL and P.la:VectorToObjectSpace(P.bladeL)
 	return {
 		low = math.min(lowest(left), lowest(right)),
 		left = left,
@@ -673,6 +713,7 @@ local function solve(P)
 			["Left Leg"] = dl,
 			["Right Leg"] = dr,
 			Espada = CFrame.Angles(math.atan2(ba.Y, -ba.Z), 0, 0),
+			Esquerda = bl and CFrame.Angles(math.atan2(bl.Y, -bl.Z), 0, 0),
 		},
 	}
 end
@@ -722,7 +763,9 @@ local function bake(name, def)
 		for _, limb in { "Head", "Left Arm", "Right Arm", "Left Leg", "Right Leg" } do
 			local pose = newPose(limb, transform(limb, s.motions[limb]), weight(limb), torso)
 			if limb == "Right Arm" then
-				newPose("Espada", transform("Espada", s.motions.Espada), 1, pose)
+				newPose("Espada", transform("Espada", s.motions.Espada), if def.soEsquerda then 0 else 1, pose)
+			elseif limb == "Left Arm" and s.motions.Esquerda then
+				newPose("Esquerda", transform("Esquerda", s.motions.Esquerda), 1, pose)
 			end
 		end
 		kf.Parent = ks
@@ -886,16 +929,18 @@ local function keyed(keys)
 			end, t)
 		end
 		local tor, arm, blade = vec("torso"), vec("arm").Unit, vec("blade").Unit
-		local la, ll, rl, hd = vec("la"), vec("ll"), vec("rl"), vec("head", V(0, 0, 0))
+		local bladeL = if keys[1].armL then vec("bladeL").Unit else nil
+		local la, ll, rl, hd = vec("la", V(0, 0, 0)), vec("ll"), vec("rl"), vec("head", V(0, 0, 0))
 		local function e(v)
 			return ori(v.X, v.Y, v.Z)
 		end
 		return {
 			torso = CFrame.new(vec("off", V(0, 0, 0))) * e(tor),
 			head = e(hd),
-			la = ori(0, la.Y, la.Z) * ori(la.X, 0, 0),
+			la = if bladeL then armTo(vec("armL").Unit, bladeL) else ori(0, la.Y, la.Z) * ori(la.X, 0, 0),
 			ra = armTo(arm, blade),
 			blade = blade,
+			bladeL = bladeL,
 			ll = e(ll),
 			rl = e(rl),
 		}
@@ -1375,6 +1420,165 @@ do
 	end
 	JUIZO = world(rows)
 end
+-- Adagas: um braco e uma lamina de cada lado. Chave: { t, tronco, bracoD, laminaD, bracoE, laminaE, pernaE, pernaD, cabeca, deslocamento }
+local function twin(rows)
+	local keys = {}
+	for i, r in rows do
+		local arm, blade = aim(r[2], r[3], r[4])
+		local armL, bladeL = aim(r[2], r[5], r[6])
+		keys[i] = { t = r[1], torso = r[2], arm = arm, blade = blade, armL = armL, bladeL = bladeL, ll = r[7], rl = r[8], head = r[9] or ZERO, off = r[10] or ZERO }
+	end
+	return keys
+end
+-- o mesmo golpe com a outra mao
+local function mirrored(rows)
+	local function turn(v)
+		return v and V(v.X, -v.Y, -v.Z)
+	end
+	local function flip(v)
+		return v and V(-v.X, v.Y, v.Z)
+	end
+	local list = {}
+	for i, r in rows do
+		list[i] = { r[1], turn(r[2]), flip(r[5]), flip(r[6]), flip(r[3]), flip(r[4]), turn(r[8]), turn(r[7]), turn(r[9]), flip(r[10]) }
+	end
+	return list
+end
+-- linha com os dois lados iguais
+local function both(t, torso, arm, blade, ll, rl, head, off)
+	return { t, torso, arm, blade, V(-arm.X, arm.Y, arm.Z), V(-blade.X, blade.Y, blade.Z), ll, rl, head, off }
+end
+local READY_R, TIP_R, READY_L, TIP_L = V(0.5, -0.6, -0.6), V(-0.3, 0.5, -0.8), V(-0.45, -0.42, -0.78), V(0.35, 0.5, -0.78)
+local COCKED_L, COCKED_TIP = V(-0.75, -0.3, 0.55), V(-0.5, 0.35, -0.75)
+local function ready(t)
+	return { t, V(-12, -20, 0), READY_R, TIP_R, READY_L, TIP_L, V(24, 5, 0), V(-24, -22, 0) }
+end
+local ADAGA_A = { -- corte de fora para dentro
+	{ 0, V(-8, -34, 2), V(0.95, -0.05, 0.1), V(0.75, 0.15, -0.6), READY_L, TIP_L, V(20, 5, 0), V(-22, -24, 0) },
+	{ 0.06, V(-10, -54, 5), V(0.88, 0.1, 0.45), V(0.8, 0.3, 0.5), V(-0.35, -0.25, -0.9), TIP_L, V(28, 5, 0), V(-30, -30, 0) },
+	{ 0.12, V(-18, 8, 0), V(0.35, -0.05, -0.93), V(0.6, 0, -0.8), V(-0.7, -0.35, -0.3), COCKED_TIP, V(34, 5, 0), V(-34, -24, 0) },
+	{ 0.18, V(-20, 50, -5), V(-0.65, -0.2, -0.73), V(-0.95, 0, -0.25), COCKED_L, COCKED_TIP, V(36, 10, 0), V(-38, -16, 0) },
+	{ 0.32, V(-17, 54, -5), V(-0.7, -0.26, -0.66), V(-0.95, 0.05, 0.05), COCKED_L, COCKED_TIP, V(33, 12, 0), V(-35, -15, 0) },
+}
+local ADAGA_B = { -- sobe em diagonal
+	{ 0, V(-20, -34, 6), V(0.75, -0.65, 0.1), V(0.6, -0.5, -0.6), READY_L, TIP_L, V(26, 5, 0), V(-26, -24, 0) },
+	{ 0.06, V(-28, -50, 10), V(0.62, -0.72, 0.35), V(0.5, -0.5, 0.7), V(-0.35, -0.25, -0.9), TIP_L, V(36, 5, 0), V(-34, -30, 0) },
+	{ 0.12, V(-14, 4, 2), V(0.35, -0.3, -0.9), V(0.6, 0.1, -0.8), V(-0.7, -0.35, -0.3), COCKED_TIP, V(32, 5, 0), V(-36, -24, 0) },
+	{ 0.18, V(2, 44, -6), V(-0.5, 0.68, -0.54), V(-0.7, 0.7, 0), COCKED_L, COCKED_TIP, V(26, 10, 0), V(-38, -16, 0) },
+	{ 0.32, V(3, 48, -6), V(-0.52, 0.74, -0.42), V(-0.6, 0.7, 0.35), COCKED_L, COCKED_TIP, V(24, 12, 0), V(-35, -15, 0) },
+}
+local FOLD, FOLD_TIP = V(-0.5, -0.05, -0.86), V(-0.8, 0.55, -0.2) -- bracos cruzados no peito
+local WIDE, WIDE_TIP = V(0.95, -0.12, 0.25), V(0.75, 0, 0.65)
+local ADAGA_X = {
+	both(0, V(-22, 0, 0), FOLD, FOLD_TIP, V(30, 5, 0), V(-28, -10, 0)),
+	both(0.1, V(-34, 0, 0), V(-0.58, -0.1, -0.8), V(-0.85, 0.5, -0.1), V(48, 5, 0), V(-42, -10, 0), V(-10, 0, 0)),
+	both(0.17, V(-12, 0, 0), V(0.5, 0.1, -0.86), V(0.75, 0.2, -0.6), V(40, 5, 0), V(-44, -10, 0)),
+	both(0.24, V(8, 0, 0), WIDE, WIDE_TIP, V(32, 5, 0), V(-46, -12, 0), V(6, 0, 0)),
+	both(0.42, V(7, 0, 0), V(0.94, -0.2, 0.25), WIDE_TIP, V(30, 5, 0), V(-42, -12, 0), V(4, 0, 0)),
+	ready(0.6),
+}
+local CRUZ = twin({
+	ready(0),
+	both(0.22, V(16, 0, 0), V(-0.2, 0.96, -0.1), V(-0.35, 0.4, 0.85), V(-10, 5, 0), V(-30, -10, 0), V(8, 0, 0)),
+	both(0.38, V(20, 0, 0), V(-0.26, 0.96, 0.05), V(-0.4, 0.2, 0.9), V(-12, 5, 0), V(-34, -10, 0), V(10, 0, 0), V(0, 0.3, 0)),
+	both(0.45, V(-14, 0, 0), V(0.25, 0.2, -0.95), V(0.1, 0.6, -0.8), V(40, 5, 0), V(-40, -12, 0), ZERO),
+	both(0.52, V(-36, 0, 0), V(0.7, -0.68, -0.1), V(0.6, -0.6, 0.5), V(56, 5, 0), V(-52, -14, 0), V(-14, 0, 0)),
+	both(0.78, V(-33, 0, 0), V(0.7, -0.7, 0), V(0.6, -0.55, 0.55), V(52, 5, 0), V(-48, -14, 0), V(-10, 0, 0)),
+	ready(1.05),
+})
+local RODA
+do
+	local rows = {
+		ready(0),
+		both(0.24, V(-42, 0, 0), FOLD, FOLD_TIP, V(64, 6, 0), V(-40, -10, 0), V(-20, 0, 0)),
+		both(0.42, V(-46, -20, 0), FOLD, FOLD_TIP, V(68, 6, 0), V(-42, -10, 0), V(-24, 0, 0)),
+	}
+	for i, t in { 0.5, 0.58, 0.66, 0.76 } do -- abre os bracos e da uma volta inteira
+		local yaw = 90 * i - 30
+		local r = ori(0, yaw, 0)
+		local row = both(t, V(-10, yaw, 0), V(0.97, -0.05, 0.1), V(0.97, 0, -0.25), V(22, yaw, -6), V(-22, yaw, 6), V(0, yaw, 0), V(0, 0.7 * math.sin(i * 0.8), 0))
+		for k = 3, 6 do
+			row[k] = r:VectorToWorldSpace(row[k])
+		end
+		table.insert(rows, row)
+	end
+	local last = ready(1.15)
+	last[2], last[7], last[8], last[9] = V(-12, 340, 0), V(24, 365, 0), V(-24, 338, 0), V(0, 360, 0)
+	local held = both(0.92, V(-26, 350, 0), V(0.9, -0.3, 0.25), V(0.8, 0, 0.6), V(44, 362, 0), V(-38, 346, 0), V(-8, 360, 0))
+	table.insert(rows, held)
+	table.insert(rows, last)
+	RODA = twin(rows)
+end
+local function throwing(hold)
+	return twin({
+		ready(0),
+		{ 0.2, V(8, -52, 4), V(0.5, 0.6, 0.62), V(0.1, 0.8, 0.5), V(-0.2, 0.05, -0.97), V(0.3, 0.6, -0.7), V(-8, 5, 0), V(-28, -34, 0), V(0, 0, 0) },
+		{ 0.28, V(6, -46, 4), V(0.55, 0.65, 0.5), V(0.1, 0.9, 0.3), V(-0.2, 0.05, -0.97), V(0.3, 0.6, -0.7), V(10, 5, 0), V(-30, -32, 0), V(0, 0, 0) },
+		{ 0.35, V(-26, 34, -4), V(0.05, 0.1, -0.99), V(-0.1, 0.25, -0.96), COCKED_L, COCKED_TIP, V(46, 5, 0), V(-42, -18, 0), V(-4, 0, 0) },
+		{ hold, V(-24, 32, -4), V(0, 0.05, -0.99), V(-0.1, 0.2, -0.97), COCKED_L, COCKED_TIP, V(42, 5, 0), V(-40, -18, 0), V(-4, 0, 0) },
+		ready(hold + 0.3),
+	})
+end
+local DANCA
+do
+	local rows = { ready(0), both(0.24, V(-36, 0, 0), FOLD, FOLD_TIP, V(52, 5, 0), V(-40, -10, 0), V(-14, 0, 0)) }
+	for i = 1, 4 do -- corta no lugar enquanto as sombras cruzam o alvo
+		local list = if i % 2 == 1 then ADAGA_A else mirrored(ADAGA_A)
+		for _, k in { 3, 4 } do
+			local row = table.clone(list[k])
+			row[1] = 0.36 + 0.21 * (i - 1) + 0.08 * (k - 3)
+			table.insert(rows, row)
+		end
+	end
+	for _, row in {
+		both(1.24, V(-34, 0, 0), V(-0.58, -0.1, -0.8), V(-0.85, 0.5, -0.1), V(50, 5, 0), V(-42, -10, 0), V(-10, 0, 0)),
+		both(1.35, V(-8, 0, 0), V(0.6, 0.1, -0.8), V(0.8, 0.2, -0.5), V(46, 5, 0), V(-46, -10, 0)),
+		both(1.42, V(8, 0, 0), WIDE, WIDE_TIP, V(38, 5, 0), V(-48, -12, 0), V(6, 0, 0)),
+		both(1.64, V(6, 0, 0), WIDE, WIDE_TIP, V(34, 5, 0), V(-44, -12, 0), V(4, 0, 0)),
+		ready(1.95),
+	} do
+		table.insert(rows, row)
+	end
+	DANCA = twin(rows)
+end
+-- Sete Sombras: some em 0.3, reaparece em 3.45 atras do alvo, de costas para ele, e fecha as laminas em 4.5.
+local SETE
+do
+	local function row(t, x, arm, blade, ll, rl, head, z)
+		return both(t, V(x, 0, 0), arm, blade, ll, rl, head, V(0, 0, z))
+	end
+	local LOW, LOW_TIP = V(0.78, -0.55, 0.3), V(0.75, -0.2, 0.62)
+	local STAND_L, STAND_R = V(14, 8, 0), V(-16, -12, 0)
+	SETE = twin({
+		ready(0),
+		row(0.28, -38, FOLD, FOLD_TIP, V(54, 5, 0), V(-40, -10, 0), V(-14, 0, 0), 0),
+		row(0.5, -38, FOLD, FOLD_TIP, V(54, 5, 0), V(-40, -10, 0), V(-14, 0, 0), 0),
+		row(3.3, -44, LOW, LOW_TIP, V(66, 5, 0), V(-52, -10, 0), V(-20, 0, 0), -14),
+		row(3.42, -44, LOW, LOW_TIP, V(66, 5, 0), V(-52, -10, 0), V(-20, 0, 0), -14),
+		row(3.62, -42, LOW, LOW_TIP, V(64, 5, 0), V(-50, -10, 0), V(-30, 0, 0), -15.8),
+		row(3.78, -36, LOW, LOW_TIP, V(54, 5, 0), V(-44, -10, 0), V(-30, 0, 0), -16),
+		row(4.1, -8, V(0.62, 0.1, -0.78), V(0.2, 0.95, -0.2), STAND_L, STAND_R, V(-16, 0, 0), -16),
+		row(4.38, -5, V(0.28, 0, -0.96), V(-0.35, 0.92, -0.15), STAND_L, STAND_R, V(-18, 0, 0), -16),
+		row(4.5, -7, V(-0.16, -0.06, -0.98), V(-0.72, 0.68, -0.1), STAND_L, STAND_R, V(-22, 0, 0), -16),
+		row(5.6, -6, V(-0.16, -0.08, -0.98), V(-0.72, 0.68, -0.1), STAND_L, STAND_R, V(-18, 0, 0), -16),
+		row(5.74, -8, READY_R, TIP_R, STAND_L, STAND_R, ZERO, -16),
+		row(5.8, -8, READY_R, TIP_R, STAND_L, STAND_R, ZERO, 0),
+		row(5.9, -8, READY_R, TIP_R, STAND_L, STAND_R, ZERO, 0),
+		ready(6.3),
+	})
+end
+-- as duas maos vao juntas aos cabos, sobre os ombros
+local function reachBoth(from, to)
+	local function key(t, p)
+		return { t = t, torso = ZERO, arm = p.arm, blade = p.blade, armL = V(-p.arm.X, p.arm.Y, p.arm.Z), bladeL = V(-p.blade.X, p.blade.Y, p.blade.Z), ll = ZERO, rl = ZERO }
+	end
+	local def = action({
+		key(0, from), key(0.1, { arm = V(0.9, 0.3, -0.1), blade = V(0.3, 0.8, 0.4) }), key(0.2, OVER), key(0.27, OVER),
+		key(0.38, { arm = V(0.9, 0.2, -0.3), blade = V(0.3, 0.9, 0.1) }), key(0.55, to),
+	}, 0, 0, "clamp")
+	def.so = { "Right Arm", "Left Arm" }
+	return def
+end
 local METEORO = world({
 	{ 0, V(-6, -14, 0), V(0.5, -0.6, -0.5), V(0, 1, -0.1), V(10, 0, -14), V(14, 5, 0), V(-15, -22, 0) },
 	{ 0.24, V(10, -10, 2), V(0.28, 0.95, -0.1), V(0, 1, 0), V(164, 0, -16), V(16, 8, 0), V(-22, -20, 0), V(16, 0, 0) },
@@ -1804,6 +2008,20 @@ function M.definicoes()
 	d.Helice, d.Cravar, d.FalcaoAbre, d.MilAgulhas, d.QuedaDoFalcao = action(HELICE), action(ARREMESSO), action(ARREMESSO), action(AGULHAS), action(FALCAO)
 	d.Orbita, d.SemPeso, d.Constelacao, d.FimDoCeu = action(ORBITA), action(SEM_PESO), action(CONSTELACAO), action(CEU)
 	d.Arranque, d.Mordaca, d.Moinho, d.MontanhaAbre, d.JuizoDaMontanha = action(ARRANQUE), action(MORDACA), action(MOINHO), action(MONTANHA_ABRE), action(JUIZO)
+	d.AdagasGolpe1, d.AdagasGolpe2 = action(twin(ADAGA_A), 0.07, 0.2), action(twin(mirrored(ADAGA_A)), 0.07, 0.2)
+	d.AdagasGolpe3, d.AdagasGolpe4 = action(twin(ADAGA_B), 0.07, 0.2), action(twin(mirrored(ADAGA_B)), 0.07, 0.2)
+	d.AdagasGolpe5 = action(twin(ADAGA_X), 0.12, 0.27)
+	d.CruzRubra, d.RodaDeFacas, d.DancaDasSombras, d.SeteSombras = action(CRUZ), action(RODA), action(DANCA), action(SETE)
+	d.Alfinetar, d.SombrasAbre = action(throwing(0.6)), action(throwing(1.6))
+	local low = { arm = REST.arm, blade = REST.blade }
+	d.SacarAdagas, d.GuardarAdagas = reachBoth(LOOSE, low), reachBoth(low, LOOSE)
+	-- o andar e o correr sao os de sempre; o porte so firma a adaga na mao esquerda
+	d.PorteAdagas = {
+		length = 2, loop = true, priority = Enum.AnimationPriority.Action, ground = "clamp", so = {}, soEsquerda = true,
+		fn = function()
+			return { torso = CFrame.identity, head = CFrame.identity, la = CFrame.identity, ra = CFrame.identity, ll = CFrame.identity, rl = CFrame.identity, blade = V(0, 0, -1), bladeL = V(0, 0.2, -1).Unit }
+		end,
+	}
 	d.CeuAbre = action(slower(METEORO, 0.4, 0))
 	d.MaosDaCova, d.CortejoAbre, d.Cortejo = action(MAOS), action(CORTEJO_ABRE), action(CORTEJO)
 	-- Guerreiro: curvado, manca e arrasta a espada; nos golpes o peso dela o leva junto
@@ -1879,7 +2097,7 @@ function M.definicoes()
 		{ 0.46, V(-6, -16, 0), ZERO, V(0, 16, 0), V(96, 0, 2), V(-70, 0, 46), V(26, 0, 0), V(-28, -20, 0) },
 		{ 0.8, V(-4, 0, 0), ZERO, ZERO, V(8, 0, 12), V(8, 0, 12), BASE_L, BASE_R },
 	})
-	local casts = { Perfurar = true, Helice = true, Cravar = true, FalcaoAbre = true, MilAgulhas = true, QuedaDoFalcao = true, Terremoto = true, Arranque = true, Mordaca = true, Moinho = true, MontanhaAbre = true, JuizoDaMontanha = true, Meteoro = true, Invocar = true, Colosso = true, Almas = true, Orbita = true, SemPeso = true, Constelacao = true, FimDoCeu = true, CeuAbre = true, MaosDaCova = true, CortejoAbre = true, Cortejo = true, ColossoCrava = true, ColossoGolpe = true }
+	local casts = { Perfurar = true, Helice = true, Cravar = true, FalcaoAbre = true, MilAgulhas = true, QuedaDoFalcao = true, Terremoto = true, CruzRubra = true, RodaDeFacas = true, Alfinetar = true, DancaDasSombras = true, SombrasAbre = true, SeteSombras = true, SacarAdagas = true, GuardarAdagas = true, Arranque = true, Mordaca = true, Moinho = true, MontanhaAbre = true, JuizoDaMontanha = true, Meteoro = true, Invocar = true, Colosso = true, Almas = true, Orbita = true, SemPeso = true, Constelacao = true, FimDoCeu = true, CeuAbre = true, MaosDaCova = true, CortejoAbre = true, Cortejo = true, ColossoCrava = true, ColossoGolpe = true }
 	for name in d do
 		if string.match(name, "^%a+Golpe%d$") or casts[name] then
 			d[name].priority = Enum.AnimationPriority.Action2 -- acima do Porte
@@ -1935,7 +2153,7 @@ local function buildInputs()
 	add("Skill3", T.Bool, { { K.C }, { K.ButtonR1 } })
 	add("Skill4", T.Bool, { { K.V }, { K.ButtonL1 } })
 	add("Skill5", T.Bool, { { K.G }, { K.DPadUp } })
-	for i, key in { K.One, K.Two, K.Three, K.Four, K.Five } do
+	for i, key in { K.One, K.Two, K.Three, K.Four, K.Five, K.Six } do
 		add("Arma" .. i, T.Bool, { { key } })
 	end
 	add("ProximaArma", T.Bool, { { K.DPadRight } })

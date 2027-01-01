@@ -218,6 +218,9 @@ function Ataques.golpe(root: BasePart, visual: any)
 	if visual.corte then
 		Efeitos.corte(root, visual.corte)
 	end
+	if visual.corte2 then
+		Efeitos.corte(root, visual.corte2)
+	end
 	if visual.estocada then
 		Ataques.estocada(root, visual.estocada)
 	end
@@ -235,11 +238,13 @@ end
 
 -- Skills ----------------------------------------------------------------------
 
--- Carga comum: energia puxada para a ponta da arma. `tip` = distancia da mao ate a ponta.
-function Ataques.carga(given: string, tip: number): (Model, number) -> (() -> ())
+-- Carga comum: energia puxada para a ponta da arma. `tip` = distancia da mao ate a ponta. piece = outra peca que nao a
+-- principal ("Esquerda" nas adagas).
+function Ataques.carga(given: string, tip: number, piece: string?): (Model, number) -> (() -> ())
 	return function(character, duration)
 		local palette = tone(character, given)
-		local weapon = character:FindFirstChild("Espada") :: BasePart
+		local main = character:FindFirstChild("Espada") :: BasePart
+		local weapon = (if piece then main:FindFirstChild(piece) or main else main) :: BasePart
 		local air = newAnchor(CFrame.identity)
 		local color = COLORS[palette]
 		local flare, halo = Energia.peca(air, "plano", "estrela_" .. palette), Energia.peca(air, "plano", "estouro_" .. palette)

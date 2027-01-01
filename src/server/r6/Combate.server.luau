@@ -52,6 +52,14 @@ local SKILLS: { [string]: Skill } = {
 		rajada = { golpes = 4, intervalo = 0.2, tempos = { 0.12, 0.4, 0.62, 0.79 }, fim = 0.95, blow = { golpe = 15, dano = 6, empurrao = 4, duracao = 0.08, subida = 0, pausa = 0.03, reacao = 1 } },
 	},
 	JuizoDaMontanha = { golpe = 16, dano = 80, empurrao = 50, duracao = 0.9, subida = 58, pausa = 0.14, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(16, 16, 24), giro = true, caido = 3.9, palco = 12, rota = { { 0.1, 2.2, 12, 30 } }, raio = { alcance = 30, velocidade = 70, largura = 6, cena = 5, erro = 5 } },
+	CruzRubra = { golpe = 22, dano = 36, empurrao = 70, duracao = 0.5, subida = 30, pausa = 0.12, reacao = 4, espera = 0.45, recarga = 7, caixa = Vector3.new(9, 8, 22) },
+	RodaDeFacas = { golpe = 22, dano = 28, empurrao = 14, duracao = 0.5, subida = 72, pausa = 0.1, reacao = 4, espera = 0.5, recarga = 10, caixa = Vector3.new(22, 9, 22), emVolta = true },
+	Alfinetar = { golpe = 21, dano = 8, empurrao = 0, duracao = 0.1, subida = 0, pausa = 0.06, reacao = 3, espera = 0.35, recarga = 12, caixa = Vector3.zero, trava = 3, prende = "Facas", raio = { alcance = 34, velocidade = 95, largura = 6, erro = 5 } },
+	DancaDasSombras = {
+		golpe = 22, dano = 14, empurrao = 20, duracao = 0.2, subida = 0, pausa = 0.1, reacao = 3, espera = 0.3, recarga = 9, caixa = Vector3.new(11, 8, 15),
+		rajada = { golpes = 7, intervalo = 0.13, fim = 1.05, blow = { golpe = 21, dano = 4, empurrao = 0, duracao = 0.05, subida = 0, pausa = 0.02, reacao = 1 } },
+	},
+	SeteSombras = { golpe = 22, dano = 80, empurrao = 14, duracao = 0.7, subida = 60, pausa = 0.14, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(16, 16, 24), giro = true, caido = 3.6, palco = 10, rota = { { 0.1, 1, 10, 30 } }, raio = { alcance = 36, velocidade = 90, largura = 6, cena = 4.5, erro = 5 } },
 	Meteoro = { golpe = 18, dano = 42, empurrao = 40, duracao = 0.6, subida = 50, pausa = 0.12, reacao = 4, espera = 0.85, recarga = 9, caixa = Vector3.new(22, 14, 24), distancia = 15, mira = 48, atraso = 0.35 },
 	Invocar = { golpe = 19, dano = 0, empurrao = 0, duracao = 0, subida = 0, pausa = 0, reacao = 1, espera = 0.72, recarga = 14, caixa = Vector3.zero, invoca = { "Guerreiro", "Arqueiro", "Guerreiro" }, invocaEstilo = { Lanterna = { "Explosivo", "Cao", "Escudeiro", "Explosivo" } } },
 	Colosso = { golpe = 20, dano = 0, empurrao = 0, duracao = 0, subida = 0, pausa = 0, reacao = 1, espera = 0.9, recarga = 22, caixa = Vector3.zero, invoca = { "Colosso" } },
@@ -90,7 +98,7 @@ local ATTACKS: { [string]: Attack } = {
 local ORDER = { "BonecoSoco1", "BonecoSoco2", "BonecoForte" }
 
 local HITBOX_SIZE, HITBOX_OFFSET = Vector3.new(10, 6, 7.5), CFrame.new(0, 0, -3.4)
-local MIN_INTERVAL = 0.25 -- o combo real leva pelo menos 0.38 s entre golpes
+local MIN_INTERVAL = 0.16 -- as adagas levam 0.28 s entre golpes; as outras armas, pelo menos 0.34
 local COMBO_WINDOW = 1.6
 local STUN = 0.5 -- apanhar interrompe o boneco por este tempo
 local PATIENCE = 4 -- golpes seguidos ate o boneco revidar sem se deixar interromper
@@ -799,8 +807,14 @@ weaponRemote.OnServerEvent:Connect(function(player: Player, drawn: unknown)
 	local character = player.Character
 	local arm, torso = character and character:FindFirstChild("Right Arm"), character and character:FindFirstChild("Torso")
 	local grip, sheath = arm and arm:FindFirstChild("Punho"), torso and torso:FindFirstChild("Bainha")
+	-- as juntas da segunda lamina; fora das adagas ficam sem peca
+	local leftArm = character and character:FindFirstChild("Left Arm")
+	local leftGrip, leftSheath = leftArm and leftArm:FindFirstChild("PunhoE") :: Motor6D?, torso and torso:FindFirstChild("BainhaE") :: Weld?
 	if type(drawn) == "boolean" and grip and grip:IsA("Motor6D") and sheath and sheath:IsA("Weld") then
 		grip.Enabled, sheath.Enabled = drawn, not drawn
+		if leftGrip and leftSheath then
+			leftGrip.Enabled, leftSheath.Enabled = drawn, not drawn
+		end
 	elseif type(drawn) == "string" and table.find(Armas.ORDEM, drawn) and character and grip and sheath then
 		local old = character:FindFirstChild("Espada")
 		local styles = Armas[drawn].estilos or { drawn }
@@ -815,6 +829,11 @@ weaponRemote.OnServerEvent:Connect(function(player: Player, drawn: unknown)
 		new.Name = "Espada" -- o nome que as animacoes movem
 		new.Parent = character
 		grip.Part1, sheath.Part1, sheath.C0 = new, new, new:GetAttribute("Bainha")
+		if leftGrip and leftSheath then
+			local second = new:FindFirstChild("Esquerda")
+			leftGrip.Part1, leftSheath.Part1 = second, second
+			leftSheath.C0 = new:GetAttribute("BainhaE") or CFrame.identity
+		end
 		if old then
 			old:Destroy()
 		end

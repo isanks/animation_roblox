@@ -22,6 +22,8 @@ local FRAMINGS: { [string]: Framing } = {
 	Eclipse = { carga = 0.8, lugar = Vector3.new(8, -0.6, 0.5), giro = math.rad(33), inclina = 0 },
 	Vortice = { carga = 0.6, lugar = Vector3.new(-1.6, 6.5, 9), giro = 0, inclina = math.rad(-12) },
 	Moinho = { carga = 1.35, lugar = Vector3.new(-0.6, 2.4, 4.5), giro = 0, inclina = math.rad(-8) },
+	RodaDeFacas = { carga = 0.5, lugar = Vector3.new(-0.8, 3.4, 6), giro = 0, inclina = math.rad(-9) },
+	DancaDasSombras = { carga = 1.35, lugar = Vector3.new(3.4, 2, 3.5), giro = math.rad(16), inclina = math.rad(-6) },
 	Laminas = { carga = 0.28, lugar = Vector3.new(1.6, 1.8, 2.6), giro = math.rad(8), inclina = math.rad(-5) },
 }
 local NO_FRAMING: Framing = { carga = 0, lugar = Vector3.zero, giro = 0, inclina = 0 } -- skill com cena propria

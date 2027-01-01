@@ -3,7 +3,8 @@
 -- Vizinhos, a animacao e o efeito; BarraSkills, os nomes. Os modelos sao feitos por GeradorR6.
 -- Golpe: anim = animacao (o corte comeca no atributo CorteInicio); dura = segundos ate poder emendar o proximo;
 -- avanco = velocidade do passo a frente; caixa = area de acerto a frente do corpo; raio = em vez da caixa, um tiro.
--- visual: corte = arco (numero de Efeitos.corte ou {roll, from, to, escala}); estocada = alcance; orbe = cor;
+-- porte = animacao tocada com a arma na mao; saque = sufixo das animacoes Sacar e Guardar proprias.
+-- visual: corte (e corte2, ao mesmo tempo) = arco (numero de Efeitos.corte ou {roll, from, to, escala}); estocada = alcance; orbe = cor;
 -- chao = pancada no chao. golpe, pausa e reacao: ver Combate.
 -- Destino: ReplicatedStorage
 
@@ -54,10 +55,25 @@ Armas.Necromante = {
 	golpes = { orb("CajadoGolpe1", 0.4, "alma", 19, 7, 1), orb("CajadoGolpe2", 0.4, "alma", 19, 7, 1), orb("CajadoGolpe3", 0.66, "alma", 20, 14, 1.7) },
 }
 
+-- uma em cada mao: rapidas e fracas, alternando os lados; o quinto golpe usa as duas
+local function stab(index: number, cut: any, damage: number): any
+	return { anim = "AdagasGolpe" .. index, dura = 0.28, avanco = 20, som = "corte", visual = { corte = cut }, golpe = 21, dano = damage, empurrao = 12, duracao = 0.1, subida = 0, pausa = 0.03, reacao = (index - 1) % 2 + 1 }
+end
+Armas.Adagas = {
+	nome = "Adagas", porte = "PorteAdagas", saque = "Adagas", skills = { "CruzRubra", "RodaDeFacas", "Alfinetar", "DancaDasSombras", "SeteSombras" },
+	golpes = {
+		stab(1, { roll = -8, from = -25, to = 190, escala = 0.74 }, 5),
+		stab(2, { roll = 8, from = 205, to = -10, escala = 0.74 }, 5),
+		stab(3, { roll = -42, from = -25, to = 190, escala = 0.78 }, 6),
+		stab(4, { roll = 42, from = 205, to = -10, escala = 0.78 }, 6),
+		{ anim = "AdagasGolpe5", dura = 0.5, avanco = 30, som = "corteForte", visual = { corte = { roll = -40, from = -30, to = 205, escala = 0.95 }, corte2 = { roll = 40, from = 210, to = -25, escala = 0.95 } }, golpe = 22, dano = 13, empurrao = 30, duracao = 0.2, subida = 0, pausa = 0.08, reacao = 3 },
+	},
+}
+
 -- estilos = modelos da mesma arma; apertar de novo a tecla dela passa para o proximo
 Armas.NOMES = { Astral = "Cajado Astral", Lanterna = "Necromante Lanterna" }
 
 -- na ordem das teclas 1, 2, 3...
-Armas.ORDEM = { "Espada", "Lanca", "Machado", "Cajado", "Necromante" }
+Armas.ORDEM = { "Espada", "Lanca", "Machado", "Cajado", "Necromante", "Adagas" }
 
 return Armas

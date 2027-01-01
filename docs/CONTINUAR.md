@@ -1,6 +1,6 @@
 # Continuar daqui
 
-Passagem para outra sessão ou conta do Claude. Estado em 01/01/2027, no commit `dc39f51` (mais este documento).
+Passagem para outra sessão ou conta do Claude. Estado em 01/01/2027, depois do machado e das adagas.
 
 ## Mensagem para colar na outra conta
 
@@ -21,13 +21,14 @@ Teste no Studio nesta mesma sessão e faça commit e push ao fechar cada arma.
 
 ## O que já existe
 
-Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash, combo, guardar e sacar, 5 armas, boneco que apanha e revida, efeitos e sons. São 90 animações, todas geradas por código. Quem está perto também vê os efeitos.
+Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash, combo, guardar e sacar, 6 armas, boneco que apanha e revida, efeitos e sons. São 104 animações, todas geradas por código. Quem está perto também vê os efeitos.
 
 | Arma | Z | X | C (trava) | V | G (final com cena) | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
 | Espada | Eclipse | Vórtice | Selo | Lâminas | Ruína | pronta |
 | Lança | Perfurar | Hélice | Cravar | Mil Agulhas | Queda do Falcão | pronta |
 | Machado | Arranque | Terremoto | Mordaça | Moinho | Juízo da Montanha | pronta |
+| Adagas | Cruz Rubra | Roda de Facas | Alfinetar | Dança das Sombras | Sete Sombras | pronta |
 | Cajado | Meteoro | Órbita | Sem Peso | Constelação | Fim do Céu | pronta |
 | Necromante | Invocar | Colosso | Mãos da Cova | Almas | Cortejo | pronta |
 
@@ -39,8 +40,8 @@ Estilos prontos: cajado Astral e Necromante Lanterna (apertar 4 ou 5 de novo). E
 
 Ainda não testado:
 
-- errar a abertura da final na lança e no cajado (na espada e no necromante funciona, e no machado também);
-- as skills novas da lança, do cajado e do necromante com dois jogadores;
+- errar a abertura da final na lança e no cajado (na espada e no necromante funciona, no machado e nas adagas também);
+- as skills novas da lança, do machado, das adagas, do cajado e do necromante com dois jogadores;
 - Cortejo com o estilo Lanterna;
 - controle e celular;
 - os sons: foram escolhidos sem ouvir, então alguém precisa escutar;
@@ -106,7 +107,7 @@ Ferramentas: Roblox Studio com o MCP ligado, Blender 5.3 e Git. A configuração
   print(require(game.ServerStorage.GeradorR6:Clone()).gerar())
   ```
 
-- Para testar sem teclado, com o jogo rodando, no cliente (`Arma1` a `Arma5`, `Skill1` a `Skill5`, `Atacar`, `Dash`, `Guardar`):
+- Para testar sem teclado, com o jogo rodando, no cliente (`Arma1` a `Arma6`, `Skill1` a `Skill5`, `Atacar`, `Dash`, `Guardar`):
 
   ```lua
   local P = game.ReplicatedStorage.Inputs.PlayContext

@@ -1,5 +1,5 @@
 --!strict
--- Andar, correr (Shift), dash (Q), combo (clique), trocar de arma (1 a 5), guardar e sacar (R) e skills (Z, X, C, V, G)
+-- Andar, correr (Shift), dash (Q), combo (clique), trocar de arma (1 a 6), guardar e sacar (R) e skills (Z, X, C, V, G)
 -- do personagem R6. Golpes e skills de cada arma em Armas; tempos e efeitos das skills em VFX.Habilidades.
 -- Destino: StarterPlayer.StarterCharacterScripts
 -- PROTOTIPO: RegisterKeyframeSequence so funciona dentro do Studio. Para publicar, envie as
@@ -71,7 +71,7 @@ local function loadStance(suffix: string): Stance
 end
 local armed, unarmed = loadStance(""), loadStance("Livre")
 local stance = unarmed -- o personagem nasce com a espada nas costas
-local drawTrack, sheatheTrack = load("Sacar"), load("Guardar")
+local draws: { [string]: { AnimationTrack } } = { [""] = { load("Sacar"), load("Guardar") } } -- sacar e guardar; as adagas tem as proprias
 local dashes = { Frente = load("DashFrente"), Frente2 = load("DashFrente2"), Tras = load("DashTras"), Esq = load("DashEsq"), Dir = load("DashDir") }
 local weapon = Armas.Espada -- a arma atual
 local slashes: { [string]: AnimationTrack } = {} -- golpes de todas as armas
@@ -83,13 +83,16 @@ for _, name in Armas.ORDEM do
 	if Armas[name].porte then
 		carries[Armas[name]] = load(Armas[name].porte)
 	end
+	if Armas[name].saque then
+		draws[Armas[name].saque] = { load("Sacar" .. Armas[name].saque), load("Guardar" .. Armas[name].saque) }
+	end
 end
 local hurts = { load("Dano1"), load("Dano2"), load("Dano3") }
 local skillTracks: { [string]: AnimationTrack } = {}
 for name in SKILLS do
 	skillTracks[name] = load(name)
 end
-local openingTracks = { Ruina = load("RuinaRaio"), Cortejo = load("CortejoAbre"), FimDoCeu = load("CeuAbre"), QuedaDoFalcao = load("FalcaoAbre"), JuizoDaMontanha = load("MontanhaAbre") }
+local openingTracks = { Ruina = load("RuinaRaio"), Cortejo = load("CortejoAbre"), FimDoCeu = load("CeuAbre"), QuedaDoFalcao = load("FalcaoAbre"), JuizoDaMontanha = load("MontanhaAbre"), SeteSombras = load("SombrasAbre") }
 stance.idle:Play(0.2)
 
 -- Estado --------------------------------------------------------------------
@@ -187,6 +190,9 @@ end
 
 local grip = character:WaitForChild("Right Arm"):WaitForChild("Punho") :: Motor6D
 local sheath = character:WaitForChild("Torso"):WaitForChild("Bainha") :: Weld
+-- segunda lamina (adagas)
+local leftGrip = character:WaitForChild("Left Arm"):WaitForChild("PunhoE") :: Motor6D
+local leftSheath = character:WaitForChild("Torso"):WaitForChild("BainhaE") :: Weld
 local HAND_AT = 0.22 -- quando a mao chega ao cabo, nas animacoes Sacar e Guardar
 local drawToken = 0
 
@@ -204,6 +210,7 @@ end
 
 local function holdSword(drawn: boolean)
 	grip.Enabled, sheath.Enabled = drawn, not drawn
+	leftGrip.Enabled, leftSheath.Enabled = drawn, not drawn
 	updateCarry()
 	sendToServer("Arma", drawn)
 end
@@ -224,11 +231,13 @@ local function setDrawn(drawn: boolean, fast: boolean?)
 	new.idle:Play(0.25)
 	drawToken += 1
 	local token = drawToken
-	drawTrack:Stop(0.1)
-	sheatheTrack:Stop(0.1)
+	for _, pair in draws do
+		pair[1]:Stop(0.1)
+		pair[2]:Stop(0.1)
+	end
 	Sons.tocar(if drawn then "saca" else "guarda", root)
 	if not fast then
-		local track = if drawn then drawTrack else sheatheTrack
+		local track = draws[weapon.saque or ""][if drawn then 1 else 2]
 		track:Play(0.08)
 		task.wait(HAND_AT)
 	end
@@ -603,6 +612,8 @@ for i = 1, 5 do
 			cast(weapon.skills[i])
 		end
 	end))
+end
+for i in Armas.ORDEM do
 	table.insert(connections, action("Arma" .. i).Pressed:Connect(function()
 		equip(Armas.ORDEM[i])
 	end))

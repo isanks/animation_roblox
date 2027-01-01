@@ -15,7 +15,7 @@ local character = script.Parent :: Model
 
 -- segundos desde o comeco da cena; o golpe sai em 4.4, como em Movimento e Combate
 local SURGE, LAUNCH, FACE, BURST, VICTIM, BLADE, SLAM, FALL = 0.08, 0.6, 1.35, 2.2, 3.1, 3.6, 4.2, 5.15
-local ENDS: { [string]: number } = { Ruina = 8, Cortejo = 8.3, FimDoCeu = 8.3, QuedaDoFalcao = 7.9, JuizoDaMontanha = 8.6 } -- quando o alvo termina de se levantar
+local ENDS: { [string]: number } = { Ruina = 8, Cortejo = 8.3, FimDoCeu = 8.3, QuedaDoFalcao = 7.9, JuizoDaMontanha = 8.6, SeteSombras = 8.1 } -- quando o alvo termina de se levantar
 local BLEND = 0.7 -- volta para a camera normal: corta e assenta
 
 -- spot = onde o alvo estava quando o raio o pegou, no espaco do personagem
@@ -270,7 +270,32 @@ local function judgment(t: number, s: State): (Vector3, Vector3, number)
 	local near = smooth(part(5.9, 7.2))
 	return v + Vector3.new(-16 + 8 * near, 1.4 - 1.2 * near, 3.5 - 8 * near), v + Vector3.new(0, -1.9 * near + 1.8 * smooth(part(7.2, 8.2)), 0), 64 - 8 * near
 end
-local SHOTS: { [string]: (number, State) -> (Vector3, Vector3, number) } = { Ruina = shot, Cortejo = funeral, FimDoCeu = heaven, QuedaDoFalcao = falcon, JuizoDaMontanha = judgment }
+-- Sete Sombras: o jogador some, a roda de olhos, os cortes vistos do alto, ele de costas guardando as laminas, o estouro, queda.
+local function shadows(t: number, s: State): (Vector3, Vector3, number)
+	local function part(from: number, to: number): number
+		return math.clamp((t - from) / (to - from), 0, 1)
+	end
+	local v = s.base:PointToObjectSpace(s.seen)
+	local hub = Vector3.new(0, 0, -10)
+	if t < 0.9 then
+		return v + Vector3.new(2.8, 0.9, -5.2 - part(0, 0.9)), Vector3.new(0, 0.3, 0), 58
+	elseif t < 2.08 then
+		local u = part(0.9, 2.08)
+		return hub + polar(152 - 34 * u, 18 - 1.5 * u, 2.2 + 1.2 * u), hub + Vector3.new(0, 0.2, 0), 58
+	elseif t < 3.42 then
+		local u = part(2.08, 3.42)
+		return hub + polar(-70 - 26 * u, 15 - 1.5 * u, 8 - 2 * u), hub + Vector3.new(0, 0.2, 0), 60
+	elseif t < 4.62 then
+		local u = part(3.42, 4.5)
+		return Vector3.new(4.6 - 0.4 * u, 0.9, -22.4 + 0.5 * u), Vector3.new(-0.7, 1, -14), 56 - 7 * u
+	elseif t < 5.7 then
+		local out = 1 - (1 - part(4.62, 5.7)) ^ 3
+		return Vector3.new(-17 - 5 * out, 0.5 + 3 * out, -12), Vector3.new(0, 3 + 1.5 * out, -12), 66 + 6 * out
+	end
+	local near = smooth(part(5.7, 6.8))
+	return v + Vector3.new(-16 + 8 * near, 1.4 - 1.2 * near, -3.5 + 1 * near), v + Vector3.new(0, -1.9 * near + 1.8 * smooth(part(6.7, 7.7)), 0), 64 - 8 * near
+end
+local SHOTS: { [string]: (number, State) -> (Vector3, Vector3, number) } = { Ruina = shot, Cortejo = funeral, FimDoCeu = heaven, QuedaDoFalcao = falcon, JuizoDaMontanha = judgment, SeteSombras = shadows }
 
 -- Recebe o enquadramento normal e devolve o da cena (ou o proprio, fora dela).
 function Cena.enquadrar(normal: CFrame, normalFov: number, shake: CFrame, ignore: { Instance }): (CFrame, number)

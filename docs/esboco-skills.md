@@ -112,6 +112,7 @@ O alvo se agarra na borda do caixão, soca a tampa por dentro durante a marcha e
 | --- | --- | --- |
 | Lança | C, chutes, V, G | as Mil Agulhas acendem no fim da trava |
 | Machado | X, Z | o bloco acerta quem ainda está no ar |
+| Adagas | C, V, G | os clones batem enquanto os fios seguram |
 | Cajado | C, V, G | na bolha o alvo não foge da estrela lenta |
 | Necromante | Z, C, V, G | os esqueletos batem enquanto as mãos seguram |
 | Troca | C do cajado, tecla 3, V do machado | pede que a trava continue ao trocar de arma |
@@ -141,4 +142,5 @@ Vale para todos:
 2. **Pronto:** Sem Peso, Constelação, Órbita e Fim do Céu.
 3. **Pronto:** as quatro que faltavam na lança. No Cravar, a lança volta para a mão e quem prende a sombra é uma cópia de vento, para dar para usar V e G durante a trava.
 4. **Pronto:** as quatro que faltavam no machado.
-5. Os outros quatro esqueletos.
+5. **Pronto:** adagas, a sexta arma, uma em cada mão (fora do esboço original).
+6. Os outros quatro esqueletos.

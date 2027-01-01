@@ -4,7 +4,7 @@ Projeto de animação e desenvolvimento no Roblox. Para retomar o trabalho, come
 
 ## Pastas
 
-- `animations/r6/GeradorR6.luau`: monta o personagem R6, as cinco armas, os esqueletos, o boneco de treino, os controles e as 90 animações (versão atual)
+- `animations/r6/GeradorR6.luau`: monta o personagem R6, as seis armas, os esqueletos, o boneco de treino, os controles e as 104 animações (versão atual)
 - `src/client/r6`: scripts do R6: movimento, combo, skills, câmera, cena da Ruína (`Cena`), impacto dos golpes, barra de skills e `Vizinhos`, que mostra o que os outros jogadores fazem
 - `src/shared/r6/VFX`: os efeitos de cada skill e `Habilidades`, a lista das skills com tempos, sons e efeitos
 - `src/client/AndarCorrer.client.luau`, `animations/r15`, `blender/r15`: primeira versão, em R15
@@ -64,7 +64,7 @@ Os efeitos das skills usam imagens criadas em tempo real. No jogo publicado, lig
 
 ## Armas
 
-Teclas 1 a 5 (ou ► no controle) trocam de arma; R guarda e saca. Apertar de novo 4 ou 5 troca o estilo: Cajado e Cajado Astral, Necromante e Necromante Lanterna.
+Teclas 1 a 6 (ou ► no controle) trocam de arma; R guarda e saca. Apertar de novo 4 ou 5 troca o estilo: Cajado e Cajado Astral, Necromante e Necromante Lanterna.
 
 | Tecla | Arma | Combo | Skill no Z | Guardada |
 | --- | --- | --- | --- | --- |
@@ -73,6 +73,7 @@ Teclas 1 a 5 (ou ► no controle) trocam de arma; R guarda e saca. Apertar de no
 | 3 | Machado | 2 golpes pesados e uma pancada no chão | Arranque, Terremoto (X), Mordaça (C), Moinho (V) e Juízo da Montanha (G), abaixo | atrás da cintura |
 | 4 | Cajado | 3 orbes à distância | Meteoro, Órbita (X), Sem Peso (C), Constelação (V) e Fim do Céu (G), abaixo | costas |
 | 5 | Necromante | 3 orbes de alma | Invocar, Colosso (X), Mãos da Cova (C), Almas (V) e Cortejo (G), abaixo | costas |
+| 6 | Adagas | 4 cortes rápidos, alternando as mãos, e um X com as duas | Cruz Rubra, Roda de Facas (X), Alfinetar (C), Dança das Sombras (V) e Sete Sombras (G), abaixo | cruzadas nas costas |
 
 Cajado e necromante têm mira automática: um losango marca o inimigo que será acertado, a até 48 studs e na frente do jogador (a menos de 14, vale até de costas). Orbes, Meteoro e Almas perseguem esse alvo. A escolha fica em `src/shared/r6/Mira.luau`, usada pelo servidor e pelo cliente.
 
@@ -93,6 +94,16 @@ Skills do machado (efeitos em `EfeitosMontanha`; sem mira automática):
 - Juízo da Montanha (G): a final. Se a rachadura acertar, duas mãos de pedra seguram o alvo, um pilar ergue o jogador e um único golpe parte a imagem ao meio (80). Se errar, a recarga é de 5 s.
 
 Combos: C, V, G, ou X, Z.
+
+Skills das adagas (efeitos em `EfeitosAdagas`; sem mira automática):
+
+- Cruz Rubra (Z): um X cortante voa 22 studs e atravessa tudo, 36.
+- Roda de Facas (X): dez facas giram em volta e jogam para cima quem estiver perto, 28.
+- Alfinetar (C): facas (34 studs) e fios prendem o alvo por 3 s.
+- Dança das Sombras (V): sete clones cruzam o alvo, 42 no total, sem soltar quem está preso.
+- Sete Sombras (G): a final. Se a faca acertar, o jogador some, sete sombras cortam o alvo e as linhas ficam no ar; quando ele fecha as adagas, todas estouram (80). Se errar, a recarga é de 5 s.
+
+Combo: C, V, G. A segunda adaga é a peça `Esquerda`, presa pelas juntas `PunhoE` e `BainhaE`; no gerador, use `duas = true` no modelo e `twin` nas animações.
 
 Skills do cajado (efeitos em `EfeitosCeu`):
 

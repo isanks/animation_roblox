@@ -18,7 +18,7 @@ end
 local Eclipse, Vortice, Ruina = load("EfeitosEclipse"), load("EfeitosVortice"), load("EfeitosRuina")
 local Selo, Laminas = load("EfeitosSelo"), load("EfeitosLaminas")
 local Ataques, Cova, Ceu = load("EfeitosArmas"), load("EfeitosCova"), load("EfeitosCeu")
-local Falcao, Montanha = load("EfeitosFalcao"), load("EfeitosMontanha")
+local Falcao, Montanha, Adagas = load("EfeitosFalcao"), load("EfeitosMontanha"), load("EfeitosAdagas")
 
 export type Opening = { solta: number, volta: number, somCarga: string, somSolta: string, lancar: (BasePart) -> (() -> ()) }
 export type Mark = { em: number, som: string, noAlvo: boolean?, tremor: number?, quadro: boolean? }
@@ -131,6 +131,45 @@ local Habilidades: { [string]: Skill } = {
 		},
 		carregar = Montanha.juizo,
 		soltar = Montanha.partir,
+	},
+	-- adagas: X que voa; anel de facas; facas com fios prendem por 3 s; clones cruzam o alvo; e a final
+	CruzRubra = {
+		carga = 0.45, volta = 0.45, recarga = 7, somCarga = "cargaLaminas", somSolta = "laminasFim", quadro = true, tremor = 1.8,
+		carregar = Adagas.carga,
+		soltar = Adagas.cruz,
+	},
+	RodaDeFacas = {
+		carga = 0.5, volta = 0.6, recarga = 10, somCarga = "cargaLaminas", somSolta = "laminas", tremor = 1.8,
+		carregar = Adagas.erguer,
+		soltar = Adagas.roda,
+	},
+	Alfinetar = {
+		carga = 0.35, volta = 0.35, recarga = 12, erro = 5, somCarga = "cargaLaminas", somSolta = "estocada", tremor = 0.7,
+		carregar = Adagas.carga,
+		soltar = Adagas.alfinetar,
+	},
+	DancaDasSombras = {
+		carga = 0.3, volta = 1.4, recarga = 9, somCarga = "dash", somSolta = "laminas", tremor = 0.5,
+		carregar = Adagas.carga,
+		soltar = Adagas.danca,
+		marcas = { { em = 0.95, som = "estocada" }, { em = 1.35, som = "laminasFim", tremor = 1.6, quadro = true } },
+	},
+	SeteSombras = {
+		carga = 4.5, volta = 1.7, recarga = 20, erro = 5, somCarga = "estocada", somSolta = "ruina", tremor = 3.2,
+		abertura = {
+			solta = 0.34, volta = 0.35, somCarga = "cargaLaminas", somSolta = "estocada",
+			lancar = Adagas.lancar,
+		},
+		marcas = {
+			{ em = 0.3, som = "dash" },
+			{ em = 0.9, som = "aviso" }, { em = 1.18, som = "aviso" }, { em = 1.46, som = "aviso" }, { em = 1.74, som = "aviso" },
+			{ em = 2.12, som = "estocada", tremor = 0.5 }, { em = 2.29, som = "estocada", tremor = 0.5 }, { em = 2.46, som = "estocada", tremor = 0.5 },
+			{ em = 2.63, som = "estocada", tremor = 0.5 }, { em = 2.8, som = "estocada", tremor = 0.5 }, { em = 2.97, som = "estocada", tremor = 0.5 }, { em = 3.14, som = "estocada", tremor = 0.7 },
+			{ em = 3.45, som = "dash" },
+			{ em = 4.2, som = "guarda" },
+		},
+		carregar = Adagas.sete,
+		soltar = Adagas.clique,
 	},
 	-- cajado: cai a frente, 0.35 s depois de soltar
 	Meteoro = {
