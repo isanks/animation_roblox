@@ -64,7 +64,7 @@ end
 
 local HANDLERS: { [string]: (Model, BasePart, any, any) -> () } = {
 	golpe = function(character, root, index)
-		local blow = Armas[character:GetAttribute("Arma") or "Espada"].golpes[index]
+		local blow = Armas.combo(Armas[character:GetAttribute("Arma") or "Espada"], character:GetAttribute("Estilo"))[index]
 		Ataques.golpe(root, blow.visual)
 		Sons.tocar(blow.som, root)
 	end,

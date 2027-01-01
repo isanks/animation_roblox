@@ -368,6 +368,34 @@ local function lowest(cf)
 	return low
 end
 
+-- Espadao: as duas maos no cabo. grip = onde a palma direita segura, blade = para onde a lamina aponta, edge = para onde o fio
+-- vira (nos eixos do tronco). O braco R6 nao dobra: o ombro anda um pouco (no maximo REACH) para a palma chegar ao cabo.
+local PALM = Vector3.new(0.5, -1.35, 0)
+local SPREAD, REACH = 0.78, 0.7
+local missed = 0 -- maior distancia entre a mao esquerda e o cabo; aparece no relatorio
+local function armAt(side, target)
+	local shoulder = Vector3.new(side, 0.5, 0)
+	local to = target - shoulder
+	local aim = armTo(to, Vector3.xAxis:Cross(to)) * CFrame.Angles(0, 0, -side * math.atan2(PALM.X, -PALM.Y))
+	local palm = aim * Vector3.new(side * PALM.X, PALM.Y, 0)
+	local gap = to - palm
+	if gap.Magnitude > REACH then
+		missed = math.max(missed, gap.Magnitude - REACH)
+		gap = gap.Unit * REACH
+	end
+	return CFrame.new(gap) * aim, shoulder + gap + palm
+end
+local function hands(P, grip, blade, edge)
+	blade = blade.Unit
+	local at
+	P.ra, at = armAt(1, grip)
+	P.la = armAt(-1, at - blade * SPREAD)
+	P.blade = blade
+	local y = (edge - blade * edge:Dot(blade)).Unit
+	P.cabo = rotOf(P.ra):Inverse() * CFrame.fromMatrix(Vector3.zero, y:Cross(-blade), y, -blade) * CFrame.new(0, 0, 0.3)
+	return P
+end
+
 -- P: torso (CFrame), head/ll/rl (rotacao no mundo), la/ra (no tronco), blade (direcao no tronco), liftL/liftR;
 -- bladeL = direcao da adaga da mao esquerda, so nas animacoes delas
 local function solve(P)
@@ -388,7 +416,7 @@ local function solve(P)
 			["Right Arm"] = P.ra,
 			["Left Leg"] = dl,
 			["Right Leg"] = dr,
-			Espada = CFrame.Angles(math.atan2(ba.Y, -ba.Z), 0, 0),
+			Espada = P.cabo or CFrame.Angles(math.atan2(ba.Y, -ba.Z), 0, 0),
 			Esquerda = bl and CFrame.Angles(math.atan2(bl.Y, -bl.Z), 0, 0),
 		},
 	}
@@ -499,7 +527,8 @@ local function kickLeg(ph, amp, duty)
 	return -amp + at(2) * amp / 42, math.max(0, at(3))
 end
 
--- o: amp, duty, lift, lean, twist, armL, sword {arm, blade}, torsoYaw, legYaw, headYaw, roll, livre (sem a espada na mao)
+-- o: amp, duty, lift, lean, twist, armL, sword {arm, blade}, torsoYaw, legYaw, headYaw, roll, livre (sem a espada na mao),
+-- cabo {grip, blade} (as duas maos no espadao; a lamina fica parada no mundo, sem seguir o tronco)
 local function gait(o)
 	-- de lado o tronco gira, mas a espada continua apontando para a direita
 	local swordArm = ori(0, -(o.torsoYaw or 0) * 0.4, 0) * o.sword.arm
@@ -519,7 +548,7 @@ local function gait(o)
 		local yaw = (o.torsoYaw or 0) - o.twist * c
 		-- sem espada o braco direito balanca como o esquerdo, no outro tempo
 		local free = o.livre and ori(0, 0, (o.armOut or 10) + (o.armFlare or 0) * math.max(0, -swing)) * ori(o.armL * swing + (o.armBase or 0), 0, 0)
-		return {
+		local P = {
 			torso = lean * ori(0, yaw, 1.8 * math.sin(TAU * p)),
 			head = lean:Lerp(CFrame.identity, 0.65) * ori(0, o.headYaw or 0, 0),
 			la = ori(0, 0, -(o.armOut or 10) - (o.armFlare or 0) * math.max(0, swing)) * ori(-o.armL * swing + (o.armBase or 0), 0, 0),
@@ -530,6 +559,11 @@ local function gait(o)
 			liftL = V(0, ll, 0),
 			liftR = V(0, rl, 0),
 		}
+		if o.cabo then
+			local sway = ori(2.5 * s2, 3 * c, 0)
+			hands(P, o.cabo.grip + V(0.05 * c, 0.06 * s2, 0), P.torso:VectorToObjectSpace(sway * o.cabo.blade), P.torso:VectorToObjectSpace(Vector3.yAxis))
+		end
+		return P
 	end
 end
 
@@ -683,13 +717,13 @@ local function keyed(keys)
 				return key[k] or default
 			end, t)
 		end
-		local tor, arm, blade = vec("torso"), vec("arm").Unit, vec("blade").Unit
+		local tor, arm, blade = vec("torso"), vec("arm", V(0, -1, 0)).Unit, vec("blade").Unit
 		local bladeL = if keys[1].armL then vec("bladeL").Unit else nil
 		local la, ll, rl, hd = vec("la", V(0, 0, 0)), vec("ll"), vec("rl"), vec("head", V(0, 0, 0))
 		local function e(v)
 			return ori(v.X, v.Y, v.Z)
 		end
-		return {
+		local P = {
 			torso = CFrame.new(vec("off", V(0, 0, 0))) * e(tor),
 			head = e(hd),
 			la = if bladeL then armTo(vec("armL").Unit, bladeL) else ori(0, la.Y, la.Z) * ori(la.X, 0, 0),
@@ -699,6 +733,7 @@ local function keyed(keys)
 			ll = e(ll),
 			rl = e(rl),
 		}
+		return if keys[1].grip then hands(P, vec("grip"), blade, vec("edge")) else P
 	end
 end
 
@@ -1575,6 +1610,91 @@ local ASAS = world({
 })
 local LOOSE = { arm = V(0.2, -0.97, -0.08), blade = V(0, -0.1, -1) }
 
+-- Espadao, com as duas maos no cabo. Linha: { t, tronco, palma direita (no tronco), lamina, fio, pernaE, pernaD, cabeca, deslocamento }.
+-- Lamina e fio em direcoes do mundo; fio = false deita a lamina no plano do chao, para os cortes de lado.
+local function espadao(rows)
+	local keys = {}
+	for i, r in rows do
+		local blade, edge = aim(r[2], r[4], r[5] or Vector3.yAxis:Cross(r[4]))
+		keys[i] = { t = r[1], torso = r[2], grip = r[3], blade = blade, edge = edge, la = ZERO, ll = r[6], rl = r[7], head = r[8] or ZERO, off = r[9] or ZERO }
+	end
+	return keys
+end
+local function round(angle, y) -- direcao a `angle` graus para a direita da frente, com a altura y
+	local a, k = math.rad(angle), math.sqrt(1 - y * y)
+	return V(math.sin(a) * k, y, -math.cos(a) * k)
+end
+local UP = V(0, 1, 0)
+local LOW = { grip = V(0.3, -0.62, -1.25), blade = round(48, -0.17) } -- guarda baixa: a ponta quase no chao, a frente e a direita
+local function low(t)
+	return { t, V(-6, 12, 0), LOW.grip, LOW.blade, UP, V(-17, 20, -3), V(16, -8, 4) }
+end
+-- talho largo da direita para a esquerda, com o corpo inteiro
+local ESPADAO_1 = espadao({
+	low(0),
+	{ 0.13, V(-4, -62, 5), V(0.7, -0.1, -0.95), round(146, 0.3), false, V(28, 8, 0), V(-34, -30, 0) },
+	{ 0.2, V(-12, -12, 1), V(0.35, -0.15, -1.35), round(72, 0.06), false, V(36, 6, 0), V(-40, -28, 0) },
+	{ 0.26, V(-18, 26, -3), V(0, -0.2, -1.6), round(0, 0), false, V(42, 6, 0), V(-45, -24, 0) },
+	{ 0.32, V(-19, 52, -5), V(-0.3, -0.25, -1.4), round(-98, -0.04), false, V(45, 8, 0), V(-48, -20, 0) },
+	{ 0.46, V(-15, 66, -5), V(-0.45, -0.3, -1.15), round(-138, -0.06), false, V(43, 10, 0), V(-46, -18, 0) },
+	{ 0.66, V(-13, 62, -4), V(-0.45, -0.34, -1.12), round(-134, -0.08), false, V(39, 10, 0), V(-42, -18, 0) },
+})
+-- a volta, da esquerda para a direita, trocando o pe da frente
+local ESPADAO_2 = espadao({
+	{ 0, V(-13, 62, -4), V(-0.45, -0.3, -1.12), round(-134, -0.06), false, V(36, 10, 0), V(-38, -18, 0) },
+	{ 0.1, V(-6, 74, -3), V(-0.45, -0.05, -1.05), round(-152, 0.22), false, V(12, 14, 0), V(-10, -8, 0) },
+	{ 0.18, V(-13, 24, 2), V(-0.15, -0.12, -1.45), round(-74, 0.08), false, V(-24, 22, 0), V(28, -6, 0) },
+	{ 0.24, V(-17, -14, 4), V(0.15, -0.14, -1.6), round(12, 0.02), false, V(-38, 24, 0), V(38, -8, 0) },
+	{ 0.3, V(-16, -42, 6), V(0.45, -0.1, -1.4), round(98, 0.05), false, V(-44, 25, 0), V(42, -10, 0) },
+	{ 0.45, V(-11, -60, 6), V(0.7, -0.15, -1), round(142, 0.1), false, V(-42, 25, 0), V(40, -12, 0) },
+	{ 0.66, V(-10, -57, 5), V(0.7, -0.2, -1), round(138, 0.06), false, V(-38, 25, 0), V(36, -12, 0) },
+})
+-- arrasta a ponta pelo chao e sobe rasgando
+local ESPADAO_3 = espadao({
+	{ 0, V(-10, -57, 5), V(0.7, -0.25, -1), round(138, 0.04), false, V(-34, 25, 0), V(33, -12, 0) },
+	{ 0.14, V(-30, -60, 10), V(0.66, -0.7, -0.95), round(134, -0.2), false, V(40, 10, 0), V(-40, -30, 0), V(4, 10, 0), V(0, -0.1, 0) },
+	{ 0.22, V(-20, -10, 4), V(0.32, -0.5, -1.4), round(52, -0.2), V(-0.4, 0.9, -0.9), V(46, 6, 0), V(-46, -26, 0) },
+	{ 0.28, V(-2, 24, -4), V(0, 0.15, -1.55), V(-0.1, 0.5, -0.86), V(-0.38, 0.75, 0.48), V(40, 8, 0), V(-44, -22, 0) },
+	{ 0.34, V(9, 42, -7), V(-0.1, 0.8, -1.2), V(-0.35, 0.93, -0.1), V(-0.25, 0, 0.95), V(33, 10, 0), V(-40, -18, 0), V(6, 0, 0), V(0, 0.15, 0) },
+	{ 0.5, V(11, 46, -7), V(-0.05, 1.02, -1), V(-0.36, 0.9, 0.25), V(-0.15, -0.3, 0.93), V(30, 10, 0), V(-36, -18, 0), V(8, 0, 0) },
+	{ 0.7, V(10, 42, -6), V(-0.05, 1, -1), V(-0.34, 0.92, 0.2), V(-0.15, -0.26, 0.93), V(28, 10, 0), V(-33, -18, 0), V(6, 0, 0) },
+})
+-- salta com o espadao atras da cabeca e racha o chao
+local ESPADAO_4 = espadao({
+	{ 0, V(9, 40, -6), V(-0.05, 1, -1), V(-0.34, 0.92, 0.2), V(-0.15, -0.26, 0.93), V(26, 10, 0), V(-30, -18, 0) },
+	{ 0.1, V(-12, 10, 0), V(0.15, 1.1, -0.95), V(0, 0.9, 0.44), V(0, -0.44, 0.9), V(44, 8, 0), V(-30, -14, 0), V(0, 0, 0), V(0, -0.3, 0) },
+	{ 0.24, V(18, -8, 3), V(0.35, 1.5, -0.55), V(0.08, 0.6, 0.8), V(0, -0.8, 0.6), V(-22, 6, 0), V(-48, -8, 0), V(-6, 0, 0), V(0, 1.5, 0) },
+	{ 0.32, V(12, 0, 0), V(0.2, 1.4, -0.9), V(0, 0.93, -0.37), V(0, 0.37, 0.93), V(30, 5, 0), V(-54, -10, 0), V(-10, 0, 0), V(0, 1.3, 0) },
+	{ 0.38, V(-22, 6, 0), V(0.05, 0.25, -1.65), V(0, 0.3, -0.95), V(0, 0.95, 0.3), V(50, 5, 0), V(-54, -16, 0), V(-8, 0, 0), V(0, 0.4, 0) },
+	{ 0.43, V(-46, 8, 0), V(0.05, -0.4, -1.5), V(0, -0.13, -0.99), V(0, 0.99, -0.13), V(60, 5, 0), V(-60, -18, 0), V(-4, 0, 0) },
+	{ 0.5, V(-50, 8, 0), V(0.05, -0.45, -1.5), V(0, -0.12, -0.99), V(0, 0.99, -0.12), V(63, 5, 0), V(-62, -18, 0), V(-6, 0, 0) },
+	{ 0.82, V(-46, 8, 0), V(0.05, -0.42, -1.5), V(0, -0.12, -0.99), V(0, 0.99, -0.12), V(60, 5, 0), V(-60, -18, 0), V(2, 0, 0) },
+	low(1.15),
+})
+-- uma animacao de uma mao refeita com as duas: o cabo vem para a frente do peito, ate a mao esquerda alcancar
+local function duas(def)
+	local copy = table.clone(def)
+	copy.fn = function(t)
+		local P = def.fn(t)
+		local ba = P.ra:VectorToObjectSpace(P.blade)
+		local blade, edge = P.blade.Unit, (P.ra * CFrame.Angles(math.atan2(ba.Y, -ba.Z), 0, 0)).YVector
+		local grip = V(1, 0.5, 0) + P.ra * PALM
+		for _ = 1, 6 do
+			local front = -1.25 + 0.45 * math.clamp((grip.Y - 0.6) / 0.6, 0, 1) -- acima do ombro pode ficar mais perto
+			grip = V(grip.X, grip.Y, math.min(grip.Z, front))
+			local to = grip - blade * SPREAD - V(-1, 0.5, 0)
+			grip -= to.Unit * math.max(0, to.Magnitude - PALM.Magnitude - 0.6)
+		end
+		-- lamina virada para tras passa ao lado do corpo, nao por dentro dele
+		if blade.Z > 0 and grip.Y < 0.9 then
+			local side = math.max(blade.X, (1.2 - grip.X) * blade.Z / math.max(0.3, -0.55 - grip.Z))
+			blade = V(side, blade.Y, blade.Z).Unit
+		end
+		return hands(P, grip, blade, edge)
+	end
+	return copy
+end
+
 local DEFS = {
 	-- acorrentado pelo Selo: bracos presos ao corpo, puxando para um lado e para o outro
 	BonecoTravado = {
@@ -2132,6 +2252,44 @@ function M.definicoes()
 		return P
 	end
 	d.BonecoAndar = variant(WALK, { livre = true })
+	-- Espadao (arma com duasMaos em Armas): o nome da animacao de sempre com Duas no fim
+	d.ParadoDuas = {
+		length = 3, loop = true, priority = Enum.AnimationPriority.Idle, ground = "follow",
+		fn = function(t)
+			local b = math.sin(TAU * t / 3)
+			local P = { torso = ori(-6 - 1.6 * b, 12, 0), head = ori(1.2 * b, 0, 0), ll = ori(-17, 20, -3), rl = ori(16, -8, 4) }
+			return hands(P, LOW.grip + V(0, 0.05 * b, 0), P.torso:VectorToObjectSpace(ori(0.8 * b, 0, 0) * LOW.blade), P.torso:VectorToObjectSpace(UP))
+		end,
+	}
+	d.ArDuas = {
+		length = 0.8, loop = true, priority = Enum.AnimationPriority.Movement, ground = "clamp",
+		fn = function(t)
+			local b = math.sin(TAU * t / 0.8)
+			local P = { torso = ori(-10, -6, 0), head = ori(-4, 0, 0), ll = ori(40 + 3 * b, 0, 0), rl = ori(-28 - 3 * b, 0, 0), liftL = V(0, 0.45, 0) }
+			return hands(P, V(0.45, 0.1 + 0.04 * b, -1.25), P.torso:VectorToObjectSpace(round(112, 0.42)), P.torso:VectorToObjectSpace(UP))
+		end,
+	}
+	local function held(angle, y)
+		return { grip = LOW.grip, blade = round(angle, y) }
+	end
+	d.AndarDuas = variant(WALK, { torsoYaw = 12, twist = 5, lean = -9, cabo = held(50, -0.15) })
+	d.AndarDuasEsq = variant(WALK, { torsoYaw = 42, legYaw = 82, amp = 27, lean = -6, twist = 5, cabo = held(22, -0.12) })
+	d.AndarDuasDir = variant(WALK, { torsoYaw = -42, legYaw = -82, amp = 27, lean = -6, twist = 5, cabo = held(108, -0.12) })
+	-- correndo, a lamina vai para tras, rente ao chao
+	local function trail(angle)
+		return { grip = V(0.62, -0.72, -1), blade = round(angle, -0.06) }
+	end
+	d.CorrerDuas = variant(RUN, { torsoYaw = -24, twist = 7, lean = -30, cabo = trail(138) })
+	d.CorrerDuasEsq = variant(RUN, { torsoYaw = 50, legYaw = 84, amp = 38, lean = -24, headYaw = 12, twist = 6, cabo = trail(62) })
+	d.CorrerDuasDir = variant(RUN, { torsoYaw = -55, legYaw = -84, amp = 38, lean = -24, headYaw = -12, twist = 6, cabo = trail(164) })
+	d.EspadaoGolpe1, d.EspadaoGolpe2 = action(ESPADAO_1, 0.15, 0.4), action(ESPADAO_2, 0.13, 0.38)
+	d.EspadaoGolpe3, d.EspadaoGolpe4 = action(ESPADAO_3, 0.17, 0.42), action(ESPADAO_4, 0.33, 0.55)
+	for i = 1, 4 do
+		d["EspadaoGolpe" .. i].priority = Enum.AnimationPriority.Action2
+	end
+	for _, name in { "DashFrente", "DashFrente2", "DashTras", "DashEsq", "DashDir", "Eclipse", "Vortice", "Laminas", "RuinaRaio", "Ruina" } do
+		d[name .. "Duas"] = duas(d[name])
+	end
 	return d
 end
 
@@ -2188,6 +2346,39 @@ local function buildInputs()
 	folder.Parent = ReplicatedStorage
 end
 
+local function buildAnimations(only)
+	local folder = ReplicatedStorage:FindFirstChild("Animacoes") or Instance.new("Folder")
+	folder.Name = "Animacoes"
+	if not only then
+		folder:ClearAllChildren()
+	end
+	local lines = {}
+	for name, def in M.definicoes() do
+		if only and not string.match(name, only) then
+			continue
+		end
+		local old = folder:FindFirstChild(name)
+		if old then
+			old:Destroy()
+		end
+		missed = 0
+		local ks, r = bake(name, def)
+		ks.Parent = folder
+		table.insert(lines, string.format("%s %.2fs pe %.3f..%.3f vel %s%s", name, def.length, r.low, r.high, tostring(ks:GetAttribute("Velocidade") and math.round(ks:GetAttribute("Velocidade") * 10) / 10), if missed > 0.02 then string.format(" mao a %.2f do cabo", missed) else ""))
+	end
+	folder.Parent = ReplicatedStorage
+	table.sort(lines)
+	return table.concat(lines, "\n")
+end
+-- so as animacoes, com o personagem que ja esta em StarterPlayer; `only` = padrao do nome ("Duas$")
+function M.animacoes(only)
+	readJoints(StarterPlayer.StarterCharacter)
+	return buildAnimations(only)
+end
+function M.armas()
+	buildWeapons(StarterPlayer.StarterCharacter)
+end
+
 function M.gerar()
 	game:GetService("SoundService").DefaultListenerLocation = Enum.ListenerLocation.Camera -- sons em 3D
 	buildInputs()
@@ -2199,18 +2390,7 @@ function M.gerar()
 	buildMinions()
 	buildEnemies()
 	buildDummy()
-	local folder = ReplicatedStorage:FindFirstChild("Animacoes") or Instance.new("Folder")
-	folder.Name = "Animacoes"
-	folder:ClearAllChildren()
-	local lines = {}
-	for name, def in M.definicoes() do
-		local ks, r = bake(name, def)
-		ks.Parent = folder
-		table.insert(lines, string.format("%s %.2fs pe %.3f..%.3f vel %s", name, def.length, r.low, r.high, tostring(ks:GetAttribute("Velocidade") and math.round(ks:GetAttribute("Velocidade") * 10) / 10)))
-	end
-	folder.Parent = ReplicatedStorage
-	table.sort(lines)
-	return table.concat(lines, "\n")
+	return buildAnimations()
 end
 
 return M

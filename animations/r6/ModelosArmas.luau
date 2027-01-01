@@ -392,15 +392,15 @@ Armas.Sentenca = { bainha = onBack(3), cor = rgb(24, 22, 26), brilho = p(HUB + 1
 	for s = -1, 1, 2 do
 		shard(iron, { { -30, 12, 8, 0.2 }, { -52, 22, 8, 0.14 }, { -78, 12, 0.2, 0.06 } }, s)
 	end
-	-- cabo negro de oito faces com o filete de ouro
-	disc(d, { rgb(34, 30, 34) }, { { F(-90), 0.105 }, { F(-92), 0.118 }, { F(-226), 0.108 }, { F(-228), 0.09 } }, 8)
+	-- cabo negro de oito faces com o filete de ouro, comprido para as duas maos
+	disc(d, { rgb(34, 30, 34) }, { { F(-90), 0.105 }, { F(-92), 0.118 }, { F(-276), 0.108 }, { F(-278), 0.09 } }, 8)
 	for side = -1, 1, 2 do
-		d:lasca(gold, { { F(-92), 0, 0.006, 0.01, 0.105 * side }, { F(-100), 0, 0.026, 0.014, 0.106 * side }, { F(-216), 0, 0.024, 0.014, 0.1 * side }, { F(-226), 0, 0.004, 0.01, 0.098 * side } })
+		d:lasca(gold, { { F(-92), 0, 0.006, 0.01, 0.105 * side }, { F(-100), 0, 0.026, 0.014, 0.106 * side }, { F(-266), 0, 0.024, 0.014, 0.1 * side }, { F(-276), 0, 0.004, 0.01, 0.098 * side } })
 	end
-	disc(d, dark, { { F(-222), 0.1 }, { F(-226), 0.15 }, { F(-234), 0.16 }, { F(-240), 0.12 }, { F(-246), 0.075 } }, 8)
-	d:bola(gold, p(F(-229)), V(0.36, 0.09, 0.1), nil, 1)
+	disc(d, dark, { { F(-272), 0.1 }, { F(-276), 0.15 }, { F(-284), 0.16 }, { F(-290), 0.12 }, { F(-296), 0.075 } }, 8)
+	d:bola(gold, p(F(-279)), V(0.36, 0.09, 0.1), nil, 1)
 	-- pomo: cruz rubra de pontas abertas, a de tras em flecha
-	local c = -270
+	local c = -320
 	local cross = { { c + 28, 5 }, { c + 7, 5 }, { c + 9, 14 }, { c + 15, 22 }, { c + 5, 25 }, { c, 32 }, { c - 5, 25 }, { c - 15, 22 }, { c - 9, 14 }, { c - 6, 5.5 }, { c - 16, 6 }, { c - 20, 14 }, { c - 42, 0 } }
 	local whole = {}
 	for _, q in cross do

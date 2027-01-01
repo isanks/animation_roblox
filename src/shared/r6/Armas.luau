@@ -74,9 +74,22 @@ Armas.Adagas = {
 -- as armas escondidas so aparecem para quem as achou (atributo Tem_<estilo> no jogador)
 -- dica = o que a mochila mostra enquanto isso; golpes = numero do golpe em Impactos, por passo do combo; congela = segundos
 -- que o ultimo golpe do combo prende o alvo no gelo; executa = abaixo dessa fracao de vida, o ultimo golpe fere em dobro;
--- cor e efeito = como a mochila a apresenta; skills = as que so ela tem, no lugar das da arma
+-- cor e efeito = como a mochila a apresenta; skills = as que so ela tem, no lugar das da arma;
+-- combo = os golpes que so ela tem; duasMaos = Movimento usa as animacoes que terminam em Duas
+local function swing(index: number, dura: number, damage: number, cut: any, heavy: boolean?): any
+	return {
+		anim = "EspadaoGolpe" .. index, dura = dura, avanco = if heavy then 32 else 22, som = if heavy then "machado" else "corteForte", visual = { corte = cut, chao = heavy and "ruina" or nil },
+		caixa = if heavy then V(8, 8, 12) else V(16, 6, 10.5), golpe = if heavy then 26 else 25, dano = damage, empurrao = if heavy then 42 else 26, duracao = if heavy then 0.28 else 0.18, subida = 0,
+		pausa = if heavy then 0.13 else 0.08, reacao = if index == 2 then 2 elseif index == 1 then 1 else 3,
+	}
+end
 Armas.ESCONDIDAS = {
-	Sentenca = { dica = "Castelo dos Ocos: o tesouro do rei", golpes = { 25, 25, 25, 26 }, executa = 0.3, cor = Color3.fromRGB(255, 92, 92), efeito = "O \u{FA}ltimo golpe da sequ\u{EA}ncia fere em dobro quem est\u{E1} com pouca vida." },
+	Sentenca = { dica = "Castelo dos Ocos: o tesouro do rei", golpes = { 25, 25, 25, 26 }, executa = 0.3, duasMaos = true, combo = {
+		swing(1, 0.54, 14, { roll = -5, from = -40, to = 222, escala = 1.5 }),
+		swing(2, 0.54, 15, { roll = 5, from = 222, to = -40, escala = 1.5 }),
+		swing(3, 0.6, 18, { roll = -62, from = -50, to = 175, escala = 1.5 }),
+		swing(4, 0.98, 30, { roll = 86, from = 175, to = -8, escala = 1.5 }, true),
+	}, cor = Color3.fromRGB(255, 92, 92), efeito = "O \u{FA}ltimo golpe da sequ\u{EA}ncia fere em dobro quem est\u{E1} com pouca vida." },
 	Geada = { dica = "Vila da Nevasca: as quatro lanternas", golpes = { 23, 23, 23, 24 }, congela = 1.8, skills = { "SoproBranco", "LuaBranca", "Lotus", "DragaoDeNeve", "AsasDoInverno" }, cor = Color3.fromRGB(150, 220, 255), efeito = "O \u{FA}ltimo golpe da sequ\u{EA}ncia congela o alvo." },
 } :: { [string]: any }
 function Armas.liberada(player: Player, style: string): boolean
@@ -87,6 +100,12 @@ end
 function Armas.habilidades(weapon: any, style: string?): { string }
 	local hidden = Armas.ESCONDIDAS[style or ""]
 	return if hidden and hidden.skills and table.find(weapon.estilos or {}, style) then hidden.skills else weapon.skills
+end
+
+-- os golpes do combo no estilo em uso
+function Armas.combo(weapon: any, style: string?): { any }
+	local hidden = Armas.ESCONDIDAS[style or ""]
+	return if hidden and hidden.combo and table.find(weapon.estilos or {}, style) then hidden.combo else weapon.golpes
 end
 
 -- nomes das skills com acento ou espaco; as outras usam o proprio nome

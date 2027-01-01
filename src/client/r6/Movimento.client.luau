@@ -68,11 +68,19 @@ type Stance = { idle: AnimationTrack, air: AnimationTrack, walk: Gait, run: Gait
 local function loadStance(suffix: string): Stance
 	return { idle = load("Parado" .. suffix), air = load("Ar" .. suffix), walk = loadGait("Andar" .. suffix), run = loadGait("Correr" .. suffix) }
 end
-local armed, unarmed = loadStance(""), loadStance("Livre")
+local oneHand, twoHands, unarmed = loadStance(""), loadStance("Duas"), loadStance("Livre")
+local armed = oneHand -- com a arma na mao; o espadao usa as duas
 local stance = unarmed -- o personagem nasce com a espada nas costas
 character:SetAttribute("MaosLivres", true) -- a camera vira o corpo para onde ele anda
 local draws: { [string]: { AnimationTrack } } = { [""] = { load("Sacar"), load("Guardar") } } -- sacar e guardar; as adagas tem as proprias
-local dashes = { Frente = load("DashFrente"), Frente2 = load("DashFrente2"), Tras = load("DashTras"), Esq = load("DashEsq"), Dir = load("DashDir") }
+local function loadDashes(suffix: string): { [string]: AnimationTrack }
+	local list = {}
+	for _, side in { "Frente", "Frente2", "Tras", "Esq", "Dir" } do
+		list[side] = load("Dash" .. side .. suffix)
+	end
+	return list
+end
+local dashOne, dashTwo = loadDashes(""), loadDashes("Duas")
 local weapon = Armas.Espada -- a arma atual
 local slashes: { [string]: AnimationTrack } = {} -- golpes de todas as armas
 local carries: { [any]: AnimationTrack } = {} -- como cada arma e carregada
@@ -87,12 +95,23 @@ for _, name in Armas.ORDEM do
 		draws[Armas[name].saque] = { load("Sacar" .. Armas[name].saque), load("Guardar" .. Armas[name].saque) }
 	end
 end
+for _, hidden in Armas.ESCONDIDAS do
+	for _, blow in hidden.combo or {} do
+		slashes[blow.anim] = load(blow.anim)
+	end
+end
 local hurts = { load("Dano1"), load("Dano2"), load("Dano3") }
 local skillTracks: { [string]: AnimationTrack } = {}
 for name in SKILLS do
 	skillTracks[name] = load(name)
 end
 local openingTracks = { Ruina = load("RuinaRaio"), Cortejo = load("CortejoAbre"), FimDoCeu = load("CeuAbre"), QuedaDoFalcao = load("FalcaoAbre"), JuizoDaMontanha = load("MontanhaAbre"), SeteSombras = load("SombrasAbre"), AsasDoInverno = load("AsasAbre") }
+local skillTwo = { Eclipse = load("EclipseDuas"), Vortice = load("VorticeDuas"), Laminas = load("LaminasDuas"), Ruina = load("RuinaDuas") } -- com as duas maos
+local openingTwo = { Ruina = load("RuinaRaioDuas") }
+local function usesBoth(): boolean
+	local hidden = Armas.ESCONDIDAS[(character:GetAttribute("Estilo") :: string?) or ""]
+	return hidden ~= nil and hidden.duasMaos == true
+end
 stance.idle:Play(0.2)
 
 -- Estado --------------------------------------------------------------------
@@ -251,6 +270,22 @@ local function setDrawn(drawn: boolean, fast: boolean?)
 	end
 end
 
+-- trocou de arma: o espadao pede as duas maos, as outras voltam para uma
+local function regrip()
+	local new = if usesBoth() then twoHands else oneHand
+	if new == armed then
+		return
+	end
+	local drawn = stance == armed
+	armed = new
+	if drawn then
+		stance.idle:Stop(0.2)
+		stance.air:Stop(0.15)
+		stance = new
+		new.idle:Play(0.2)
+	end
+end
+
 -- ha outro modelo desta arma para mostrar?
 local function another(name: string): boolean
 	local free = 0
@@ -311,6 +346,7 @@ local function dash()
 	local direction = if move.Magnitude > 0.1 then move.Unit else root.CFrame.LookVector
 	direction = (direction * Vector3.new(1, 0, 1)).Unit
 	local v = root.CFrame:VectorToObjectSpace(direction)
+	local dashes = if usesBoth() and grip.Enabled then dashTwo else dashOne
 	local track = if math.abs(v.X) > math.abs(v.Z) + 0.1
 		then (if v.X > 0 then dashes.Dir else dashes.Esq)
 		elseif v.Z > 0.1 then dashes.Tras
@@ -378,9 +414,10 @@ local function attack()
 		if os.clock() - lastAttack > COMBO_RESET then
 			comboIndex = 0
 		end
-		comboIndex = comboIndex % #weapon.golpes + 1
+		local combo = Armas.combo(weapon, character:GetAttribute("Estilo"))
+		comboIndex = comboIndex % #combo + 1
 		local index = comboIndex
-		local blow = weapon.golpes[index]
+		local blow = combo[index]
 		local track = slashes[blow.anim]
 		local sequence = folder:FindFirstChild(blow.anim) :: KeyframeSequence
 		local cutStart = sequence:GetAttribute("CorteInicio") :: number
@@ -442,7 +479,7 @@ end)
 
 -- Golpe de abertura. Devolve se pegou alguem e o corpo de quem foi pego.
 local function open(name: string, opening: any): (boolean, BasePart?)
-	local track = openingTracks[name]
+	local track = usesBoth() and openingTwo[name] or openingTracks[name]
 	result = nil
 	track:Play(0.05)
 	Sons.tocar(opening.somCarga, root)
@@ -519,7 +556,7 @@ local function cast(name: string)
 		Cena.iniciar(root, victim, name)
 		updateSpeed()
 	end
-	local track = skillTracks[name]
+	local track = usesBoth() and skillTwo[name] or skillTracks[name]
 	track:Play(0.08)
 	character:SetAttribute("Skill", name) -- a camera escolhe o enquadramento por aqui
 	character:SetAttribute("CargaEm", now)
@@ -659,6 +696,8 @@ table.insert(connections, action("Guardar").Pressed:Connect(function()
 		setDrawn(stance == unarmed)
 	end
 end))
+table.insert(connections, character:GetAttributeChangedSignal("Estilo"):Connect(regrip))
+regrip()
 table.insert(connections, character:GetAttributeChangedSignal("FeridoEm"):Connect(onHurt))
 table.insert(connections, RunService.PreAnimation:Connect(updateGait))
 

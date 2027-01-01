@@ -677,7 +677,8 @@ local function weaponOf(player: Player): any
 end
 
 strikeRemote.OnServerEvent:Connect(function(player: Player, index: unknown)
-	local blows = weaponOf(player).golpes
+	local style = player.Character and player.Character:GetAttribute("Estilo") :: string?
+	local blows = Armas.combo(weaponOf(player), style)
 	if type(index) ~= "number" or not blows[index] then
 		return
 	end
@@ -712,7 +713,7 @@ strikeRemote.OnServerEvent:Connect(function(player: Player, index: unknown)
 		end
 		return
 	end
-	local hidden = Armas.ESCONDIDAS[(player.Character :: Model):GetAttribute("Estilo") :: string]
+	local hidden = Armas.ESCONDIDAS[style or ""]
 	if hidden then
 		blow = table.clone(blow)
 		blow.golpe = hidden.golpes[index] or blow.golpe

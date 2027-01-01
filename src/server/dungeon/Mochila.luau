@@ -24,7 +24,8 @@ local THICK: { [string]: number } = { Couraca = 0.26, Manto = 0.42 } -- quanto a
 -- Poe a arma guardada por cima da armadura e da capa. Combate chama quando troca de arma (atributo Base = lugar sem roupa).
 function Mochila.encostar(character: Model)
 	local torso = character:FindFirstChild("Torso")
-	local away = CFrame.new(0, 0, (character:GetAttribute("Recuo") :: number?) or 0)
+	local back = (character:GetAttribute("Recuo") :: number?) or 0
+	local away = CFrame.new(0, 0, back) * CFrame.Angles(-0.8 * math.max(0, back - 0.26), 0, 0) -- a capa abre embaixo: a ponta se afasta mais
 	for _, name in { "Bainha", "BainhaE" } do
 		local weld = torso and torso:FindFirstChild(name)
 		if weld and weld:IsA("Weld") then
@@ -32,6 +33,25 @@ function Mochila.encostar(character: Model)
 				weld:SetAttribute("Base", weld.C0)
 			end
 			weld.C0 = away * (weld:GetAttribute("Base") :: CFrame)
+		end
+	end
+end
+
+-- Um elmo fechado esconde cabelo, chapeu e mascara; sem ele, tudo volta. O que chega depois (a skin demora) tambem passa aqui.
+local function hair(character: Model)
+	local head, covered = character:FindFirstChild("Head"), character:GetAttribute("ElmoFechado") == true
+	for _, a in character:GetChildren() do
+		local handle = a:IsA("Accessory") and a:FindFirstChild("Handle")
+		local weld = handle and handle:FindFirstChild("AccessoryWeld")
+		if handle and handle:IsA("BasePart") and weld and weld:IsA("Weld") and weld.Part1 == head then
+			local before = handle:GetAttribute("Antes") :: number?
+			if covered and not before then
+				handle:SetAttribute("Antes", handle.Transparency)
+				handle.Transparency = 1
+			elseif not covered and before then
+				handle.Transparency = before
+				handle:SetAttribute("Antes", nil)
+			end
 		end
 	end
 end
@@ -47,11 +67,15 @@ function Mochila.vestir(player: Player)
 		local item, name = using(player, where.id), "Veste" .. where.id
 		local old, source = character:FindFirstChild(name), item and models:FindFirstChild(item.id)
 		if source and not source:GetAttribute("Pronta") then -- as malhas ainda estao sendo feitas: volta daqui a pouco
+			source:SetAttribute("Pedida", true)
 			task.delay(0.5, Mochila.vestir, player)
 			source = nil
 		end
 		if source then
-			back = math.max(back, THICK[where.id] or 0)
+			back = math.max(back, item.recuo or THICK[where.id] or 0)
+		end
+		if where.id == "Coroa" then
+			character:SetAttribute("ElmoFechado", source ~= nil and item.fechado == true)
 		end
 		if old and source and old:GetAttribute("Item") == source.Name then
 			continue
@@ -76,6 +100,16 @@ function Mochila.vestir(player: Player)
 	end
 	character:SetAttribute("Recuo", back)
 	Mochila.encostar(character)
+	hair(character)
+	if not character:GetAttribute("OlhaCabelo") then
+		character:SetAttribute("OlhaCabelo", true)
+		character.ChildAdded:Connect(function(child)
+			if child:IsA("Accessory") then
+				task.wait(0.1) -- a solda chega logo depois
+				hair(character)
+			end
+		end)
+	end
 end
 
 -- Soma o que esta em uso. Chamar tambem quando o personagem renasce.
@@ -118,6 +152,11 @@ function Mochila.dar(player: Player, item: any): string
 		return "repetido"
 	end
 	player:SetAttribute("Tem_" .. item.id, true)
+	local models = ReplicatedStorage:FindFirstChild("ArmadurasModelos")
+	local source = models and models:FindFirstChild(item.id)
+	if source then
+		source:SetAttribute("Pedida", true) -- RefazMalhas so monta os conjuntos pesados quando alguem os tem
+	end
 	local old = using(player, item.onde)
 	if not old or item.raridade > old.raridade then
 		put(player, item.onde, item)

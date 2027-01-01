@@ -1,7 +1,7 @@
 --!strict
 -- Os itens da dungeon. Cada pessoa usa um por lugar (`onde`); um melhor toma o lugar do anterior.
 -- dano e guarda = fracao (0.1 = 10%); vida = pontos a mais; furto = vida que volta a cada inimigo derrotado.
--- unico = nao sai em sorteio; dica = onde se acha, se nao for no castelo.
+-- fechado = cobre a cabeca toda (esconde cabelo e chapeu). recuo = quanto a arma guardada se afasta das costas. unico = nao sai em sorteio; dica = onde se acha, se nao for no castelo.
 -- Destino: ReplicatedStorage
 
 local Itens: { [string]: any } = {}
@@ -15,7 +15,7 @@ Itens.RARIDADES = {
 
 -- na ordem em que a tela mostra
 Itens.LUGARES = {
-	{ id = "Fio", nome = "Fio" }, { id = "Couraca", nome = "Coura\u{E7}a" }, { id = "Manto", nome = "Manto" }, { id = "Anel", nome = "Anel" }, { id = "Coroa", nome = "Coroa" },
+	{ id = "Fio", nome = "Fio" }, { id = "Couraca", nome = "Coura\u{E7}a" }, { id = "Manto", nome = "Manto" }, { id = "Anel", nome = "Anel" }, { id = "Coroa", nome = "Cabe\u{E7}a" },
 }
 
 Itens.LISTA = {
@@ -31,6 +31,17 @@ Itens.LISTA = {
 	{ id = "mantorei", nome = "Manto do Trono Vazio", onde = "Manto", raridade = 3, guarda = 0.15 },
 	{ id = "coroa", nome = "Coroa Partida", onde = "Coroa", raridade = 4, dano = 0.15, vida = 30 },
 	{ id = "chama", nome = "Chama do Rei Oco", onde = "Anel", raridade = 4, dano = 0.1, furto = 8 },
+	-- os conjuntos: a armadura, o elmo e, em dois deles, a capa
+	{ id = "sombra", nome = "Coura\u{E7}a da Meia-Noite", onde = "Couraca", raridade = 3, vida = 30, dano = 0.08 },
+	{ id = "elmosombra", nome = "Elmo da Meia-Noite", onde = "Coroa", raridade = 3, dano = 0.12, fechado = true },
+	{ id = "rubra", nome = "Coura\u{E7}a Rubra", onde = "Couraca", raridade = 3, vida = 40, furto = 3 },
+	{ id = "elmorubro", nome = "Elmo do Penacho Rubro", onde = "Coroa", raridade = 3, vida = 15, furto = 3, fechado = true },
+	{ id = "mantorubro", nome = "Capa Rubra", onde = "Manto", raridade = 3, guarda = 0.1, furto = 3 },
+	{ id = "ordem", nome = "Coura\u{E7}a da Ordem Branca", onde = "Couraca", raridade = 4, vida = 50, guarda = 0.1 },
+	{ id = "elmoordem", nome = "Capuz da Ordem Branca", onde = "Coroa", raridade = 4, vida = 25, guarda = 0.06, fechado = true },
+	{ id = "mantoordem", nome = "Manto da Ordem Branca", onde = "Manto", raridade = 4, guarda = 0.18, recuo = 0.6 },
+	{ id = "alvorada", nome = "Coura\u{E7}a da Alvorada", onde = "Couraca", raridade = 4, vida = 70, dano = 0.05 },
+	{ id = "elmoalvorada", nome = "Elmo da Alvorada", onde = "Coroa", raridade = 4, vida = 20, dano = 0.12, fechado = true },
 	{ id = "nevasca", nome = "Coura\u{E7}a da Nevasca", onde = "Couraca", raridade = 4, vida = 60, guarda = 0.06, unico = true, dica = "Est\u{E1} com a arma escondida da Vila da Nevasca." },
 }
 

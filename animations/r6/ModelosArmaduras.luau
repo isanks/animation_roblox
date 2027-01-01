@@ -1,7 +1,7 @@
 -- As armaduras, capas e coroas que aparecem no corpo de quem usa um item (modulo Itens), feitas com Malhas. GeradorR6 monta
 -- ReplicatedStorage.ArmadurasModelos com elas; Mochila copia para o personagem. Destino: ServerStorage
 -- Cada desenho e feito no espaco do membro R6: -Z e a frente, +Y o alto. Membros: meia largura 1 (tronco) ou 0.5, meia altura 1,
--- meia profundidade 0.5. Nada cobre o rosto.
+-- meia profundidade 0.5. So os elmos (ModelosConjuntos) cobrem o rosto.
 -- Nomes que o cliente conhece (ArmadurasVisual): "Nucleo" pulsa, "Pano" (numa dobradica) balanca com o andar.
 
 local Malhas = require(game:GetService("ServerStorage").Malhas:Clone())
@@ -112,9 +112,9 @@ end
 local function forro(c, ink, hands)
 	for name, d in c do
 		if name ~= "Head" then
-			local w = if name == "Torso" then 1.015 else 0.515
+			local w = if name == "Torso" then 1.03 else 0.518
 			local low = if string.find(name, "Arm") and not hands then -0.72 else -1.01
-			casco(d, ink, { { low, w - 0.01, 0.505 }, { low + 0.03, w, 0.515 }, { 0.97, w, 0.515 }, { 1.01, w - 0.02, 0.495 } }, { quina = 12, passo = 1, lados = 32 })
+			casco(d, ink, { { low, w, 0.518 }, { 1.005, w, 0.518 } }, { quina = 40, passo = 1, lados = 32 }) -- quadrada: nem os cantos do corpo aparecem
 		end
 	end
 end
@@ -731,6 +731,17 @@ end
 
 M.NOMES = { "fivela", "peitoral", "coracao", "nevasca", "manto", "mantorei", "coroa", "anelferro", "anelbrasa", "chama" }
 local SIZES = { Head = V(2, 1, 1), Torso = V(2, 2, 1) }
+
+-- os conjuntos com elmo ficam num modulo a parte
+local conjuntos = require(game:GetService("ServerStorage").ModelosConjuntos:Clone())({
+	volta = volta, domo = domo, dupla = dupla, espelho = espelho, inteiro = inteiro, casco = casco, friso = friso,
+	forro = forro, corpo = corpo, virado = virado, capa = capa, FULL = FULL,
+})
+M.PESADAS = conjuntos.NOMES -- demoram mais: RefazMalhas as deixa por ultimo, uma de cada vez
+for _, name in conjuntos.NOMES do
+	M[name] = conjuntos[name]
+	table.insert(M.NOMES, name)
+end
 
 -- Refaz as pecas dentro de `model` (um bloco invisivel por membro, com as malhas soldadas nele)
 function M.montar(model)

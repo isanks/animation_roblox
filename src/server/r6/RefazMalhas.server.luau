@@ -42,18 +42,43 @@ for _, handle in ReplicatedStorage:WaitForChild("ArmasModelos"):GetChildren() do
 	end)
 end
 
--- as armaduras; enquanto uma nao fica pronta, Mochila espera por ela
+-- as armaduras; enquanto uma nao fica pronta, Mochila espera por ela. Os conjuntos completos sao pesados (memoria e
+-- tempo): cada um so e feito quando alguem ganha o item (Mochila marca Pedida), um de cada vez
 local Armaduras = require(ServerStorage:WaitForChild("ModelosArmaduras") :: ModuleScript) :: any
+local heavy: { Instance } = {}
+local function remake(model: Instance)
+	if Malhas.falta(model) then
+		local ok, why = pcall(Armaduras.montar, model)
+		if not ok then
+			warn("Malhas: nao consegui refazer " .. model.Name .. ": " .. tostring(why))
+		end
+	end
+	model:SetAttribute("Pronta", true)
+end
 for _, model in ReplicatedStorage:WaitForChild("ArmadurasModelos"):GetChildren() do
-	task.spawn(function()
-		if Malhas.falta(model) then
-			local ok, why = pcall(Armaduras.montar, model)
-			if not ok then
-				warn("Malhas: nao consegui refazer " .. model.Name .. ": " .. tostring(why))
+	if table.find(Armaduras.PESADAS, model.Name) then
+		model:SetAttribute("Espera", true)
+		local function ask()
+			if not model:GetAttribute("Pedida") or not model:GetAttribute("Espera") then
+				return
+			end
+			model:SetAttribute("Espera", nil)
+			table.insert(heavy, model)
+			if #heavy == 1 then -- ninguem trabalhando na fila
+				task.spawn(function()
+					while heavy[1] do
+						remake(heavy[1])
+						task.wait(0.2)
+						table.remove(heavy, 1)
+					end
+				end)
 			end
 		end
-		model:SetAttribute("Pronta", true)
-	end)
+		model:GetAttributeChangedSignal("Pedida"):Connect(ask)
+		ask()
+	else
+		task.spawn(remake, model)
+	end
 end
 
 -- as pecas de gelo das habilidades da Geada

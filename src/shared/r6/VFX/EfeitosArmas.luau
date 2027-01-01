@@ -232,7 +232,7 @@ function Ataques.golpe(root: BasePart, visual: any)
 	if visual.chao then
 		task.delay(0.08, function()
 			local at = ahead(root) * Vector3.new(0, 0, -5)
-			Ataques.pancada(Vector3.new(at.X, util.groundY(root) + 0.1, at.Z), 5, "selo")
+			Ataques.pancada(Vector3.new(at.X, util.groundY(root) + 0.1, at.Z), 5, if type(visual.chao) == "string" then visual.chao else "selo")
 		end)
 	end
 end

@@ -153,7 +153,7 @@ local function wearable(item: any): (Model, CFrame, boolean)
 	local turn = CFrame.Angles(0, math.pi - 0.35, 0) * CFrame.Angles(-0.2, 0, 0)
 	local source = clothes:FindFirstChild(item.id)
 	if not source or item.onde == "Anel" or not source:GetAttribute("Pronta") then
-		return miniature(item), turn, source == nil or item.onde == "Anel"
+		return miniature(item), turn, source == nil or item.onde == "Anel" or source:GetAttribute("Espera") == true -- Espera: ninguem tem ainda
 	end
 	local copy = Instance.new("Model") -- so as malhas: o bloco invisivel de cada membro tiraria a peca do centro
 	for _, d in source:GetDescendants() do
@@ -325,6 +325,10 @@ end
 local function fillWeapons(): boolean
 	local missing = false
 	for _, cell in cells do
+		local source = cell.item and clothes:FindFirstChild(cell.id)
+		if source and cell.button:GetAttribute("Feita") == "vulto" and not source:GetAttribute("Espera") then
+			cell.button:SetAttribute("Feita", nil) -- alguem ganhou o item: a peca de verdade toma o lugar do vulto
+		end
 		if cell.item and not cell.button:GetAttribute("Feita") then
 			local model, turn, final = wearable(cell.item)
 			local old = cell.view:FindFirstChildOfClass("Model")
@@ -332,7 +336,7 @@ local function fillWeapons(): boolean
 				old:Destroy()
 			end
 			show(cell.view, cell.camera, model, turn, CLOSE[cell.item.onde] or 0.82)
-			cell.button:SetAttribute("Feita", final or nil)
+			cell.button:SetAttribute("Feita", if not final then nil elseif source and source:GetAttribute("Espera") then "vulto" else true)
 			missing = missing or not final
 		end
 		if cell.kind == "Armas" and not cell.view:FindFirstChildOfClass("Model") then

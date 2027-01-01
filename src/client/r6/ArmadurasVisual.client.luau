@@ -16,6 +16,10 @@ local FX: { [string]: Fx } = {
 	coracao = { membro = "Torso", em = Vector3.new(0, 0.36, -0.9), cor = rgb(255, 58, 52), taxa = 5, tamanho = 0.15, sobe = 2.6, luz = 0.9 },
 	nevasca = { membro = "Torso", em = Vector3.new(0, 0.6, 0), cor = rgb(150, 226, 255), taxa = 7, tamanho = 0.13, sobe = -1.6, luz = 0.5, nevoa = rgb(220, 240, 255) },
 	chama = { membro = "Left Arm", em = Vector3.new(-0.8, -0.6, 0), cor = rgb(255, 92, 48), taxa = 6, tamanho = 0.13, sobe = 3, luz = 0.5 },
+	sombra = { membro = "Torso", em = Vector3.new(0, -0.3, 0), cor = rgb(138, 76, 255), taxa = 6, tamanho = 0.15, sobe = 1.4, luz = 0.5, nevoa = rgb(62, 44, 96) },
+	alvorada = { membro = "Torso", em = Vector3.new(0, 0.4, 0), cor = rgb(255, 206, 110), taxa = 8, tamanho = 0.15, sobe = 1.8, luz = 0.7 },
+	rubra = { membro = "Torso", em = Vector3.new(0, 0, 0), cor = rgb(255, 84, 40), taxa = 7, tamanho = 0.14, sobe = 3, luz = 0.5 },
+	ordem = { membro = "Torso", em = Vector3.new(0, 0.2, 0), cor = rgb(255, 60, 66), taxa = 5, tamanho = 0.14, sobe = 0.9, luz = 0.5 },
 	mantorei = { membro = "Torso", em = Vector3.new(0, 0.64, -0.95), cor = rgb(255, 74, 60), taxa = 1.5, tamanho = 0.12, sobe = 1.5, luz = 0 },
 }
 
@@ -127,7 +131,7 @@ RunService.PreSimulation:Connect(function(dt)
 				continue
 			end
 			if near and #w.cloths > 0 then
-				sway(w, root, held, dt)
+				sway(w, root, held and model.Name ~= "VesteCoroa", dt) -- o penacho fica acima da arma guardada
 			end
 			if pulse then
 				local beat = 0.5 + 0.5 * math.sin(now * 2.6)

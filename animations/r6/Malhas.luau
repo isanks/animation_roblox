@@ -318,7 +318,7 @@ local function ears(line)
 		return (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X)
 	end
 	local guard = 0
-	while #left > 2 and guard < 2000 do
+	while #left > 2 and guard < 60000 do
 		local best, score = nil, -1
 		for i = 1, #left do
 			guard += 1
