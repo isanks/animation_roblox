@@ -1,0 +1,74 @@
+--!strict
+-- As skills: tempos, sons e efeitos. Movimento usa para quem aperta o botao; Vizinhos, para quem esta vendo.
+-- carga e recarga iguais as de SKILLS em Combate; volta = tempo parado depois de soltar.
+-- carregar devolve a funcao que interrompe o efeito.
+-- erro = recarga quando a skill precisa acertar e nao pega ninguem (quem diz se pegou e o servidor).
+-- abertura = golpe que precisa acertar: so se pegar alguem vem o resto, como cena (a camera sai do jogador e ele fica
+-- parado ate ela acabar). solta = quando o raio sai.
+-- marcas = o que acontece no caminho: instante desde o comeco, som, se sai do alvo, se treme e se pisca em preto e branco.
+-- impulso = velocidade e duracao do empurrao ao soltar (positivo = para a frente). quadro = escurece e pisca ao soltar.
+-- Destino: ReplicatedStorage.VFX
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Sons = require(ReplicatedStorage:WaitForChild("Sons") :: ModuleScript) :: any
+local function load(name: string): any
+	return require(script.Parent:WaitForChild(name) :: ModuleScript) :: any
+end
+local Eclipse, Vortice, Ruina = load("EfeitosEclipse"), load("EfeitosVortice"), load("EfeitosRuina")
+local Selo, Laminas = load("EfeitosSelo"), load("EfeitosLaminas")
+
+export type Opening = { solta: number, volta: number, somCarga: string, somSolta: string, lancar: (BasePart) -> (() -> ()) }
+export type Mark = { em: number, som: string, noAlvo: boolean?, tremor: number?, quadro: boolean? }
+export type Skill = {
+	carga: number, volta: number, recarga: number, erro: number?, somCarga: string, somSolta: string,
+	carregar: (Model, number, BasePart?) -> (() -> ()), soltar: (BasePart) -> (),
+	abertura: Opening?, marcas: { Mark }?, impulso: { number }?, quadro: boolean?, tremor: number?,
+}
+
+local Habilidades: { [string]: Skill } = {
+	-- acorrenta: o alvo fica travado e da tempo de mirar as outras
+	Selo = {
+		carga = 0.35, volta = 0.35, recarga = 12, erro = 5, somCarga = "cargaSelo", somSolta = "selo", tremor = 0.5,
+		carregar = Selo.carga,
+		soltar = Selo.corrente,
+	},
+	Vortice = {
+		carga = 0.6, volta = 0.45, recarga = 10, somCarga = "cargaVortice", somSolta = "vortice", quadro = true,
+		carregar = Vortice.carga,
+		soltar = Vortice.explosao,
+	},
+	Eclipse = {
+		carga = 0.8, volta = 0.5, recarga = 8, somCarga = "carga", somSolta = "feixe", quadro = true, impulso = { -12, 0.2 },
+		carregar = Eclipse.carga,
+		soltar = Eclipse.feixe,
+	},
+	Laminas = {
+		carga = 0.28, volta = 1.05, recarga = 9, somCarga = "cargaLaminas", somSolta = "laminas", impulso = { 20, 0.14 }, tremor = 0.6,
+		carregar = Laminas.carga,
+		soltar = Laminas.rajada,
+		marcas = { { em = 1.02, som = "laminasFim", tremor = 1.8, quadro = true } },
+	},
+	-- a final
+	Ruina = {
+		carga = 4.4, volta = 1.3, recarga = 20, erro = 5, somCarga = "descarga", somSolta = "ruina", quadro = true,
+		abertura = {
+			solta = 0.32, volta = 0.35, somCarga = "raioCarga", somSolta = "raioSolta",
+			lancar = function(root)
+				return Ruina.raio(root, function(at)
+					Sons.tocar("raioPega", at)
+				end)
+			end,
+		},
+		marcas = {
+			{ em = 0.6, som = "lanca", noAlvo = true, tremor = 2.6 },
+			{ em = 1.4, som = "acende" },
+			{ em = 2.2, som = "erupcao", tremor = 2, quadro = true },
+			{ em = 3.6, som = "laminaCresce" },
+		},
+		carregar = Ruina.carga,
+		soltar = Ruina.golpe,
+	},
+}
+
+return Habilidades

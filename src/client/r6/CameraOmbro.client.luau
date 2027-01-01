@@ -3,6 +3,7 @@
 -- inclinacao ao andar de lado e campo de visao maior ao correr e no dash.
 -- Destino: StarterPlayer.StarterCharacterScripts. Alt esquerdo solta/prende o mouse.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -13,12 +14,23 @@ local MOUSE_SENSITIVITY = 0.0032
 local STICK_SPEED = 2.6
 local PITCH_MIN, PITCH_MAX = math.rad(-65), math.rad(55)
 local FOV_WALK, FOV_RUN, FOV_DASH = 70, 82, 96
+-- Skills: a camera fecha na carga e abre no disparo. Eclipse sai para o lado, para o feixe nao ficar
+-- atras do corpo; Vortice sobe e recua, para o redemoinho caber na tela.
+local FOV_CHARGE, FOV_RELEASE = 62, 80
+type Framing = { carga: number, lugar: Vector3, giro: number, inclina: number }
+local FRAMINGS: { [string]: Framing } = {
+	Eclipse = { carga = 0.8, lugar = Vector3.new(8, -0.6, 0.5), giro = math.rad(33), inclina = 0 },
+	Vortice = { carga = 0.6, lugar = Vector3.new(-1.6, 6.5, 9), giro = 0, inclina = math.rad(-12) },
+	Laminas = { carga = 0.28, lugar = Vector3.new(1.6, 1.8, 2.6), giro = math.rad(8), inclina = math.rad(-5) },
+}
+local NO_FRAMING: Framing = { carga = 0, lugar = Vector3.zero, giro = 0, inclina = 0 } -- skill com cena propria
 local SIDE_TILT = math.rad(3)
 local STEP_NAME = "CameraOmbro"
 
 local character = script.Parent :: Model
 local humanoid = character:WaitForChild("Humanoid") :: Humanoid
 local root = character:WaitForChild("HumanoidRootPart") :: BasePart
+local Cena = require(script.Parent:WaitForChild("Cena") :: ModuleScript) :: any
 local context = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("PlayContext")
 local stickAction = context:WaitForChild("CameraAnalogico") :: InputAction
 local freeAction = context:WaitForChild("SoltarMouse") :: InputAction
@@ -27,7 +39,8 @@ local _, startYaw = root.CFrame:ToOrientation()
 local yaw, pitch = startYaw, math.rad(-20)
 local focus = root.Position
 local fov, tilt, bob, kick = FOV_WALK, 0, 0, 0
-local seenSlash = 0
+local cinema = 0
+local seenSlash, seenHit, shake = 0, 0, 0
 local locked = true
 
 humanoid.AutoRotate = false
@@ -58,13 +71,18 @@ local function step(dt: number)
 	camera.CameraType = Enum.CameraType.Scriptable
 	UserInputService.MouseBehavior = if locked then Enum.MouseBehavior.LockCenter else Enum.MouseBehavior.Default
 
-	if locked then
-		local mouse = UserInputService:GetMouseDelta() -- pixels neste quadro
+	local mouse = UserInputService:GetMouseDelta() -- pixels neste quadro
+	local watching = Cena.ativa() -- durante a cena o corpo so encara o alvo
+	local heading = Cena.rumo()
+	if heading then
+		yaw += ((heading - yaw + math.pi) % (2 * math.pi) - math.pi) * (1 - math.exp(-14 * dt))
+	end
+	if locked and not watching then
 		yaw -= mouse.X * MOUSE_SENSITIVITY
 		pitch -= mouse.Y * MOUSE_SENSITIVITY
 	end
 	local stick = stickAction:GetState() :: Vector2
-	if stick.Magnitude > 0.12 then
+	if stick.Magnitude > 0.12 and not watching then
 		yaw -= stick.X * STICK_SPEED * dt
 		pitch += stick.Y * STICK_SPEED * dt
 	end
@@ -78,7 +96,18 @@ local function step(dt: number)
 	local stepAmount = attribute("Passo")
 	local dashAge = now - ((character:GetAttribute("Dash") :: number?) or -10)
 	local targetFov = if dashAge < 0.2 then FOV_DASH elseif stepAmount >= 1 then FOV_RUN else FOV_WALK
-	fov = approach(fov, targetFov, if dashAge < 0.2 then 22 else 7, dt)
+	local fovRate = if dashAge < 0.2 then 22 else 7
+	local releaseAge = now - ((character:GetAttribute("SoltaEm") :: number?) or -10)
+	local chargeAge = now - ((character:GetAttribute("CargaEm") :: number?) or -10)
+	local framing = FRAMINGS[(character:GetAttribute("Skill") :: string?) or "Eclipse"] or NO_FRAMING
+	local inSkill = chargeAge < framing.carga or releaseAge < 0.8
+	cinema = approach(cinema, if inSkill then 1 else 0, if inSkill then 6 else 4, dt)
+	if releaseAge < 0.3 then
+		targetFov, fovRate = FOV_RELEASE, 26
+	elseif chargeAge < framing.carga then
+		targetFov, fovRate = FOV_CHARGE, 4
+	end
+	fov = approach(fov, targetFov, fovRate, dt)
 
 	local velocity = CFrame.Angles(0, yaw, 0):VectorToObjectSpace(root.AssemblyLinearVelocity)
 	tilt = approach(tilt, -math.clamp(velocity.X / 20, -1.6, 1.6) * SIDE_TILT, 8, dt)
@@ -96,19 +125,39 @@ local function step(dt: number)
 	end
 	kick = approach(kick, 0, 11, dt)
 
+	-- tremor quando o golpe acerta (atributos postos por Impactos)
+	local hitAt = attribute("TremorEm")
+	if hitAt ~= seenHit then
+		seenHit = hitAt
+		shake = attribute("Tremor")
+	end
+	shake = approach(shake, 0, 9, dt)
+	local shakeX = math.rad(1.6) * shake * math.noise(now * 24, 1.3)
+	local shakeY = math.rad(1.6) * shake * math.noise(now * 24, 7.7)
+
 	local rotation = CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)
 	local pivot = focus + Vector3.new(0, OFFSET.Y, 0)
-	local goal = pivot + rotation:VectorToWorldSpace(Vector3.new(OFFSET.X, 0, DISTANCE) + bobOffset)
+	local goal = pivot + rotation:VectorToWorldSpace(Vector3.new(OFFSET.X, 0, DISTANCE) + bobOffset + framing.lugar * cinema)
 	local hit = workspace:Spherecast(pivot, 0.4, goal - pivot, rayParams)
 	if hit then
 		goal = pivot + (goal - pivot).Unit * hit.Distance
 	end
 
-	camera.CFrame = CFrame.new(goal)
+	local shaken = CFrame.Angles(shakeX, shakeY, 0)
+	local normal = CFrame.new(goal)
+		* CFrame.Angles(0, framing.giro * cinema, 0)
 		* rotation
+		* CFrame.Angles(framing.inclina * cinema, 0, 0)
 		* CFrame.Angles(math.rad(-0.5) * math.abs(kick), math.rad(0.5) * kick, tilt + bobRoll + math.rad(0.9) * kick)
+		* shaken
+	local ignore: { Instance } = { character }
+	if watching then
+		for _, model in CollectionService:GetTagged("Alvo") do
+			table.insert(ignore, model)
+		end
+	end
+	camera.CFrame, camera.FieldOfView = Cena.enquadrar(normal, fov, shaken, ignore)
 	camera.Focus = CFrame.new(pivot)
-	camera.FieldOfView = fov
 end
 
 RunService:BindToRenderStep(STEP_NAME, Enum.RenderPriority.Camera.Value + 1, step)
@@ -118,6 +167,7 @@ end)
 
 local function cleanup()
 	RunService:UnbindFromRenderStep(STEP_NAME)
+	Cena.parar()
 	freeConnection:Disconnect()
 	UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 	local camera = workspace.CurrentCamera

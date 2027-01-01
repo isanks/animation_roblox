@@ -1,20 +1,32 @@
 --!strict
--- Andar, correr (Shift), dash (Q) e combo de espada (clique) do personagem R6.
+-- Andar, correr (Shift), dash (Q), combo de espada (clique), guardar e sacar a espada (R) e skills do personagem R6:
+-- Eclipse no Z, Vortice no X, Selo no C, Laminas no V e Ruina no G (tempos e efeitos em VFX.Habilidades).
 -- Destino: StarterPlayer.StarterCharacterScripts
 -- PROTOTIPO: RegisterKeyframeSequence so funciona dentro do Studio. Para publicar, envie as
--- animacoes ao Roblox e preencha ASSET_IDS. Os golpes ainda nao causam dano.
+-- animacoes ao Roblox e preencha ASSET_IDS. O dano e decidido no servidor (Combate).
 
+local CollectionService = game:GetService("CollectionService")
 local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local WALK_SPEED, RUN_SPEED, ATTACK_SPEED = 8, 18, 4
+local WALK_SPEED, RUN_SPEED, ATTACK_SPEED, CAST_SPEED = 8, 18, 4, 1.5
 local DASH_SPEED, DASH_TIME, DASH_COOLDOWN = 70, 0.3, 0.45
 local COMBO_SIZE, COMBO_RESET = 4, 0.7
 local ASSET_IDS: { [string]: string } = {}
 
-local Efeitos = require(script.Parent:WaitForChild("Efeitos") :: ModuleScript) :: any
+local VFX = ReplicatedStorage:WaitForChild("VFX")
+local Efeitos = require(VFX:WaitForChild("Efeitos") :: ModuleScript) :: any
+local EfeitosEclipse = require(VFX:WaitForChild("EfeitosEclipse") :: ModuleScript) :: any
+local SKILLS = require(VFX:WaitForChild("Habilidades") :: ModuleScript) :: any
+local Cena = require(script.Parent:WaitForChild("Cena") :: ModuleScript) :: any
+local Energia = require(ReplicatedStorage:WaitForChild("Energia") :: ModuleScript) :: any
+local Sons = require(ReplicatedStorage:WaitForChild("Sons") :: ModuleScript) :: any
+task.spawn(Energia.preparar)
+
+local player = Players.LocalPlayer
 
 local character = script.Parent :: Model
 local humanoid = character:WaitForChild("Humanoid") :: Humanoid
@@ -49,24 +61,42 @@ local function loadGait(name: string): Gait
 	return gait
 end
 
-local idle = load("Parado")
-local air = load("Ar")
+-- a pose parada muda com a espada guardada; andar e correr sao os mesmos
+type Stance = { idle: AnimationTrack, air: AnimationTrack, walk: Gait, run: Gait }
 local walk, run = loadGait("Andar"), loadGait("Correr")
+local function loadStance(suffix: string): Stance
+	return { idle = load("Parado" .. suffix), air = load("Ar" .. suffix), walk = walk, run = run }
+end
+local armed, unarmed = loadStance(""), loadStance("Livre")
+local stance = unarmed -- o personagem nasce com a espada nas costas
+local drawTrack, sheatheTrack = load("Sacar"), load("Guardar")
 local dashes = { Frente = load("DashFrente"), Frente2 = load("DashFrente2"), Tras = load("DashTras"), Esq = load("DashEsq"), Dir = load("DashDir") }
 local slashes: { AnimationTrack } = {}
 for i = 1, COMBO_SIZE do
 	slashes[i] = load("Golpe" .. i)
 end
-idle:Play(0.2)
+local hurts = { load("Dano1"), load("Dano2"), load("Dano3") }
+local skillTracks: { [string]: AnimationTrack } = {}
+for name in SKILLS do
+	skillTracks[name] = load(name)
+end
+local openingTracks = { Ruina = load("RuinaRaio") }
+stance.idle:Play(0.2)
 
 -- Estado --------------------------------------------------------------------
 
 local sprinting, dashing, attacking, queued = false, false, false, false
+local casting, stunUntil, hurtCount = false, 0, 0
 local comboIndex, lastAttack, lastDash, dashCount = 0, 0, 0, 0
 local activeGait: Gait? = nil
 
 local function updateSpeed()
-	humanoid.WalkSpeed = if attacking then ATTACK_SPEED elseif sprinting then RUN_SPEED else WALK_SPEED
+	humanoid.WalkSpeed = if Cena.ativa() then 0 elseif casting then CAST_SPEED elseif attacking then ATTACK_SPEED elseif sprinting then RUN_SPEED else WALK_SPEED
+end
+
+-- o golpe em andamento para se a pessoa da dash, usa a skill ou apanha
+local function interrupted(): boolean
+	return dashing or casting or os.clock() < stunUntil
 end
 
 local function setGait(gait: Gait?)
@@ -95,6 +125,7 @@ end
 local function updateGait(dt: number)
 	local state = humanoid:GetState()
 	local airborne = state == Enum.HumanoidStateType.Freefall or state == Enum.HumanoidStateType.Jumping
+	local air = stance.air
 	if airborne and not air.IsPlaying then
 		air:Play(0.12)
 	elseif not airborne and air.IsPlaying then
@@ -104,13 +135,13 @@ local function updateGait(dt: number)
 	local v = root.CFrame:VectorToObjectSpace(root.AssemblyLinearVelocity)
 	local speed = math.sqrt(v.X * v.X + v.Z * v.Z)
 	-- o impulso do golpe nao conta como passo
-	local lunging = attacking and humanoid.MoveDirection.Magnitude < 0.1
+	local lunging = casting or os.clock() < stunUntil or (attacking and humanoid.MoveDirection.Magnitude < 0.1)
 	if airborne or dashing or lunging or speed < 0.7 then
 		setGait(nil)
 		character:SetAttribute("Passo", 0)
 		return
 	end
-	local gait = if not attacking and speed > (WALK_SPEED + RUN_SPEED) / 2 then run else walk
+	local gait = if not attacking and speed > (WALK_SPEED + RUN_SPEED) / 2 then stance.run else stance.walk
 	setGait(gait)
 
 	local forward, right = -v.Z / speed, v.X / speed
@@ -132,7 +163,56 @@ local function updateGait(dt: number)
 	if first.Length > 0 then
 		character:SetAttribute("Fase", first.TimePosition / first.Length)
 	end
-	character:SetAttribute("Passo", if gait == run then 1 else 0.4)
+	character:SetAttribute("Passo", if gait == stance.run then 1 else 0.4)
+end
+
+-- Guardar e sacar -------------------------------------------------------------
+
+local function sendToServer(name: string, value: any)
+	local combat = ReplicatedStorage:FindFirstChild("Combate")
+	local remote = combat and combat:FindFirstChild(name)
+	if remote and remote:IsA("RemoteEvent") then
+		remote:FireServer(value)
+	end
+end
+
+local grip = character:WaitForChild("Right Arm"):WaitForChild("Punho") :: Motor6D
+local sheath = character:WaitForChild("Torso"):WaitForChild("Bainha") :: Weld
+local HAND_AT = 0.22 -- quando a mao chega ao cabo, nas animacoes Sacar e Guardar
+local drawToken = 0
+
+local function holdSword(drawn: boolean)
+	grip.Enabled, sheath.Enabled = drawn, not drawn
+	sendToServer("Arma", drawn)
+end
+
+-- fast = vai direto para a mao, no meio do golpe que ja comecou
+local function setDrawn(drawn: boolean, fast: boolean?)
+	local new = if drawn then armed else unarmed
+	if stance == new or humanoid.Health <= 0 then
+		if fast and drawn and not grip.Enabled then
+			drawToken += 1 -- estava no meio do gesto de sacar
+			holdSword(true)
+		end
+		return
+	end
+	stance.idle:Stop(0.25)
+	stance.air:Stop(0.15)
+	stance = new
+	new.idle:Play(0.25)
+	drawToken += 1
+	local token = drawToken
+	drawTrack:Stop(0.1)
+	sheatheTrack:Stop(0.1)
+	Sons.tocar(if drawn then "saca" else "guarda", root)
+	if not fast then
+		local track = if drawn then drawTrack else sheatheTrack
+		track:Play(0.08)
+		task.wait(HAND_AT)
+	end
+	if drawToken == token then
+		holdSword(drawn)
+	end
 end
 
 -- Empurrao e efeitos ---------------------------------------------------------
@@ -166,7 +246,7 @@ local dashTrails = Efeitos.rastros(character)
 -- Dash ----------------------------------------------------------------------
 
 local function dash()
-	if dashing or os.clock() - lastDash < DASH_COOLDOWN or humanoid.Health <= 0 then
+	if interrupted() or os.clock() - lastDash < DASH_COOLDOWN or humanoid.Health <= 0 then
 		return
 	end
 	dashing, lastDash, queued = true, os.clock(), false
@@ -184,8 +264,10 @@ local function dash()
 	end
 	track:Play(0.04)
 	dashTrails.ligar()
+	Sons.tocar("dash", root)
 	Efeitos.onda(root.Position - Vector3.new(0, 0.6, 0) + direction * 1.5, direction)
 	character:SetAttribute("Dash", os.clock())
+	sendToServer("Dash", direction)
 	impulse(direction, DASH_SPEED, DASH_TIME)
 	task.wait(DASH_TIME)
 	dashTrails.soltar()
@@ -204,16 +286,36 @@ end
 
 -- Combo ---------------------------------------------------------------------
 
+-- O avanco do golpe para antes de entrar no corpo do alvo.
+local LUNGE_TIME, TARGET_GAP = 0.14, 3.6
+local function lungeSpeed(speed: number): number
+	local travel = speed * LUNGE_TIME * 0.77 -- distancia percorrida por impulse()
+	for _, target in CollectionService:GetTagged("Alvo") do
+		local body = target:FindFirstChild("HumanoidRootPart")
+		if body and body:IsA("BasePart") then
+			local v = root.CFrame:PointToObjectSpace(body.Position)
+			if math.abs(v.X) < 2.5 and math.abs(v.Y) < 4 and v.Z < 0 then
+				travel = math.min(travel, math.max(0, -v.Z - TARGET_GAP))
+			end
+		end
+	end
+	return travel / (LUNGE_TIME * 0.77)
+end
+
 local function attack()
 	if attacking then
 		queued = true
 		return
 	end
-	if dashing or humanoid.Health <= 0 then
+	if interrupted() or humanoid.Health <= 0 then
 		return
 	end
 	attacking = true
+	setDrawn(true, true)
 	updateSpeed()
+	for _, hurt in hurts do
+		hurt:Stop(0.08)
+	end
 	repeat
 		queued = false
 		if os.clock() - lastAttack > COMBO_RESET then
@@ -232,11 +334,13 @@ local function attack()
 		end
 		track:Play(0.06)
 		task.wait(cutStart)
-		if dashing then
+		if interrupted() then
 			break
 		end
 		Efeitos.corte(root, index)
-		impulse(root.CFrame.LookVector, if index == COMBO_SIZE then 34 else 20, 0.14)
+		Sons.tocar(if index == COMBO_SIZE then "corteForte" else "corte", root)
+		task.delay(0.04, sendToServer, "Golpe", index) -- quando a lamina chega na frente do corpo
+		impulse(root.CFrame.LookVector, lungeSpeed(if index == COMBO_SIZE then 34 else 20), LUNGE_TIME)
 		character:SetAttribute("Golpe", index)
 		character:SetAttribute("GolpeEm", os.clock())
 		task.wait(cutEnd - cutStart)
@@ -245,9 +349,199 @@ local function attack()
 		if not queued then
 			track:Stop(0.18)
 		end
-	until not queued or dashing
+	until not queued or interrupted()
 	attacking, queued = false, false
 	updateSpeed()
+end
+
+-- Skills ---------------------------------------------------------------------
+
+local function tremble(amount: number)
+	character:SetAttribute("Tremor", amount)
+	character:SetAttribute("TremorEm", os.clock())
+end
+
+local function setCooldown(name: string, duration: number)
+	-- no jogador e nao no personagem: a recarga continua depois de renascer
+	player:SetAttribute(name .. "Tempo", duration)
+	player:SetAttribute(name .. "Ate", os.clock() + duration)
+end
+
+-- resposta do servidor sobre a skill que precisa acertar
+local result: { hit: boolean, model: Model? }? = nil
+task.spawn(function()
+	local remote = ReplicatedStorage:WaitForChild("Combate"):WaitForChild("Resultado") :: RemoteEvent
+	table.insert(connections, remote.OnClientEvent:Connect(function(name: string, hit: boolean, model: Model?)
+		if SKILLS[name].abertura then
+			result = { hit = hit, model = model }
+		elseif hit then
+			setCooldown(name, SKILLS[name].recarga)
+		end
+	end))
+end)
+
+-- Golpe de abertura. Devolve se pegou alguem e o corpo de quem foi pego.
+local function open(name: string, opening: any): (boolean, BasePart?)
+	local track = openingTracks[name]
+	result = nil
+	track:Play(0.05)
+	Sons.tocar(opening.somCarga, root)
+	task.wait(opening.solta)
+	if humanoid.Health <= 0 then
+		return false
+	end
+	Sons.tocar(opening.somSolta, root)
+	tremble(1.1)
+	local stop = opening.lancar(root)
+	local limit = os.clock() + 3
+	while not result and humanoid.Health > 0 and os.clock() < limit do
+		task.wait()
+	end
+	stop()
+	local answer = result
+	if answer and answer.hit then
+		track:Stop(0.1)
+		return true, answer.model and answer.model:FindFirstChild("HumanoidRootPart") :: BasePart?
+	end
+	task.wait(opening.volta)
+	track:Stop(0.25)
+	return false
+end
+
+local function ready(name: string): boolean
+	return os.clock() >= ((player:GetAttribute(name .. "Ate") :: number?) or 0)
+end
+
+local wanted: string? = nil -- skill apertada enquanto outra ainda termina
+
+local function cast(name: string)
+	local skill = SKILLS[name]
+	if casting and ready(name) then
+		wanted = name -- emenda: sai assim que a skill anterior soltar
+	end
+	-- apertou apanhando ou no dash: guarda o comando ate o personagem se recuperar
+	local limit = os.clock() + 0.5
+	while (not casting or wanted == name) and interrupted() and os.clock() < limit do
+		task.wait()
+	end
+	local now = os.clock()
+	if wanted == name then
+		wanted = nil
+	end
+	if interrupted() or humanoid.Health <= 0 or not ready(name) then
+		return
+	end
+	local opening = skill.abertura
+	if opening and humanoid.FloorMaterial == Enum.Material.Air then
+		return -- a espada precisa bater no chao
+	end
+	casting, queued = true, false
+	updateSpeed()
+	setCooldown(name, skill.erro or skill.recarga)
+	sendToServer("Habilidade", name)
+	task.spawn(setDrawn, true, true)
+	for _, slash in slashes do
+		slash:Stop(0.08)
+	end
+	local victim: BasePart? = nil
+	if opening then
+		humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+		local hit
+		hit, victim = open(name, opening)
+		if not hit then
+			humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
+			casting = false
+			updateSpeed()
+			return
+		end
+		now = os.clock()
+		setCooldown(name, skill.recarga)
+		Cena.iniciar(root, victim)
+		updateSpeed()
+	end
+	local track = skillTracks[name]
+	track:Play(0.08)
+	character:SetAttribute("Skill", name) -- a camera escolhe o enquadramento por aqui
+	character:SetAttribute("CargaEm", now)
+	Sons.tocar(skill.somCarga, root)
+	if skill.quadro then
+		EfeitosEclipse.escurecer(skill.carga)
+	end
+	local stop = skill.carregar(character, skill.carga, victim)
+	local busy = now -- antes disso outra skill nao pode cortar esta
+	for _, marca in skill.marcas or {} do
+		busy = math.max(busy, now + marca.em + 0.12)
+		task.delay(marca.em, function()
+			if humanoid.Health <= 0 then
+				return
+			end
+			Sons.tocar(marca.som, if marca.noAlvo and victim then victim.Position else root)
+			if marca.quadro then
+				EfeitosEclipse.quadroImpacto(true)
+			end
+			if marca.tremor then
+				tremble(marca.tremor)
+			end
+		end)
+	end
+	while os.clock() - now < skill.carga and humanoid.Health > 0 do
+		task.wait()
+	end
+	if humanoid.Health <= 0 then
+		stop()
+		Cena.parar()
+		casting = false
+		return
+	end
+	character:SetAttribute("SoltaEm", os.clock())
+	tremble(skill.tremor or 2)
+	Sons.tocar(skill.somSolta, root)
+	if skill.quadro then
+		EfeitosEclipse.quadroImpacto()
+	end
+	skill.soltar(root)
+	if skill.impulso then
+		local speed, duration = skill.impulso[1], skill.impulso[2]
+		impulse(root.CFrame.LookVector, if speed > 0 then lungeSpeed(speed) else speed, duration)
+	end
+	local free = os.clock() + skill.volta
+	while os.clock() < free and (opening or not wanted or os.clock() < busy) do
+		task.wait()
+	end
+	if opening then
+		task.delay(0.4, function()
+			track:Stop(0.25)
+		end)
+		while Cena.ativa() and humanoid.Health > 0 do
+			task.wait()
+		end
+		humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
+	else
+		track:Stop(0.25)
+	end
+	casting = false
+	updateSpeed()
+end
+
+-- Apanhar: atributos postos por Impactos. A skill nao e interrompida.
+local function onHurt()
+	if casting or humanoid.Health <= 0 then
+		return
+	end
+	local heavy = character:GetAttribute("FeridoForte") == true
+	stunUntil, queued = os.clock() + (if heavy then 0.45 else 0.22), false
+	for _, slash in slashes do
+		slash:Stop(0.05)
+	end
+	for _, hurt in hurts do
+		hurt:Stop(0.05)
+	end
+	hurtCount += 1
+	hurts[if heavy then 3 else hurtCount % 2 + 1]:Play(0.04)
+	local direction = character:GetAttribute("FeridoDirecao") :: Vector3?
+	if direction then
+		impulse(direction, if heavy then 42 else 14, if heavy then 0.3 else 0.14)
+	end
 end
 
 -- Controles -----------------------------------------------------------------
@@ -266,6 +560,17 @@ table.insert(connections, action("Correr").Released:Connect(function()
 end))
 table.insert(connections, action("Dash").Pressed:Connect(dash))
 table.insert(connections, action("Atacar").Pressed:Connect(attack))
+for name in SKILLS do
+	table.insert(connections, action(name).Pressed:Connect(function()
+		cast(name)
+	end))
+end
+table.insert(connections, action("Guardar").Pressed:Connect(function()
+	if not attacking and not interrupted() then
+		setDrawn(stance == unarmed)
+	end
+end))
+table.insert(connections, character:GetAttributeChangedSignal("FeridoEm"):Connect(onHurt))
 table.insert(connections, RunService.PreAnimation:Connect(updateGait))
 
 script.Destroying:Connect(function()

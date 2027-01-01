@@ -3,6 +3,7 @@
 -- Eixos: +X direita, +Y cima, -Z frente. Angulos em graus.
 -- Perna/braco: pitch positivo = para a frente. Tronco: pitch negativo = inclina para a frente; yaw positivo = esquerda.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
@@ -68,6 +69,13 @@ local function addSword(character)
 	joint.Name, joint.Part0, joint.Part1 = "Punho", arm, handle
 	joint.C0, joint.C1 = CFrame.new(0, -0.85, 0), CFrame.new(0, 0, 0.1)
 	joint.Parent = arm
+	-- guardada nas costas: cabo sobre o ombro direito, ponta para o quadril esquerdo. So uma das juntas fica ligada.
+	local down = Vector3.new(-0.55, -0.83, 0).Unit
+	local sheath = Instance.new("Weld")
+	sheath.Name, sheath.Part0, sheath.Part1 = "Bainha", character.Torso, handle
+	sheath.C0 = CFrame.fromMatrix(Vector3.new(0, 0, 0.62) - down * 2, Vector3.zAxis, (-down):Cross(Vector3.zAxis), -down)
+	sheath.Parent = character.Torso
+	joint.Enabled = false -- comeca guardada; Movimento saca
 end
 
 local function addLimbTrails(character)
@@ -106,21 +114,49 @@ local function addLimbTrails(character)
 	end
 end
 
-local function buildCharacter()
+local function blankR6(name, limbs, torso)
 	local d = Instance.new("HumanoidDescription")
-	local white = Color3.fromRGB(236, 238, 244)
-	d.HeadColor, d.TorsoColor = white, white
-	d.LeftArmColor, d.RightArmColor, d.LeftLegColor, d.RightLegColor = white, white, white, white
+	d.HeadColor, d.TorsoColor = limbs, torso
+	d.LeftArmColor, d.RightArmColor, d.LeftLegColor, d.RightLegColor = limbs, limbs, limbs, limbs
 	local c = Players:CreateHumanoidModelFromDescription(d, Enum.HumanoidRigType.R6)
-	c.Name = "StarterCharacter"
+	c.Name = name
 	local animate = c:FindFirstChild("Animate")
 	if animate then
 		animate:Destroy()
+	end
+	local smile = c.Head:FindFirstChildOfClass("Decal") -- sem rosto: ele vem da skin do jogador
+	if smile then
+		smile:Destroy()
 	end
 	local roblox = c.Torso:FindFirstChild("roblox")
 	if roblox then
 		roblox:Destroy()
 	end
+	return c
+end
+
+-- Boneco de treino. Duplique no Workspace para ter mais de um; o que vale e a tag "Alvo".
+local function buildDummy()
+	local old = workspace:FindFirstChild("BonecoTreino")
+	local pivot = if old then old:GetPivot() else CFrame.new(0, 3, -18) * CFrame.Angles(0, math.pi, 0)
+	if old then
+		old:Destroy()
+	end
+	local c = blankR6("BonecoTreino", Color3.fromRGB(214, 170, 120), Color3.fromRGB(176, 74, 62))
+	local humanoid = c.Humanoid
+	humanoid.MaxHealth, humanoid.Health = 200, 200
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	humanoid.BreakJointsOnDeath, humanoid.AutoRotate = false, false
+	c.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	c:PivotTo(pivot)
+	CollectionService:AddTag(c, "Alvo")
+	c.Parent = workspace
+end
+
+local function buildCharacter()
+	local white = Color3.fromRGB(236, 238, 244)
+	local c = blankR6("StarterCharacter", white, white)
 	addSword(c)
 	addLimbTrails(c)
 	local old = StarterPlayer:FindFirstChild("StarterCharacter")
@@ -213,7 +249,7 @@ local function newPose(name, cf, weight, parent)
 	return p
 end
 
--- def: length, loop, priority, fn(t) -> P, ground ("follow" | "clamp"), air(t), attrs
+-- def: length, loop, priority, fn(t) -> P, ground ("follow" | "clamp"), air(t), attrs, so (partes que ela move)
 local function bake(name, def)
 	local n = math.floor(def.length * FPS + 0.5)
 	local poses, shift = {}, {}
@@ -243,9 +279,12 @@ local function bake(name, def)
 		local kf = Instance.new("Keyframe")
 		kf.Time = i / FPS
 		local root = newPose("HumanoidRootPart", CFrame.identity, 0, kf)
-		local torso = newPose("Torso", transform("Torso", s.motions.Torso), 1, root)
+		local function weight(name)
+			return if def.so and not table.find(def.so, name) then 0 else 1
+		end
+		local torso = newPose("Torso", transform("Torso", s.motions.Torso), weight("Torso"), root)
 		for _, limb in { "Head", "Left Arm", "Right Arm", "Left Leg", "Right Leg" } do
-			local pose = newPose(limb, transform(limb, s.motions[limb]), 1, torso)
+			local pose = newPose(limb, transform(limb, s.motions[limb]), weight(limb), torso)
 			if limb == "Right Arm" then
 				newPose("Espada", transform("Espada", s.motions.Espada), 1, pose)
 			end
@@ -305,7 +344,7 @@ local function kickLeg(ph, amp, duty)
 	return -amp + at(2) * amp / 42, math.max(0, at(3))
 end
 
--- o: amp, duty, lift, lean, twist, armL, sword {arm, blade}, torsoYaw, legYaw, headYaw, roll
+-- o: amp, duty, lift, lean, twist, armL, sword {arm, blade}, torsoYaw, legYaw, headYaw, roll, livre (sem a espada na mao)
 local function gait(o)
 	-- de lado o tronco gira, mas a espada continua apontando para a direita
 	local swordArm = ori(0, -(o.torsoYaw or 0) * 0.4, 0) * o.sword.arm
@@ -323,12 +362,14 @@ local function gait(o)
 		-- a inclinacao acompanha a direcao do movimento
 		local lean = legYaw * ori(o.lean - 2.5 * s2, 0, 0) * legYaw:Inverse()
 		local yaw = (o.torsoYaw or 0) - o.twist * c
+		-- sem espada o braco direito balanca como o esquerdo, no outro tempo
+		local free = o.livre and ori(0, 0, (o.armOut or 10) + (o.armFlare or 0) * math.max(0, -swing)) * ori(o.armL * swing + (o.armBase or 0), 0, 0)
 		return {
 			torso = lean * ori(0, yaw, 1.8 * math.sin(TAU * p)),
 			head = lean:Lerp(CFrame.identity, 0.65) * ori(0, o.headYaw or 0, 0),
 			la = ori(0, 0, -(o.armOut or 10) - (o.armFlare or 0) * math.max(0, swing)) * ori(-o.armL * swing + (o.armBase or 0), 0, 0),
-			ra = armRot * armTo(swordArm, swordBlade),
-			blade = armRot * swordBlade,
+			ra = free or armRot * armTo(swordArm, swordBlade),
+			blade = if free then free * V(0, 0, -1) else armRot * swordBlade,
 			ll = legYaw * ori(lp, 0, 0),
 			rl = legYaw * ori(rp, 0, 0),
 			liftL = V(0, ll, 0),
@@ -416,7 +457,7 @@ local function keyed(keys)
 		return {
 			torso = CFrame.new(vec("off", V(0, 0, 0))) * e(tor),
 			head = e(hd),
-			la = ori(0, 0, la.Z) * ori(la.X, 0, 0),
+			la = ori(0, la.Y, la.Z) * ori(la.X, 0, 0),
 			ra = armTo(arm, blade),
 			blade = blade,
 			ll = e(ll),
@@ -436,7 +477,7 @@ local function action(keys, cutStart, cutEnd, ground)
 	}
 end
 
--- torso/head/ll/rl = V(pitch, yaw, roll); la = V(pitch, 0, abre com valor negativo)
+-- torso/head/ll/rl = V(pitch, yaw, roll); la = V(pitch, yaw, abre com valor negativo)
 local G1 = {
 	{ t = 0, torso = V(-4, -40, 0), arm = V(0.8, -0.35, 0.5), blade = V(0.8, 0.3, 0.5), la = V(25, 0, -20), ll = V(18, 10, 0), rl = V(-20, -25, 0) },
 	{ t = 0.1, torso = V(-3, -68, 4), arm = V(0.8, 0, 0.6), blade = V(0.4, 0.3, 0.87), la = V(50, 0, -25), ll = V(28, 5, 0), rl = V(-30, -35, 0) },
@@ -521,7 +562,346 @@ local function stride(lead, yaw, rows)
 	return action(keys, 0, 0, "clamp")
 end
 
+-- Reacoes de quem apanha (sem espada).
+-- Cada chave: { t, tronco, deslocamento, cabeca, bracoE, bracoD, pernaE, pernaD }; bracos = V(pitch, 0, abertura)
+local function react(rows)
+	local keys = {}
+	for i, r in rows do
+		local right = ori(0, 0, r[6].Z) * ori(r[6].X, 0, 0)
+		keys[i] = {
+			t = r[1], torso = r[2], off = r[3], head = r[4], la = V(r[5].X, 0, -r[5].Z),
+			arm = right * V(0, -1, 0), blade = right * V(0, 0, -1), ll = r[7], rl = r[8],
+		}
+	end
+	return action(keys, 0, 0, "clamp")
+end
+local ZERO = V(0, 0, 0)
+local BASE_L, BASE_R = V(12, 8, -3), V(-13, -14, 4)
+
+-- corte lateral: o corpo torce no sentido da lamina. s = 1 torce para a direita do boneco
+local function hurtSide(s)
+	local front, back = V(34, 0, 0), V(-30, 0, 0)
+	return react({
+		{ 0, V(12, -22 * s, -5 * s), ZERO, V(16, -40 * s, 0), V(30, 0, 30), V(30, 0, 30), BASE_L, BASE_R },
+		{ 0.07, V(26, -46 * s, -13 * s), V(0, -0.1, 0), V(30, -72 * s, -10 * s), V(if s > 0 then 78 else -20, 0, 58), V(if s > 0 then -20 else 78, 0, 58), if s > 0 then front else back, if s > 0 then back else front },
+		{ 0.2, V(14, -34 * s, -7 * s), V(0, -0.12, 0), V(4, -38 * s, 0), V(46, 0, 34), V(46, 0, 34), if s > 0 then V(26, 0, 0) else V(-26, 0, 0), if s > 0 then V(-26, 0, 0) else V(26, 0, 0) },
+		{ 0.44, V(-4, 0, 0), ZERO, V(0, 0, 0), V(8, 0, 12), V(8, 0, 12), BASE_L, BASE_R },
+	})
+end
+
+local HURT_UP = {
+	{ 0, V(16, 8, 0), ZERO, V(26, 0, 0), V(40, 0, 25), V(40, 0, 25), BASE_L, BASE_R },
+	{ 0.08, V(38, 14, 5), V(0, 0.45, 0), V(66, 6, 0), V(112, 0, 42), V(96, 0, 50), V(38, 0, -6), V(14, 0, 8) },
+	{ 0.2, V(24, 10, 3), V(0, 0.15, 0), V(34, 4, 0), V(80, 0, 40), V(66, 0, 44), V(30, 0, -4), V(-14, 0, 6) },
+	{ 0.46, V(-4, 0, 0), ZERO, V(0, 0, 0), V(8, 0, 12), V(8, 0, 12), BASE_L, BASE_R },
+}
+-- queda: voa de costas, bate no chao (0.42), fica caido, senta, apoia um joelho e levanta cambaleando
+local FALL = {
+	{ 0, V(22, 0, 0), ZERO, V(10, 0, 0), V(50, 0, 25), V(50, 0, 25), V(30, 0, 0), V(6, 0, 0) },
+	{ 0.1, V(50, 6, 0), V(0, -0.1, 0), V(24, 0, 0), V(104, 0, 20), V(92, 0, 26), V(84, 0, -4), V(58, 0, 4) },
+	{ 0.28, V(80, 8, 4), V(0, -0.9, 0), V(56, 0, 0), V(120, 0, 30), V(104, 0, 38), V(112, 0, -8), V(86, 0, 8) },
+	{ 0.42, V(90, 4, 0), V(0, -2.5, 0), V(98, 0, 0), V(20, 0, 80), V(14, 0, 88), V(104, 0, -10), V(92, 0, 10) },
+	{ 0.52, V(84, 3, 0), V(0, -2.15, 0), V(74, 0, 0), V(30, 0, 62), V(22, 0, 70), V(112, 0, -10), V(98, 0, 10) },
+	{ 0.66, V(90, 3, 0), V(0, -2.5, 0), V(90, 0, 0), V(4, 0, 74), V(4, 0, 80), V(90, 0, -9), V(90, 0, 10) },
+	{ 1.12, V(90, 3, 0), V(0, -2.5, 0), V(88, 0, 0), V(4, 0, 72), V(4, 0, 78), V(90, 0, -9), V(90, 0, 10) },
+	{ 1.32, V(74, 10, 6), V(0, -2.3, 0), V(38, 10, 0), V(-20, 0, 50), V(-34, 0, 40), V(96, 0, -8), V(88, 0, 10) },
+	{ 1.58, V(34, 16, 4), V(0, -1.85, 0), V(-6, 8, 0), V(-44, 0, 26), V(-54, 0, 28), V(94, 0, -6), V(80, 0, 8) },
+	-- a perna direita passa por fora: reta para baixo ela levantaria o corpo
+	{ 1.69, V(18, 16, 4), V(0, -1.75, 0), V(-14, 6, 0), V(-16, 0, 28), V(-50, 0, 34), V(94, 0, -6), V(60, 0, 62) },
+	{ 1.81, V(-6, 14, 4), V(0, -1.45, 0), V(-22, 2, 0), V(24, 0, 20), V(-20, 0, 34), V(90, 0, -4), V(0, 0, 84) },
+	{ 1.94, V(-28, 11, 3), V(0, -1.15, 0), V(-28, 0, 2), V(52, 0, 10), V(8, 0, 24), V(80, 0, 0), V(-50, 0, 52) },
+	{ 2.16, V(-40, 4, 3), V(0, -0.95, 0), V(-30, 0, 4), V(64, 0, 6), V(18, 0, 16), V(68, 0, 0), V(-58, 0, 0) },
+	{ 2.46, V(-20, -10, -6), V(0, -0.25, 0), V(-22, -6, -4), V(26, 0, 16), V(22, 0, 20), V(30, 4, 0), V(-32, -8, 0) },
+	{ 2.7, V(7, 9, 5), ZERO, V(4, 6, 4), V(-12, 0, 26), V(26, 0, 24), V(-16, 6, 0), V(16, -8, 0) },
+	{ 2.95, V(-4, 0, 0), ZERO, V(0, 0, 0), V(8, 0, 12), V(8, 0, 12), BASE_L, BASE_R },
+}
+-- mortal para tras, no comeco do voo do golpe mais forte
+local FLIP = {
+	{ 0, V(40, 0, 0), ZERO, V(20, 0, 0), V(96, 0, 24), V(84, 0, 30), V(70, 0, 0), V(48, 0, 0) },
+	{ 0.16, V(130, 14, 8), ZERO, V(150, 0, 0), V(130, 0, 46), V(70, 0, 60), V(150, 0, -6), V(104, 0, 6) },
+	{ 0.34, V(270, 24, -8), ZERO, V(280, 0, 0), V(60, 0, 70), V(130, 0, 44), V(318, 0, -8), V(276, 0, 10) },
+	{ 0.56, V(440, 8, 0), ZERO, V(420, 0, 0), V(118, 0, 34), V(100, 0, 42), V(468, 0, -8), V(440, 0, 8) },
+}
+
+-- Ataques do boneco: recuo bem visivel (aviso) e depois o golpe. Os tempos de acerto ficam em Combate.
+local PUNCH_R = {
+	{ 0, V(-4, 0, 0), ZERO, ZERO, V(30, 0, 15), V(30, 0, 15), BASE_L, BASE_R },
+	{ 0.2, V(6, -58, 4), V(0, -0.15, 0), V(0, -8, 0), V(72, 0, 10), V(-58, 0, 22), V(18, 0, 0), V(-26, -20, 0) },
+	{ 0.28, V(8, -62, 5), V(0, -0.18, 0), V(0, -8, 0), V(74, 0, 10), V(-64, 0, 22), V(18, 0, 0), V(-26, -20, 0) },
+	{ 0.34, V(-20, 26, -3), V(0, -0.2, 0), V(-4, 0, 0), V(-30, 0, 26), V(104, 0, 3), V(36, 5, 0), V(-38, -10, 0) },
+	{ 0.44, V(-18, 30, -3), V(0, -0.18, 0), V(-4, 0, 0), V(-34, 0, 26), V(100, 0, 3), V(34, 5, 0), V(-36, -10, 0) },
+	{ 0.68, V(-4, 0, 0), ZERO, ZERO, V(8, 0, 12), V(8, 0, 12), BASE_L, BASE_R },
+}
+local PUNCH_L = {
+	{ 0, V(-10, 20, 0), ZERO, ZERO, V(30, 0, 15), V(40, 0, 15), BASE_L, BASE_R },
+	{ 0.18, V(4, 56, -4), V(0, -0.15, 0), V(0, 8, 0), V(-58, 0, 22), V(72, 0, 10), V(-20, 15, 0), V(18, 0, 0) },
+	{ 0.25, V(6, 60, -5), V(0, -0.18, 0), V(0, 8, 0), V(-64, 0, 22), V(74, 0, 10), V(-20, 15, 0), V(18, 0, 0) },
+	{ 0.31, V(-20, -26, 3), V(0, -0.2, 0), V(-4, 0, 0), V(104, 0, 3), V(-30, 0, 26), V(-38, 10, 0), V(36, -5, 0) },
+	{ 0.41, V(-18, -30, 3), V(0, -0.18, 0), V(-4, 0, 0), V(100, 0, 3), V(-34, 0, 26), V(-36, 10, 0), V(34, -5, 0) },
+	{ 0.66, V(-4, 0, 0), ZERO, ZERO, V(8, 0, 12), V(8, 0, 12), BASE_L, BASE_R },
+}
+local SMASH = {
+	{ 0, V(-4, 0, 0), ZERO, ZERO, V(20, 0, 12), V(20, 0, 12), BASE_L, BASE_R },
+	{ 0.3, V(18, 0, 0), ZERO, V(8, 0, 0), V(166, 0, 8), V(166, 0, 8), V(-4, 8, 0), V(-28, -10, 0) },
+	{ 0.54, V(26, 0, 0), ZERO, V(10, 0, 0), V(178, 0, 6), V(178, 0, 6), V(4, 8, 0), V(-32, -10, 0) },
+	{ 0.62, V(-46, 0, 0), V(0, -0.5, 0), V(-14, 0, 0), V(70, 0, 4), V(70, 0, 4), V(50, 5, 0), V(-52, -10, 0) },
+	{ 0.8, V(-42, 0, 0), V(0, -0.45, 0), V(-10, 0, 0), V(62, 0, 5), V(62, 0, 5), V(47, 5, 0), V(-49, -10, 0) },
+	{ 1.1, V(-4, 0, 0), ZERO, ZERO, V(8, 0, 12), V(8, 0, 12), BASE_L, BASE_R },
+}
+
+-- Eclipse (skill do Z): ergue a espada, recolhe carregando e solta para a frente em 0.8 s.
+local function aim(torso, arm, blade)
+	local r = ori(torso.X, torso.Y, torso.Z)
+	return r:VectorToObjectSpace(arm).Unit, r:VectorToObjectSpace(blade).Unit
+end
+local THRUST, FOLLOW = V(-28, 34, -4), V(-24, 30, -3)
+local armT, bladeT = aim(THRUST, V(0.05, 0.02, -1), V(0, 0.03, -1))
+local armF, bladeF = aim(FOLLOW, V(0.08, 0.1, -1), V(0, 0.08, -1))
+local DRAWN = V(-18, -62, 6)
+local armD, bladeD = aim(DRAWN, V(0.45, -0.3, 0.85), V(0.5, 0.12, 0.86))
+local ECLIPSE = {
+	{ t = 0, torso = V(-4, -16, 0), arm = SIDE_SWORD.arm, blade = SIDE_SWORD.blade, la = V(8, 0, -12), ll = V(13, 4, 0), rl = V(-14, -24, 0) },
+	{ t = 0.16, torso = V(4, -8, 0), head = V(4, 0, 0), arm = V(0.12, 0.72, -0.68), blade = V(0, 1, -0.08), la = V(112, 0, -6), ll = V(17, 8, 0), rl = V(-19, -20, 0) },
+	{ t = 0.34, torso = V(7, -8, 0), head = V(8, 0, 0), arm = V(0.12, 0.8, -0.58), blade = V(0, 1, 0), la = V(122, 0, -6), ll = V(18, 8, 0), rl = V(-20, -20, 0) },
+	{ t = 0.52, torso = DRAWN, head = V(-6, 0, 0), arm = armD, blade = bladeD, la = V(78, 0, -14), ll = V(46, 10, 0), rl = V(-46, -30, 0) },
+	{ t = 0.73, torso = V(-20, -68, 7), head = V(-8, 0, 0), arm = armD, blade = bladeD, la = V(84, 0, -14), ll = V(50, 10, 0), rl = V(-48, -30, 0) },
+	{ t = 0.8, torso = THRUST, head = V(-8, 0, 0), arm = armT, blade = bladeT, la = V(-52, 0, -46), ll = V(54, 5, 0), rl = V(-54, -20, 0) },
+	{ t = 0.9, torso = FOLLOW, head = V(-6, 0, 0), arm = armF, blade = bladeF, la = V(-62, 0, -42), ll = V(50, 5, 0), rl = V(-51, -20, 0) },
+	{ t = 1.22, torso = FOLLOW, head = V(-6, 0, 0), arm = armF, blade = bladeF, la = V(-56, 0, -38), ll = V(48, 5, 0), rl = V(-49, -20, 0) },
+	{ t = 1.55, torso = V(-4, -16, 0), arm = SIDE_SWORD.arm, blade = SIDE_SWORD.blade, la = V(8, 0, -12), ll = V(13, 4, 0), rl = V(-14, -24, 0) },
+}
+
+-- Vortice (skill do X): agacha torcendo para tras, gira uma volta inteira com a espada aberta e solta em 0.6 s.
+local OPEN_ARM, OPEN_BLADE = V(0.96, -0.12, -0.25), V(0.96, 0.02, -0.28)
+local VORTICE = {
+	{ t = 0, torso = V(-4, -16, 0), arm = SIDE_SWORD.arm, blade = SIDE_SWORD.blade, la = V(8, 0, -12), ll = V(13, 4, 0), rl = V(-14, -24, 0) },
+	{ t = 0.2, torso = V(-16, -64, 6), head = V(4, 30, 0), arm = V(0.72, -0.4, 0.57), blade = V(0.6, 0.1, 0.8), la = V(70, 0, -18), ll = V(46, 10, 0), rl = V(-44, -25, 0) },
+	{ t = 0.46, torso = V(-22, -82, 8), head = V(6, 38, 0), arm = V(0.7, -0.32, 0.64), blade = V(0.5, 0.15, 0.85), la = V(82, 0, -18), ll = V(54, 10, 0), rl = V(-50, -25, 0) },
+	{ t = 0.55, torso = V(-10, 10, -4), off = V(0, 0.35, 0), head = V(0, 0, 0), arm = OPEN_ARM, blade = OPEN_BLADE, la = V(10, 0, -75), ll = V(26, 5, 0), rl = V(-30, -20, 0) },
+	{ t = 0.63, torso = V(-8, 130, -5), off = V(0, 0.5, 0), arm = OPEN_ARM, blade = OPEN_BLADE, la = V(0, 0, -82), ll = V(20, 5, -6), rl = V(-26, -10, 8) },
+	{ t = 0.71, torso = V(-10, 250, -5), off = V(0, 0.35, 0), arm = OPEN_ARM, blade = OPEN_BLADE, la = V(0, 0, -80), ll = V(26, 5, -4), rl = V(-30, -10, 6) },
+	{ t = 0.82, torso = V(-20, 372, -4), head = V(6, -10, 0), arm = V(0.5, -0.42, -0.76), blade = V(0.35, -0.1, -0.93), la = V(-44, 0, -58), ll = V(52, 8, 0), rl = V(-52, -22, 0) },
+	{ t = 1.05, torso = V(-18, 378, -3), head = V(6, -14, 0), arm = V(0.46, -0.48, -0.75), blade = V(0.3, -0.14, -0.94), la = V(-40, 0, -50), ll = V(49, 8, 0), rl = V(-49, -22, 0) },
+	{ t = 1.35, torso = V(-4, 344, 0), arm = SIDE_SWORD.arm, blade = SIDE_SWORD.blade, la = V(8, 0, -12), ll = V(13, 4, 0), rl = V(-14, -24, 0) },
+}
+
+-- RuinaRaio = abertura da skill do C: ergue a espada e bate no chao em 0.32 s, de onde sai o raio.
+-- Ruina = a cena, se o raio pegar alguem: segura a espada no chao enquanto a descarga corre, ergue diante do
+-- rosto (1.4), explode em energia (2.2), leva a lamina para tras (3.6 a 4.24) e desce o golpe em 4.4 s.
+-- Os tempos batem com Cena, EfeitosRuina e Combate.
+local SLAM = V(-46, 12, 0)
+local armS, bladeS = aim(SLAM, V(0.08, -0.42, -0.9), V(0, -0.1, -1))
+local STAB = V(-38, 10, 0)
+local armR, bladeR = aim(STAB, V(0.12, -0.62, -0.78), V(0, -0.5, -0.87)) -- a ponta encosta no chao
+local function planted(t, extra)
+	return { t = t, torso = V(-38 - extra, 10, 0), head = V(24, 0, 0), arm = armR, blade = bladeR, la = V(-46, 0, -42), ll = V(52, 5, 0), rl = V(-52, -18, 0) }
+end
+local RUINA_RAIO = {
+	{ t = 0, torso = V(-4, -16, 0), arm = SIDE_SWORD.arm, blade = SIDE_SWORD.blade, la = V(8, 0, -12), ll = V(13, 4, 0), rl = V(-14, -24, 0) },
+	{ t = 0.17, torso = V(14, -26, 5), head = V(-8, 12, 0), arm = V(0.34, 0.9, 0.2), blade = V(0.06, 0.75, 0.66), la = V(96, 0, -12), ll = V(30, 8, 0), rl = V(-34, -24, 0) },
+	{ t = 0.25, torso = V(-8, -4, 0), head = V(-4, 0, 0), arm = V(0.16, 0.45, -0.88), blade = V(0.02, 0.7, -0.71), la = V(36, 0, -30), ll = V(42, 5, 0), rl = V(-44, -20, 0) },
+	planted(0.32, 0),
+	planted(0.42, 4),
+	planted(1.6, 1),
+	{ t = 2, torso = V(-4, -16, 0), arm = SIDE_SWORD.arm, blade = SIDE_SWORD.blade, la = V(8, 0, -12), ll = V(13, 4, 0), rl = V(-14, -24, 0) },
+}
+local RUINA = {
+	planted(0, 1),
+	planted(0.1, 7), -- empurra a espada: sai a descarga
+	planted(0.75, 3),
+	{ t = 1.45, torso = V(3, -10, 0), head = V(-4, 6, 0), arm = V(0.28, 0.2, -0.94), blade = V(0.04, 1, -0.06), la = V(98, 0, 4), ll = V(13, 14, -8), rl = V(-13, -22, 8) },
+	{ t = 2.05, torso = V(0, -12, 0), head = V(-8, 8, 0), arm = V(0.28, 0.14, -0.95), blade = V(0.04, 1, -0.04), la = V(95, 0, 4), ll = V(15, 14, -8), rl = V(-15, -22, 8) },
+	{ t = 2.24, torso = V(14, 4, 0), head = V(20, 0, 0), arm = V(0.35, 0.93, -0.05), blade = V(0.06, 1, 0.02), la = V(-24, 0, -62), ll = V(22, 18, -12), rl = V(-24, -22, 12) },
+	{ t = 3.4, torso = V(17, 4, 0), head = V(24, 0, 0), arm = V(0.34, 0.95, 0), blade = V(0.05, 1, 0.06), la = V(-32, 0, -68), ll = V(25, 18, -12), rl = V(-27, -22, 12) },
+	{ t = 3.7, torso = V(10, -26, 6), head = V(-6, 10, 0), arm = V(0.34, 0.9, 0.3), blade = V(0.06, 0.82, 0.57), la = V(104, 0, -8), ll = V(38, 8, 0), rl = V(-40, -28, 0) },
+	{ t = 4.24, torso = V(18, -34, 8), head = V(-10, 14, 0), arm = V(0.36, 0.86, 0.42), blade = V(0.08, 0.68, 0.73), la = V(118, 0, -8), ll = V(44, 8, 0), rl = V(-48, -28, 0) },
+	{ t = 4.33, torso = V(-12, -4, 0), head = V(-8, 0, 0), arm = V(0.16, 0.5, -0.85), blade = V(0.02, 0.75, -0.66), la = V(40, 0, -34), ll = V(50, 5, 0), rl = V(-52, -20, 0) },
+	{ t = 4.4, torso = SLAM, head = V(-8, 0, 0), arm = armS, blade = bladeS, la = V(-62, 0, -44), ll = V(58, 5, 0), rl = V(-58, -18, 0) },
+	{ t = 4.55, torso = V(-50, 14, 0), head = V(-6, 0, 0), arm = armS, blade = bladeS, la = V(-72, 0, -40), ll = V(60, 5, 0), rl = V(-60, -18, 0) },
+	{ t = 5.5, torso = V(-45, 12, 0), head = V(-2, 0, 0), arm = armS, blade = bladeS, la = V(-60, 0, -36), ll = V(56, 5, 0), rl = V(-56, -18, 0) },
+	{ t = 6.1, torso = V(-4, -16, 0), arm = SIDE_SWORD.arm, blade = SIDE_SWORD.blade, la = V(8, 0, -12), ll = V(13, 4, 0), rl = V(-14, -24, 0) },
+}
+
+-- Selo (skill do C): recolhe a mao esquerda, atira a corrente em 0.35 s e da um puxao para fechar.
+local SELO = {
+	{ t = 0, torso = V(-4, -16, 0), arm = SIDE_SWORD.arm, blade = SIDE_SWORD.blade, la = V(8, 0, -12), ll = V(13, 4, 0), rl = V(-14, -24, 0) },
+	{ t = 0.14, torso = V(-2, 24, 3), head = V(0, -6, 0), arm = V(0.5, -0.7, -0.5), blade = V(0.6, 0.1, -0.8), la = V(64, 0, -30), ll = V(-10, 20, 0), rl = V(14, -6, 0) },
+	{ t = 0.28, torso = V(2, 46, 5), head = V(0, -10, 0), arm = V(0.35, -0.6, -0.72), blade = V(0.3, 0.1, -0.95), la = V(-38, 0, -40), ll = V(-26, 25, 0), rl = V(26, 0, 0) },
+	{ t = 0.36, torso = V(-20, -36, -4), head = V(-4, 6, 0), arm = V(0.85, -0.5, 0.1), blade = V(0.95, 0.15, -0.35), la = V(108, 36, 0), ll = V(42, 5, 0), rl = V(-42, -24, 0) },
+	{ t = 0.52, torso = V(-18, -38, -4), head = V(-4, 6, 0), arm = V(0.85, -0.52, 0.1), blade = V(0.95, 0.15, -0.35), la = V(104, 38, 0), ll = V(40, 5, 0), rl = V(-40, -24, 0) },
+	{ t = 0.64, torso = V(4, 16, 4), head = V(0, -4, 0), arm = V(0.72, -0.7, -0.1), blade = V(0.86, 0.1, -0.5), la = V(70, 10, -14), ll = V(34, 8, 0), rl = V(-34, -24, 0) },
+	{ t = 0.95, torso = V(-4, -16, 0), arm = SIDE_SWORD.arm, blade = SIDE_SWORD.blade, la = V(8, 0, -12), ll = V(13, 4, 0), rl = V(-14, -24, 0) },
+}
+
+-- Laminas (skill do V): recolhe em 0.28 s, seis cortes de um lado para o outro (um a cada 0.11 s) e o final, de cima, em 1.02.
+local function sweep(t, left, height, lean)
+	local s = if left then 1 else -1
+	return {
+		t = t, torso = V(-14 - lean, 46 * s, -5 * s), head = V(0, -8 * s, 0),
+		arm = if left then V(-0.62, height, -0.72) else V(0.9, height, -0.15), blade = if left then V(-0.96, height * 0.6, 0.1) else V(0.9, height * 0.6, 0.45),
+		la = if left then V(-44, 0, -48) else V(52, 0, -28), ll = V(40 - 6 * s, 6, 0), rl = V(-42 + 6 * s, -20, 0),
+	}
+end
+local LAMINAS = {
+	{ t = 0, torso = V(-4, -16, 0), arm = SIDE_SWORD.arm, blade = SIDE_SWORD.blade, la = V(8, 0, -12), ll = V(13, 4, 0), rl = V(-14, -24, 0) },
+	{ t = 0.16, torso = V(-16, -64, 6), head = V(2, 24, 0), arm = V(0.7, -0.25, 0.66), blade = V(0.45, 0.2, 0.87), la = V(74, 0, -18), ll = V(40, 10, 0), rl = V(-40, -28, 0) },
+	{ t = 0.28, torso = V(-20, -70, 7), head = V(4, 28, 0), arm = V(0.74, -0.1, 0.66), blade = V(0.5, 0.25, 0.83), la = V(80, 0, -18), ll = V(46, 10, 0), rl = V(-46, -28, 0) },
+	sweep(0.37, true, -0.3, 2),
+	sweep(0.48, false, 0.35, 0),
+	sweep(0.59, true, 0.45, -6),
+	sweep(0.7, false, -0.4, 6),
+	sweep(0.81, true, 0.1, 0),
+	{ t = 0.94, torso = V(12, -20, 5), off = V(0, 0.45, 0), head = V(-6, 8, 0), arm = V(0.34, 0.92, 0.2), blade = V(0.1, 0.5, 0.86), la = V(118, 0, -16), ll = V(10, 5, 0), rl = V(-38, -14, 0) },
+	{ t = 1.01, torso = V(-16, 0, 0), off = V(0, 0.25, 0), arm = V(0.15, 0.35, -0.93), blade = V(0, 0.6, -0.8), la = V(40, 0, -34), ll = V(38, 5, 0), rl = V(-44, -18, 0) },
+	{ t = 1.07, torso = V(-42, 20, 0), head = V(6, 0, 0), arm = V(0, -0.66, -0.75), blade = V(-0.05, -0.22, -0.97), la = V(-60, 0, -42), ll = V(54, 5, 0), rl = V(-54, -18, 0) },
+	{ t = 1.34, torso = V(-38, 18, 0), head = V(6, 0, 0), arm = V(0, -0.7, -0.71), blade = V(-0.05, -0.25, -0.97), la = V(-52, 0, -38), ll = V(50, 5, 0), rl = V(-50, -18, 0) },
+	{ t = 1.62, torso = V(-4, -16, 0), arm = SIDE_SWORD.arm, blade = SIDE_SWORD.blade, la = V(8, 0, -12), ll = V(13, 4, 0), rl = V(-14, -24, 0) },
+}
+
+-- Sacar e Guardar: so o braco direito, para tocar tambem andando. A mao chega ao cabo em 0.2 s (Movimento troca a junta ai).
+local OVER = { arm = V(0.34, 0.9, 0.3), blade = V(-0.3, 0.1, 0.95) }
+local function reach(from, to)
+	local function key(t, p)
+		return { t = t, torso = ZERO, arm = p.arm, blade = p.blade, la = ZERO, ll = ZERO, rl = ZERO }
+	end
+	local def = action({
+		key(0, from),
+		key(0.1, { arm = V(0.9, 0.3, -0.1), blade = V(0.3, 0.8, 0.4) }),
+		key(0.2, OVER),
+		key(0.27, OVER),
+		key(0.38, { arm = V(0.9, 0.2, -0.3), blade = V(0.3, 0.9, 0.1) }),
+		key(0.55, to),
+	}, 0, 0, "clamp")
+	def.so = { "Right Arm" }
+	return def
+end
+local LOOSE = { arm = V(0.2, -0.97, -0.08), blade = V(0, -0.1, -1) }
+
 local DEFS = {
+	-- acorrentado pelo Selo: bracos presos ao corpo, puxando para um lado e para o outro
+	BonecoTravado = {
+		length = 1.5,
+		loop = true,
+		priority = Enum.AnimationPriority.Movement,
+		ground = "follow",
+		fn = function(t)
+			local a = TAU * t / 1.5
+			local s, s2, s3 = math.sin(a), math.sin(2 * a + 0.5), math.sin(5 * a)
+			local right = ori(0, 0, 5 + 3 * s3) * ori(-14 + 5 * s2, 0, 0)
+			return {
+				torso = ori(-13 + 8 * s2, 20 * s, 8 * s + 1.5 * s3),
+				head = ori(6 + 12 * s2, 24 * s, -6 * s),
+				la = ori(0, 0, -5 + 3 * s3) * ori(-14 - 5 * s2, 0, 0),
+				ra = right,
+				blade = right * V(0, 0, -1),
+				ll = ori(20 + 5 * s, 10, -9),
+				rl = ori(-20 + 5 * s, -14, 9),
+			}
+		end,
+	},
+	-- arma guardada: solto, passa o peso de uma perna para a outra e olha em volta
+	ParadoLivre = {
+		length = 6,
+		loop = true,
+		priority = Enum.AnimationPriority.Idle,
+		ground = "follow",
+		fn = function(t)
+			local a = TAU * t / 6
+			local b = math.sin(3 * a) -- respira tres vezes por volta
+			local w = math.sin(a) -- peso
+			local look = math.sin(a - 0.7) + 0.35 * math.sin(2 * a)
+			local right = ori(0, 0, 8 + 2 * b - 2 * w) * ori(4 + 3 * b + 3 * w, 0, 0)
+			return {
+				torso = ori(-1.5 - 1.3 * b, -5 + 4 * w, 2.4 * w),
+				head = ori(-1 + 1.5 * b, 15 * look, -1.5 * w),
+				la = ori(0, 0, -8 - 2 * b - 2 * w) * ori(4 + 3 * b - 3 * w, 0, 0),
+				ra = right,
+				blade = right * V(0, 0, -1),
+				ll = ori(5 - 2 * w, 9, -5),
+				rl = ori(-6 - 2 * w, -14, 5),
+			}
+		end,
+	},
+	ArLivre = {
+		length = 0.8,
+		loop = true,
+		priority = Enum.AnimationPriority.Movement,
+		ground = "clamp",
+		fn = function(t)
+			local b = math.sin(TAU * t / 0.8)
+			local right = ori(0, 0, 58 + 4 * b) * ori(-10, 0, 0)
+			return {
+				torso = ori(-8, -8, 0),
+				head = ori(-4, 0, 0),
+				la = ori(0, 0, -58 - 4 * b) * ori(20, 0, 0),
+				ra = right,
+				blade = right * V(0, 0, -1),
+				ll = ori(34 + 3 * b, 0, 0),
+				rl = ori(-26 - 3 * b, 0, 0),
+				liftL = V(0, 0.45, 0),
+			}
+		end,
+	},
+	-- voo: bracos e pernas batendo, para o corpo nao ficar duro no ar
+	BonecoVoo = {
+		length = 0.6,
+		loop = true,
+		priority = Enum.AnimationPriority.Action2,
+		ground = "clamp",
+		fn = function(t)
+			local a = TAU * t / 0.6
+			local s, c = math.sin(a), math.cos(a)
+			local right = ori(0, 0, 48 - 20 * s) * ori(108 - 44 * c, 0, 0)
+			return {
+				torso = ori(80 + 6 * s, 6 * c, 9 * c),
+				head = ori(54 + 14 * c, 8 * s, 0),
+				la = ori(0, 0, -48 - 20 * s) * ori(112 + 44 * c, 0, 0),
+				ra = right,
+				blade = right * V(0, 0, -1),
+				ll = ori(104 + 26 * s, 0, -8),
+				rl = ori(92 - 26 * s, 0, 8),
+			}
+		end,
+	},
+	-- erguido pela energia da Ruina: peito aberto, se debatendo
+	BonecoPreso = {
+		length = 1.2,
+		loop = true,
+		priority = Enum.AnimationPriority.Action2,
+		ground = "clamp",
+		fn = function(t)
+			local a = TAU * t / 1.2
+			local s, s2, s3 = math.sin(a), math.sin(2 * a + 0.6), math.sin(3 * a)
+			local right = ori(0, 0, 74 - 9 * s2) * ori(-22 + 10 * s3, 0, 0)
+			return {
+				torso = ori(13 + 5 * s, 9 * s2, 5 * s3),
+				head = ori(26 + 10 * s2, 20 * s, 6 * s3),
+				la = ori(0, 0, -74 - 9 * s3) * ori(-22 + 10 * s2, 0, 0),
+				ra = right,
+				blade = right * V(0, 0, -1),
+				ll = ori(-8 + 26 * s2, 0, -6),
+				rl = ori(-16 - 24 * s, 0, 8),
+			}
+		end,
+	},
+	BonecoParado = {
+		length = 2,
+		loop = true,
+		priority = Enum.AnimationPriority.Idle,
+		ground = "follow",
+		fn = function(t)
+			local b = math.sin(TAU * t / 2)
+			return {
+				torso = ori(-4 - 1.2 * b, 0, 0),
+				head = ori(b, 0, 0),
+				la = ori(0, 0, -12 - 2 * b) * ori(8 + 3 * b, 0, 0),
+				ra = ori(0, 0, 12 + 2 * b) * ori(8 + 3 * b, 0, 0),
+				blade = V(0, 0, -1),
+				ll = ori(12, 8, -3),
+				rl = ori(-13, -14, 4),
+			}
+		end,
+	},
 	Parado = {
 		length = 2,
 		loop = true,
@@ -564,12 +944,14 @@ local DEFS = {
 
 function M.definicoes()
 	local d = table.clone(DEFS)
+	-- os mesmos com a espada na mao ou guardada
 	d.Andar = variant(WALK, {})
 	d.AndarEsq = variant(WALK, { torsoYaw = 42, legYaw = 82, amp = 27, lean = -5 })
 	d.AndarDir = variant(WALK, { torsoYaw = -42, legYaw = -82, amp = 27, lean = -5 })
 	d.Correr = variant(RUN, {})
 	d.CorrerEsq = variant(RUN, { torsoYaw = 55, legYaw = 84, amp = 38, lean = -24, headYaw = 12, twist = 9 })
 	d.CorrerDir = variant(RUN, { torsoYaw = -55, legYaw = -84, amp = 38, lean = -24, headYaw = -12, twist = 9 })
+	d.Sacar, d.Guardar = reach(LOOSE, REST), reach(REST, LOOSE)
 	-- frente: 1 lanca a perna esquerda com a espada a frente; 2 lanca a direita com a espada atras
 	d.DashFrente = stride("ll", 8, {
 		{ 0, -24, -0.2, 24, -46, V(-20, 0, -22), V(0.6, -0.7, -0.2), V(0.8, 0.1, -0.6) },
@@ -603,6 +985,29 @@ function M.definicoes()
 	d.Golpe2 = action(G2, 0.08, 0.27)
 	d.Golpe3 = action(G3, 0.11, 0.29)
 	d.Golpe4 = action(G4, 0.16, 0.35)
+	d.Dano1 = hurtSide(1)
+	d.Dano2 = hurtSide(-1)
+	d.Dano3 = react(HURT_UP)
+	d.Dano4 = react(FALL)
+	d.BonecoSoco1, d.BonecoSoco2, d.BonecoForte = react(PUNCH_R), react(PUNCH_L), react(SMASH)
+	d.Eclipse = action(ECLIPSE)
+	d.Vortice = action(VORTICE)
+	d.Ruina = action(RUINA)
+	d.RuinaRaio = action(RUINA_RAIO)
+	d.Selo, d.Laminas = action(SELO), action(LAMINAS)
+	d.BonecoGiro = react(FLIP)
+	for _, name in { "Selo", "Laminas", "Sacar", "Guardar", "Eclipse", "Vortice", "Ruina", "RuinaRaio", "BonecoGiro" } do
+		d[name].priority = Enum.AnimationPriority.Action2
+	end
+	-- o corpo treme com a energia, cada vez mais, ate o golpe
+	local calm = d.Ruina.fn
+	d.Ruina.fn = function(t)
+		local P = calm(t)
+		local force = if t > 0.05 and t < 0.7 then 0.6 elseif t > 2.25 and t < 4.24 then 0.5 + 0.9 * (t - 2.25) / 2 elseif t > 4.45 and t < 5.2 then 1.3 * (5.2 - t) / 0.75 else 0
+		P.torso *= ori(force * math.noise(t * 17, 1.5) * 3, force * math.noise(t * 17, 5.5) * 3, 0)
+		return P
+	end
+	d.BonecoAndar = variant(WALK, { livre = true })
 	return d
 end
 
@@ -634,6 +1039,12 @@ local function buildInputs()
 	add("Correr", T.Bool, { { K.LeftShift }, { K.ButtonL3 } })
 	add("Dash", T.Bool, { { K.Q }, { K.ButtonB } })
 	add("Atacar", T.Bool, { { K.MouseLeftButton }, { K.ButtonR2 } })
+	add("Eclipse", T.Bool, { { K.Z }, { K.ButtonY } })
+	add("Vortice", T.Bool, { { K.X }, { K.ButtonX } })
+	add("Selo", T.Bool, { { K.C }, { K.ButtonR1 } })
+	add("Laminas", T.Bool, { { K.V }, { K.ButtonL1 } })
+	add("Ruina", T.Bool, { { K.G }, { K.DPadUp } })
+	add("Guardar", T.Bool, { { K.R }, { K.DPadDown } })
 	add("SoltarMouse", T.Bool, { { K.LeftAlt } })
 	add("CameraAnalogico", T.Direction2D, { { K.Thumbstick2 } })
 	context.Parent = folder
@@ -641,9 +1052,11 @@ local function buildInputs()
 end
 
 function M.gerar()
+	game:GetService("SoundService").DefaultListenerLocation = Enum.ListenerLocation.Camera -- sons em 3D
 	buildInputs()
 	local character = buildCharacter()
 	readJoints(character)
+	buildDummy()
 	local folder = ReplicatedStorage:FindFirstChild("Animacoes") or Instance.new("Folder")
 	folder.Name = "Animacoes"
 	folder:ClearAllChildren()

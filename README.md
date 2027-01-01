@@ -4,26 +4,66 @@ Projeto de animação e desenvolvimento no Roblox.
 
 ## Pastas
 
-- `animations/r6/GeradorR6.luau`: monta o personagem R6 com espada, os controles e as 17 animações (versão atual)
-- `src/client/r6`: scripts de movimento, combo, câmera e efeitos do R6
+- `animations/r6/GeradorR6.luau`: monta o personagem R6 com espada, o boneco de treino, os controles e as 40 animações (versão atual)
+- `src/client/r6`: scripts do R6: movimento, combo, skills, câmera, cena da Ruína (`Cena`), impacto dos golpes, barra de skills e `Vizinhos`, que mostra o que os outros jogadores fazem
+- `src/shared/r6/VFX`: os efeitos de cada skill e `Habilidades`, a lista das skills com tempos, sons e efeitos
 - `src/client/AndarCorrer.client.luau`, `animations/r15`, `blender/r15`: primeira versão, em R15
-- `src/server`: scripts do servidor
-- `src/shared`: módulos compartilhados
+- `src/server/r6/Combate.server.luau`: dano, recuo e queda de quem apanha, e o boneco que revida, decididos no servidor
+- `src/shared/r6/Sons.luau`: lista de sons do combate e função para tocá-los
+- `src/shared/r6/Energia.luau`: texturas e malhas de energia dos efeitos (raios, pinceladas, estouros), pintadas por código
 - `blender/prototipos`: testes antigos, como R6 x R15
 - `places`: lugares do Roblox Studio (`.rbxl`)
 
 ## Controles do R6
 
-WASD anda, Shift corre, Q dá dash na direção do movimento, clique ataca (combo de 4), Alt esquerdo solta ou prende o mouse.
+WASD anda, Shift corre, Q dá dash na direção do movimento, clique ataca (combo de 4), R guarda ou saca a espada, Alt esquerdo solta ou prende o mouse. O personagem nasce com a espada nas costas; atacar ou usar uma skill já a saca.
+
+| Tecla | Skill | O que faz | Dano | Recarga |
+| --- | --- | --- | --- | --- |
+| Z | Eclipse | Feixe à frente, arremessa | 45 | 8 s |
+| X | Vórtice | Explosão em volta, joga para cima | 30 | 10 s |
+| C | Selo | Corrente de 32 studs; trava quem ela pegar por 3 s | 8 | 12 s, ou 5 se errar |
+| V | Lâminas | Seis cortes rápidos e um final | 6 × 5 + 14 | 9 s |
+| G | Ruína | Raio pelo chão; se acertar, começa a cena | 80 | 20 s, ou 5 se errar |
+
+Combo de exemplo: Selo, dash, Lâminas, Ruína. Golpes comuns e Lâminas não soltam quem está travado; Eclipse, Vórtice e Ruína arrebentam as correntes.
+
+Quem está a até 220 studs vê os efeitos e ouve os sons. O quadro preto e branco e a cena da Ruína aparecem só para quem usa.
+
+## Boneco de treino
+
+Tem 200 de vida. O combo tira 8, 10, 12 e 18 e só faz recuar. O Eclipse tira 45 e arremessa para trás. O Vórtice tira 30 e joga para cima quem estiver em volta. A Ruína começa com um raio que corre até 38 studs à frente e pega também quem está no ar ou caído. Só se ele acertar vêm a cena e os 80 de dano: a descarga joga o alvo para cima, a energia o segura no ar e o golpe final arremessa. Quem usa a Ruína não leva dano durante a cena. Sem vida, ele cai e volta com a vida cheia.
+
+Depois de apanhar, ele persegue e revida: dois socos de 8 e um golpe forte de 18, avisado pelo corpo ficando vermelho. Apanhar interrompe o ataque, mas depois de 4 golpes seguidos ele responde com o golpe forte sem parar. Só uma skill ou a derrota o interrompem nessa hora. Ele desiste após 12 segundos sem apanhar ou se o jogador se afastar, e volta ao lugar.
+
+Para ter mais bonecos, duplique `Workspace.BonecoTreino`. Os valores ficam em `BLOWS`, `SKILLS` e `ATTACKS`, no `Combate`.
+
+## Skill nova
+
+1. `Combate`: uma entrada em `SKILLS` (dano, recarga, caixa de acerto).
+2. `GeradorR6`: a animação e a tecla em `buildInputs`.
+3. `Habilidades`: uma entrada com tempos, sons e funções dos efeitos; a animação tem o mesmo nome da skill. `Movimento` e `Vizinhos` leem daqui. Para uma skill que só continua se o primeiro golpe acertar, use `abertura` e `marcas`, como na Ruína; os planos de câmera ficam em `Cena`.
+4. `CameraOmbro`: o enquadramento em `FRAMINGS`.
+5. `BarraSkills`: uma linha em `SKILLS` (nome e tecla).
+6. Os efeitos, num módulo como `EfeitosVortice`, com as peças de `Energia`. Para outra cor, acrescente uma paleta em `PALETAS` e o nome dela em `preparar`.
 
 ## Remontar o R6 em um lugar novo
 
 1. Copie `GeradorR6.luau` para um ModuleScript `GeradorR6` em `ServerStorage`.
-2. Copie os arquivos de `src/client/r6` para `StarterPlayer.StarterCharacterScripts`: `Movimento`, `CameraOmbro` e `Animate` como LocalScript, `Efeitos` como ModuleScript.
-3. Na barra de comando do Studio, rode:
+2. Em `StarterPlayer.StarterCharacterScripts`: `Movimento`, `CameraOmbro` e `Animate` como LocalScript e `Cena` como ModuleScript.
+3. Em `StarterPlayer.StarterPlayerScripts`: `Impactos`, `Vizinhos` e `BarraSkills` como LocalScript. Em `ServerScriptService`: `Combate` como Script. Em `ReplicatedStorage`: `Sons` e `Energia` como ModuleScript e uma pasta `VFX` com os módulos de `src/shared/r6/VFX`.
+4. Na barra de comando do Studio, rode:
 
    ```lua
    print(require(game.ServerStorage.GeradorR6:Clone()).gerar())
    ```
 
-As animações tocam só dentro do Studio. Para publicar, é preciso enviá-las ao Roblox e preencher `ASSET_IDS` em `Movimento`.
+As animações tocam só dentro do Studio. Para publicar, é preciso enviá-las ao Roblox e preencher `ASSET_IDS` em `Movimento` e `Impactos`.
+
+Os efeitos das skills usam imagens criadas em tempo real. No jogo publicado, ligue Experience Settings > Security > Allow Mesh / Image APIs; sem isso, as skills funcionam, mas com efeitos simplificados.
+
+## Próximos passos
+
+1. Lança, machado e cajado: modelo, combo próprio e lugar de guardar de cada um. Hoje `Combate`, `Movimento` e `Habilidades` supõem uma arma só; o caminho é uma lista de armas em `ReplicatedStorage` com golpes, animações e skills de cada uma, e o servidor trocando o modelo nas juntas `Punho` e `Bainha`.
+2. Cajado de necromante, que invoca esqueletos e outros mobs.
+3. Skills acertando outros jogadores, e não só alvos com a tag `Alvo`.

@@ -1,0 +1,793 @@
+--!strict
+-- Combate no servidor: dano da espada e da skill, e o boneco que revida. O cliente so avisa o que
+-- usou; quem foi atingido, quanto perdeu e para onde foi empurrado e decidido aqui.
+-- Alvos sao os modelos com a tag "Alvo".
+-- Destino: ServerScriptService
+
+local CollectionService = game:GetService("CollectionService")
+local PhysicsService = game:GetService("PhysicsService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+-- pausa = congelamento da animacao no cliente. subida > 0 joga para cima. reacao = animacao Dano1..Dano4
+-- (4 = queda). golpe = numero que escolhe cor e tamanho dos efeitos no cliente.
+type Push = { empurrao: number, duracao: number, subida: number }
+type Blow = Push & { golpe: number, dano: number, pausa: number, reacao: number }
+local BLOWS: { Blow } = {
+	{ golpe = 1, dano = 8, empurrao = 20, duracao = 0.15, subida = 0, pausa = 0.05, reacao = 1 },
+	{ golpe = 2, dano = 10, empurrao = 20, duracao = 0.15, subida = 0, pausa = 0.05, reacao = 2 },
+	{ golpe = 3, dano = 12, empurrao = 22, duracao = 0.16, subida = 0, pausa = 0.06, reacao = 1 },
+	{ golpe = 4, dano = 18, empurrao = 34, duracao = 0.24, subida = 0, pausa = 0.09, reacao = 3 },
+}
+-- emVolta = a caixa fica centrada no jogador e empurra para fora; sem isso, ela fica a frente dele
+-- raio = abertura que precisa acertar: um raio corre pelo chao e so quem ele pega entra na cena e leva o dano
+-- (cena = segundos do acerto ate o golpe; erro = recarga quando nao pega ninguem). Durante a cena o jogador nao leva dano.
+-- giro = o alvo da um mortal no comeco do voo; caido = tempo sem levar dano, se for diferente de DOWN_TIME
+-- raio sem cena = so precisa encostar. trava = segundos em que quem foi pego fica acorrentado no chao, levando golpes.
+-- rajada = golpes menores, um a cada intervalo, antes do golpe principal (que sai em `fim`).
+type Raio = { alcance: number, velocidade: number, largura: number, cena: number?, erro: number }
+type Rajada = { golpes: number, intervalo: number, fim: number, blow: Blow }
+type Skill = Blow & { espera: number, recarga: number, caixa: Vector3, emVolta: boolean?, raio: Raio?, giro: boolean?, caido: number?, trava: number?, rajada: Rajada? }
+local SKILLS: { [string]: Skill } = {
+	-- espera = tempo de carga ate o feixe sair, igual ao da animacao
+	Eclipse = { golpe = 5, dano = 45, empurrao = 88, duracao = 0.85, subida = 44, pausa = 0.12, reacao = 4, espera = 0.8, recarga = 8, caixa = Vector3.new(9, 9, 36) },
+	Vortice = { golpe = 8, dano = 30, empurrao = 22, duracao = 0.7, subida = 80, pausa = 0.1, reacao = 4, espera = 0.6, recarga = 10, caixa = Vector3.new(25, 10, 25), emVolta = true },
+	Selo = { golpe = 10, dano = 8, empurrao = 0, duracao = 0.1, subida = 0, pausa = 0.08, reacao = 3, espera = 0.35, recarga = 12, caixa = Vector3.zero, trava = 3, raio = { alcance = 32, velocidade = 85, largura = 5, erro = 5 } },
+	Laminas = {
+		golpe = 12, dano = 14, empurrao = 46, duracao = 0.28, subida = 0, pausa = 0.1, reacao = 3, espera = 0.28, recarga = 9, caixa = Vector3.new(12, 8, 13),
+		rajada = { golpes = 6, intervalo = 0.11, fim = 0.74, blow = { golpe = 11, dano = 5, empurrao = 5, duracao = 0.08, subida = 0, pausa = 0.03, reacao = 1 } },
+	},
+	Ruina = { golpe = 9, dano = 80, empurrao = 70, duracao = 1.1, subida = 56, pausa = 0.14, reacao = 4, espera = 0.32, recarga = 20, caixa = Vector3.new(14, 16, 34), giro = true, caido = 3.9, raio = { alcance = 38, velocidade = 70, largura = 6, cena = 4.4, erro = 5 } },
+}
+-- Cena da Ruina: a descarga chega ao alvo, joga para TOSS_HEIGHT e a energia o segura em HOLD_HEIGHT.
+-- No cliente a explosao e em 0.6; o corpo sai um pouco antes daqui porque a posicao chega la com atraso.
+local LAUNCH_AT, TOSS_TIME = 0.4, 0.75
+local TOSS_HEIGHT, HOLD_HEIGHT = 14, 5
+local HOLD_NEAR, HOLD_FAR = 11, 20 -- distancia do jogador; quem esta fora disso e levado ate o limite
+local RAY_TALL = 20 -- o raio salta do chao para pegar quem esta no ar
+local DEFEAT: Push = { empurrao = 24, duracao = 0.4, subida = 24 }
+
+-- Ataques do boneco. acerto = quando o golpe chega (tempo para desviar); alcance = caixa a frente dele.
+type Attack = { golpe: number, dano: number, acerto: number, duracao: number, descanso: number, caixa: Vector3, empurrao: number, forte: boolean }
+local ATTACKS: { [string]: Attack } = {
+	BonecoSoco1 = { golpe = 6, dano = 8, acerto = 0.34, duracao = 0.56, descanso = 0.05, caixa = Vector3.new(4.5, 6, 5.5), empurrao = 16, forte = false },
+	BonecoSoco2 = { golpe = 6, dano = 8, acerto = 0.31, duracao = 0.6, descanso = 0.7, caixa = Vector3.new(4.5, 6, 5.5), empurrao = 16, forte = false },
+	BonecoForte = { golpe = 7, dano = 18, acerto = 0.62, duracao = 1.05, descanso = 1.1, caixa = Vector3.new(6, 7, 7), empurrao = 20, forte = true },
+}
+local ORDER = { "BonecoSoco1", "BonecoSoco2", "BonecoForte" }
+
+local HITBOX_SIZE, HITBOX_OFFSET = Vector3.new(10, 6, 7.5), CFrame.new(0, 0, -3.4)
+local MIN_INTERVAL = 0.25 -- o combo real leva pelo menos 0.38 s entre golpes
+local COMBO_WINDOW = 1.6
+local STUN = 0.5 -- apanhar interrompe o boneco por este tempo
+local PATIENCE = 4 -- golpes seguidos ate o boneco revidar sem se deixar interromper
+local DOWN_TIME = 3.3 -- caido e levantando: nao leva dano
+local DEFEAT_TIME = 2.6
+local CHASE_SPEED, REACH = 10, 4.6
+local GIVE_UP_TIME, GIVE_UP_DISTANCE = 12, 55
+local RESET_TIME = 6
+
+Players.RespawnTime = 3
+
+local folder = Instance.new("Folder")
+folder.Name = "Combate"
+local function remote(name: string): RemoteEvent
+	local r = Instance.new("RemoteEvent")
+	r.Name, r.Parent = name, folder
+	return r
+end
+local strikeRemote, skillRemote = remote("Golpe"), remote("Habilidade")
+local impactRemote, attackRemote = remote("Impacto"), remote("AtaqueAlvo")
+local resultRemote = remote("Resultado") -- avisa quem usou a skill se ela pegou alguem
+local effectRemote = remote("Efeito") -- mostra aos outros jogadores o que alguem por perto fez
+local dashRemote, weaponRemote = remote("Dash"), remote("Arma")
+folder.Parent = ReplicatedStorage
+
+-- Alvo caido ou voando nao colide com personagens: os corpos se enroscavam na queda.
+local CHARACTER_GROUP, DOWN_GROUP = "Personagem", "AlvoCaido"
+PhysicsService:RegisterCollisionGroup(CHARACTER_GROUP)
+PhysicsService:RegisterCollisionGroup(DOWN_GROUP)
+PhysicsService:CollisionGroupSetCollidable(CHARACTER_GROUP, DOWN_GROUP, false)
+
+local function setGroup(model: Instance, group: string)
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CollisionGroup = group
+		end
+	end
+end
+
+local function watchPlayer(player: Player)
+	local function setup(character: Model)
+		setGroup(character, CHARACTER_GROUP)
+		character.DescendantAdded:Connect(function(part)
+			if part:IsA("BasePart") then
+				part.CollisionGroup = CHARACTER_GROUP
+			end
+		end)
+	end
+	player.CharacterAdded:Connect(setup)
+	if player.Character then
+		setup(player.Character)
+	end
+end
+Players.PlayerAdded:Connect(watchPlayer)
+for _, player in Players:GetPlayers() do
+	watchPlayer(player)
+end
+
+-- Personagem vivo do jogador, ou nil.
+local function living(player: Player?): (BasePart?, Humanoid?)
+	local character = player and player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if humanoid and humanoid.Health > 0 and root and root:IsA("BasePart") then
+		return root, humanoid
+	end
+	return nil, nil
+end
+
+local function flat(v: Vector3): Vector3
+	return v * Vector3.new(1, 0, 1)
+end
+
+-- Quem usou ja ve o proprio efeito na hora; aqui vai para os outros que estao perto. O dano nao passa por aqui.
+local SIGHT = 220
+local function show(player: Player, kind: string, ...: any)
+	local root = living(player)
+	if not root then
+		return
+	end
+	for _, other in Players:GetPlayers() do
+		local body = other ~= player and other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+		if body and body:IsA("BasePart") and (body.Position - root.Position).Magnitude < SIGHT then
+			effectRemote:FireClient(other, player.Character, kind, ...)
+		end
+	end
+end
+
+-- Alvos ---------------------------------------------------------------------
+
+type Target = {
+	model: Model,
+	humanoid: Humanoid,
+	root: BasePart,
+	home: CFrame,
+	push: LinearVelocity,
+	align: AlignOrientation,
+	pushToken: number,
+	downUntil: number,
+	stunUntil: number,
+	lastHit: number,
+	foe: Player?,
+	attackToken: number, -- muda quando o ataque em andamento e cancelado
+	attacking: boolean,
+	armored: boolean,
+	hitsTaken: number,
+	nextAttack: number,
+	step: number,
+	returnStart: number?,
+	release: (() -> ())?, -- acorrentado: solta
+}
+local targets: { [Instance]: Target } = {}
+
+local function addTarget(instance: Instance)
+	if targets[instance] or not instance:IsA("Model") or not instance:IsDescendantOf(workspace) then
+		return
+	end
+	local humanoid = instance:FindFirstChildOfClass("Humanoid")
+	local root = instance:FindFirstChild("HumanoidRootPart")
+	local attachment = root and root:FindFirstChild("RootAttachment")
+	if not humanoid or not root or not root:IsA("BasePart") or not attachment then
+		warn("Alvo sem Humanoid ou HumanoidRootPart:", instance:GetFullName())
+		return
+	end
+	root:SetNetworkOwner(nil)
+	humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+	humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
+	humanoid.WalkSpeed = CHASE_SPEED
+
+	local push = Instance.new("LinearVelocity")
+	push.Attachment0 = attachment :: Attachment
+	push.RelativeTo = Enum.ActuatorRelativeTo.World
+	push.ForceLimitMode = Enum.ForceLimitMode.PerAxis
+	push.MaxAxesForce = Vector3.new(60000, 0, 60000)
+	push.Enabled = false
+	push.Parent = root
+	local align = Instance.new("AlignOrientation")
+	align.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	align.Attachment0 = attachment :: Attachment
+	align.MaxTorque, align.Responsiveness = 1e6, 40
+	align.CFrame = root.CFrame.Rotation
+	align.Parent = root
+
+	targets[instance] = {
+		model = instance,
+		humanoid = humanoid,
+		root = root,
+		home = instance:GetPivot(),
+		push = push,
+		align = align,
+		pushToken = 0,
+		downUntil = 0,
+		stunUntil = 0,
+		lastHit = -math.huge,
+		attackToken = 0,
+		attacking = false,
+		armored = false,
+		hitsTaken = 0,
+		nextAttack = 0,
+		step = 1,
+	}
+end
+
+local function face(target: Target, direction: Vector3)
+	if direction.Magnitude > 0.1 then
+		target.align.CFrame = CFrame.lookAt(Vector3.zero, direction)
+	end
+end
+
+local function knock(target: Target, direction: Vector3, push: Push)
+	target.pushToken += 1
+	local token = target.pushToken
+	if push.subida > 0 then
+		local v = target.root.AssemblyLinearVelocity
+		target.humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+		target.root.AssemblyLinearVelocity = Vector3.new(v.X, push.subida, v.Z)
+	end
+	target.push.VectorVelocity = direction * push.empurrao
+	target.push.Enabled = true
+	TweenService:Create(target.push, TweenInfo.new(push.duracao, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		VectorVelocity = Vector3.zero,
+	}):Play()
+	task.wait(push.duracao)
+	if target.pushToken == token then
+		target.push.Enabled = false
+	end
+end
+
+local function strike(attacker: Player, direction: Vector3, target: Target, blow: Blow & { giro: boolean?, caido: number? })
+	local now = os.clock()
+	if now < target.downUntil then
+		return
+	end
+	local health = target.humanoid.Health - blow.dano
+	local defeated = health <= 0
+	local launched = defeated or blow.subida > 0
+	local resisted = target.armored and not launched -- leva o dano, mas nao para o golpe que esta dando
+	if launched and target.release then
+		target.release() -- arrancado das correntes
+	end
+	target.humanoid.Health = math.max(1, health) -- nao morre: cai e volta
+	target.lastHit, target.foe, target.returnStart = now, attacker, nil
+
+	if not resisted then
+		target.attackToken += 1
+		target.attacking, target.armored = false, false
+		target.hitsTaken += 1
+		target.stunUntil = math.max(target.stunUntil, now + STUN)
+		target.humanoid:Move(Vector3.zero)
+		face(target, -direction)
+	end
+	if defeated then
+		target.downUntil = now + DEFEAT_TIME + 2.1
+		target.model:SetAttribute("Derrotado", true)
+		task.delay(DEFEAT_TIME, function()
+			target.humanoid.Health = target.humanoid.MaxHealth
+			target.model:SetAttribute("Derrotado", false)
+		end)
+	elseif launched then
+		target.downUntil = now + (blow.caido or DOWN_TIME)
+	end
+	if launched then
+		target.hitsTaken, target.step = 0, 1
+		target.nextAttack = target.downUntil + 0.4
+		setGroup(target.model, DOWN_GROUP)
+		task.delay(target.downUntil - now, function()
+			if os.clock() >= target.downUntil - 0.05 then -- senao foi pego de novo no caminho
+				setGroup(target.model, "Default")
+			end
+		end)
+	end
+	impactRemote:FireAllClients(target.model, {
+		golpe = blow.golpe,
+		reacao = if resisted then 0 elseif defeated then 4 else blow.reacao,
+		dano = blow.dano,
+		pausa = blow.pausa,
+		derrotado = defeated,
+		giro = blow.giro,
+		atacante = attacker,
+		ponto = target.root.Position - direction * 0.8 + Vector3.new(0, 0.4, 0),
+	})
+	if not resisted and not target.release then
+		task.spawn(knock, target, direction, if defeated and blow.subida == 0 then DEFEAT else blow)
+	end
+end
+
+-- Alvos dentro da caixa.
+local function targetsIn(cframe: CFrame, size: Vector3): { Target }
+	local models = {}
+	for model in targets do
+		table.insert(models, model)
+	end
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = models
+	local seen: { [Target]: boolean }, list = {}, {}
+	for _, part in workspace:GetPartBoundsInBox(cframe, size, params) do
+		local model = part:FindFirstAncestorOfClass("Model")
+		local target = model and targets[model]
+		if target and not seen[target] then
+			seen[target] = true
+			table.insert(list, target)
+		end
+	end
+	return list
+end
+
+-- Golpes do jogador ------------------------------------------------------------
+
+local last: { [Player]: { index: number, time: number } } = {}
+local skillReady: { [Player]: { [string]: number } } = {}
+local protected: { [Player]: number } = {} -- ate quando o jogador nao leva dano
+
+local function bodies(): { Instance }
+	local list: { Instance } = {}
+	for model in targets do
+		table.insert(list, model)
+	end
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(list, player.Character)
+		end
+	end
+	return list
+end
+
+-- O raio corre pelo chao para onde o jogador olhava e para no primeiro alvo (ou numa parede).
+-- Pega tambem quem esta no ar ou caido; so nao pega quem foi derrotado ou ja esta preso.
+local function runRay(player: Player, root: BasePart, ray: Raio): Target?
+	local look = flat(root.CFrame.LookVector).Unit
+	local start = CFrame.lookAt(root.Position, root.Position + look)
+	local params = RaycastParams.new()
+	params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, bodies()
+	local wall = workspace:Raycast(start.Position - Vector3.new(0, 1.5, 0), look * ray.alcance, params)
+	local reach = if wall then wall.Distance else ray.alcance
+	local travelled = 0
+	while travelled < reach do
+		local advance = math.min(ray.velocidade * RunService.Heartbeat:Wait(), reach - travelled)
+		if living(player) ~= root then
+			return nil
+		end
+		local box = start * CFrame.new(0, RAY_TALL / 2 - 3, -(travelled + advance / 2))
+		local best: Target?, nearest = nil, math.huge
+		for _, target in targetsIn(box, Vector3.new(ray.largura, RAY_TALL, advance + 2)) do
+			local gap = (target.root.Position - root.Position).Magnitude
+			if gap < nearest and not target.model:GetAttribute("Derrotado") and not target.model:GetAttribute("Preso") then
+				best, nearest = target, gap
+			end
+		end
+		if best then
+			return best
+		end
+		travelled += advance
+	end
+	return nil
+end
+
+-- Acorrenta o alvo no chao por `duration`. Quem estava no ar e puxado para baixo; quem estava caido fica de pe.
+-- Golpes comuns acertam sem empurrar; um golpe que lanca arrebenta as correntes. Atributo para os clientes: "Travado".
+local function bind(target: Target, duration: number)
+	if target.release then
+		target.release()
+	end
+	local now = os.clock()
+	target.attackToken += 1
+	target.attacking, target.armored, target.hitsTaken = false, false, 0
+	target.downUntil, target.stunUntil = 0, now + duration
+	target.pushToken += 1
+	target.push.Enabled = false
+	target.humanoid:Move(Vector3.zero)
+	target.humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+	target.root.AssemblyLinearVelocity = Vector3.zero
+	setGroup(target.model, "Default")
+	local params = RaycastParams.new()
+	params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, bodies()
+	local at = target.root.Position
+	local ground = workspace:Raycast(at + Vector3.new(0, 1, 0), Vector3.new(0, -60, 0), params)
+	local rope = Instance.new("AlignPosition")
+	rope.Mode = Enum.PositionAlignmentMode.OneAttachment
+	rope.Attachment0 = target.push.Attachment0
+	rope.MaxForce, rope.MaxVelocity, rope.Responsiveness = 1e6, 55, 30
+	rope.Position = Vector3.new(at.X, if ground then ground.Position.Y + 3 else at.Y, at.Z)
+	rope.Parent = target.root
+	target.model:SetAttribute("Travado", true)
+	local function release()
+		target.release = nil
+		rope:Destroy()
+		target.model:SetAttribute("Travado", nil)
+		target.humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+	end
+	target.release = release
+	task.delay(duration, function()
+		if target.release == release then
+			release()
+			target.nextAttack = os.clock() + 0.5
+		end
+	end)
+end
+
+-- Prende os alvos onde eles estao; em LAUNCH_AT a descarga os joga para cima e a energia os segura no ar.
+-- Atributos para os clientes: "Preso" = quem prendeu, "Erguido" = ja esta fora do chao.
+-- Devolve a funcao que solta todos.
+local function hold(player: Player, from: CFrame, list: { Target }, duration: number): () -> ()
+	local ropes: { AlignPosition } = {}
+	local held = true
+	local params = RaycastParams.new()
+	params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, bodies()
+	for i, target in list do
+		if target.release then
+			target.release()
+		end
+		target.attackToken += 1
+		target.attacking, target.armored = false, false
+		target.downUntil = os.clock() + duration + 1
+		target.pushToken += 1
+		target.push.Enabled = false
+		target.humanoid:Move(Vector3.zero)
+		target.humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+		setGroup(target.model, DOWN_GROUP)
+		face(target, -from.LookVector)
+		local at = target.root.Position
+		local rope = Instance.new("AlignPosition")
+		rope.Mode = Enum.PositionAlignmentMode.OneAttachment
+		rope.Attachment0 = target.push.Attachment0
+		rope.MaxForce, rope.MaxVelocity, rope.Responsiveness = 1e6, 38, 16
+		rope.Position = at
+		rope.Parent = target.root
+		ropes[i] = rope
+		local airborne = workspace:Raycast(at, Vector3.new(0, -4.2, 0), params) == nil
+		target.model:SetAttribute("Erguido", if airborne then true else nil)
+		target.model:SetAttribute("Preso", player.UserId)
+		-- varios alvos ficam lado a lado
+		local side = if i == 1 then 0 else math.floor(i / 2) * 4.5 * (if i % 2 == 0 then 1 else -1)
+		local away = math.clamp(-from:PointToObjectSpace(at).Z, HOLD_NEAR, HOLD_FAR)
+		local spot = from * CFrame.new(side, 0, -away)
+		task.delay(LAUNCH_AT, function()
+			if held then
+				target.model:SetAttribute("Erguido", true)
+				-- quem ja estava no ar sobe a partir dali
+				rope.MaxVelocity, rope.Responsiveness = 62, 45
+				rope.Position = spot.Position + Vector3.new(0, math.max(TOSS_HEIGHT, math.min(at.Y - from.Y + 5, 18)), 0)
+				task.wait(TOSS_TIME)
+				rope.MaxVelocity, rope.Responsiveness = 16, 8
+				rope.Position = spot.Position + Vector3.new(0, HOLD_HEIGHT, 0)
+			end
+		end)
+	end
+	return function()
+		held = false
+		for i, target in list do
+			ropes[i]:Destroy()
+			target.model:SetAttribute("Preso", nil)
+			target.model:SetAttribute("Erguido", nil)
+			target.downUntil = 0
+			target.humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+			setGroup(target.model, "Default")
+		end
+	end
+end
+
+strikeRemote.OnServerEvent:Connect(function(player: Player, index: unknown)
+	if type(index) ~= "number" or not BLOWS[index] then
+		return
+	end
+	local now = os.clock()
+	local previous = last[player]
+	if previous and now - previous.time < MIN_INTERVAL then
+		return
+	end
+	-- o golpe forte so sai no fim de uma sequencia; um dash pode pular um golpe do meio
+	local reached = if previous and now - previous.time < COMBO_WINDOW then previous.index else 0
+	if index ~= 1 and (index <= reached or index > reached + 2) then
+		return
+	end
+	local root = living(player)
+	if not root then
+		return
+	end
+	last[player] = { index = index, time = now }
+	show(player, "golpe", index)
+	local look = flat(root.CFrame.LookVector).Unit
+	for _, target in targetsIn(root.CFrame * HITBOX_OFFSET, HITBOX_SIZE) do
+		-- empurra para onde o atacante olha, puxando um pouco para longe dele
+		local offset = flat(target.root.Position - root.Position)
+		local direction = if offset.Magnitude > 0.5 then look + offset.Unit * 0.6 else look
+		strike(player, if direction.Magnitude > 0.1 then direction.Unit else look, target, BLOWS[index])
+	end
+end)
+
+-- A abertura e, se ela pegar alguem, a cena inteira: descarga, subida, espera e golpe.
+local function castRay(player: Player, root: BasePart, name: string, skill: Skill, ray: Raio, scene: number, hit: () -> ())
+	show(player, "abertura", name)
+	local first = runRay(player, root, ray)
+	if living(player) ~= root then
+		return
+	end
+	if not first then
+		resultRemote:FireClient(player, name, false)
+		show(player, "fim", name)
+		return
+	end
+	hit()
+	local start = os.clock()
+	protected[player] = start + scene + 2.5
+	local offset = flat(first.root.Position - root.Position)
+	local look = if offset.Magnitude > 0.5 then offset.Unit else flat(root.CFrame.LookVector).Unit
+	local from = CFrame.lookAt(root.Position, root.Position + look)
+	-- quem estava colado no alvo vai junto
+	local held = { first }
+	for _, target in targetsIn(CFrame.new(first.root.Position), Vector3.new(9, 8, 9)) do
+		if target ~= first and not target.model:GetAttribute("Derrotado") and not target.model:GetAttribute("Preso") then
+			table.insert(held, target)
+		end
+	end
+	resultRemote:FireClient(player, name, true, first.model)
+	show(player, "fim", name)
+	show(player, "carga", name, first.model)
+	local release = hold(player, from, held, scene)
+	while os.clock() - start < scene and living(player) == root do
+		task.wait()
+	end
+	release()
+	if living(player) ~= root then
+		return -- morreu ou renasceu no meio: quem estava preso so cai
+	end
+	show(player, "solta", name)
+	for _, target in held do
+		strike(player, look, target, skill)
+	end
+	for _, target in targetsIn(from * CFrame.new(0, 0, -skill.caixa.Z / 2), skill.caixa) do
+		strike(player, look, target, skill)
+	end
+end
+
+skillRemote.OnServerEvent:Connect(function(player: Player, name: unknown)
+	local skill = if type(name) == "string" then SKILLS[name] else nil
+	local root = living(player)
+	if not skill or not root then
+		return
+	end
+	local now = os.clock()
+	local ready = skillReady[player] or {}
+	skillReady[player] = ready
+	if now < (ready[name :: string] or 0) - 0.25 then -- folga para a variacao da rede
+		return
+	end
+	local ray = skill.raio
+	ready[name :: string] = now + (if ray then ray.erro else skill.recarga)
+	local offset = if skill.emVolta then CFrame.identity else CFrame.new(0, 0, -skill.caixa.Z / 2)
+	local function aim(): (CFrame, Vector3)
+		local look = flat(root.CFrame.LookVector).Unit
+		return CFrame.lookAt(root.Position, root.Position + look), look
+	end
+	local function hit()
+		ready[name :: string] = os.clock() + skill.recarga
+	end
+	local scene = ray and ray.cena
+	show(player, if scene then "prepara" else "carga", name)
+	task.wait(skill.espera)
+	if living(player) ~= root then
+		return -- morreu ou renasceu durante a carga
+	end
+	if ray and scene then
+		castRay(player, root, name :: string, skill, ray, scene, hit)
+		return
+	end
+	show(player, "solta", name)
+	if ray then
+		local target = runRay(player, root, ray)
+		resultRemote:FireClient(player, name, target ~= nil)
+		if target then
+			hit()
+			bind(target, skill.trava or 1)
+			local away = flat(target.root.Position - root.Position)
+			strike(player, if away.Magnitude > 0.5 then away.Unit else flat(root.CFrame.LookVector).Unit, target, skill)
+		end
+		return
+	end
+	local burst = skill.rajada
+	if burst then
+		local start = os.clock()
+		for i = 1, burst.golpes do
+			local from, look = aim()
+			local blow = table.clone(burst.blow)
+			blow.reacao = (i - 1) % 2 + 1
+			for _, target in targetsIn(from * offset, skill.caixa) do
+				strike(player, look, target, blow)
+			end
+			task.wait(math.max(0, (if i == burst.golpes then burst.fim else i * burst.intervalo) - (os.clock() - start)))
+			if living(player) ~= root then
+				return
+			end
+		end
+	end
+	local from, look = aim()
+	for _, target in targetsIn(from * offset, skill.caixa) do
+		local away = flat(target.root.Position - root.Position)
+		strike(player, if skill.emVolta and away.Magnitude > 0.5 then away.Unit else look, target, skill)
+	end
+end)
+
+-- O dash e a arma guardada nao mudam o combate: o servidor so repassa.
+local lastDash: { [Player]: number } = {}
+dashRemote.OnServerEvent:Connect(function(player: Player, direction: unknown)
+	local now = os.clock()
+	if typeof(direction) ~= "Vector3" or direction ~= direction or now - (lastDash[player] or 0) < 0.3 then
+		return
+	end
+	lastDash[player] = now
+	local level = flat(direction)
+	if level.Magnitude > 0.1 then
+		show(player, "dash", level.Unit)
+	end
+end)
+
+weaponRemote.OnServerEvent:Connect(function(player: Player, drawn: unknown)
+	local character = player.Character
+	local arm, torso = character and character:FindFirstChild("Right Arm"), character and character:FindFirstChild("Torso")
+	local grip, sheath = arm and arm:FindFirstChild("Punho"), torso and torso:FindFirstChild("Bainha")
+	if type(drawn) == "boolean" and grip and grip:IsA("Motor6D") and sheath and sheath:IsA("Weld") then
+		grip.Enabled, sheath.Enabled = drawn, not drawn
+	end
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+	lastDash[player] = nil
+	last[player], skillReady[player], protected[player] = nil, nil, nil
+end)
+
+-- O boneco revida ---------------------------------------------------------------
+
+local function hurtPlayers(target: Target, attack: Attack)
+	local characters = {}
+	for _, player in Players:GetPlayers() do
+		if living(player) then
+			table.insert(characters, player.Character :: Model)
+		end
+	end
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = characters
+	local box = target.root.CFrame * CFrame.new(0, 0, -attack.caixa.Z / 2)
+	local seen: { [Player]: boolean } = {}
+	for _, part in workspace:GetPartBoundsInBox(box, attack.caixa, params) do
+		local player = nil
+		for _, candidate in Players:GetPlayers() do
+			-- a espada nao conta como corpo
+			if candidate.Character and part.Parent == candidate.Character and part.Name ~= "Espada" then
+				player = candidate
+			end
+		end
+		local root, humanoid = living(player)
+		if player and root and humanoid and not seen[player] and os.clock() > (protected[player] or 0) then
+			seen[player] = true
+			local look = flat(target.root.CFrame.LookVector).Unit
+			humanoid.Health = math.max(0, humanoid.Health - attack.dano)
+			impactRemote:FireAllClients(player.Character, {
+				golpe = attack.golpe,
+				reacao = 0,
+				dano = attack.dano,
+				pausa = 0,
+				derrotado = humanoid.Health <= 0,
+				forte = attack.forte,
+				direcao = look,
+				ponto = root.Position - look * 0.8 + Vector3.new(0, 0.5, 0),
+			})
+		end
+	end
+end
+
+local function attackFoe(target: Target, foe: BasePart, name: string, armored: boolean)
+	local attack = ATTACKS[name]
+	target.attackToken += 1
+	local token = target.attackToken
+	target.attacking, target.armored, target.hitsTaken = true, armored, 0
+	target.humanoid:Move(Vector3.zero)
+	attackRemote:FireAllClients(target.model, name, armored)
+	local start = os.clock()
+	while os.clock() - start < attack.acerto do
+		-- mira ate pouco antes do golpe: depois disso um dash para o lado escapa
+		if os.clock() - start < attack.acerto - 0.16 then
+			face(target, flat(foe.Position - target.root.Position))
+		end
+		RunService.Heartbeat:Wait()
+		if target.attackToken ~= token then
+			return
+		end
+	end
+	local gap = flat(foe.Position - target.root.Position).Magnitude
+	if gap > 3.4 then
+		local look = flat(target.root.CFrame.LookVector).Unit
+		task.spawn(knock, target, look, { empurrao = attack.empurrao, duracao = 0.18, subida = 0 })
+	end
+	hurtPlayers(target, attack)
+	task.wait(attack.duracao - attack.acerto)
+	if target.attackToken == token then
+		target.attacking, target.armored = false, false
+		target.nextAttack = os.clock() + attack.descanso
+	end
+end
+
+local function goHome(target: Target, now: number)
+	local offset = flat(target.home.Position - target.root.Position)
+	if offset.Magnitude < 1 then
+		target.humanoid:Move(Vector3.zero)
+		target.align.CFrame = target.home.Rotation
+		target.returnStart = nil
+		return
+	end
+	local started = target.returnStart or now
+	target.returnStart = started
+	if now - started > 12 then -- preso no caminho
+		target.root.AssemblyLinearVelocity = Vector3.zero
+		target.model:PivotTo(target.home)
+	else
+		face(target, offset)
+		target.humanoid:MoveTo(target.home.Position)
+	end
+end
+
+local function think(target: Target, now: number)
+	if target.attacking or now < target.downUntil or now < target.stunUntil then
+		return
+	end
+	local foe = living(target.foe)
+	if not foe or now - target.lastHit > GIVE_UP_TIME or (foe.Position - target.home.Position).Magnitude > GIVE_UP_DISTANCE then
+		target.foe, target.hitsTaken, target.step = nil, 0, 1
+		if now - target.lastHit > RESET_TIME then
+			target.humanoid.Health = target.humanoid.MaxHealth
+			goHome(target, now)
+		else
+			target.humanoid:Move(Vector3.zero)
+		end
+		return
+	end
+	local offset = flat(foe.Position - target.root.Position)
+	face(target, offset)
+	if offset.Magnitude > REACH then
+		target.humanoid:MoveTo(foe.Position - offset.Unit * (REACH - 1.2))
+		return
+	end
+	target.humanoid:Move(Vector3.zero)
+	if target.hitsTaken >= PATIENCE then
+		target.step = 1
+		task.spawn(attackFoe, target, foe, "BonecoForte", true)
+	elseif now >= target.nextAttack then
+		local name = ORDER[target.step]
+		target.step = target.step % #ORDER + 1
+		task.spawn(attackFoe, target, foe, name, false)
+	end
+end
+
+CollectionService:GetInstanceAddedSignal("Alvo"):Connect(addTarget)
+CollectionService:GetInstanceRemovedSignal("Alvo"):Connect(function(instance)
+	local target = targets[instance]
+	if target then
+		target.attackToken += 1
+		targets[instance] = nil
+	end
+end)
+for _, instance in CollectionService:GetTagged("Alvo") do
+	addTarget(instance)
+end
+
+while true do
+	task.wait(0.1)
+	local now = os.clock()
+	for _, target in targets do
+		think(target, now)
+	end
+end

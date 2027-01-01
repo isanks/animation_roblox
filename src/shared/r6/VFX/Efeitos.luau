@@ -1,6 +1,6 @@
 --!strict
 -- Efeitos do personagem, todos feitos com Beams e particulas: onda de choque do dash e arcos da espada.
--- Destino: StarterPlayer.StarterCharacterScripts
+-- Destino: ReplicatedStorage.VFX
 
 local Debris = game:GetService("Debris")
 local RunService = game:GetService("RunService")
@@ -273,5 +273,8 @@ function Efeitos.corte(root: BasePart, index: number)
 	end)
 	Debris:AddItem(anchor, 0.8)
 end
+
+-- pecas usadas tambem por EfeitosEclipse
+Efeitos.util = { newAnchor = newAnchor, newArc = newArc, setArc = setArc, animate = animate, easeOut = easeOut, smooth = smooth }
 
 return Efeitos
