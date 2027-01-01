@@ -295,7 +295,8 @@ end
 
 local function luz(p, range, bright, color, shadows)
 	local l = Instance.new("PointLight")
-	l.Range, l.Brightness, l.Color, l.Shadows, l.Parent = range, bright, color or rgb(255, 166, 92), shadows or false, p
+	-- menos da metade da forca: as luzes se somam e, cheias, estouravam em branco no corredor e no trono
+	l.Range, l.Brightness, l.Color, l.Shadows, l.Parent = range, bright * 0.42, color or rgb(255, 178, 112), shadows or false, p
 	return l
 end
 
@@ -802,7 +803,7 @@ function Z.Beira(root)
 			end
 		end
 		local gate = cil(7.6, 0.4, C(0, 8, 17) * ang(90, 0, 0), { rgb(120, 20, 46), Mat.Neon, 0.35 }, { solto = true, nome = "Fenda" })
-		luz(gate, 40, 2.4, rgb(255, 60, 90))
+		luz(gate, 34, 1.3, rgb(255, 60, 90))
 		escada(C(0, 0, 9), 12, 1, 3, LAJE)
 	end)
 	for s = -1, 1, 2 do
@@ -1402,7 +1403,7 @@ function Z.Entrada(root)
 			end
 		end
 		local gate = cil(5.4, 0.3, f * C(0, 7, -2) * ang(90, 0, 0), { rgb(120, 20, 46), Mat.Neon, 0.3 }, { solto = true, nome = "Fenda" })
-		luz(gate, 26, 2.2, rgb(255, 60, 90))
+		luz(gate, 26, 1.6, rgb(255, 60, 90))
 		for s = -1, 1, 2 do
 			estatua(f * C(s * 11, 0, 1) * ang(0, 180 - s * 14, 0), 0.8, true)
 		end

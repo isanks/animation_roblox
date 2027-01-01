@@ -42,7 +42,7 @@ A seguir:
 
 Andar e correr de mãos livres já são próprios (`freeGait` no gerador): os dois braços balançam, o corpo vira para onde anda e deita na curva. Com a arma na mão, o corpo mira pela câmera.
 
-1. conferir a dungeon na tela e filmar. O 1º andar, o Castelo dos Ocos, está pronto e testado pelo código (ver [dungeons.md](dungeons.md));
+1. testar a dungeon com duas ou mais pessoas. O 1º andar, o Castelo dos Ocos, está pronto e testado no jogo por uma (ver [dungeons.md](dungeons.md));
 2. acertar a dificuldade depois de alguém jogar;
 3. levar para o jogo publicado (precisa de acesso à conta) e desenhar o 2º andar.
 

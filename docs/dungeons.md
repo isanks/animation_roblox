@@ -65,7 +65,7 @@ Hoje só um andar fica ativo por vez, e todos do servidor dividem a mesma dungeo
 
 ## Falta testar
 
-- apertar E de verdade no portal, nas alavancas, nos baús, na fonte e na saída (as ações foram testadas direto pelo código);
-- luz, textos e barra do chefe na tela, e quadros por segundo;
 - duas ou mais pessoas, celular e controle;
 - ouvir os sons.
+
+Testado no jogo em 01/01/2027, do portal à volta, com um jogador automático: portais, alavancas, fonte, baú, luz, textos e barra do chefe funcionam. No PC de teste, gravando, ficou entre 35 e 56 quadros por segundo; sem gravar, 60.

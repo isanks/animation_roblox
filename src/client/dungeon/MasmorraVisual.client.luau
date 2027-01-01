@@ -90,7 +90,7 @@ end
 
 local sky = Lighting:FindFirstChildOfClass("Atmosphere")
 local INSIDE: { [string]: any } = {
-	Ambient = rgb(46, 44, 62), OutdoorAmbient = rgb(66, 66, 94), Brightness = 1.7, ClockTime = 0.3, ExposureCompensation = 0.3, EnvironmentDiffuseScale = 0.45, EnvironmentSpecularScale = 0.5,
+	Ambient = rgb(112, 106, 136), OutdoorAmbient = rgb(128, 124, 164), Brightness = 2.4, ClockTime = 0.3, ExposureCompensation = 0.3, EnvironmentDiffuseScale = 0.5, EnvironmentSpecularScale = 0.5,
 }
 local MIST: { [string]: any } = { Density = 0.33, Offset = 0.05, Color = rgb(92, 78, 112), Decay = rgb(46, 20, 40), Glare = 0, Haze = 2 }
 local before: { [string]: any } = {}
@@ -105,6 +105,8 @@ if sky then
 end
 local grade = Instance.new("ColorCorrectionEffect")
 grade.Name, grade.Enabled, grade.Parent = "LuzMasmorra", false, Lighting
+local bloom = Lighting:FindFirstChildOfClass("BloomEffect")
+local shine = bloom and bloom.Intensity or 0
 local dark = false
 local function setLight(on: boolean)
 	if dark == on then
@@ -115,6 +117,9 @@ local function setLight(on: boolean)
 	TweenService:Create(Lighting, info, if on then INSIDE else before):Play()
 	if sky then
 		TweenService:Create(sky, info, if on then MIST else clear):Play()
+	end
+	if bloom then
+		TweenService:Create(bloom, info, { Intensity = if on then math.min(shine, 0.35) else shine }):Play() -- perto das tochas, as roupas claras viravam um clarao
 	end
 	grade.Enabled, grade.Contrast, grade.Saturation, grade.TintColor = on, 0.08, 0.06, rgb(255, 246, 244)
 	local rays = Lighting:FindFirstChildOfClass("SunRaysEffect")
@@ -144,7 +149,7 @@ black.Size, black.BackgroundColor3, black.BackgroundTransparency, black.BorderSi
 -- titulo da sala: nome entre duas linhas finas
 local title = Instance.new("CanvasGroup")
 title.Size, title.Position, title.AnchorPoint = UDim2.fromOffset(620, 96), UDim2.fromScale(0.5, 0.24), Vector2.new(0.5, 0.5)
-title.BackgroundTransparency, title.GroupTransparency, title.Parent = 1, 1, gui
+title.BackgroundTransparency, title.GroupTransparency, title.Visible, title.Parent = 1, 1, false, gui
 local titleText = label("", 34, SERIF, BONE, title)
 titleText.Size, titleText.Position = UDim2.new(1, 0, 0, 44), UDim2.fromOffset(0, 14)
 local subText = label("", 15, PLAIN, GOLD, title)
@@ -167,6 +172,7 @@ local function showTitle(text: string, sub: string?)
 		if titleToken == token then
 			local t = x * 3.4
 			title.GroupTransparency = 1 - smooth(t / 0.5) * (1 - smooth((t - 2.7) / 0.7))
+			title.Visible = title.GroupTransparency < 0.99 -- um CanvasGroup transparente continua na tela
 			for _, f in lines do
 				f.Size = UDim2.fromOffset(520 * smooth(t / 0.8), 2)
 			end
@@ -198,7 +204,7 @@ dot.Size, dot.Position, dot.Rotation, dot.BackgroundColor3, dot.BorderSizePixel,
 -- barra do chefe: vida e, embaixo, a postura
 local bossFrame = Instance.new("CanvasGroup")
 bossFrame.Size, bossFrame.Position, bossFrame.AnchorPoint = UDim2.new(0.5, 0, 0, 58), UDim2.new(0.5, 0, 0, 46), Vector2.new(0.5, 0)
-bossFrame.BackgroundTransparency, bossFrame.GroupTransparency, bossFrame.Parent = 1, 1, gui
+bossFrame.BackgroundTransparency, bossFrame.GroupTransparency, bossFrame.Visible, bossFrame.Parent = 1, 1, false, gui
 local limit = Instance.new("UISizeConstraint")
 limit.MaxSize, limit.Parent = Vector2.new(760, 58), bossFrame
 local bossName = label("", 21, SERIF, BONE, bossFrame)
@@ -227,10 +233,16 @@ local function setBoss(model: Model?, name: string?)
 	end
 	local humanoid = model and model:WaitForChild("Humanoid", 5) :: Humanoid?
 	if not model or not humanoid then
-		TweenService:Create(bossFrame, TweenInfo.new(1.2), { GroupTransparency = 1 }):Play()
+		local fade = TweenService:Create(bossFrame, TweenInfo.new(1.2), { GroupTransparency = 1 })
+		fade.Completed:Once(function(state)
+			if state == Enum.PlaybackState.Completed then
+				bossFrame.Visible = false -- como no titulo
+			end
+		end)
+		fade:Play()
 		return
 	end
-	bossName.Text = name or ""
+	bossName.Text, bossFrame.Visible = name or "", true
 	lifeFill.Size, lifeLate.Size, poiseFill.Size = UDim2.fromScale(0, 1), UDim2.fromScale(0, 1), UDim2.fromScale(0, 1)
 	TweenService:Create(bossFrame, TweenInfo.new(0.6), { GroupTransparency = 0 }):Play()
 	TweenService:Create(lifeFill, TweenInfo.new(1.6, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(1, 1) }):Play()
@@ -260,9 +272,9 @@ end
 
 -- cartao de item, um embaixo do outro
 local stack = Instance.new("Frame")
-stack.Size, stack.Position, stack.AnchorPoint, stack.BackgroundTransparency, stack.Parent = UDim2.fromOffset(300, 320), UDim2.new(1, -26, 0.5, 0), Vector2.new(1, 0.5), 1, gui
+stack.Size, stack.Position, stack.AnchorPoint, stack.BackgroundTransparency, stack.Parent = UDim2.fromOffset(300, 320), UDim2.new(0, 26, 0.5, 0), Vector2.new(0, 0.5), 1, gui -- a esquerda: a direita fica a lista de skills
 local list = Instance.new("UIListLayout")
-list.Padding, list.VerticalAlignment, list.HorizontalAlignment, list.Parent = UDim.new(0, 10), Enum.VerticalAlignment.Center, Enum.HorizontalAlignment.Right, stack
+list.Padding, list.VerticalAlignment, list.HorizontalAlignment, list.Parent = UDim.new(0, 10), Enum.VerticalAlignment.Center, Enum.HorizontalAlignment.Left, stack
 local function showItem(id: string, better: boolean)
 	local item
 	for _, other in Itens.LISTA do

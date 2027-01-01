@@ -608,6 +608,9 @@ function Masmorra.iniciar(given: any)
 			local waves = 0
 			for _, at in box:GetChildren() do
 				waves = math.max(waves, at:GetAttribute("Onda") or 0)
+				if at:IsA("Attachment") then
+					at.Visible = false -- a marca verde serve so para arrastar no modo de edicao
+				end
 			end
 			rooms[box.Name] = { box = box, state = "espera", wave = 0, waves = waves, alive = {}, pulled = 0, token = 0, lonely = 0 }
 		end
