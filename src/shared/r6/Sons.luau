@@ -67,6 +67,8 @@ local LISTA: { [string]: { Som } } = {
 		{ id = ROCKS, volume = 0.6, tom = { 0.9, 0.9 } },
 		{ id = RUBBLE, volume = 0.4, inicio = 0.05, tom = { 1, 1 } },
 	},
+	invocar = { { id = ROCKS, volume = 0.3, tom = { 1.1, 1.3 } }, { id = SUCK, volume = 0.25, tom = { 0.7, 0.8 } } },
+	desfazer = { { id = RUBBLE, volume = 0.35, tom = { 1.3, 1.5 } } },
 	cargaSelo = {
 		{ id = CHARGE, volume = 0.3, tom = { 1.9, 1.9 }, some = { 0.3, 0.1 } },
 		{ id = CHAIN, volume = 0.6, tom = { 1.1, 1.1 }, some = { 0.25, 0.15 } },

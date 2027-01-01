@@ -23,10 +23,11 @@ local Armas = require(ReplicatedStorage:WaitForChild("Armas") :: ModuleScript) :
 -- giro = o alvo da um mortal no comeco do voo; caido = tempo sem levar dano, se for diferente de DOWN_TIME
 -- raio sem cena = so precisa encostar. trava = segundos em que quem foi pego fica acorrentado no chao, levando golpes.
 -- distancia = centro da caixa, em studs a frente; atraso = segundos entre soltar e acertar.
+-- invoca = esqueletos que nascem (modulo Invocados); almas = quantas perseguem o alvo mais perto, a ultima joga para cima.
 -- rajada = golpes menores, um a cada intervalo, antes do golpe principal (que sai em `fim`).
 type Raio = { alcance: number, velocidade: number, largura: number, cena: number?, erro: number }
 type Rajada = { golpes: number, intervalo: number, fim: number, blow: Blow }
-type Skill = Blow & { espera: number, recarga: number, caixa: Vector3, emVolta: boolean?, raio: Raio?, giro: boolean?, caido: number?, trava: number?, rajada: Rajada?, distancia: number?, atraso: number? }
+type Skill = Blow & { espera: number, recarga: number, caixa: Vector3, emVolta: boolean?, raio: Raio?, giro: boolean?, caido: number?, trava: number?, rajada: Rajada?, distancia: number?, atraso: number?, invoca: { string }?, almas: number? }
 local SKILLS: { [string]: Skill } = {
 	-- espera = tempo de carga ate o feixe sair, igual ao da animacao
 	Eclipse = { golpe = 5, dano = 45, empurrao = 88, duracao = 0.85, subida = 44, pausa = 0.12, reacao = 4, espera = 0.8, recarga = 8, caixa = Vector3.new(9, 9, 36) },
@@ -39,6 +40,9 @@ local SKILLS: { [string]: Skill } = {
 	Perfurar = { golpe = 14, dano = 38, empurrao = 70, duracao = 0.5, subida = 30, pausa = 0.12, reacao = 4, espera = 0.48, recarga = 7, caixa = Vector3.new(7, 8, 28) },
 	Terremoto = { golpe = 16, dano = 40, empurrao = 16, duracao = 0.6, subida = 62, pausa = 0.12, reacao = 4, espera = 0.62, recarga = 9, caixa = Vector3.new(28, 10, 28), emVolta = true },
 	Meteoro = { golpe = 18, dano = 42, empurrao = 40, duracao = 0.6, subida = 50, pausa = 0.12, reacao = 4, espera = 0.85, recarga = 9, caixa = Vector3.new(22, 14, 24), distancia = 15, atraso = 0.35 },
+	Invocar = { golpe = 19, dano = 0, empurrao = 0, duracao = 0, subida = 0, pausa = 0, reacao = 1, espera = 0.72, recarga = 14, caixa = Vector3.zero, invoca = { "Guerreiro", "Arqueiro", "Guerreiro" } },
+	Colosso = { golpe = 20, dano = 0, empurrao = 0, duracao = 0, subida = 0, pausa = 0, reacao = 1, espera = 0.9, recarga = 22, caixa = Vector3.zero, invoca = { "Colosso" } },
+	Almas = { golpe = 19, dano = 8, empurrao = 6, duracao = 0.1, subida = 0, pausa = 0.03, reacao = 1, espera = 0.5, recarga = 9, caixa = Vector3.zero, almas = 5 },
 	Ruina = { golpe = 9, dano = 80, empurrao = 70, duracao = 1.1, subida = 56, pausa = 0.14, reacao = 4, espera = 0.32, recarga = 20, caixa = Vector3.new(14, 16, 34), giro = true, caido = 3.9, raio = { alcance = 38, velocidade = 70, largura = 6, cena = 4.4, erro = 5 } },
 }
 -- Cena da Ruina: a descarga chega ao alvo, joga para TOSS_HEIGHT e a energia o segura em HOLD_HEIGHT.
@@ -47,6 +51,7 @@ local LAUNCH_AT, TOSS_TIME = 0.4, 0.75
 local TOSS_HEIGHT, HOLD_HEIGHT = 14, 5
 local HOLD_NEAR, HOLD_FAR = 11, 20 -- distancia do jogador; quem esta fora disso e levado ate o limite
 local RAY_TALL = 20 -- o raio salta do chao para pegar quem esta no ar
+local SOUL_FIRST, SOUL_STEP, SOUL_REACH = 0.5, 0.12, 40 -- iguais aos de EfeitosArmas
 local DEFEAT: Push = { empurrao = 24, duracao = 0.4, subida = 24 }
 
 -- Ataques do boneco. acerto = quando o golpe chega (tempo para desviar); alcance = caixa a frente dele.
@@ -333,8 +338,10 @@ local last: { [Player]: { index: number, time: number } } = {}
 local skillReady: { [Player]: { [string]: number } } = {}
 local protected: { [Player]: number } = {} -- ate quando o jogador nao leva dano
 
+local Invocados = require(script.Parent:WaitForChild("Invocados") :: ModuleScript) :: any
+
 local function bodies(): { Instance }
-	local list: { Instance } = {}
+	local list: { Instance } = { workspace:FindFirstChild("Invocados") :: Instance }
 	for model in targets do
 		table.insert(list, model)
 	end
@@ -344,6 +351,36 @@ local function bodies(): { Instance }
 		end
 	end
 	return list
+end
+
+Invocados.iniciar({ targets = targets, strike = strike, targetsIn = targetsIn, living = living, flat = flat, bodies = bodies })
+
+-- As almas chegam uma a uma no alvo mais perto.
+local function sendSouls(player: Player, root: BasePart, skill: Skill, count: number)
+	local best: Target?, nearest = nil, SOUL_REACH
+	for _, target in targets do
+		local gap = (target.root.Position - root.Position).Magnitude
+		if gap < nearest and not target.model:GetAttribute("Derrotado") then
+			best, nearest = target, gap
+		end
+	end
+	if not best then
+		return
+	end
+	task.wait(SOUL_FIRST)
+	for i = 1, count do
+		task.wait(SOUL_STEP)
+		if living(player) ~= root or not best.root.Parent then
+			return
+		end
+		local away = flat(best.root.Position - root.Position)
+		local blow: any = table.clone(skill :: any)
+		blow.reacao = (i - 1) % 2 + 1
+		if i == count then
+			blow.golpe, blow.dano, blow.subida, blow.empurrao, blow.duracao, blow.reacao = 20, 14, 46, 26, 0.5, 4
+		end
+		strike(player, if away.Magnitude > 0.5 then away.Unit else flat(root.CFrame.LookVector).Unit, best, blow)
+	end
 end
 
 -- O raio corre pelo chao para onde o jogador olhava e para no primeiro alvo (ou numa parede).
@@ -604,6 +641,14 @@ skillRemote.OnServerEvent:Connect(function(player: Player, name: unknown)
 		return
 	end
 	show(player, "solta", name)
+	if skill.invoca then
+		Invocados.invocar(player, skill.invoca)
+		return
+	end
+	if skill.almas then
+		sendSouls(player, root, skill, skill.almas)
+		return
+	end
 	if ray then
 		local target = runRay(player, root, ray)
 		resultRemote:FireClient(player, name, target ~= nil)

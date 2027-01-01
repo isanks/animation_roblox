@@ -4,7 +4,7 @@ Projeto de animação e desenvolvimento no Roblox.
 
 ## Pastas
 
-- `animations/r6/GeradorR6.luau`: monta o personagem R6, as quatro armas, o boneco de treino, os controles e as 55 animações (versão atual)
+- `animations/r6/GeradorR6.luau`: monta o personagem R6, as cinco armas, os esqueletos, o boneco de treino, os controles e as 60 animações (versão atual)
 - `src/client/r6`: scripts do R6: movimento, combo, skills, câmera, cena da Ruína (`Cena`), impacto dos golpes, barra de skills e `Vizinhos`, que mostra o que os outros jogadores fazem
 - `src/shared/r6/VFX`: os efeitos de cada skill e `Habilidades`, a lista das skills com tempos, sons e efeitos
 - `src/client/AndarCorrer.client.luau`, `animations/r15`, `blender/r15`: primeira versão, em R15
@@ -64,7 +64,7 @@ Os efeitos das skills usam imagens criadas em tempo real. No jogo publicado, lig
 
 ## Armas
 
-Teclas 1 a 4 (ou ► no controle) trocam de arma; R guarda e saca.
+Teclas 1 a 5 (ou ► no controle) trocam de arma; R guarda e saca.
 
 | Tecla | Arma | Combo | Skill no Z | Guardada |
 | --- | --- | --- | --- | --- |
@@ -72,11 +72,20 @@ Teclas 1 a 4 (ou ► no controle) trocam de arma; R guarda e saca.
 | 2 | Lança | 2 estocadas e um giro, com alcance maior | Perfurar: atravessa em linha, 38 | costas |
 | 3 | Machado | 2 golpes pesados e uma pancada no chão | Terremoto: salta e racha o chão em volta, 40 | atrás da cintura |
 | 4 | Cajado | 3 orbes à distância | Meteoro: cai 15 studs à frente, 42 | costas |
+| 5 | Necromante | 3 orbes de alma | Invocar, Colosso (X) e Almas (C), abaixo | costas |
+
+Skills do necromante:
+
+- Invocar (Z): dois guerreiros e um arqueiro por 18 s.
+- Colosso (X): um esqueleto gigante por 16 s, com pancada em área de 24.
+- Almas (C): cinco almas perseguem o alvo mais perto, 46 no total; a última joga para cima.
+
+Os esqueletos seguem o dono, atacam alvos a até 45 studs dele e se desfazem no fim do tempo ou quando ele morre. Invocar de novo troca os antigos. Eles não levam dano. A lógica fica em `Invocados` (servidor, ao lado de `Combate`) e as animações e efeitos em `InvocadosVisual`.
 
 `src/shared/r6/Armas.luau` lista os golpes e as skills de cada arma. Para uma arma nova: modelo em `WEAPONS` e animações no gerador, uma entrada em `Armas` (e em `ORDEM`), e os danos das skills em `Combate`. A peça principal de toda arma se chama `Espada` dentro do personagem, porque é esse nome que as animações movem.
 
 ## Próximos passos
 
-1. Cajado de necromante, que invoca esqueletos e outros mobs. Já existem os impactos 19 e 20 (cor de alma) em `Impactos` e a cor `alma` em `EfeitosArmas`; falta a paleta `alma` em `Energia`, a arma, os invocados (modelo, IA no servidor, limite e tempo de vida) e as skills.
-2. Mais skills para lança, machado e cajado.
+1. Mais skills para lança, machado e cajado.
+2. Esqueletos com vida, para o boneco poder atacá-los também.
 3. Skills acertando outros jogadores, e não só alvos com a tag `Alvo`.

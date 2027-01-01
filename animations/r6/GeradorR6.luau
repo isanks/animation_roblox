@@ -134,6 +134,129 @@ local WEAPONS = {
 	},
 }
 
+local blankR6 -- definida mais abaixo
+local BONE, RUST, SOUL = Color3.fromRGB(226, 219, 196), Color3.fromRGB(104, 96, 92), Color3.fromRGB(90, 255, 150)
+local PIT = Color3.fromRGB(22, 20, 28)
+-- cajado torto com uma caveira de olhos verdes e costelas em volta
+WEAPONS.Necromante = {
+	bainha = onBack(-0.2) * CFrame.Angles(0, math.pi, 0),
+	cabo = { Vector3.new(0.26, 0.26, 4.8), Color3.fromRGB(44, 36, 46), -0.1 },
+	pecas = {
+		{ "Part", Vector3.new(0.38, 0.38, 0.3), turned(0, 0, -2.45), BONE },
+		{ "Part", Vector3.new(0.34, 0.34, 0.2), turned(0, 0, -1.9), BONE },
+		{ "Part", Vector3.new(0.34, 0.34, 0.2), turned(0, 0, -1.5), BONE },
+		-- caveira em pe na ponta, olhando para a frente de quem segura
+		{ "Part", Vector3.new(0.72, 0.74, 0.62), turned(0, 0, -3.1), BONE },
+		{ "Part", Vector3.new(0.5, 0.5, 0.25), turned(0, 0.06, -2.7), BONE },
+		{ "Part", Vector3.new(0.2, 0.06, 0.2), turned(0.17, 0.37, -3.1), PIT },
+		{ "Part", Vector3.new(0.2, 0.06, 0.2), turned(-0.17, 0.37, -3.1), PIT },
+		{ "Part", Vector3.new(0.11, 0.06, 0.11), turned(0.17, 0.4, -3.1), SOUL, true },
+		{ "Part", Vector3.new(0.11, 0.06, 0.11), turned(-0.17, 0.4, -3.1), SOUL, true },
+		{ "Part", Vector3.new(0.16, 0.16, 0.7), turned(0.48, 0, -3.35, 0, -40, 0), PIT },
+		{ "Part", Vector3.new(0.16, 0.16, 0.7), turned(-0.48, 0, -3.35, 0, 40, 0), PIT },
+		{ "Part", Vector3.new(0.12, 0.12, 0.55), turned(0.68, 0, -3.85), PIT },
+		{ "Part", Vector3.new(0.12, 0.12, 0.55), turned(-0.68, 0, -3.85), PIT },
+		{ "Part", Vector3.new(0.3, 0.3, 0.4), turned(0, 0, 2.4), BONE },
+	},
+}
+
+-- Invocados do necromante: o corpo R6 fica invisivel e os ossos vao soldados em cada membro.
+-- thick engrossa os ossos. Cada osso: { membro, tamanho, posicao, cor, neon }.
+local function skeleton(name, thick, color, extra)
+	local c = blankR6(name, color, color)
+	for _, p in c:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Transparency = 1
+		end
+	end
+	local humanoid = c.Humanoid
+	humanoid.DisplayDistanceType, humanoid.HealthDisplayType = Enum.HumanoidDisplayDistanceType.None, Enum.HumanoidHealthDisplayType.AlwaysOff
+	c.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	local function v(x, y, z)
+		return Vector3.new(x * thick, y, z * thick)
+	end
+	local list = {
+		{ "Head", Vector3.new(1.05, 0.85, 1.05), turned(0, 0.08, 0), color },
+		{ "Head", Vector3.new(0.7, 0.3, 0.75), turned(0, -0.45, -0.1), color },
+		{ "Head", Vector3.new(0.3, 0.28, 0.08), turned(0.24, 0.05, -0.52), PIT },
+		{ "Head", Vector3.new(0.3, 0.28, 0.08), turned(-0.24, 0.05, -0.52), PIT },
+		{ "Head", Vector3.new(0.14, 0.14, 0.08), turned(0.24, 0.05, -0.55), SOUL, true },
+		{ "Head", Vector3.new(0.14, 0.14, 0.08), turned(-0.24, 0.05, -0.55), SOUL, true },
+		{ "Head", Vector3.new(0.12, 0.14, 0.06), turned(0, -0.18, -0.52), PIT },
+		{ "Torso", v(0.28, 2, 0.28), turned(0, 0, 0.15), color },
+		{ "Torso", Vector3.new(1.95, 0.22, 0.45 * thick), turned(0, 0.85, 0), color },
+		{ "Torso", Vector3.new(1.3, 0.34, 0.6 * thick), turned(0, -0.84, 0), color },
+		{ "Torso", Vector3.new(0.2, 1, 0.14), turned(0, 0.3, -0.42), color },
+	}
+	for i, wide in { 1.6, 1.5, 1.3 } do
+		local y = 0.9 - 0.36 * i
+		table.insert(list, { "Torso", Vector3.new(wide, 0.15 * thick, 0.14), turned(0, y, -0.4, 0, 0, 0), color })
+		table.insert(list, { "Torso", Vector3.new(wide, 0.15 * thick, 0.14), turned(0, y + 0.08, 0.3), color })
+		for _, s in { -1, 1 } do
+			table.insert(list, { "Torso", Vector3.new(0.14, 0.15 * thick, 0.8), turned(s * wide / 2, y + 0.04, -0.05, 6, 0, 0), color })
+		end
+	end
+	for _, limb in { "Left Arm", "Right Arm", "Left Leg", "Right Leg" } do
+		local leg = string.find(limb, "Leg") ~= nil
+		table.insert(list, { limb, v(0.34, 0.85, 0.34), turned(0, 0.52, 0), color })
+		table.insert(list, { limb, v(0.44, 0.3, 0.44), turned(0, 0.02, 0), color })
+		table.insert(list, { limb, v(0.28, 0.75, 0.28), turned(0, -0.45, 0), color })
+		table.insert(list, { limb, if leg then v(0.5, 0.24, 0.85) else v(0.46, 0.36, 0.46), turned(0, if leg then -0.88 else -0.85, if leg then -0.15 else 0), color })
+	end
+	for _, row in extra do
+		table.insert(list, row)
+	end
+	for _, row in list do
+		local p = part("Osso", row[2], row[4], if row[5] then Enum.Material.Neon else Enum.Material.SmoothPlastic, nil)
+		p.CanCollide, p.CanTouch, p.CanQuery, p.Massless, p.Anchored = false, false, false, true, false
+		local limb = c[row[1]]
+		p.CFrame, p.Parent = limb.CFrame * row[3], c
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1, w.Parent = limb, p, p
+	end
+	return c
+end
+
+local function buildMinions()
+	local old = ReplicatedStorage:FindFirstChild("InvocadosModelos")
+	if old then
+		old:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "InvocadosModelos"
+	skeleton("Guerreiro", 1, BONE, {
+		{ "Right Arm", Vector3.new(0.2, 0.2, 0.8), turned(0, -0.9, 0), PIT },
+		{ "Right Arm", Vector3.new(0.2, 0.9, 0.18), turned(0, -0.9, -0.5), RUST },
+		{ "Right Arm", Vector3.new(0.1, 0.42, 2.6), turned(0, -0.9, -1.85), RUST },
+		{ "Right Arm", Vector3.new(0.1, 0.24, 0.5), turned(0, -0.9, -3.35), RUST },
+		{ "Head", Vector3.new(1.15, 0.3, 1.15), turned(0, 0.5, 0), RUST }, -- capacete
+		{ "Head", Vector3.new(0.16, 0.5, 0.1), turned(0, 0.2, -0.58), RUST },
+	}).Parent = folder
+	skeleton("Arqueiro", 0.9, BONE, {
+		{ "Left Arm", Vector3.new(1, 0.16, 0.16), turned(0, -1.05, 0), PIT },
+		{ "Left Arm", Vector3.new(1.1, 0.14, 0.14), turned(0.95, -0.85, 0, 0, 0, 28), PIT },
+		{ "Left Arm", Vector3.new(1.1, 0.14, 0.14), turned(-0.95, -0.85, 0, 0, 0, -28), PIT },
+		{ "Left Arm", Vector3.new(2.9, 0.05, 0.05), turned(0, -0.58, 0), SOUL, true },
+		{ "Torso", Vector3.new(0.5, 1.4, 0.4), turned(0.3, 0.3, 0.65, 0, 0, 20), Color3.fromRGB(84, 56, 44) }, -- aljava
+		{ "Torso", Vector3.new(0.3, 0.5, 0.2), turned(0.05, 1.1, 0.65, 0, 0, 20), SOUL, true },
+	}).Parent = folder
+	local dark = Color3.fromRGB(188, 182, 168)
+	local brute = skeleton("Colosso", 1.75, dark, {
+		{ "Head", Vector3.new(0.3, 0.3, 0.7), turned(0.62, 0.45, -0.1, 0, -50, 0), PIT },
+		{ "Head", Vector3.new(0.3, 0.3, 0.7), turned(-0.62, 0.45, -0.1, 0, 50, 0), PIT },
+		{ "Head", Vector3.new(0.2, 0.7, 0.2), turned(0.92, 0.8, -0.3, 0, 0, -12), PIT },
+		{ "Head", Vector3.new(0.2, 0.7, 0.2), turned(-0.92, 0.8, -0.3, 0, 0, 12), PIT },
+		{ "Left Arm", Vector3.new(1.1, 0.8, 1.1), turned(0, -0.9, 0), dark },
+		{ "Right Arm", Vector3.new(1.1, 0.8, 1.1), turned(0, -0.9, 0), dark },
+		{ "Left Arm", Vector3.new(1.3, 0.5, 1.3), turned(-0.1, 0.9, 0), RUST },
+		{ "Right Arm", Vector3.new(1.3, 0.5, 1.3), turned(0.1, 0.9, 0), RUST },
+		{ "Torso", Vector3.new(0.6, 0.6, 0.5), turned(0, 0.25, -0.05), SOUL, true }, -- o nucleo de alma
+	})
+	brute:ScaleTo(1.7)
+	brute.Parent = folder
+	folder.Parent = ReplicatedStorage
+end
+
 -- Guarda um modelo de cada arma em ReplicatedStorage.ArmasModelos; Combate copia para o personagem.
 local function buildWeapons(character)
 	local old = ReplicatedStorage:FindFirstChild("ArmasModelos")
@@ -205,7 +328,7 @@ local function addLimbTrails(character)
 	end
 end
 
-local function blankR6(name, limbs, torso)
+function blankR6(name, limbs, torso)
 	local d = Instance.new("HumanoidDescription")
 	d.HeadColor, d.TorsoColor = limbs, torso
 	d.LeftArmColor, d.RightArmColor, d.LeftLegColor, d.RightLegColor = limbs, limbs, limbs, limbs
@@ -951,6 +1074,15 @@ local METEORO = world({
 	{ 1.2, V(-22, 10, 0), V(0.14, 0.02, -1), V(0, 0.38, -0.92), V(60, 0, -28), V(44, 5, 0), V(-44, -18, 0) },
 	{ 1.55, V(-6, -14, 0), V(0.5, -0.6, -0.5), V(0, 1, -0.1), V(10, 0, -14), V(14, 5, 0), V(-15, -22, 0) },
 })
+-- ergue o cajado e crava o cabo no chao
+local INVOCAR = world({
+	{ 0, V(-6, -14, 0), V(0.5, -0.6, -0.5), V(0, 1, -0.1), V(10, 0, -14), V(14, 5, 0), V(-15, -22, 0) },
+	{ 0.24, V(10, -14, 2), V(0.3, 0.92, -0.2), V(0, 1, 0), V(150, 0, -30), V(16, 8, 0), V(-22, -20, 0), V(16, 0, 0) },
+	{ 0.6, V(14, -14, 2), V(0.3, 0.95, -0.15), V(0, 1, 0.08), V(166, 0, -34), V(-8, 8, 0), V(-26, -20, 0), V(20, 0, 0), V(0, 0.3, 0) },
+	{ 0.72, V(-34, -8, 0), V(0.35, -0.35, -0.87), V(0, 1, 0), V(-30, 0, -62), V(54, 5, 0), V(-52, -18, 0), V(10, 0, 0) },
+	{ 1, V(-30, -8, 0), V(0.35, -0.32, -0.87), V(0, 1, 0), V(-26, 0, -58), V(50, 5, 0), V(-50, -18, 0), V(12, 0, 0) },
+	{ 1.3, V(-6, -14, 0), V(0.5, -0.6, -0.5), V(0, 1, -0.1), V(10, 0, -14), V(14, 5, 0), V(-15, -22, 0) },
+})
 -- Porte: como cada arma e carregada parado, andando e correndo; so o braco direito, por cima das outras poses.
 local function carry(arm, blade)
 	return {
@@ -1194,8 +1326,24 @@ function M.definicoes()
 	d.MachadoGolpe3 = action(slower(G4, 1.4, 6), 0.26, 0.5)
 	d.CajadoGolpe1, d.CajadoGolpe2, d.CajadoGolpe3 = action(CAJADO_1, 0.15, 0.3), action(CAJADO_2, 0.15, 0.3), action(CAJADO_3, 0.25, 0.45)
 	d.Perfurar, d.Terremoto, d.Meteoro = action(PERFURAR), action(TERREMOTO), action(METEORO)
+	d.Invocar, d.Colosso, d.Almas = action(INVOCAR), action(slower(INVOCAR, 1.25, 0)), action(slower(METEORO, 0.6, 0))
+	-- o esqueleto sai do chao com os bracos para cima; o arqueiro puxa a corda e solta
+	d.InvocadoSurgir = react({
+		{ 0, V(-30, 0, 0), ZERO, V(-20, 0, 0), V(165, 0, 14), V(165, 0, 14), BASE_L, BASE_R },
+		{ 0.45, V(-24, 12, 4), ZERO, V(20, 14, 0), V(140, 0, 30), V(95, 0, 34), BASE_L, BASE_R },
+		{ 0.7, V(10, -6, -3), ZERO, V(26, -12, 0), V(-20, 0, 36), V(-20, 0, 36), BASE_L, BASE_R },
+		{ 0.95, V(-4, 0, 0), ZERO, ZERO, V(8, 0, 12), V(8, 0, 12), BASE_L, BASE_R },
+	})
+	d.InvocadoTiro = react({
+		{ 0, V(-4, 0, 0), ZERO, ZERO, V(60, 0, 6), V(50, 0, 10), BASE_L, BASE_R },
+		{ 0.16, V(0, -14, 0), ZERO, V(0, 14, 0), V(90, 0, 0), V(84, 0, 2), V(20, 0, 0), V(-22, -20, 0) },
+		{ 0.4, V(4, -24, 0), ZERO, V(0, 24, 0), V(92, 0, 2), V(-48, 0, 34), V(24, 0, 0), V(-28, -20, 0) },
+		{ 0.46, V(-6, -16, 0), ZERO, V(0, 16, 0), V(96, 0, 2), V(-70, 0, 46), V(26, 0, 0), V(-28, -20, 0) },
+		{ 0.8, V(-4, 0, 0), ZERO, ZERO, V(8, 0, 12), V(8, 0, 12), BASE_L, BASE_R },
+	})
+	local casts = { Perfurar = true, Terremoto = true, Meteoro = true, Invocar = true, Colosso = true, Almas = true }
 	for name in d do
-		if string.match(name, "^%a+Golpe%d$") or name == "Perfurar" or name == "Terremoto" or name == "Meteoro" then
+		if string.match(name, "^%a+Golpe%d$") or casts[name] then
 			d[name].priority = Enum.AnimationPriority.Action2 -- acima do Porte
 		end
 	end
@@ -1266,6 +1414,7 @@ function M.gerar()
 	local character = buildCharacter()
 	readJoints(character)
 	buildWeapons(character)
+	buildMinions()
 	buildDummy()
 	local folder = ReplicatedStorage:FindFirstChild("Animacoes") or Instance.new("Folder")
 	folder.Name = "Animacoes"

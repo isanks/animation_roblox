@@ -69,6 +69,22 @@ local Habilidades: { [string]: Skill } = {
 		soltar = Ataques.meteoro,
 		marcas = { { em = 1.2, som = "terremoto", tremor = 2.4, quadro = true } },
 	},
+	-- necromante: dois guerreiros e um arqueiro; um colosso; cinco almas que perseguem o alvo mais perto
+	Invocar = {
+		carga = 0.72, volta = 0.45, recarga = 14, somCarga = "cargaVortice", somSolta = "terremoto", tremor = 1,
+		carregar = Ataques.carga("alma", 2.6),
+		soltar = Ataques.chamado,
+	},
+	Colosso = {
+		carga = 0.9, volta = 0.5, recarga = 22, somCarga = "cargaVortice", somSolta = "terremoto", quadro = true, tremor = 2.4,
+		carregar = Ataques.carga("alma", 2.6),
+		soltar = Ataques.chamado,
+	},
+	Almas = {
+		carga = 0.5, volta = 0.35, recarga = 9, somCarga = "cargaLaminas", somSolta = "laminas",
+		carregar = Ataques.carga("alma", 2.6),
+		soltar = Ataques.almas,
+	},
 	-- a final
 	Ruina = {
 		carga = 4.4, volta = 1.3, recarga = 20, erro = 5, somCarga = "descarga", somSolta = "ruina", quadro = true,

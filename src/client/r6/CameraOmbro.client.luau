@@ -53,7 +53,8 @@ align.Parent = root
 
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
-rayParams.FilterDescendantsInstances = { character }
+-- os esqueletos do necromante andam em volta do jogador: nao empurram a camera
+rayParams.FilterDescendantsInstances = { character, workspace:WaitForChild("Invocados") }
 
 local function approach(current: number, target: number, rate: number, dt: number): number
 	return current + (target - current) * (1 - math.exp(-rate * dt))

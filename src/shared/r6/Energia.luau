@@ -20,6 +20,7 @@ local PALETAS: { [string]: { Color3 } } = {
 	ruina = { Color3.fromRGB(120, 0, 34), Color3.fromRGB(255, 42, 62), Color3.fromRGB(255, 246, 240) },
 	selo = { Color3.fromRGB(150, 70, 0), Color3.fromRGB(255, 184, 40), Color3.fromRGB(255, 252, 226) },
 	lamina = { Color3.fromRGB(0, 70, 140), Color3.fromRGB(70, 205, 255), Color3.fromRGB(244, 254, 255) },
+	alma = { Color3.fromRGB(0, 84, 50), Color3.fromRGB(60, 240, 140), Color3.fromRGB(240, 255, 246) },
 	sombra = { Color3.fromRGB(6, 0, 14), Color3.fromRGB(26, 4, 44), Color3.fromRGB(150, 40, 200) },
 	fumaca = { Color3.fromRGB(120, 112, 140), Color3.fromRGB(190, 182, 210), Color3.fromRGB(245, 240, 255) },
 }
@@ -289,14 +290,14 @@ function Energia.preparar()
 	local ok, problem = pcall(function()
 		buildAll()
 		local bolts = makeBolts()
-		for _, name in { "eclipse", "vortice", "sombra", "ruina", "selo", "lamina" } do
+		for _, name in { "eclipse", "vortice", "sombra", "ruina", "selo", "lamina", "alma" } do
 			local palette = PALETAS[name]
 			texturas["fita_" .. name] = paint(512, 128, palette, fita)
 			texturas["tubo_" .. name] = paint(256, 256, palette, tubo)
 			texturas["raio_" .. name] = paint(512, 512, palette, bolts)
 			texturas["estouro_" .. name] = paint(256, 256, palette, estouro)
 		end
-		for _, name in { "eclipse", "vortice", "ruina", "selo", "lamina" } do
+		for _, name in { "eclipse", "vortice", "ruina", "selo", "lamina", "alma" } do
 			texturas["estrela_" .. name] = paint(128, 128, PALETAS[name], estrela)
 		end
 		texturas.anel_fumaca = paint(512, 512, PALETAS.fumaca, anel)

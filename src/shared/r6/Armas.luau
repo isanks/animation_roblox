@@ -49,7 +49,12 @@ Armas.Cajado = {
 	golpes = { orb("CajadoGolpe1", 0.4, "lamina", 17, 8, 1), orb("CajadoGolpe2", 0.4, "lamina", 17, 8, 1), orb("CajadoGolpe3", 0.66, "lamina", 18, 16, 1.7) },
 }
 
+Armas.Necromante = {
+	nome = "Necromante", porte = "PorteCajado", skills = { "Invocar", "Colosso", "Almas" },
+	golpes = { orb("CajadoGolpe1", 0.4, "alma", 19, 7, 1), orb("CajadoGolpe2", 0.4, "alma", 19, 7, 1), orb("CajadoGolpe3", 0.66, "alma", 20, 14, 1.7) },
+}
+
 -- na ordem das teclas 1, 2, 3...
-Armas.ORDEM = { "Espada", "Lanca", "Machado", "Cajado" }
+Armas.ORDEM = { "Espada", "Lanca", "Machado", "Cajado", "Necromante" }
 
 return Armas

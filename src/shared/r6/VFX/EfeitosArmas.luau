@@ -308,4 +308,117 @@ function Ataques.meteoro(root: BasePart)
 	task.delay(FALL, Ataques.pancada, center, 12, "lamina")
 end
 
+-- Necromante ------------------------------------------------------------------
+
+-- Coluna de alma por onde o esqueleto sai do chao.
+function Ataques.surgir(root: BasePart, scale: number)
+	local at = Vector3.new(root.Position.X, util.groundY(root) + 0.1, root.Position.Z)
+	if math.abs(at.Y - root.Position.Y) > 12 * scale then
+		at = root.Position + Vector3.new(0, 3 * scale, 0)
+	end
+	Ataques.pancada(at, 4 * scale, "alma")
+	local anchor = newAnchor(CFrame.new(at))
+	local column = { Energia.peca(anchor, "tubo", "tubo_sombra"), Energia.peca(anchor, "tubo", "tubo_alma"), Energia.peca(anchor, "tubo", "tubo_alma") }
+	anchor.Parent = workspace
+	animate(1, function(t, x)
+		local tall = (2 + 6 * easeOut(t / 0.4)) * scale
+		local fade = smooth(t / 0.1) * (1 - smooth((x - 0.35) / 0.65))
+		for i, part in column do
+			local wide = (5 - i) * scale * (1 - 0.35 * x)
+			show(part, CFrame.new(at + Vector3.new(0, tall / 2, 0)) * CFrame.Angles(math.pi / 2, 0, t * 9 * (2 - i) + i), Vector3.new(wide, wide, tall), 0.75 * fade)
+		end
+	end)
+	Debris:AddItem(anchor, 1.1)
+end
+
+-- Os ossos se soltam e somem; a alma escapa para cima.
+function Ataques.desfazer(model: Model, center: Vector3, scale: number)
+	local anchor = newAnchor(CFrame.new(center))
+	local bones = {}
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and part.Name == "Osso" then
+			local copy = part:Clone()
+			copy:ClearAllChildren()
+			copy.Anchored, copy.CanCollide, copy.CanQuery, copy.CanTouch = true, false, false, false
+			copy.CFrame, copy.Parent = part.CFrame, anchor
+			table.insert(bones, { part = copy, from = part.CFrame, speed = (part.Position - center) * 2.2 + random:NextUnitVector() * 4 + Vector3.yAxis * rnd(4, 11), spin = random:NextUnitVector() * 7 })
+			part.Transparency = 1
+		end
+	end
+	local floor = center.Y - 3 * scale + 0.2
+	local dark, glow = Energia.peca(anchor, "plano", "estouro_sombra"), Energia.peca(anchor, "plano", "estouro_alma")
+	local sparkle = burst(anchor, 20, COLORS.alma, 5 * scale, 1.2)
+	anchor.Parent = workspace
+	animate(1.3, function(t)
+		for _, b in bones do
+			local p = b.from.Position + b.speed * t - Vector3.yAxis * 40 * t * t
+			b.part.CFrame = CFrame.new(p.X, math.max(p.Y, floor), p.Z) * CFrame.Angles(b.spin.X * t, b.spin.Y * t, b.spin.Z * t) * b.from.Rotation
+			b.part.Transparency = smooth((t - 0.6) / 0.6)
+		end
+		local pop = 1 - smooth(t / 0.5)
+		face(dark, center, 6 * scale * (0.5 + easeOut(t / 0.4)), t * 2, 0.8 * pop)
+		face(glow, center + Vector3.yAxis * 3 * t, 4.5 * scale * (0.5 + easeOut(t / 0.4)), -t * 3, pop)
+		sparkle(center, t)
+	end)
+	Debris:AddItem(anchor, 1.5)
+end
+
+-- Almas que giram em volta de quem usa e voam em curva ate o alvo. Os tempos sao os mesmos de Combate.
+local SOULS, SOUL_FIRST, SOUL_STEP, SOUL_REACH = 5, 0.5, 0.12, 40
+function Ataques.almas(root: BasePart)
+	local frame = ahead(root)
+	local target: BasePart?, nearest = nil, SOUL_REACH
+	for _, model in CollectionService:GetTagged("Alvo") do
+		local part = model:FindFirstChild("HumanoidRootPart")
+		if part and part:IsA("BasePart") and not model:GetAttribute("Derrotado") and (part.Position - root.Position).Magnitude < nearest then
+			target, nearest = part, (part.Position - root.Position).Magnitude
+		end
+	end
+	local lost = frame * Vector3.new(0, 4, -22)
+	local anchor = newAnchor(frame)
+	local souls = {}
+	for i = 1, SOULS do
+		local angle = (i - 1) / (SOULS - 1) * math.pi
+		souls[i] = {
+			from = frame * Vector3.new(math.cos(angle) * 4, 1 + math.sin(angle) * 4, 1.5), side = frame * Vector3.new(math.cos(angle) * 15, 3 + math.sin(angle) * 11, -7),
+			arrive = SOUL_FIRST + SOUL_STEP * i, phase = rnd(0, 6), sparkle = burst(anchor, 9, COLORS.alma, 4, 0.3),
+			dark = Energia.peca(anchor, "plano", "estouro_sombra"), halo = Energia.peca(anchor, "plano", "estouro_alma"), star = Energia.peca(anchor, "plano", "estrela_alma"),
+			tail = { Energia.raio(anchor, "alma"), Energia.raio(anchor, "sombra") },
+		}
+	end
+	local light = util.newLight(anchor, COLORS.alma, 20)
+	anchor.Parent = workspace
+	local total = SOUL_FIRST + SOUL_STEP * SOULS + 0.45
+	animate(total, function(t, x)
+		local goal = if target and target.Parent then target.Position else lost
+		for _, s in souls do
+			local function at(time: number): Vector3
+				local u = math.clamp((time - 0.12) / (s.arrive - 0.12), 0, 1) ^ 1.5
+				return s.from:Lerp(s.side, u):Lerp(s.side:Lerp(goal, u), u) + Vector3.new(0, math.sin(time * 22 + s.phase) * 0.35 * (1 - u), 0)
+			end
+			local p, since = at(t), t - s.arrive
+			local live = if since < 0 then smooth(t / 0.1) else 0
+			local boom = if since < 0 then 0 else 1 - smooth(since / 0.35)
+			local grow = if since < 0 then 0 else easeOut(since / 0.25)
+			face(s.dark, p, 3.2 + 3 * grow, t * 7 + s.phase, 0.8 * (live + boom))
+			face(s.halo, p, 2.2 + 3.2 * grow, -t * 9, live + boom)
+			face(s.star, p, 2.4, t * 5, live)
+			for i, part in s.tail do
+				local back = at(math.max(t - 0.07 - 0.04 * i, 0))
+				if (back - p).Magnitude > 0.1 then
+					Energia.esticar(part, p, back, 1.5, 0.9 * live)
+				end
+			end
+			s.sparkle(p, since)
+		end
+		light.Brightness = 1.2 * (1 - x)
+	end)
+	Debris:AddItem(anchor, total + 0.1)
+end
+
+function Ataques.chamado(root: BasePart)
+	local at = ahead(root) * Vector3.new(0.8, 0, -2.2)
+	Ataques.pancada(Vector3.new(at.X, util.groundY(root) + 0.1, at.Z), 6, "alma")
+end
+
 return Ataques
