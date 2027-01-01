@@ -32,6 +32,47 @@ local function load(animator: Animator, name: string): AnimationTrack
 	return animator:LoadAnimation(animation)
 end
 
+-- O nucleo de alma pulsa e solta faiscas enquanto o esqueleto vive. O Explosivo pulsa rapido, e mais ainda ao atacar.
+local SOUL = Color3.fromRGB(90, 255, 150)
+local AURA: { [string]: { number } } = { Explosivo = { 7, 14, 1.6 }, Cao = { 3, 7, 0.5 }, Arqueiro = { 2, 4, 0.3 }, Escudeiro = { 1.6, 5, 0.5 } } -- ritmo, faiscas por segundo, luz
+local function aura(model: Model, root: BasePart, kind: string)
+	local set = AURA[kind]
+	if not set then
+		return
+	end
+	local cores: { BasePart } = {}
+	for _, part in model:GetChildren() do
+		if part:IsA("BasePart") and part:GetAttribute("Parte") == "Nucleo" then
+			table.insert(cores, part)
+		end
+	end
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Texture, sparks.Color = "rbxasset://textures/particles/sparkles_main.dds", ColorSequence.new(SOUL:Lerp(Color3.new(1, 1, 1), 0.5), SOUL)
+	sparks.LightEmission, sparks.LightInfluence, sparks.Brightness = 1, 0, 2
+	sparks.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.2, 0.2, 0.08), NumberSequenceKeypoint.new(1, 0) })
+	sparks.Lifetime, sparks.Speed, sparks.SpreadAngle = NumberRange.new(0.7, 1.4), NumberRange.new(0.3, 1.4), Vector2.new(180, 180)
+	sparks.Acceleration, sparks.Rate, sparks.Parent = Vector3.yAxis * 2.4, set[2], root
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Shadows, light.Brightness, light.Parent = SOUL, 8, false, 0, root
+	local phase, hurry = math.random() * 6, 1
+	local alarm = model:GetAttributeChangedSignal("Ataque"):Connect(function()
+		hurry = if kind == "Explosivo" then 4 else 1
+	end)
+	task.spawn(function()
+		while model.Parent and not model:GetAttribute("Fim") do
+			local dt = task.wait(0.05)
+			phase += dt * set[1] * hurry
+			local beat = 0.5 + 0.5 * math.sin(phase)
+			light.Brightness = set[3] * (0.5 + 0.5 * beat)
+			for _, core in cores do
+				core.Color = SOUL:Lerp(Color3.new(), 0.45 * (1 - beat))
+			end
+		end
+		alarm:Disconnect()
+		sparks.Enabled, light.Enabled = false, false
+	end)
+end
+
 -- Cao de ossos: trote, galope, respiracao e bote direto nas juntas.
 local function watchHound(model: Model)
 	local root = model:WaitForChild("HumanoidRootPart", 5) :: BasePart?
@@ -45,6 +86,7 @@ local function watchHound(model: Model)
 		end
 	end
 	Ataques.surgir(root, 0.9)
+	aura(model, root, "Cao")
 	Sons.tocar("invocar", root)
 	local born, phase, gait, bite = os.clock(), 0, 0, -10
 	local function turn(name: string, pitch: number, yaw: number?)
@@ -128,6 +170,7 @@ local function watch(model: Instance)
 	end
 	rise:Play(0)
 	Ataques.surgir(root, scale)
+	aura(model, root, kind)
 	Sons.tocar("invocar", root)
 
 	local connections: { RBXScriptConnection } = {}

@@ -1,6 +1,6 @@
 # Continuar daqui
 
-Passagem para outra sessão ou conta do Claude. Estado em 01/01/2027, depois do machado, das adagas e dos modelos novos das armas.
+Passagem para outra sessão ou conta do Claude. Estado em 01/01/2027, depois do machado, das adagas e dos modelos novos das armas e dos esqueletos.
 
 ## Mensagem para colar na outra conta
 
@@ -9,7 +9,7 @@ Abra a pasta do repositório animation_roblox (https://github.com/isanks/animati
 docs/CONTINUAR.md, README.md e docs/esboco-skills.md.
 Responda em português. Trabalhe direto na main, sem branches.
 Confira se o Roblox Studio está conectado e se o lugar aberto tem os mesmos scripts do repositório.
-Depois siga a ordem do esboço: agora são os quatro esqueletos que faltam.
+Depois siga a ordem do esboço: agora são as animações próprias dos quatro esqueletos de visual novo.
 Teste no Studio nesta mesma sessão e faça commit e push ao fechar cada arma.
 ```
 
@@ -32,11 +32,11 @@ Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash,
 | Cajado | Meteoro | Órbita | Sem Peso | Constelação | Fim do Céu | pronta |
 | Necromante | Invocar | Colosso | Mãos da Cova | Almas | Cortejo | pronta |
 
-Estilos prontos: cajado Astral e Necromante Lanterna (apertar 4 ou 5 de novo). Esqueletos: Guerreiro e Colosso estão no visual novo; Arqueiro, Escudeiro, Cão e Explosivo funcionam, mas com o visual antigo.
+Estilos prontos: cajado Astral e Necromante Lanterna (apertar 4 ou 5 de novo). Esqueletos: os seis estão no visual novo; Arqueiro, Escudeiro, Cão e Explosivo ainda usam as animações antigas.
 
 ## Em aberto
 
-1. **Quatro esqueletos** no visual novo: Arqueiro, Escudeiro, Cão e Explosivo.
+1. **Animações dos quatro esqueletos** (Arqueiro, Escudeiro, Cão e Explosivo): andar e ataque próprios, como no esboço. O modelo já está pronto em `ModelosEsqueletos`.
 
 Ainda não testado:
 

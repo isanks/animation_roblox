@@ -368,4 +368,5 @@ function Armas.montar(handle, spec)
 end
 
 Armas.NOMES = { "Espada", "Lanca", "Machado", "Cajado", "Astral", "Necromante", "Lanterna", "Adagas" }
+Armas.novo, Armas.arco = novo, arco -- ModelosEsqueletos desenha com as mesmas funcoes
 return Armas

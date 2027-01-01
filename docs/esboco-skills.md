@@ -143,4 +143,4 @@ Vale para todos:
 3. **Pronto:** as quatro que faltavam na lança. No Cravar, a lança volta para a mão e quem prende a sombra é uma cópia de vento, para dar para usar V e G durante a trava.
 4. **Pronto:** as quatro que faltavam no machado.
 5. **Pronto:** adagas, a sexta arma, uma em cada mão (fora do esboço original).
-6. Os outros quatro esqueletos.
+6. **Modelos prontos:** os outros quatro esqueletos. Faltam o andar e o ataque próprios da tabela acima.

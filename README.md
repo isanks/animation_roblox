@@ -6,6 +6,7 @@ Projeto de animação e desenvolvimento no Roblox. Para retomar o trabalho, come
 
 - `animations/r6/GeradorR6.luau`: monta o personagem R6, as seis armas, os esqueletos, o boneco de treino, os controles e as 104 animações (versão atual)
 - `animations/r6/ModelosArmas.luau`: o desenho das armas, usado pelo gerador
+- `animations/r6/ModelosEsqueletos.luau`: o que Arqueiro, Escudeiro, Cão e Explosivo vestem por cima dos ossos
 - `src/client/r6`: scripts do R6: movimento, combo, skills, câmera, cena da Ruína (`Cena`), impacto dos golpes, barra de skills e `Vizinhos`, que mostra o que os outros jogadores fazem
 - `src/shared/r6/VFX`: os efeitos de cada skill e `Habilidades`, a lista das skills com tempos, sons e efeitos
 - `src/client/AndarCorrer.client.luau`, `animations/r15`, `blender/r15`: primeira versão, em R15
@@ -50,7 +51,7 @@ Para ter mais bonecos, duplique `Workspace.BonecoTreino`. Os valores ficam em `B
 
 ## Remontar o R6 em um lugar novo
 
-1. Copie `GeradorR6.luau` e `ModelosArmas.luau` para ModuleScripts com os mesmos nomes em `ServerStorage`.
+1. Copie `GeradorR6.luau`, `ModelosArmas.luau` e `ModelosEsqueletos.luau` para ModuleScripts com os mesmos nomes em `ServerStorage`.
 2. Em `StarterPlayer.StarterCharacterScripts`: `Movimento`, `CameraOmbro` e `Animate` como LocalScript e `Cena` como ModuleScript.
 3. Em `StarterPlayer.StarterPlayerScripts`: `Impactos`, `Vizinhos`, `BarraSkills`, `InvocadosVisual`, `MiraVisual` e `ArmasVisual` como LocalScript. Em `ServerScriptService`: `Combate` como Script e `Invocados` como ModuleScript. Em `ReplicatedStorage`: `Sons`, `Energia`, `Armas` e `Mira` como ModuleScript e uma pasta `VFX` com os módulos de `src/shared/r6/VFX`.
 4. Na barra de comando do Studio, rode:
@@ -148,6 +149,6 @@ Ideias de visual para as armas e de novos esqueletos: [docs/estilos.md](docs/est
 
 ## Próximos passos
 
-1. O visual novo de quatro esqueletos: Arqueiro, Escudeiro, Cão e Explosivo.
+1. Andar e ataque próprios para Arqueiro, Escudeiro, Cão e Explosivo (o visual novo está pronto; ver a tabela em docs/esboco-skills.md).
 2. Esqueletos com vida, para o boneco poder atacá-los também.
 3. Skills acertando outros jogadores, e não só alvos com a tag `Alvo`.

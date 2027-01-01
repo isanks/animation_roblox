@@ -10,6 +10,7 @@ local StarterPlayer = game:GetService("StarterPlayer")
 
 -- o desenho das armas; este modulo e clonado para rodar, entao o outro e buscado pelo lugar
 local Modelos = require(game:GetService("ServerStorage").ModelosArmas:Clone())
+local Trajes = require(game:GetService("ServerStorage").ModelosEsqueletos:Clone())
 
 local FPS = 30
 local GROUND = -3 -- chao em relacao ao centro do HumanoidRootPart
@@ -63,14 +64,20 @@ local function turned(x, y, z, rx, ry, rz)
 end
 local blankR6 -- definida mais abaixo
 
--- Solda ossos invisiveis para a fisica. Cada linha: { membro, tamanho, posicao, cor, neon, nome }; nome vira o atributo Parte.
+-- Solda ossos leves no corpo. Cada linha: { membro, tamanho, posicao, cor, material (true = Neon), nome, classe, transparencia }; nome vira o atributo Parte.
 local function attach(c, list)
 	for _, row in list do
-		local p = part("Osso", row[2], row[4], if row[5] then Enum.Material.Neon else Enum.Material.SmoothPlastic, nil)
+		local p = Instance.new(if row[7] == "WedgePart" then "WedgePart" else "Part")
+		if row[7] == "Bola" then
+			p.Shape = Enum.PartType.Ball
+		end
+		p.Name, p.Size, p.Color, p.Transparency = "Osso", row[2], row[4], row[8] or 0
+		p.Material = if row[5] == true then Enum.Material.Neon else row[5] or Enum.Material.SmoothPlastic
+		p.CastShadow = p.Material ~= Enum.Material.Neon
 		p.CanCollide, p.CanTouch, p.CanQuery, p.Massless, p.Anchored = false, false, false, true, false
 		local limb = c[row[1]]
 		p.CFrame, p.Parent = limb.CFrame * row[3], c
-		p:SetAttribute("Parte", row[6])
+		p:SetAttribute("Parte", row[6] or nil)
 		local w = Instance.new("WeldConstraint")
 		w.Part0, w.Part1, w.Parent = limb, p, p
 	end
@@ -108,9 +115,6 @@ local function hound()
 	for _, s in { -1, 1 } do
 		table.insert(list, { "Head", Vector3.new(0.08, 0.2, 0.26), turned(s * 0.42, 0.16, -0.16), PIT })
 		table.insert(list, { "Head", Vector3.new(0.1, 0.12, 0.14), turned(s * 0.44, 0.16, -0.18), SOUL, true })
-		table.insert(list, { "Head", Vector3.new(0.14, 0.5, 0.2), turned(s * 0.3, 0.6, 0.2, 24, 0, s * -12), PIT })
-		table.insert(list, { "Head", Vector3.new(0.07, 0.22, 0.07), turned(s * 0.18, -0.2, -1), BONE })
-		table.insert(list, { "Mandibula", Vector3.new(0.07, 0.2, 0.07), turned(s * 0.16, 0.14, -0.45), BONE })
 		for _, front in { true, false } do
 			local name = (if front then "Frente" else "Tras") .. (if s < 0 then "E" else "D")
 			mover(name, Vector3.new(0.3, 1.9, 0.4), root, CFrame.new(s * 0.52, 0, if front then -1.05 else 1.1), CFrame.new(0, 0.9, 0))
@@ -125,15 +129,9 @@ local function hound()
 		table.insert(list, { "HumanoidRootPart", Vector3.new(0.24, 0.3, 0.26), turned(0, 0.46, -1.35 + i * 0.37), BONE })
 		table.insert(list, { "HumanoidRootPart", Vector3.new(0.1, 0.24, 0.14), turned(0, 0.68, -1.35 + i * 0.37, -20, 0, 0), BONE })
 	end
-	for i = 1, 4 do
-		local z, drop = -1.05 + i * 0.36, 0.85 - i * 0.08
-		for _, s in { -1, 1 } do
-			table.insert(list, { "HumanoidRootPart", Vector3.new(0.5, 0.12, 0.16), turned(s * 0.3, 0.38, z, 0, 0, s * -14), BONE })
-			table.insert(list, { "HumanoidRootPart", Vector3.new(0.12, drop, 0.16), turned(s * 0.56, 0.34 - drop / 2, z), BONE })
-		end
-		table.insert(list, { "Cauda", Vector3.new(0.24 - i * 0.035, 0.24 - i * 0.035, 0.3), turned(0, i * 0.05, -0.85 + i * 0.36), BONE })
+	for _, row in Trajes.Cao do
+		table.insert(list, row)
 	end
-	table.insert(list, { "HumanoidRootPart", Vector3.new(0.5, 0.45, 0.7), turned(0, 0, -0.4), SOUL, true })
 	attach(c, list)
 	local humanoid = Instance.new("Humanoid")
 	humanoid.RigType, humanoid.HipHeight = Enum.HumanoidRigType.R15, 1.45
@@ -246,14 +244,7 @@ local function buildMinions()
 		{ "Head", Vector3.new(0.7, 0.34, 1.18), turned(0.26, 0.46, 0, 0, 0, -5), RUST },
 		{ "Head", Vector3.new(0.14, 0.6, 1.1), turned(0.56, 0.16, 0.02), RUST },
 	}).Parent = folder
-	skeleton("Arqueiro", 0.9, BONE, {
-		{ "Left Arm", Vector3.new(1, 0.16, 0.16), turned(0, -1.05, 0), PIT },
-		{ "Left Arm", Vector3.new(1.1, 0.14, 0.14), turned(0.95, -0.85, 0, 0, 0, 28), PIT },
-		{ "Left Arm", Vector3.new(1.1, 0.14, 0.14), turned(-0.95, -0.85, 0, 0, 0, -28), PIT },
-		{ "Left Arm", Vector3.new(2.9, 0.05, 0.05), turned(0, -0.58, 0), SOUL, true },
-		{ "Torso", Vector3.new(0.5, 1.4, 0.4), turned(0.3, 0.3, 0.65, 0, 0, 20), Color3.fromRGB(84, 56, 44) }, -- aljava
-		{ "Torso", Vector3.new(0.3, 0.5, 0.2), turned(0.05, 1.1, 0.65, 0, 0, 20), SOUL, true },
-	}).Parent = folder
+	skeleton("Arqueiro", 0.9, BONE, Trajes.Arqueiro).Parent = folder
 	local dark = Color3.fromRGB(188, 182, 168)
 	local brute = skeleton("Colosso", 1.75, dark, {
 		{ "Head", Vector3.new(0.3, 0.3, 0.7), turned(0.62, 0.45, -0.1, 0, -50, 0), PIT },
@@ -289,32 +280,9 @@ local function buildMinions()
 		end
 	end
 	attach(brute, more)
-	local door = Color3.fromRGB(92, 66, 48)
-	local shield = {
-		{ "Head", Vector3.new(1.25, 1.1, 1.25), turned(0, 0.15, 0), RUST }, -- elmo fechado
-		{ "Head", Vector3.new(0.9, 0.14, 0.1), turned(0, 0.12, -0.62), PIT },
-		{ "Head", Vector3.new(0.6, 0.07, 0.1), turned(0, 0.12, -0.65), SOUL, true },
-		{ "Head", Vector3.new(0.14, 0.4, 1.3), turned(0, 0.85, 0), IRON },
-		{ "Right Arm", Vector3.new(1.2, 0.5, 1.2), turned(0.1, 0.9, 0), RUST },
-		{ "Left Arm", Vector3.new(2.6, 0.12, 0.3), turned(0, -1.34, -1), IRON },
-		{ "Left Arm", Vector3.new(2.6, 0.12, 0.3), turned(0, -1.34, 1), IRON },
-		{ "Left Arm", Vector3.new(0.4, 0.3, 0.4), turned(0, -1.4, 0), IRON },
-	}
-	for i = -2, 2 do -- tabuas da porta velha, de tamanhos diferentes
-		table.insert(shield, { "Left Arm", Vector3.new(0.48, 0.2, 3.5 - math.abs(i) * 0.2 - (i % 2) * 0.25), turned(i * 0.5, -1.2, 0), if i % 2 == 0 then door else door:Lerp(Color3.new(), 0.25) })
-	end
-	skeleton("Escudeiro", 1.3, BONE, shield).Parent = folder
+	skeleton("Escudeiro", 1.3, BONE, Trajes.Escudeiro).Parent = folder
 	-- sem bracos, com as costelas inchadas de luz
-	local bomb = skeleton("Explosivo", 1, BONE:Lerp(PIT, 0.25), {
-		{ "Torso", Vector3.new(1.35, 1.35, 1.35), turned(0, 0.2, -0.05, 20, 30, 0), SOUL, true },
-		{ "Torso", Vector3.new(1.9, 0.14, 0.14), turned(0, 0.5, -0.85), BONE },
-		{ "Torso", Vector3.new(1.9, 0.14, 0.14), turned(0, 0.05, -0.85), BONE },
-		{ "Torso", Vector3.new(0.14, 0.14, 1.7), turned(0.95, 0.5, 0), BONE },
-		{ "Torso", Vector3.new(0.14, 0.14, 1.7), turned(-0.95, 0.5, 0), BONE },
-		{ "Torso", Vector3.new(0.14, 0.14, 1.7), turned(0.95, 0.05, 0), BONE },
-		{ "Torso", Vector3.new(0.14, 0.14, 1.7), turned(-0.95, 0.05, 0), BONE },
-		{ "Head", Vector3.new(0.08, 0.5, 0.06), turned(0.2, 0.3, -0.53, 0, 0, 25), SOUL, true }, -- rachadura
-	})
+	local bomb = skeleton("Explosivo", 1, BONE:Lerp(PIT, 0.25), Trajes.Explosivo)
 	for _, p in bomb:GetChildren() do
 		local w = p:FindFirstChildOfClass("WeldConstraint")
 		if w and string.find(w.Part0.Name, "Arm") then
