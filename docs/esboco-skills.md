@@ -139,6 +139,6 @@ Vale para todos:
 
 1. **Pronto:** Mãos da Cova e Cortejo, já com o Guerreiro e o Colosso novos.
 2. **Pronto:** Sem Peso, Constelação, Órbita e Fim do Céu.
-3. As quatro que faltam na lança.
+3. **Pronto:** as quatro que faltavam na lança. No Cravar, a lança volta para a mão e quem prende a sombra é uma cópia de vento, para dar para usar V e G durante a trava.
 4. As quatro que faltam no machado.
 5. Os outros quatro esqueletos.

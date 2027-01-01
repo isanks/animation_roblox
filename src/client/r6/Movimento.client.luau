@@ -89,7 +89,7 @@ local skillTracks: { [string]: AnimationTrack } = {}
 for name in SKILLS do
 	skillTracks[name] = load(name)
 end
-local openingTracks = { Ruina = load("RuinaRaio"), Cortejo = load("CortejoAbre"), FimDoCeu = load("CeuAbre") }
+local openingTracks = { Ruina = load("RuinaRaio"), Cortejo = load("CortejoAbre"), FimDoCeu = load("CeuAbre"), QuedaDoFalcao = load("FalcaoAbre") }
 stance.idle:Play(0.2)
 
 -- Estado --------------------------------------------------------------------

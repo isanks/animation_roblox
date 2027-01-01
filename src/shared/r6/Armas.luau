@@ -22,7 +22,7 @@ Armas.Espada = {
 
 -- alcance longo e estreito, rapida
 Armas.Lanca = {
-	nome = "Lança", porte = "PorteLanca", skills = { "Perfurar" },
+	nome = "Lança", porte = "PorteLanca", skills = { "Perfurar", "Helice", "Cravar", "MilAgulhas", "QuedaDoFalcao" },
 	golpes = {
 		{ anim = "LancaGolpe1", dura = 0.34, avanco = 16, som = "estocada", visual = { estocada = 11 }, caixa = V(4.5, 6, 12), golpe = 13, dano = 9, empurrao = 14, duracao = 0.12, subida = 0, pausa = 0.04, reacao = 3 },
 		{ anim = "LancaGolpe2", dura = 0.34, avanco = 16, som = "estocada", visual = { estocada = 11 }, caixa = V(4.5, 6, 12), golpe = 13, dano = 9, empurrao = 14, duracao = 0.12, subida = 0, pausa = 0.04, reacao = 3 },

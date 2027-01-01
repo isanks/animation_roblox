@@ -4,7 +4,7 @@ Projeto de animação e desenvolvimento no Roblox.
 
 ## Pastas
 
-- `animations/r6/GeradorR6.luau`: monta o personagem R6, as cinco armas, os esqueletos, o boneco de treino, os controles e as 80 animações (versão atual)
+- `animations/r6/GeradorR6.luau`: monta o personagem R6, as cinco armas, os esqueletos, o boneco de treino, os controles e as 85 animações (versão atual)
 - `src/client/r6`: scripts do R6: movimento, combo, skills, câmera, cena da Ruína (`Cena`), impacto dos golpes, barra de skills e `Vizinhos`, que mostra o que os outros jogadores fazem
 - `src/shared/r6/VFX`: os efeitos de cada skill e `Habilidades`, a lista das skills com tempos, sons e efeitos
 - `src/client/AndarCorrer.client.luau`, `animations/r15`, `blender/r15`: primeira versão, em R15
@@ -69,12 +69,20 @@ Teclas 1 a 5 (ou ► no controle) trocam de arma; R guarda e saca. Apertar de no
 | Tecla | Arma | Combo | Skill no Z | Guardada |
 | --- | --- | --- | --- | --- |
 | 1 | Espada | 4 cortes | as cinco da tabela de skills | costas |
-| 2 | Lança | 2 estocadas e um giro, com alcance maior | Perfurar: atravessa em linha, 38 | costas |
+| 2 | Lança | 2 estocadas e um giro, com alcance maior | Perfurar, Hélice (X), Cravar (C), Mil Agulhas (V) e Queda do Falcão (G), abaixo | costas |
 | 3 | Machado | 2 golpes pesados e uma pancada no chão | Terremoto: salta e racha o chão em volta, 40 | atrás da cintura |
 | 4 | Cajado | 3 orbes à distância | Meteoro, Órbita (X), Sem Peso (C), Constelação (V) e Fim do Céu (G), abaixo | costas |
 | 5 | Necromante | 3 orbes de alma | Invocar, Colosso (X), Mãos da Cova (C), Almas (V) e Cortejo (G), abaixo | costas |
 
 Cajado e necromante têm mira automática: um losango marca o inimigo que será acertado, a até 48 studs e na frente do jogador (a menos de 14, vale até de costas). Orbes, Meteoro e Almas perseguem esse alvo. A escolha fica em `src/shared/r6/Mira.luau`, usada pelo servidor e pelo cliente.
+
+Skills da lança (efeitos em `EfeitosFalcao`; sem mira automática, acertam em linha reta):
+
+- Perfurar (Z): atravessa tudo em linha, 38.
+- Hélice (X): uma coluna de vento e penas joga para cima quem estiver em volta, 30.
+- Cravar (C): arremessa a lança na sombra do alvo (34 studs) e o prende por 3 s.
+- Mil Agulhas (V): oito estocadas no ar, sem dano, que acertam todas juntas quando ele vira de costas, 44.
+- Queda do Falcão (G): a final. Se o arremesso acertar, os dois sobem contra o sol, seis lanças de vento abrem como asas e ele mergulha com o alvo (80). Se errar, a recarga é de 5 s.
 
 Skills do cajado (efeitos em `EfeitosCeu`):
 
@@ -93,7 +101,7 @@ Skills do necromante:
 - Almas (V): cinco almas perseguem o alvo da mira, 46 no total; a última joga para cima, menos quem está preso.
 - Cortejo (G): a final. Se a alma da abertura acertar, um caixão engole o alvo, seis esqueletos o carregam e o Colosso o crava no chão (80). Se errar, não há cena e a recarga é de 5 s. Os efeitos ficam em `EfeitosCova` e os planos de câmera em `Cena`.
 
-Combo nos dois: C, V, G. No necromante, o alvo continua preso durante as almas, e o Cortejo entra antes de ele se soltar.
+Combo nas três: C, V, G. No necromante, o alvo continua preso durante as almas, e o Cortejo entra antes de ele se soltar.
 
 Os esqueletos seguem o dono, atacam alvos a até 65 studs dele e se desfazem no fim do tempo ou quando ele morre. Invocar de novo troca os antigos. Eles não levam dano. A lógica fica em `Invocados` (servidor, ao lado de `Combate`) e as animações e efeitos em `InvocadosVisual`.
 

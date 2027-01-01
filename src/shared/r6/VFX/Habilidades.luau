@@ -18,6 +18,7 @@ end
 local Eclipse, Vortice, Ruina = load("EfeitosEclipse"), load("EfeitosVortice"), load("EfeitosRuina")
 local Selo, Laminas = load("EfeitosSelo"), load("EfeitosLaminas")
 local Ataques, Cova, Ceu = load("EfeitosArmas"), load("EfeitosCova"), load("EfeitosCeu")
+local Falcao = load("EfeitosFalcao")
 
 export type Opening = { solta: number, volta: number, somCarga: string, somSolta: string, lancar: (BasePart) -> (() -> ()) }
 export type Mark = { em: number, som: string, noAlvo: boolean?, tremor: number?, quadro: boolean? }
@@ -55,6 +56,38 @@ local Habilidades: { [string]: Skill } = {
 		carga = 0.48, volta = 0.45, recarga = 7, somCarga = "cargaLaminas", somSolta = "laminasFim", quadro = true, impulso = { 34, 0.14 },
 		carregar = Ataques.carga("lamina", 4),
 		soltar = Ataques.perfurar,
+	},
+	-- lanca: coluna de vento; prega a sombra por 3 s; oito linhas que acertam juntas; e a final
+	Helice = {
+		carga = 0.5, volta = 0.65, recarga = 10, somCarga = "cargaLaminas", somSolta = "vortice", tremor = 1.2,
+		carregar = Ataques.carga("lamina", 4),
+		soltar = Falcao.helice,
+	},
+	Cravar = {
+		carga = 0.35, volta = 0.35, recarga = 12, erro = 5, somCarga = "cargaLaminas", somSolta = "estocada", tremor = 0.5,
+		carregar = Ataques.carga("lamina", 4),
+		soltar = Falcao.cravar,
+	},
+	MilAgulhas = {
+		carga = 0.95, volta = 0.45, recarga = 9, somCarga = "cargaLaminas", somSolta = "laminas", quadro = true, tremor = 1.4,
+		carregar = Falcao.agulhasCarga,
+		soltar = Falcao.agulhas,
+		marcas = { { em = 0.2, som = "estocada" }, { em = 0.4, som = "estocada" }, { em = 0.6, som = "estocada" }, { em = 0.8, som = "estocada" }, { em = 1.25, som = "laminasFim" } },
+	},
+	QuedaDoFalcao = {
+		carga = 4.25, volta = 1.7, recarga = 20, erro = 5, somCarga = "estocada", somSolta = "ruina", quadro = true, tremor = 3.4,
+		abertura = {
+			solta = 0.34, volta = 0.35, somCarga = "cargaLaminas", somSolta = "estocada",
+			lancar = Falcao.lancar,
+		},
+		marcas = {
+			{ em = 0.62, som = "dash" },
+			{ em = 0.9, som = "vortice", tremor = 1 },
+			{ em = 2.35, som = "cargaLaminas" },
+			{ em = 3.6, som = "laminaCresce" },
+		},
+		carregar = Falcao.queda,
+		soltar = Falcao.bater,
 	},
 	-- machado: salta e racha o chao em volta
 	Terremoto = {

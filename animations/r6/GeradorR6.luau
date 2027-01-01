@@ -1305,6 +1305,71 @@ local INVOCAR = world({
 	{ 1, V(-30, -8, 0), V(0.35, -0.32, -0.87), V(0, 1, 0), V(-26, 0, -58), V(50, 5, 0), V(-50, -18, 0), V(12, 0, 0) },
 	{ 1.3, V(-6, -14, 0), V(0.5, -0.6, -0.5), V(0, 1, -0.1), V(10, 0, -14), V(14, 5, 0), V(-15, -22, 0) },
 })
+-- Lanca. Corpo baixo e esticado, com paradas secas.
+local SPEAR = { V(-6, -18, 0), V(0.5, -0.7, -0.4), V(0.05, 0.4, -0.9), V(10, 0, -14), V(15, 5, 0), V(-16, -24, 0) }
+local function guard(t)
+	return { t, table.unpack(SPEAR) }
+end
+-- gira a lanca acima da cabeca e sai do chao com ela
+local HELICE
+do
+	local rows = { guard(0), { 0.12, V(-20, -10, 0), V(0.3, 0.6, -0.5), V(0.5, 0.1, -0.8), V(40, 0, -30), V(40, 6, 0), V(-40, -20, 0) } }
+	for i = 0, 11 do
+		local t, a = 0.2 + 0.07 * i, math.rad(90 * i)
+		local up = if t < 0.45 then 0 else 4.2 * math.sin(math.pi * math.clamp((t - 0.45) / 0.62, 0, 1))
+		local low = if t < 0.45 then -16 else 6
+		table.insert(rows, { t, V(low, 20 * math.sin(a), 0), V(0.12, 1, -0.05), V(math.sin(a), 0.06, -math.cos(a)), V(150, 0, -14), V(if t < 0.45 then 36 else -14, 8, -4), V(if t < 0.45 then -36 else -30, -10, 4), V(10, 0, 0), V(0, up, 0) })
+	end
+	table.insert(rows, { 1.1, V(-26, -10, 0), V(0.6, -0.1, -0.5), V(0.3, 0.1, -0.95), V(30, 0, -30), V(46, 6, 0), V(-44, -20, 0) })
+	table.insert(rows, guard(1.35))
+	HELICE = world(rows)
+end
+local ARREMESSO = world({
+	guard(0),
+	{ 0.2, V(8, -56, 6), V(0.5, 0.55, 0.75), V(0, -0.05, -1), V(96, 0, -14), V(-20, 10, 0), V(20, -20, 0), V(4, 0, 0) },
+	{ 0.3, V(10, -60, 6), V(0.5, 0.6, 0.75), V(0, -0.1, -1), V(100, 0, -14), V(-24, 10, 0), V(24, -20, 0), V(4, 0, 0) },
+	{ 0.36, V(-34, 36, -4), V(0.02, 0, -1), V(0, -0.1, -1), V(-60, 0, -40), V(-50, -18, 0), V(48, 5, 0), V(-4, 0, 0) },
+	{ 0.55, V(-32, 34, -4), V(0.1, -0.2, -1), V(0, 0, -1), V(-54, 0, -38), V(-47, -18, 0), V(46, 5, 0), V(-4, 0, 0) },
+	guard(0.85),
+})
+local AGULHAS
+do
+	local rows = { guard(0) }
+	for i = 1, 8 do
+		local y = 0.28 * math.sin(i * 2.4)
+		table.insert(rows, { 0.1 * i - 0.05, V(-14, -34, 2), V(0.5, -0.3, 0.6), V(0, y * 0.3, -1), V(56, 0, -20), V(40, 6, 0), V(-42, -24, 0), V(-4, 0, 0) })
+		table.insert(rows, { 0.1 * i, V(-20, 20, -2), V(0.08, y, -1), V(0, y * 0.5, -1), V(-40, 0, -40), V(44, 6, 0), V(-46, -22, 0), V(-4, 0, 0) })
+	end
+	-- vira de costas: so entao as linhas acendem
+	for _, row in {
+		{ 0.93, V(-2, 150, 0), V(0.5, -0.75, 0.3), V(0.15, 0.75, 0.6), V(4, 0, -12), V(10, 6, 0), V(-10, -8, 0), V(-10, 0, 0) },
+		{ 1.3, V(-4, 158, 0), V(0.5, -0.78, 0.3), V(0.15, 0.75, 0.6), V(4, 0, -12), V(10, 6, 0), V(-10, -8, 0), V(-14, 0, 0) },
+		guard(1.6),
+	} do
+		table.insert(rows, row)
+	end
+	AGULHAS = world(rows)
+end
+-- o corpo inteiro viaja pela animacao: some em 0.4, volta ao lado do alvo, sobe, mergulha e salta de volta
+local UP_ARM, UP_BLADE = V(0.1, 0.25, -1), V(0, 0.15, -1)
+local FALCAO = world({
+	{ 0, V(-32, 34, -4), V(0.1, -0.2, -1), V(0, 0, -1), V(-54, 0, -38), V(-47, -18, 0), V(46, 5, 0) },
+	{ 0.4, V(-14, 0, 0), V(0.3, -0.4, -0.9), V(0, 0.1, -1), V(-10, 0, -30), V(20, 5, 0), V(-20, -18, 0) },
+	{ 0.5, V(-18, 10, 0), UP_ARM, UP_BLADE, V(50, 30, 0), V(40, 5, 0), V(-40, -18, 0), ZERO, V(0, 0, -6.8) },
+	{ 0.8, V(-26, 10, 0), UP_ARM, UP_BLADE, V(60, 34, 0), V(54, 5, 0), V(-50, -18, 0), ZERO, V(0, 0, -7) },
+	{ 1, V(10, 6, 0), V(0.1, 0.5, -1), V(0, 0.3, -1), V(70, 34, 0), V(-10, 5, -4), V(-36, -10, 4), V(16, 0, 0), V(0, 2, -7) },
+	{ 1.9, V(12, 6, 0), V(0.1, 0.5, -1), V(0, 0.3, -1), V(74, 34, 0), V(-14, 5, -6), V(-34, -10, 6), V(16, 0, 0), V(0, 14, -7) },
+	{ 2.4, V(4, 0, 0), UP_ARM, UP_BLADE, V(20, 0, -84), V(-8, 5, -8), V(-18, -10, 8), V(4, 0, 0), V(0, 15, -7) },
+	{ 3.2, V(2, 0, 0), UP_ARM, UP_BLADE, V(10, 0, -92), V(-6, 5, -8), V(-16, -10, 8), V(-6, 0, 0), V(0, 15.3, -7) },
+	{ 3.45, V(-50, 0, 0), V(0.1, -0.5, -0.8), V(0, -0.5, -0.8), V(-10, 0, -70), V(-20, 5, -4), V(-34, -10, 4), ZERO, V(0, 18, -8.5) },
+	{ 3.65, V(-130, 0, 0), V(0.05, -1, -0.1), V(0, -1, 0), V(-50, 0, -30), V(-10, 5, -3), V(-24, -8, 3), ZERO, V(0, 19, -11.4) },
+	{ 4.15, V(-120, 0, 0), V(0.05, -1, -0.1), V(0, -1, 0), V(-60, 0, -30), V(-10, 5, -3), V(-24, -8, 3), ZERO, V(0, 4.5, -11) },
+	{ 4.27, V(-44, 14, 0), V(0.1, -0.6, -0.75), V(0, -1, -0.15), V(-50, 0, -44), V(70, 8, 0), V(-54, -20, 0), V(-4, 0, 0), V(0, 0, -9.6) },
+	{ 5.2, V(-40, 14, 0), V(0.1, -0.6, -0.75), V(0, -1, -0.15), V(-44, 0, -40), V(66, 8, 0), V(-52, -20, 0), V(6, 0, 0), V(0, 0, -9.6) },
+	{ 5.45, V(6, 0, 0), V(0.6, -0.4, -0.4), V(0.2, 0.2, -0.95), V(50, 0, -40), V(40, 5, 0), V(-10, -10, 0), V(-6, 0, 0), V(0, 3.4, -5) },
+	{ 5.7, V(-26, -14, 0), V(0.5, -0.5, -0.4), V(0.05, 0.3, -0.95), V(30, 0, -30), V(44, 5, 0), V(-40, -20, 0) },
+	guard(6),
+})
 -- Cajado. O mago quase nao anda: flutua um palmo, gira o pulso e rege.
 local STAFF = { V(-6, -14, 0), V(0.5, -0.6, -0.5), V(0, 1, -0.1), V(10, 0, -14), V(14, 5, 0), V(-15, -22, 0) }
 local function rest(t)
@@ -1649,6 +1714,7 @@ function M.definicoes()
 		{ 0.7, V(10, -6, -3), ZERO, V(26, -12, 0), V(-20, 0, 36), V(-20, 0, 36), BASE_L, BASE_R },
 		{ 0.95, V(-4, 0, 0), ZERO, ZERO, V(8, 0, 12), V(8, 0, 12), BASE_L, BASE_R },
 	})
+	d.Helice, d.Cravar, d.FalcaoAbre, d.MilAgulhas, d.QuedaDoFalcao = action(HELICE), action(ARREMESSO), action(ARREMESSO), action(AGULHAS), action(FALCAO)
 	d.Orbita, d.SemPeso, d.Constelacao, d.FimDoCeu = action(ORBITA), action(SEM_PESO), action(CONSTELACAO), action(CEU)
 	d.CeuAbre = action(slower(METEORO, 0.4, 0))
 	d.MaosDaCova, d.CortejoAbre, d.Cortejo = action(MAOS), action(CORTEJO_ABRE), action(CORTEJO)
@@ -1725,7 +1791,7 @@ function M.definicoes()
 		{ 0.46, V(-6, -16, 0), ZERO, V(0, 16, 0), V(96, 0, 2), V(-70, 0, 46), V(26, 0, 0), V(-28, -20, 0) },
 		{ 0.8, V(-4, 0, 0), ZERO, ZERO, V(8, 0, 12), V(8, 0, 12), BASE_L, BASE_R },
 	})
-	local casts = { Perfurar = true, Terremoto = true, Meteoro = true, Invocar = true, Colosso = true, Almas = true, Orbita = true, SemPeso = true, Constelacao = true, FimDoCeu = true, CeuAbre = true, MaosDaCova = true, CortejoAbre = true, Cortejo = true, ColossoCrava = true, ColossoGolpe = true }
+	local casts = { Perfurar = true, Helice = true, Cravar = true, FalcaoAbre = true, MilAgulhas = true, QuedaDoFalcao = true, Terremoto = true, Meteoro = true, Invocar = true, Colosso = true, Almas = true, Orbita = true, SemPeso = true, Constelacao = true, FimDoCeu = true, CeuAbre = true, MaosDaCova = true, CortejoAbre = true, Cortejo = true, ColossoCrava = true, ColossoGolpe = true }
 	for name in d do
 		if string.match(name, "^%a+Golpe%d$") or casts[name] then
 			d[name].priority = Enum.AnimationPriority.Action2 -- acima do Porte
