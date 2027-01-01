@@ -36,13 +36,11 @@ Estilos prontos: cajado Astral e Necromante Lanterna (apertar 4 ou 5 de novo). E
 
 ## Em aberto
 
-Refazer o visual por referência. Prontos: adagas, cajado do mago (com os planetas das skills) e cajado do necromante. Falta, nesta ordem:
+Refazer o visual por referência. Prontas: as oito armas e os planetas das skills. Falta, nesta ordem:
 
-1. machado, inspirado no do Escanor (sol e ouro), sem copiar igual;
-2. espada, lança, Astral e Lanterna, também por armas famosas;
-3. esqueletos: mais medo, magros e curvados, trapos, elmo, escudo quebrado, flechas cravadas, olhos e névoa verdes;
-4. sons novos de golpes, feitiços e acertos;
-5. por último, os ajustes pequenos (cores, volumes, tamanhos).
+1. esqueletos: mais medo, magros e curvados, trapos, elmo, escudo quebrado, flechas cravadas, olhos e névoa verdes;
+2. sons novos de golpes, feitiços e acertos;
+3. por último, os ajustes pequenos (cores, volumes, tamanhos).
 
 Cada arma tem a sua cor de efeito: espada roxo-azulado, lança ciano, machado dourado, cajado rubi, Astral azul e ouro, necromante verde, adagas brasa.
 

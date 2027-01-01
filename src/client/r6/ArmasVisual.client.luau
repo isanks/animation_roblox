@@ -19,13 +19,13 @@ local SWING = 42 -- velocidade da ponta, em relacao ao corpo, que liga o rastro
 -- sobe: aceleracao das faiscas; nevoa: cor da fumaca, se houver
 type Style = { cor: Color3, paleta: string, halo: number, taxa: number, tamanho: number, sobe: number, nevoa: Color3?, ritmo: number, giro: number? }
 local STYLES: { [string]: Style } = {
-	Espada = { cor = rgb(120, 134, 255), paleta = "vortice", halo = 1.5, taxa = 3, tamanho = 0.16, sobe = 0.6, ritmo = 1.6 },
-	Lanca = { cor = rgb(96, 214, 255), paleta = "lamina", halo = 1.5, taxa = 3, tamanho = 0.14, sobe = 0, nevoa = rgb(214, 240, 255), ritmo = 2 },
-	Machado = { cor = rgb(255, 110, 30), paleta = "selo", halo = 1.7, taxa = 5, tamanho = 0.15, sobe = 3.2, nevoa = rgb(70, 62, 66), ritmo = 1.1 },
+	Espada = { cor = rgb(124, 108, 255), paleta = "vortice", halo = 1, taxa = 3, tamanho = 0.16, sobe = 0.6, ritmo = 1.6 },
+	Lanca = { cor = rgb(96, 214, 255), paleta = "lamina", halo = 1.1, taxa = 3, tamanho = 0.14, sobe = 0, nevoa = rgb(214, 240, 255), ritmo = 2 },
+	Machado = { cor = rgb(255, 176, 48), paleta = "selo", halo = 1.9, taxa = 7, tamanho = 0.16, sobe = 3.2, ritmo = 1.1 },
 	Cajado = { cor = rgb(255, 46, 74), paleta = "ruina", halo = 2.8, taxa = 8, tamanho = 0.16, sobe = 0.8, ritmo = 1.4, giro = 1.5 },
 	Astral = { cor = rgb(255, 196, 84), paleta = "astral", halo = 2.9, taxa = 8, tamanho = 0.2, sobe = -0.8, ritmo = 1.2, giro = 1.8 },
 	Necromante = { cor = rgb(90, 255, 150), paleta = "alma", halo = 1.4, taxa = 9, tamanho = 0.15, sobe = 2, nevoa = rgb(70, 190, 120), ritmo = 0.9 },
-	Lanterna = { cor = rgb(90, 255, 150), paleta = "alma", halo = 2.4, taxa = 6, tamanho = 0.15, sobe = 2.4, nevoa = rgb(70, 190, 120), ritmo = 1.3 },
+	Lanterna = { cor = rgb(90, 255, 150), paleta = "alma", halo = 1.7, taxa = 6, tamanho = 0.15, sobe = 2.4, nevoa = rgb(70, 190, 120), ritmo = 1.3 },
 	Adagas = { cor = rgb(255, 96, 28), paleta = "brasa", halo = 0.9, taxa = 3, tamanho = 0.12, sobe = 0.8, nevoa = rgb(34, 16, 26), ritmo = 2.2 },
 }
 
@@ -34,6 +34,7 @@ type Blade = {
 	sparks: { ParticleEmitter }, trail: Trail?, tip: Attachment?, last: Vector3?, cores: { [BasePart]: Color3 }, stones: { [Weld]: CFrame },
 	halos: { [BasePart]: number }, jaws: { Motor6D }, flow: { Beam }, ribbons: { { a: Attachment, b: Attachment, trail: Trail } },
 	lit: number, flash: number, drawn: boolean, rush: number,
+	hung: { Motor6D }, bob: Vector3?, bobSpeed: Vector3, -- o que pende da arma e a ponta do pendulo no mundo
 }
 local blades: { [BasePart]: Blade } = {}
 local folder = Instance.new("Folder")
@@ -90,7 +91,7 @@ local function wake(handle: BasePart, style: Style): Blade
 	local glow = point(handle, "Brilho", center)
 	local light = Instance.new("PointLight")
 	light.Color, light.Range, light.Brightness, light.Shadows, light.Parent = style.cor, 7, 0, false, glow
-	local blade: Blade = { handle = handle, style = style, glow = glow, light = light, halo = nil, sparks = {}, cores = {}, stones = {}, halos = {}, jaws = {}, flow = {}, ribbons = {}, lit = 0, flash = 1, drawn = false, rush = 0 }
+	local blade: Blade = { handle = handle, style = style, glow = glow, light = light, halo = nil, sparks = {}, cores = {}, stones = {}, halos = {}, jaws = {}, flow = {}, ribbons = {}, lit = 0, flash = 1, drawn = false, rush = 0, hung = {}, bob = nil, bobSpeed = Vector3.zero }
 	if from and to then
 		for i = 0, 2 do -- faiscas ao longo do fio
 			table.insert(blade.sparks, newSparks(point(handle, "Faisca", from:Lerp(to, 0.1 + i * 0.4)), style, style.taxa / 3 * 1.4))
@@ -103,7 +104,7 @@ local function wake(handle: BasePart, style: Style): Blade
 		trail.Texture, trail.TextureMode = SMOKE, Enum.TextureMode.Stretch -- bordas macias
 		trail.Enabled, trail.Parent = false, handle
 		blade.trail, blade.tip = trail, tip
-		if (from - to).Magnitude < 3 and math.abs(from.Y - to.Y) > 2 then -- machado: o calor sai do meio para os dois gumes
+		if (from - to).Magnitude < 3 and math.abs(from.Y) > 0.5 then -- machado: o calor sai do sol para as pontas da lua
 			blade.flow = { newFlow(glow, a, style, 1.5, 0.5, 0.72), newFlow(glow, tip, style, 1.5, 0.5, 0.72) }
 		else
 			blade.flow = { newFlow(glow, tip, style, style.halo * 0.62, 0.9, 0.7), newFlow(glow, tip, style, style.halo * 0.34, 1.5, 0.6) }
@@ -124,6 +125,12 @@ local function wake(handle: BasePart, style: Style): Blade
 		table.insert(blade.sparks, newMist(glow, style.nevoa))
 	end
 	local function adopt(piece: Instance)
+		if piece:GetAttribute("Pendulo") then
+			local hinge = piece:WaitForChild("Motor6D", 5)
+			if hinge and hinge:IsA("Motor6D") then
+				table.insert(blade.hung, hinge)
+			end
+		end
 		if piece:IsA("BasePart") and piece.Name == "Nucleo" then
 			blade.cores[piece] = piece.Color
 		elseif piece:IsA("BasePart") and piece.Name == "Halo" then
@@ -154,12 +161,37 @@ local function wake(handle: BasePart, style: Style): Blade
 	return blade
 end
 
+-- A lanterna pende sempre para baixo e balanca com o movimento. Devolve para onde foi o centro da luz.
+local PENDULUM = { fio = 1, peso = 70, atrito = 2.6, limite = 26 }
+local function sway(blade: Blade, center: Vector3, dt: number): Vector3
+	local pivot = blade.hung[1].C0.Position
+	local anchor = blade.handle.CFrame * pivot
+	local bob = blade.bob or anchor - Vector3.yAxis * PENDULUM.fio
+	if (bob - anchor).Magnitude > 8 then -- mudou de lugar de uma vez
+		bob, blade.bobSpeed = anchor - Vector3.yAxis * PENDULUM.fio, Vector3.zero
+	end
+	local speed = (blade.bobSpeed - Vector3.yAxis * PENDULUM.peso * dt) * math.exp(-PENDULUM.atrito * dt)
+	local way = bob + speed * dt - anchor
+	local new = anchor + (if way.Magnitude > 0.05 then way.Unit else -Vector3.yAxis) * PENDULUM.fio
+	speed = (new - bob) / math.max(dt, 1 / 240)
+	blade.bobSpeed = if speed.Magnitude > PENDULUM.limite then speed.Unit * PENDULUM.limite else speed
+	blade.bob = new
+	local down = blade.handle.CFrame:VectorToObjectSpace((new - anchor).Unit) -- no desenho ela pende para +Z
+	local axis = Vector3.zAxis:Cross(down)
+	local turn = if axis.Magnitude > 0.001 then CFrame.fromAxisAngle(axis.Unit, math.acos(math.clamp(down.Z, -1, 1))) else CFrame.identity
+	for _, hinge in blade.hung do
+		hinge.Transform = turn
+	end
+	return pivot + turn * (center - pivot)
+end
+
 local turns, nextPulse = 0, 0
 local function update(blade: Blade, character: Model, root: BasePart, drawn: boolean, dt: number, pulse: boolean)
 	local handle, style = blade.handle, blade.style
 	for weld, base in blade.stones do
 		-- cada pedra sobe e desce um pouco enquanto gira
-		weld.C0 = CFrame.new(0, 0, math.sin(turns * 1.7 + base.X * 3) * 0.14) * CFrame.Angles(0, 0, turns * (style.giro or 1)) * base
+		local drift = math.min(1, Vector2.new(base.X, base.Y).Magnitude) -- aneis centrados no cabo so giram
+		weld.C0 = CFrame.new(0, 0, math.sin(turns * 1.7 + base.X * 3) * 0.14 * drift) * CFrame.Angles(0, 0, turns * (style.giro or 1)) * base
 	end
 	local camera = workspace.CurrentCamera
 	local near = camera ~= nil and (camera.CFrame.Position - handle.Position).Magnitude < FAR
@@ -173,6 +205,10 @@ local function update(blade: Blade, character: Model, root: BasePart, drawn: boo
 	blade.drawn = drawn
 	if shown then
 		local center = (handle:GetAttribute("Brilho") :: Vector3?) or Vector3.zero
+		if #blade.hung > 0 then
+			center = sway(blade, center, math.min(dt, 1 / 30))
+			blade.glow.Position = center
+		end
 		for i, ribbon in blade.ribbons do -- cada fita sobe e desce no seu tempo
 			local angle = turns * (4.2 + i * 0.7) * (if i == 1 then 1 else -1) + i * math.pi
 			local at = center + Vector3.new(math.cos(angle) * RIBBON.raio, math.sin(angle) * RIBBON.raio, math.sin(turns * 2.3 + i * 2) * 0.6)

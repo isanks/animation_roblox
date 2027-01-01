@@ -94,6 +94,12 @@ function Desenho:tubo(ink, points, radii, opts)
 	end
 	local path, size = spline(points, each), spline(radii, each)
 	local sides, flat = opts.lados or 10, opts.chato or 1
+	if self.leve then -- muitos em cena: tubo fino leva menos lados e menos aneis
+		local thick = math.max(table.unpack(radii))
+		sides = math.min(sides, if thick < 0.03 then 4 elseif thick < 0.06 then 5 elseif thick < 0.11 then 6 elseif thick < 0.16 then 8 else 10)
+		each = math.min(each, if thick < 0.06 then 2 else 3)
+		path, size = spline(points, each), spline(radii, each)
+	end
 	local count = #path
 	local frames = {}
 	local up = opts.cima or V(0.13, 0.31, 0.94)
@@ -130,7 +136,10 @@ end
 
 -- Bola de tamanho `size`; `shape(dir)` devolve um fator ou um deslocamento (em fracao do tamanho) por direcao.
 function Desenho:bola(ink, at, size, shape, detail, tone)
-	local n, m = (detail or 1) * 12, (detail or 1) * 8
+	if self.leve and (detail or 1) <= 1 then
+		detail = (detail or 1) * 0.75
+	end
+	local n, m = math.floor((detail or 1) * 12), math.floor((detail or 1) * 8)
 	if typeof(at) == "Vector3" then
 		at = CFrame.new(at)
 	end
@@ -240,6 +249,32 @@ function Desenho:folha(ink, thick, hi, lo, opts)
 	end
 end
 
+-- Lamina em arco no plano YZ, em volta de `center`. Angulos em graus: 0 = ponta da arma (-Z), 90 = +Y. `inner` e `outer` sao
+-- funcoes de t (0 a 1) que devolvem o raio de dentro e o de fora. opts: chanfro, costas (chanfro de dentro), passos, tom = fn(t, v)
+function Desenho:arco(ink, thick, center, from, to, inner, outer, opts)
+	opts = opts or {}
+	local steps, bevel, back = opts.passos or 60, opts.chanfro or 0.14, opts.costas or 0.04
+	local rows = {}
+	for j = 0, steps do
+		local t = j / steps
+		local a, r0, r1 = math.rad(from + (to - from) * t), inner(t), outer(t)
+		local wide = math.max(r1 - r0, 0)
+		local k = math.min(1, wide / (bevel + back))
+		rows[j + 1] = { math.sin(a), math.cos(a), r0, r1, bevel * k, back * k, thick / 2 * k, t }
+	end
+	for _, side in { -1, 1 } do
+		for strip = 1, 3 do
+			self:grade(ink, if strip == 2 then 5 else 2, steps, false, function(i, j)
+				local r, k = rows[j + 1], i / (if strip == 2 then 5 else 2)
+				local low, high = r[3] + r[6], r[4] - r[5]
+				local at = if strip == 1 then r[3] + r[6] * k elseif strip == 2 then low + (high - low) * k else high + r[5] * k
+				local x = if strip == 1 then r[7] * k elseif strip == 2 then r[7] else r[7] * (1 - k)
+				return center + V(side * x, r[1] * at, -r[2] * at), opts.tom and opts.tom(r[8], (at - r[3]) / math.max(r[4] - r[3], 1e-4))
+			end, (side < 0) == (from < to))
+		end
+	end
+end
+
 -- Pano: fn(u, v) de 0 a 1. Visto dos dois lados, com pontos proprios para a luz ficar certa.
 function Desenho:pano(ink, n, m, fn, thick)
 	for _, side in { false, true } do
@@ -277,6 +312,75 @@ function Desenho:chama(ink, at, high, wide, bend)
 		radii[i + 1] *= wide / 2
 	end
 	self:tubo(ink, points, radii, { lados = 8, passo = 2 })
+end
+
+-- Caveira: testa baixa e brava, orbitas inclinadas e fundas, faces chupadas e dentes compridos. Frente em -Z, alto em +Y.
+-- o: alma (tinta do olho), detalhe, mandibula (numa dobradica), rachadura
+function Malhas.cranio(d, where, size, ink, o)
+	o = o or {}
+	local old = d.giro
+	d.giro = old * where
+	local soul = o.alma or { Color3.fromRGB(50, 235, 110), Enum.Material.Neon, "Nucleo" }
+	local pit = { Color3.fromRGB(9, 12, 11) }
+	local function q(x, y, z)
+		return V(x, y, z) * size
+	end
+	local function near(dir, x, y, z, wide)
+		return math.exp(-((dir - V(x, y, z).Unit).Magnitude / wide) ^ 2)
+	end
+	local function scaled(list)
+		for i, r in list do
+			list[i] = r * size
+		end
+		return list
+	end
+	d:bola(ink, V(0, 0, 0), q(1, 1.12, 1.26), function(dir)
+		local k = 1 - 0.2 * near(dir, 0, -0.33, -0.94, 0.12) + 0.07 * near(dir, 0, 0.5, 0.86, 0.5)
+		for s = -1, 1, 2 do
+			k += 0.1 * near(dir, 0.5 * s, 0.34, -0.8, 0.2) - 0.3 * near(dir, 0.42 * s, -0.02, -0.9, 0.26) - 0.15 * near(dir, s, 0.02, -0.42, 0.3) - 0.24 * near(dir, 0.72 * s, -0.6, -0.5, 0.3)
+		end
+		local low = math.clamp((-dir.Y - 0.2) / 0.8, 0, 1)
+		return V(dir.X * k * (1 - 0.42 * low), math.max(dir.Y * k, -0.78), dir.Z * k * (1 - 0.1 * low)) - dir
+	end, o.detalhe or 2, function(dir)
+		local dark = 1.1 * near(dir, 0, -0.33, -0.94, 0.12)
+		for s = -1, 1, 2 do
+			dark += 1.2 * near(dir, 0.42 * s, -0.02, -0.9, 0.24) + 0.5 * near(dir, 0.72 * s, -0.6, -0.5, 0.28) + 0.3 * near(dir, s, 0.02, -0.42, 0.26)
+		end
+		return math.clamp(1 - dark, 0.05, 1)
+	end)
+	d:bola(ink, q(0, -0.37, -0.4), q(0.52, 0.3, 0.4), nil, 1)
+	for s = -1, 1, 2 do
+		d:bola(pit, CFrame.new(q(0.215 * s, -0.025, -0.46)) * CFrame.Angles(0, 0, 0.36 * s), q(0.28, 0.21, 0.17), nil, 1)
+		d:bola(pit, CFrame.new(q(0.048 * s, -0.25, -0.575)) * CFrame.Angles(0, 0, 0.22 * s), q(0.075, 0.18, 0.1), nil, 0.75)
+		d:bola(soul, CFrame.new(q(0.2 * s, -0.035, -0.54)) * CFrame.Angles(0, 0, 0.36 * s), q(0.12, 0.065, 0.06), nil, 0.75)
+		d:bola({ soul[1], Enum.Material.Neon, "Halo", 0.72 }, CFrame.new(q(0.205 * s, -0.03, -0.535)) * CFrame.Angles(0, 0, 0.36 * s), q(0.24, 0.15, 0.13), nil, 0.75)
+		-- a alma escapa pelo canto do olho
+		d:tubo({ soul[1], Enum.Material.Neon, "Halo", 0.5 }, { q(0.27 * s, 0, -0.56), q(0.4 * s, 0.1, -0.5), q(0.5 * s, 0.27, -0.33), q(0.52 * s, 0.5, -0.1) }, scaled({ 0.03, 0.036, 0.022, 0.002 }), { lados = 7 })
+		d:tubo(ink, { q(0.03 * s, 0.06, -0.63), q(0.19 * s, 0.11, -0.63), q(0.4 * s, 0.25, -0.47), q(0.5 * s, 0.2, -0.18) }, scaled({ 0.05, 0.078, 0.062, 0.015 }), { lados = 8 })
+		d:tubo(ink, { q(0.15 * s, -0.21, -0.56), q(0.37 * s, -0.2, -0.46), q(0.5 * s, -0.12, -0.2), q(0.48 * s, -0.04, 0.08) }, scaled({ 0.045, 0.078, 0.05, 0.03 }), { lados = 8 })
+	end
+	local function surface(x, y, z)
+		local dir = V(x, y, z).Unit
+		return q(dir.X * 0.505, dir.Y * 0.565, dir.Z * 0.635)
+	end
+	d:tubo(if o.rachadura then soul else pit, { surface(0.12, 0.34, -0.93), surface(0.24, 0.5, -0.82), surface(0.1, 0.68, -0.72), surface(0.3, 0.84, -0.4), surface(0.16, 0.97, -0.1) }, scaled({ 0.006, 0.022, 0.018, 0.022, 0.004 }), { lados = 6, passo = 2 })
+	local function tooth(where, tip, thick)
+		d:tubo(if o.mandibula and where.Y < tip.Y then o.queixo else ink, { where, where:Lerp(tip, 0.5), tip }, { thick * size, thick * 0.85 * size, 0.006 * size }, { lados = 6, passo = 2 })
+	end
+	if o.mandibula then
+		o.queixo = { ink[1], ink[2], "Mandibula", nil, d.giro * CFrame.new(0, -0.18 * size, 0.06 * size) }
+		d:tubo(o.queixo, { q(0.44, -0.14, 0.06), q(0.43, -0.52, 0), q(0.3, -0.8, -0.34), q(0.1, -0.88, -0.56), q(-0.1, -0.88, -0.56), q(-0.3, -0.8, -0.34), q(-0.43, -0.52, 0), q(-0.44, -0.14, 0.06) }, scaled({ 0.045, 0.085, 0.075, 0.105, 0.105, 0.075, 0.085, 0.045 }), { lados = 9 })
+	end
+	for i = -4, 4 do -- dentes tortos, cada um de um tamanho
+		local a, long = i * 0.34, 0.15 + 0.07 * math.sin(i * 2.7 + 1)
+		if i ~= 2 then
+			tooth(q(math.sin(a) * 0.235, -0.46, -0.4 - math.cos(a) * 0.17), q(math.sin(a) * 0.22 + 0.01 * math.sin(i * 5), -0.48 - long, -0.4 - math.cos(a) * 0.16), 0.036)
+		end
+		if o.mandibula and i ~= -1 then
+			tooth(q(math.sin(a) * 0.235, -0.8, -0.37 - math.cos(a) * 0.17), q(math.sin(a) * 0.24, -0.78 + long * 0.9, -0.38 - math.cos(a) * 0.18), 0.034)
+		end
+	end
+	d.giro = old
 end
 
 -- Sombra de contato: escurece cada ponto conforme a area de outras superficies que ele enxerga de perto.
@@ -365,7 +469,7 @@ local function content(group)
 	local ids = mesh:BatchAdd(Enum.MeshAttribute.Vertex, points)
 	local colors, alphas = {}, {}
 	for i, tone in group.tones do
-		colors[i], alphas[i] = Color3.new(tone, tone, tone), 1
+		colors[i], alphas[i] = if group.cores then group.cores[i] else Color3.new(tone, tone, tone), 1
 	end
 	local tints = mesh:BatchAdd(Enum.MeshAttribute.Color, colors, alphas)
 	local corners, paint = {}, {}
@@ -382,16 +486,33 @@ local function content(group)
 	return opaque, center, #group.faces
 end
 
+-- Se o desenho tem `cor` (fn(ponto, tom, cor da tinta) -> Color3), a cor vai pintada na malha e a peca fica branca.
+function Desenho:colorir()
+	if not self.cor then
+		return
+	end
+	for _, group in self.ordem do
+		local ink = group.ink
+		if ink[2] ~= Enum.Material.Neon then
+			group.cores = table.create(#group.points)
+			for i, at in group.points do
+				group.cores[i] = self.cor(at, group.tones[i], ink[1])
+			end
+		end
+	end
+end
+
 function Desenho:montar(limb, name, key)
 	local triangles = 0
 	shade(self.ordem)
+	self:colorir()
 	for i, group in self.ordem do
 		local ink = group.ink
 		local id = key .. "/" .. i
 		local mesh, center, count = content(group)
 		local p = AssetService:CreateMeshPartAsync(mesh, { CollisionFidelity = Enum.CollisionFidelity.Box })
 		p.Name = name or ink[3] or "Peca"
-		p.Color, p.Material, p.Transparency = ink[1], ink[2] or Enum.Material.SmoothPlastic, ink[4] or 0
+		p.Color, p.Material, p.Transparency = if group.cores then Color3.new(1, 1, 1) else ink[1], ink[2] or Enum.Material.SmoothPlastic, ink[4] or 0
 		p.CanCollide, p.CanTouch, p.CanQuery, p.Massless, p.Anchored = false, false, false, true, false
 		p.CastShadow = p.Material ~= Enum.Material.Neon and p.Transparency < 0.3 and p.Size.Magnitude > 0.9
 		p:SetAttribute("Malha", id)

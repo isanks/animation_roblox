@@ -99,6 +99,38 @@ local function turned(d, ink, cuts, sides)
 	d:tubo(ink, list, radii, { lados = sides or 16, passo = 4 })
 end
 
+-- peca de torno com quinas vivas: lista de { f, raio }. `flat` = numero de faces planas (telhados); sem ele, redonda
+local function disc(d, ink, cuts, flat)
+	local sides = flat or 32
+	for j = 1, #cuts - 1 do
+		local a, b = cuts[j], cuts[j + 1]
+		for part = 0, if flat then flat - 1 else 0 do
+			local from, count = part / sides * TAU, if flat then 1 else sides
+			local function q(i, k)
+				local cut, w = if k == 0 then a else b, from + i / sides * TAU
+				return p(cut[1], math.sin(w) * cut[2], math.cos(w) * cut[2])
+			end
+			local mid = from + 0.5 / sides * TAU
+			local out = p(a[2] - b[2], math.sin(mid) * (b[1] - a[1]), math.cos(mid) * (b[1] - a[1])) -- normal da faixa
+			local normal = (q(1, 0) - q(0, 0)):Cross(q(1, 1) - q(0, 0)) + (q(1, 1) - q(0, 0)):Cross(q(0, 1) - q(0, 0))
+			d:grade(ink, count, 1, not flat, q, normal:Dot(out) < 0)
+		end
+	end
+end
+
+-- voluta: nasce em (f, y) no plano da lamina, sai no angulo `a` e se enrola para o lado `s`
+local function curl(d, ink, f, y, a, s, size, thick)
+	local list, radii, at = {}, {}, p(f, y)
+	for i = 0, 12 do
+		local t = i / 12
+		list[i + 1], radii[i + 1] = at, thick * (1 - 0.75 * t)
+		local way = math.rad(a) + s * t ^ 1.5 * 6
+		at += p(math.cos(way), math.sin(way)) * size / 6 * (1 - 0.72 * t)
+	end
+	d:tubo(ink, list, radii, { lados = 8, passo = 2 })
+	d:bola(ink, list[13], thick * 1.1, nil, 0.75)
+end
+
 -- lamina que so tem gume de um lado: `thick` no dorso
 local function polished(f, v)
 	return 0.72 + 0.28 * math.abs(2 * v - 1) ^ 0.8
@@ -121,111 +153,245 @@ local FLIP = CFrame.Angles(0, PI, 0) -- ponta para cima
 
 local Armas = {}
 
--- Lua Partida: lamina curva com um veio de luar e a guarda em lua crescente
-Armas.Espada = { cor = rgb(40, 42, 62), brilho = p(0.84), fio = { p(1.6), p(5.3, 0.6) }, desenho = function(d)
-	local moon, night = rgb(98, 112, 255), { rgb(52, 58, 122), Metal }
-	d:lamina(STEEL, 0.15, { { 0.75, 0.2, -0.16 }, { 1.05, 0.29, -0.27 }, { 1.8, 0.29, -0.31 }, { 2.8, 0.32, -0.34 }, { 3.7, 0.42, -0.27 }, { 4.5, 0.55, -0.06 }, { 5.1, 0.68, 0.28 }, { 5.55, 0.86, 0.84 } }, { perfil = 0.75, fatias = 12, passo = 5, tom = polished })
-	-- dorso azul-noite, mais grosso
-	d:lamina(night, 0.22, { { 0.78, 0.22, 0 }, { 1.2, 0.33, 0.04 }, { 2, 0.33, 0.07 }, { 2.9, 0.37, 0.09 }, { 3.8, 0.48, 0.2 }, { 4.5, 0.6, 0.4 }, { 5, 0.72, 0.66 } }, { perfil = 0.5, fatias = 8 })
-	d:tubo(core(moon), { p(0.95, -0.02), p(1.8, 0.01), p(2.8, 0.03), p(3.7, 0.13), p(4.4, 0.3), p(4.85, 0.5) }, { 0.03, 0.045, 0.05, 0.045, 0.03, 0.004 }, { lados = 8, chato = 2.1, cima = FLAT })
-	for i = 0, 2 do -- lascas de luz no dorso
-		claw(d, night, p(1.42 + i * 0.75, 0.22 + i * 0.03), p(1.62 + i * 0.75, 0.39 + i * 0.03), p(1.98 + i * 0.75, 0.52 + i * 0.05), 0.085, 0.6)
+-- disco com o eixo atravessado na lamina (X); o que for desenhado com p(f) vai para o lado `s`
+local function sideways(f, y, s)
+	return CFrame.new(0, y or 0, -f) * CFrame.Angles(0, -s * PI / 2, 0)
+end
+-- gira o desenho em torno de (f, 0): p(r) passa a apontar para o angulo `a` do plano da lamina (90 = +Y)
+local function toward(f, a)
+	return CFrame.new(0, 0, -f) * CFrame.Angles(math.rad(a), 0, 0)
+end
+
+-- Lua Partida: espada larga e farpada, runas acesas no sulco e um cranio com chifres em lua crescente na guarda
+Armas.Espada = { cor = rgb(40, 42, 62), brilho = p(1.5), fio = { p(1.9), p(5.5) }, desenho = function(d)
+	local moon, night = rgb(104, 92, 255), { rgb(38, 42, 78), Metal }
+	local iron, dark = { rgb(132, 138, 168), Metal }, { rgb(66, 70, 98), Metal }
+	local function side(s, shift)
+		local list = { { 1, 0.2 }, { 1.36 + shift, 0.22 }, { 1.42 + shift, 0.52, true }, { 1.62 + shift, 0.36 }, { 1.92 + shift, 0.27 }, { 1.98 + shift, 0.44, true }, { 2.2 + shift, 0.3 }, { 2.6, 0.26 }, { 3.5, 0.28 }, { 4.5, 0.25 }, { 5.15, 0.19 }, { 5.8, 0 } }
+		for _, q in list do
+			q[2] *= s
+		end
+		return list
 	end
-	-- lua crescente em volta da gema
-	d:tubo(CHROME, arco(1.28, 0, 0.78, 62, 298, 10), { 0.006, 0.07, 0.11, 0.14, 0.155, 0.16, 0.155, 0.14, 0.11, 0.07, 0.006 }, { lados = 12 })
-	d:tubo(night, arco(1.3, 0, 0.66, 100, 260, 8), { 0.01, 0.05, 0.07, 0.08, 0.08, 0.08, 0.07, 0.05, 0.01 }, { lados = 8 })
-	d:bola({ rgb(150, 160, 255), Neon, "Nucleo" }, p(0.84), V(0.36, 0.36, 0.36), nil, 1)
-	d:bola(halo(moon), p(0.84), V(0.58, 0.58, 0.58), nil, 1)
-	ring(d, CHROME, 0.66, 0.15, 0.05)
-	shaft(d, { rgb(34, 36, 54) }, 0.66, -0.66, 0.115)
-	braid(d, { rgb(112, 122, 190) }, 0.58, -0.6, 0.118, 4, 0.026)
-	ring(d, CHROME, -0.66, 0.14, 0.05)
-	d:tubo(CHROME, arco(-0.94, 0, 0.24, -120, 120, 6), { 0.005, 0.05, 0.075, 0.085, 0.075, 0.05, 0.005 }, { lados = 9 })
-	d:bola(core(moon), p(-0.92), 0.2, nil, 0.75)
+	d:folha({ rgb(206, 214, 236), Metal }, 0.15, side(1, 0), side(-1, 0.13), { chanfro = 0.12, passos = 110, tom = function(f, v)
+		return 0.68 + 0.32 * math.abs(2 * v - 1)
+	end })
+	d:folha(night, 0.19, { { 1, 0.13 }, { 2, 0.12 }, { 3.6, 0.11 }, { 4.6, 0.07 }, { 4.95, 0 } }, { { 1, -0.13 }, { 2, -0.12 }, { 3.6, -0.11 }, { 4.6, -0.07 }, { 4.95, 0 } }, { chanfro = 0.03, passos = 40 })
+	-- runas: cada uma e uma lista de riscos { f1, y1, f2, y2 } dentro de um quadrado de -1 a 1
+	local RUNES = {
+		{ { -1, 0, 1, 0 }, { 0.2, 0, 0.9, 0.9 }, { -0.3, 0, 0.4, 0.9 } },
+		{ { -1, -0.7, 1, -0.7 }, { 1, -0.7, 0.2, 0.7 }, { 0.2, 0.7, -0.2, -0.7 } },
+		{ { -1, 0, 0, 0.9 }, { 0, 0.9, 1, 0 }, { 1, 0, 0, -0.9 }, { 0, -0.9, -1, 0 } },
+		{ { -1, 0, 1, 0 }, { 1, 0, 0.3, 0.9 }, { 1, 0, 0.3, -0.9 } },
+		{ { -1, -0.7, 1, 0.7 }, { -1, 0.7, 1, -0.7 } },
+		{ { -1, 0.7, 1, 0.7 }, { -1, -0.7, 1, -0.7 }, { 0.6, 0.7, -0.6, -0.7 } },
+		{ { -1, 0, 1, 0 }, { 0.5, -0.9, -0.5, 0.9 } },
+		{ { -1, 0, 0.2, 0 }, { 0.2, 0, 1, 0.8 }, { 0.2, 0, 1, -0.8 } },
+	}
+	for s = -1, 1, 2 do
+		for i, rune in RUNES do
+			local f, k = 1.34 + i * 0.37, 1 - i * 0.045
+			for _, q in rune do
+				d:tubo(core(moon), { p(f + q[1] * 0.115 * k, q[2] * 0.075 * k, 0.096 * s), p(f + q[3] * 0.115 * k, q[4] * 0.075 * k, 0.096 * s) }, 0.014, { lados = 6, passo = 1 })
+			end
+		end
+		d:tubo(core(moon), { p(1.2, 0.17 * s, 0), p(1.5, 0.2 * s, 0), p(1.5, 0.2 * s, 0.001), p(1.2, 0.17 * s, 0.001) }, 0.004, { lados = 5, passo = 1 })
+		-- cranio olhando para este lado, com a testa para o cabo
+		Malhas.cranio(d, CFrame.fromMatrix(p(0.9, 0, 0.05 * s), V(0, -s, 0), V(0, 0, 1)), 0.58, iron, { alma = core(rgb(140, 124, 255)) })
+		-- chifre em lua crescente e a asa de ferro logo abaixo
+		local function rib(t)
+			return 0.6 + 0.4 * math.abs(math.sin(t * 30))
+		end
+		d:tubo(dark, { p(0.84, 0.16 * s), p(0.66, 0.44 * s), p(0.66, 0.76 * s), p(0.9, 1.04 * s), p(1.28, 1.12 * s), p(1.66, 1 * s) }, { 0.15, 0.165, 0.145, 0.11, 0.065, 0.004 }, { lados = 12, passo = 7, tom = rib })
+		d:folha(iron, 0.1, if s > 0 then { { 0.94, 0.12 }, { 1.05, 0.5 }, { 1.2, 0.72 }, { 1.42, 0.86 } } else { { 0.94, -0.1 }, { 1.05, -0.14 }, { 1.16, -0.3 }, { 1.28, -0.58 }, { 1.42, -0.86 } }, if s > 0 then { { 0.94, 0.1 }, { 1.05, 0.14 }, { 1.16, 0.3 }, { 1.28, 0.58 }, { 1.42, 0.86 } } else { { 0.94, -0.12 }, { 1.05, -0.5 }, { 1.2, -0.72 }, { 1.42, -0.86 } }, { chanfro = 0.06, passos = 30 })
+	end
+	turned(d, dark, { { 1.12, 0.12 }, { 0.9, 0.2 }, { 0.66, 0.18 }, { 0.58, 0.12 } })
+	wrap(d, { rgb(34, 34, 50), Fabric }, 0.6, -0.6, 0.118, 9)
+	for _, f in { 0.58, 0, -0.58 } do
+		ring(d, iron, f, 0.13, 0.034)
+	end
+	turned(d, dark, { { -0.6, 0.11 }, { -0.68, 0.17 }, { -0.78, 0.2 }, { -0.88, 0.16 }, { -0.96, 0.09 } })
+	for i = 0, 3 do
+		local a = i * TAU / 4 + PI / 4
+		local c, k = math.cos(a), math.sin(a)
+		claw(d, iron, p(-0.72, k * 0.15, c * 0.15), p(-0.92, k * 0.22, c * 0.22), p(-1.14, k * 0.12, c * 0.12), 0.05)
+	end
+	d:bola(core(moon), p(-1), 0.19, nil, 1)
 end }
 
--- Asa de Falcao: folha longa com veio de vento e duas asas douradas
-Armas.Lanca = { bainha = onBack(-0.4) * FLIP, cor = rgb(70, 52, 52), brilho = p(3.5), fio = { p(4), p(5.9) }, desenho = function(d)
-	local wind, sea, cream = rgb(70, 196, 255), { rgb(34, 84, 120), Metal }, { rgb(255, 226, 160), Metal }
-	d:lamina(STEEL, 0.15, { { 3.66, 0.05 }, { 3.85, 0.24 }, { 4.12, 0.36 }, { 4.5, 0.3 }, { 5.1, 0.19 }, { 5.7, 0.08 }, { 6.15, 0 } }, { perfil = 0.75, fatias = 12, passo = 5, tom = polished })
-	d:lamina(sea, 0.24, { { 3.66, 0.05 }, { 3.9, 0.16 }, { 4.2, 0.2 }, { 4.7, 0.12 }, { 5.5, 0 } }, { perfil = 0.6 })
-	d:tubo(core(wind), { p(3.7), p(4.1), p(4.6), p(5.4) }, { 0.045, 0.06, 0.045, 0.004 }, { lados = 8, chato = 2.9, cima = FLAT })
+-- Asa de Falcao: lamina de cristal do ceu entre asas de marfim, disco com espiral de vento e haste de ouro rosado
+Armas.Lanca = { bainha = onBack(-0.4) * FLIP, cor = rgb(150, 92, 74), brilho = p(3.4), fio = { p(4), p(6) }, desenho = function(d)
+	local wind, crystal = rgb(60, 220, 255), { rgb(130, 232, 255), Metal }
+	local ivory, mist = { rgb(238, 240, 246) }, { rgb(160, 200, 226) }
+	local rose, old = { rgb(226, 150, 112), Metal }, { rgb(150, 90, 72), Metal }
+	local function kite(s, k, back)
+		local list = { { 3.66 + back, 0.05 }, { 3.9 + back, 0.17 * k }, { 4.02 + back, 0.36 * k, true }, { 4.3, 0.25 * k }, { 4.56, 0.27 * k }, { 4.66, 0.37 * k, true }, { 5.2, 0.25 * k }, { 5.8, 0.11 * k }, { 6.3 - back * 3, 0 } }
+		for _, q in list do
+			q[2] *= s
+		end
+		return list
+	end
+	d:folha(crystal, 0.16, kite(1, 1, 0), kite(-1, 1, 0), { chanfro = 0.15, passos = 80, tom = function(f, v)
+		return 0.66 + 0.34 * math.abs(2 * v - 1) ^ 0.7
+	end })
 	for s = -1, 1, 2 do
-		for i, tip in { V(4.72, 1.12, 0), V(4.3, 1.3, 0), V(3.86, 1.28, 0), V(3.46, 1.1, 0), V(3.12, 0.82, 0), V(2.88, 0.55, 0) } do -- penas em leque, de fora para dentro
-			local base = p(3.44 - i * 0.05, 0.08 * s)
-			local tipAt = p(tip.X, tip.Y * s)
-			local belly = base:Lerp(tipAt, 0.55) + p(-0.24 + i * 0.015, 0.1 * s)
-			d:tubo(if i % 2 == 1 then GOLD else cream, { base, base:Lerp(belly, 0.55), belly, tipAt }, { 0.06, 0.12, 0.115, 0.006 }, { lados = 10, chato = 0.34, cima = FLAT, passo = 4, tom = function(t)
-				return 0.68 + 0.32 * t
-			end })
+		d:tubo(core(wind), { p(3.9, 0, 0.075 * s), p(4.3, 0, 0.082 * s), p(4.9, 0, 0.078 * s), p(5.75, 0, 0.03 * s) }, { 0.02, 0.045, 0.034, 0.003 }, { lados = 8 })
+		for e = -1, 1, 2 do -- facetas do cristal
+			d:tubo({ rgb(224, 250, 255), Neon, nil, 0.2 }, { p(4.05, 0.3 * e, 0.03 * s), p(4.34, 0.02 * e, 0.084 * s), p(4.66, 0.31 * e, 0.03 * s) }, 0.009, { lados = 5, passo = 1 })
 		end
 	end
-	d:bola(GOLD, p(3.42), V(0.42, 0.42, 0.56), nil, 1.5)
+	-- asas: penas que nascem no disco e se enrolam para a ponta; as do meio sao as maiores
 	for s = -1, 1, 2 do
-		d:bola(core(wind), p(3.44, 0, 0.17 * s), V(0.2, 0.26, 0.34), nil, 1)
+		for i, q in { { 62, 30, 0.95 }, { 92, 44, 1.14 }, { 120, 62, 1.1 }, { 146, 92, 0.92 }, { 168, 126, 0.68 } } do
+			local list, radii = {}, {}
+			for k = 0, 6 do
+				local t = k / 6
+				local a, r = math.rad(q[1] + (q[2] - q[1]) * t ^ 1.5), 0.24 + (q[3] - 0.24) * t
+				list[k + 1] = p(3.36 + math.cos(a) * r, math.sin(a) * r * s, 0.02 * (i - 3))
+				radii[k + 1] = 0.004 + 0.118 * math.sin(math.min(1, t * 0.86 + 0.14) * PI) ^ 0.75
+			end
+			d:tubo(if i % 2 == 0 then ivory else mist, list, radii, { lados = 12, chato = 0.36, cima = FLAT, passo = 5, tom = function(t)
+				return 0.62 + 0.38 * t
+			end })
+			local vein = {}
+			for k = 2, 6 do
+				vein[k - 1] = list[k]
+			end
+			d:tubo(rose, vein, { 0.05, 0.05, 0.046, 0.03, 0.004 }, { lados = 6, chato = 1, passo = 3 }) -- nervura
+		end
 	end
-	d:bola(halo(wind), p(3.46), V(0.66, 0.6, 0.8), nil, 1)
-	shaft(d, { rgb(74, 54, 50), Wood }, 3.3, -3.3, 0.1)
-	for _, f in { 3.1, 2.5, 0.72, -0.72, -2.7 } do
-		ring(d, GOLD, f, 0.125, 0.045)
+	for s = -1, 1, 2 do -- disco com uma espiral de vento de cada lado
+		d.giro = sideways(3.36, 0, s)
+		disc(d, rose, { { 0, 0.33 }, { 0.1, 0.33 }, { 0.15, 0.29 }, { 0.15, 0.25 }, { 0.12, 0.24 }, { 0.15, 0 } })
+		local list, radii = {}, {}
+		for i = 0, 26 do
+			local t = i / 26
+			local a, r = t * TAU * 1.6 * s, 0.03 + 0.2 * t
+			list[i + 1], radii[i + 1] = p(0.17, math.sin(a) * r, math.cos(a) * r), 0.032 * (1 - 0.7 * t)
+		end
+		d:tubo(core(wind), list, radii, { lados = 7, passo = 2 })
+		d:argola(old, at(0.13), 0.27, 0.026, 30)
 	end
-	braid(d, { rgb(40, 96, 132) }, 2.44, 0.78, 0.108, 3, 0.02)
-	braid(d, { rgb(46, 110, 150) }, 0.64, -0.64, 0.108, 4, 0.026)
-	-- flamulas presas abaixo da folha
+	d.giro = CFrame.identity
+	turned(d, rose, { { 3.78, 0.05 }, { 3.66, 0.13 }, { 3.5, 0.12 } })
+	turned(d, rose, { { 3.1, 0.1 }, { 3.02, 0.17 }, { 2.9, 0.19 }, { 2.78, 0.13 }, { 2.66, 0.14 }, { 2.56, 0.1 } })
+	d:tubo(rose, { p(2.7), p(1.4), p(0), p(-1.6), p(-3) }, { 0.082, 0.09, 0.095, 0.09, 0.08 }, { lados = 16, passo = 7, tom = function(t)
+		return 0.78 + 0.22 * math.sin(t * 44) ^ 2
+	end })
+	for s = 0, 1 do -- dois fios que sobem em volta da haste
+		local list = {}
+		for i = 0, 40 do
+			local a = i * 0.42 + s * PI
+			list[i + 1] = p(0.78 + i * 0.044, math.cos(a) * 0.094, math.sin(a) * 0.094)
+		end
+		d:tubo(if s == 0 then ivory else core(wind), list, 0.018, { lados = 6, passo = 2 })
+	end
+	for _, f in { 2.52, 0.72, -0.72, -2.4 } do
+		ring(d, old, f, 0.108, 0.036)
+	end
+	wrap(d, { rgb(34, 86, 120), Fabric }, 0.68, -0.68, 0.112, 11)
 	for s = -1, 1, 2 do
-		d:pano({ rgb(40, 112, 156), Fabric }, 4, 12, function(u, v)
-			return p(3.02 - v * 1.25, (0.1 + 0.13 * v + 0.07 * math.sin(v * 8)) * s + (u - 0.5) * 0.24 * (1 - v * 0.8), 0.1 * s * (1 + math.sin(v * 6)))
+		d:pano({ rgb(64, 168, 206), Fabric }, 4, 14, function(u, v)
+			return p(2.86 - v * (1.1 + 0.22 * s), (0.12 + 0.15 * v + 0.07 * math.sin(v * 8)) * s + (u - 0.5) * 0.2 * (1 - v * 0.75), 0.1 * s * (1 + math.sin(v * 6))), 0.7 + 0.3 * math.cos(v * 8)
 		end, 0.02)
 	end
-	d:tubo(GOLD, { p(-3.2), p(-3.45), p(-3.8), p(-4.25) }, { 0.1, 0.17, 0.11, 0.005 }, { lados = 12 })
+	-- contrapeso: um cristal menor preso por garras
+	turned(d, rose, { { -2.9, 0.09 }, { -3, 0.17 }, { -3.12, 0.18 }, { -3.24, 0.11 } })
+	d:folha(crystal, 0.16, { { -4.3, 0 }, { -3.7, 0.17 }, { -3.2, 0.06 } }, { { -4.3, 0 }, { -3.7, -0.17 }, { -3.2, -0.06 } }, { chanfro = 0.12, passos = 24 })
+	for s = -1, 1, 2 do
+		claw(d, ivory, p(-3.1, 0.12 * s), p(-3.34, 0.27 * s), p(-3.72, 0.3 * s), 0.07, 0.5)
+	end
 end }
 
--- Rocha Viva: duas luas de basalto com lava nas rachaduras e fio de aco
+-- Meio-dia: um sol de ouro no alto, crescente de um lado com chamas no metal, dois esporoes do outro e guarda de raios
 Armas.Machado = {
 	-- atravessado atras da cintura, com a lamina para a direita
 	bainha = CFrame.fromMatrix(V(-0.95, -0.95, 0.78), Vector3.zAxis, V(-0.97, -0.24, 0).Unit:Cross(Vector3.zAxis), V(-0.97, -0.24, 0).Unit),
-	cor = rgb(62, 46, 50), brilho = p(2.5), fio = { p(2.5, 1.6), p(2.5, -1.6) },
+	cor = rgb(214, 156, 52), brilho = p(2.5), fio = { p(3.72, -1.05), p(1.4, -1.2) },
 	desenho = function(d)
-		local rock, deep, ember = { rgb(98, 96, 108), Slate }, { rgb(62, 58, 68), Slate }, rgb(255, 84, 14)
-		local function lumps(dir)
-			return 1 + 0.09 * math.sin(dir.X * 7 + dir.Y * 5) * math.cos(dir.Z * 6 + dir.Y * 3)
+		local sun, gold, old = rgb(255, 150, 20), { rgb(255, 190, 70), Metal }, { rgb(182, 118, 40), Metal }
+		local F, hub = 2.5, p(2.5)
+		local function inner(t)
+			return 1.13 + 0.45 * math.abs(2 * t - 1) ^ 2.3
 		end
-		for s = -1, 1, 2 do
-			local function cut(f, outer, inner)
-				return if s > 0 then { f, outer, inner } else { f, -inner, -outer }
+		local function outer(t)
+			return 1.68 - 0.08 * math.abs(2 * t - 1) ^ 3
+		end
+		local function flame(t) -- borda do ouro em linguas de fogo
+			local k = t * 8 % 1 -- sobe devagar, dobra a ponta e cai
+			return inner(t) + (outer(t) - inner(t)) * (0.34 + 0.36 * (if k < 0.72 then (k / 0.72) ^ 2 else (1 - (k - 0.72) / 0.28) ^ 1.7))
+		end
+		d:arco({ rgb(236, 238, 246), Metal }, 0.17, hub, 203, 345, inner, outer, { chanfro = 0.2, passos = 80, tom = function(_, v)
+			return 0.66 + 0.34 * v
+		end })
+		d:arco({ gold[1], Metal, nil, nil, nil, 1 }, 0.27, hub, 205, 343, inner, flame, { chanfro = 0.05, costas = 0.06, passos = 132, tom = function(_, v)
+			return 1 - 0.3 * v
+		end })
+		for s = -1, 1, 2 do -- calor que corre na borda das chamas
+			local list, radii = {}, {}
+			for i = 0, 88 do
+				local t = 0.04 + 0.92 * i / 88
+				local a, r = math.rad(205 + 138 * t), flame(t) + 0.012
+				list[i + 1], radii[i + 1] = p(F + math.cos(a) * r, math.sin(a) * r, 0.078 * s), 0.006 + 0.017 * math.sin(t * PI)
 			end
-			local big = if s > 0 then 1 else 0.93 -- um lado e mais lascado que o outro
-			d:lamina(rock, 0.52, { cut(1.16, 1.34 * big, 1.28 * big), cut(1.42, 1.4 * big, 0.86), cut(1.85, 1.46 * big, 0.42), cut(2.2, 1.44 * big, 0.18), cut(2.5, 1.4 * big, 0.1), cut(2.8, 1.44 * big, 0.18), cut(3.15, 1.46 * big, 0.42), cut(3.58, 1.4 * big, 0.86), cut(3.84, 1.34 * big, 1.28 * big) }, { perfil = 0.5, fatias = 12 })
-			d:lamina(STEEL, 0.3, { cut(1.02, 1.4 * big, 1.36 * big), cut(1.4, 1.58 * big, 1.16 * big), cut(1.9, 1.7 * big, 1.2 * big), cut(2.5, 1.74 * big, 1.2 * big), cut(3.1, 1.7 * big, 1.2 * big), cut(3.6, 1.58 * big, 1.16 * big), cut(3.98, 1.4 * big, 1.36 * big) }, { perfil = 0.8, fatias = 10, tom = polished })
-			for side = -1, 1, 2 do -- lava, nas duas faces
-				local function lava(list, thick)
-					local line, radii = {}, {}
-					for i, q in list do
-						line[i] = p(q.X, q.Y * s * big, (0.235 - math.abs(q.Y - 0.8) * 0.05) * side)
-						radii[i] = thick * (1.05 - i / #list)
-					end
-					d:tubo(core(ember), line, radii, { lados = 7 })
-				end
-				lava({ Vector2.new(2.5, 0.2), Vector2.new(2.42, 0.5), Vector2.new(2.56, 0.78), Vector2.new(2.44, 1.02), Vector2.new(2.5, 1.26) }, 0.1)
-				lava({ Vector2.new(2.44, 0.52), Vector2.new(2.16, 0.72), Vector2.new(2.08, 0.96), Vector2.new(1.74, 1.14) }, 0.075)
-				lava({ Vector2.new(2.55, 0.76), Vector2.new(2.84, 0.86), Vector2.new(2.96, 1.08), Vector2.new(3.28, 1.16) }, 0.075)
+			d:tubo(core(sun), list, radii, { lados = 6, passo = 1 })
+		end
+		for i, a in { 228, 274, 320 } do -- bracos em folha, com volutas entre eles
+			d.giro = toward(F, a)
+			local bend = (i - 2) * 0.07
+			d:tubo(gold, { p(0.3), p(0.58, bend), p(0.86, bend), p(1.22, 0) }, { 0.17, 0.1, 0.1, 0.23 }, { lados = 14, chato = 0.52, cima = FLAT, passo = 6 })
+			for s = -1, 1, 2 do
+				d:tubo(old, { p(0.42, bend * 0.5, 0.075 * s), p(0.7, bend, 0.062 * s), p(1.08, 0, 0.085 * s) }, { 0.03, 0.022, 0.03 }, { lados = 7 })
+				curl(d, gold, 0.4, 0.09 * s, 22 * s, s, 0.62, 0.05)
 			end
 		end
-		d:bola(deep, p(2.5), V(0.62, 0.78, 1.1), lumps, 1.5)
-		for side = -1, 1, 2 do
-			d:bola({ rgb(255, 140, 40), Neon, "Nucleo" }, p(2.5, 0, 0.28 * side), V(0.18, 0.34, 0.42), nil, 1)
-			d:argola(CHROME, at(2.5, 0, 0.3 * side) * CFrame.Angles(0, PI / 2, 0), 0.23, 0.045, 18)
+		for _, a in { 16, 98 } do -- esporoes: folha de aco numa bainha de ouro
+			d.giro = toward(F, a)
+			d:folha({ rgb(236, 238, 246), Metal }, 0.15, { { 0.5, 0.08 }, { 0.78, 0.2 }, { 1.05, 0.17 }, { 1.62, 0 } }, { { 0.5, -0.08 }, { 0.78, -0.2 }, { 1.05, -0.17 }, { 1.62, 0 } }, { chanfro = 0.13, passos = 30 })
+			d:folha(gold, 0.22, { { 0.32, 0.12 }, { 0.6, 0.17 }, { 0.78, 0.13 }, { 1.12, 0 } }, { { 0.32, -0.12 }, { 0.6, -0.17 }, { 0.78, -0.13 }, { 1.12, 0 } }, { chanfro = 0.05, passos = 24 })
+			ring(d, old, 0.5, 0.13, 0.045)
 		end
-		d:bola(halo(ember, 0.84), p(2.5), V(0.86, 0.72, 0.9), nil, 1)
-		d:tubo(rock, { p(2.9), p(3.2), p(3.6, 0.03), p(4.15) }, { 0.2, 0.19, 0.12, 0.006 }, { lados = 8 })
-		shaft(d, { rgb(74, 52, 48), Wood }, 2.1, -0.95, 0.125, true)
-		braid(d, { rgb(146, 98, 60) }, 2.02, 1.3, 0.135, 3, 0.04)
-		braid(d, { rgb(52, 40, 44) }, 0.62, -0.72, 0.132, 5, 0.032)
-		for _, f in { 1.22, 0.7, -0.8 } do
-			ring(d, CHROME, f, 0.155, 0.05)
+		for s = -1, 1, 2 do -- o sol: disco, raios em relevo e o coracao aceso
+			d.giro = sideways(F, 0, s)
+			disc(d, gold, { { 0, 0.47 }, { 0.13, 0.47 }, { 0.21, 0.43 }, { 0.21, 0.385 }, { 0.17, 0.37 }, { 0.19, 0 } })
+			d:argola(old, at(0.2), 0.4, 0.028, 34)
+			for i = 0, 15 do
+				local a, long = i * TAU / 16, if i % 2 == 0 then 0.36 else 0.28
+				local c, k = math.cos(a), math.sin(a)
+				claw(d, if i % 2 == 0 then old else core(sun), p(0.215, k * 0.12, c * 0.12), p(0.225, k * 0.2, c * 0.2), p(0.215, k * long, c * long), if i % 2 == 0 then 0.04 else 0.022)
+			end
+			d:bola({ rgb(255, 196, 70), Neon, "Nucleo" }, at(0.22), V(0.27, 0.27, 0.14), nil, 1.5)
+			d:argola(gold, at(0.225), 0.15, 0.03, 24)
 		end
-		d:bola(rock, p(-1.12), V(0.46, 0.46, 0.5), lumps, 1.5)
-		d:tubo(core(ember), { p(-0.94, 0.16, 0.12), p(-1.1, 0.2, 0.1), p(-1.26, 0.1, 0.16) }, { 0.01, 0.04, 0.01 }, { lados = 6 })
+		d.giro = CFrame.identity
+		-- haste de ouro com sulcos em espiral, virola e cabo de couro azul-escuro
+		d:tubo(gold, { p(2.2), p(1.7), p(1.2), p(0.9) }, { 0.13, 0.115, 0.115, 0.12 }, { lados = 16, passo = 6 })
+		for s = 0, 1 do
+			local list = {}
+			for i = 0, 26 do
+				local a = i * 0.5 + s * PI
+				list[i + 1] = p(1.12 + i * 0.037, math.cos(a) * 0.116, math.sin(a) * 0.116)
+			end
+			d:tubo(old, list, 0.018, { lados = 6, passo = 2 })
+		end
+		turned(d, gold, { { 1.1, 0.12 }, { 1.02, 0.2 }, { 0.92, 0.22 }, { 0.82, 0.19 }, { 0.72, 0.13 } }, 18)
+		wrap(d, { rgb(40, 44, 104), Fabric }, 0.74, -0.74, 0.132, 10)
+		turned(d, gold, { { -0.72, 0.13 }, { -0.8, 0.18 }, { -0.9, 0.2 }, { -1, 0.15 }, { -1.1, 0.07 } }, 18)
+		d:bola(core(sun), p(-1.12), 0.17, nil, 1)
+		-- guarda: meia-lua de ouro na frente da mao, com raios
+		local list = {}
+		for i = 0, 10 do
+			local a = i / 10 * PI
+			list[i + 1] = p(0.88 * math.cos(a), -0.1 - 0.66 * math.sin(a) ^ 0.8)
+		end
+		d:tubo(gold, list, { 0.05, 0.06, 0.066, 0.07, 0.074, 0.074, 0.074, 0.07, 0.066, 0.06, 0.05 }, { lados = 10, passo = 4 })
+		for i = 1, 5 do
+			local a = (i / 6) * PI
+			local c, k = math.cos(a), math.sin(a)
+			local base = p(0.88 * c, -0.12 - 0.66 * k ^ 0.8)
+			local way = p(c * 0.8, -k)
+			claw(d, if i % 2 == 1 then gold else old, base, base + way * 0.13, base + way * (if i == 3 then 0.36 else 0.28), 0.06)
+		end
 	end,
 }
 
@@ -305,53 +471,100 @@ Armas.Cajado = { bainha = onBack(-0.2) * FLIP, cor = rgb(112, 22, 34), brilho = 
 	ring(d, old, -3.2, 0.215, 0.025)
 end }
 
--- Astral: lua aberta com uma estrela no meio e pedras em orbita
+-- Astral: esfera armilar. Os aneis de ouro giram em volta de uma estrela presa, com planetas e a lua por baixo
 Armas.Astral = { bainha = onBack(-0.2) * FLIP, cor = rgb(36, 44, 108), brilho = p(3.5), desenho = function(d)
-	local night, star, pale = { rgb(58, 70, 168), Metal }, rgb(255, 176, 56), rgb(255, 240, 190)
-	local radii, rim = {}, {}
-	for i = 0, 14 do
-		local k = math.sin(i / 14 * PI)
-		radii[i + 1], rim[i + 1] = 0.006 + 0.21 * k, 0.005 + 0.06 * k
-	end
-	d:tubo(night, arco(3.5, 0, 1, 32, 328, 14), radii, { lados = 12, chato = 0.7, cima = FLAT, passo = 4 })
-	d:tubo(GOLD, arco(3.44, 0, 1.17, 40, 320, 14), rim, { lados = 8, passo = 4 })
-	d:tubo(core(star), arco(3.56, 0, 0.8, 52, 308, 14), rim, { lados = 8, passo = 4 })
-	for i = -2, 2 do -- raios na borda de fora
-		local a = PI + i * 0.5
-		if i ~= 0 then
-			claw(d, GOLD, p(3.44 + math.cos(a) * 1.14, math.sin(a) * 1.14), p(3.44 + math.cos(a) * 1.3, math.sin(a) * 1.3), p(3.5 + math.cos(a) * 1.56, math.sin(a) * 1.6), 0.08)
+	local F = 3.5
+	local gold, old = { rgb(255, 200, 96), Metal }, { rgb(178, 126, 56), Metal }
+	local night, lacquer = { rgb(46, 58, 150), Metal }, { rgb(30, 36, 96) }
+	local star, pale = rgb(255, 176, 56), rgb(255, 240, 190)
+	-- a lua azul que segura a esfera
+	d:arco(night, 0.24, p(F), 68, 292, function(t)
+		return 1.19 + 0.04 * math.abs(2 * t - 1)
+	end, function(t)
+		return 1.25 + 0.3 * math.sin(t * PI) ^ 0.8
+	end, { chanfro = 0.1, costas = 0.05, passos = 70 })
+	d:arco(gold, 0.29, p(F), 74, 286, function()
+		return 1.185
+	end, function(t)
+		return 1.21 + 0.06 * math.sin(t * PI)
+	end, { chanfro = 0.02, costas = 0.02, passos = 60 })
+	for s = -1, 1, 2 do -- fases da lua no metal
+		for i = -3, 3 do
+			local a = PI + i * 0.36
+			local r = 1.38 - 0.014 * i * i
+			d:bola(core(if i == 0 then pale else star), p(F + math.cos(a) * r, math.sin(a) * r, 0.118 * s), V(0.04, 0.13, 0.13) * (1 - math.abs(i) * 0.2), nil, 0.75)
 		end
 	end
-	for i = 0, 7 do
-		local a, long = i * PI / 4, if i % 2 == 0 then 0.72 else 0.38
-		local way = p(math.cos(a), math.sin(a))
-		local from = p(3.5)
-		d:tubo(if i % 2 == 0 then core(star) else core(pale), { from, from + way * 0.12, from + way * long * 0.45, from + way * long }, { 0.12, 0.12, 0.05, 0.004 }, { lados = 8 })
+	-- meridiano fixo, com marcas
+	local flat = at(F) * CFrame.Angles(0, PI / 2, 0)
+	d:argola(gold, flat, 1.06, 0.036, 48, 2.2)
+	for i = 0, 23 do
+		local a = i * TAU / 24
+		d:bola(old, p(F + math.cos(a) * 1.06, math.sin(a) * 1.06), if i % 6 == 0 then 0.13 else V(0.18, 0.05, 0.05), nil, 0.5)
 	end
-	d:bola(core(pale), p(3.5), 0.34, nil, 1)
-	d:bola(halo(star, 0.82), p(3.5), 0.85, nil, 1.5)
-	for i = 1, 3 do
-		local a = i / 3 * TAU
-		d.giro = CFrame.new(math.cos(a) * 1.42, math.sin(a) * 1.42, -3.5)
-		d:bola({ rgb(120, 150, 255), Neon, "Pedra", 0, nil, i }, V(0, 0, 0), V(0.2, 0.2, 0.2), nil, 0.75)
-		d:argola({ GOLD[1], Metal, "Pedra", 0, nil, i + 3 }, CFrame.Angles(1, i, 0), 0.18, 0.018, 18) -- aneis, como Saturno
+	-- aneis que giram (Pedra): cada um com a sua inclinacao e um planeta
+	for i, q in { { 0.9, 1.15, rgb(120, 160, 255), 0.17 }, { 0.74, 0.5, rgb(255, 130, 84), 0.13 }, { 0.58, -0.8, rgb(150, 240, 214), 0.11 } } do
+		d.giro = at(F) * CFrame.Angles(0, 0, i * 2.1) * CFrame.Angles(q[2], 0, 0)
+		local ink = { (if i == 2 then old else gold)[1], Metal, "Pedra", 0, nil, i }
+		d:argola(ink, CFrame.identity, q[1], 0.026, 44, 2)
+		for k = 0, 11 do
+			local a = k * TAU / 12
+			d:bola(ink, V(math.cos(a), math.sin(a), 0) * q[1], V(0.05, 0.05, 0.13), nil, 0.5)
+		end
+		d:bola({ q[3], Neon, "Pedra", 0, nil, i }, V(q[1], 0, 0), q[4], nil, 1)
+		d:bola({ q[3], Neon, "Pedra", 0, nil, i }, V(-q[1], 0, 0), q[4] * 0.001, nil, 0.5) -- o par invisivel deixa o centro da malha no eixo
 	end
 	d.giro = CFrame.identity
-	d:tubo(GOLD, { p(1.9), p(2.15), p(2.35), p(2.55) }, { 0.13, 0.16, 0.24, 0.12 }, { lados = 14 })
-	shaft(d, night, 2.2, -2.3, 0.115)
-	d:tubo(GOLD, (function()
-		local list = {}
-		for i = 0, 24 do
-			list[i + 1] = p(0.75 + i * 0.048, math.cos(i * 0.52) * 0.125, math.sin(i * 0.52) * 0.125)
-		end
-		return list
-	end)(), 0.024, { lados = 6, passo = 2 })
-	for _, f in { 1.92, 0.7, -0.7, -2.2 } do
-		ring(d, GOLD, f, 0.14, 0.05)
+	-- a estrela: oito pontas vivas em todas as direcoes
+	local from = p(F)
+	for _, way in { V(0, 1, 0), V(0, -1, 0), V(0, 0, 1), V(0, 0, -1), V(1, 0, 0), V(-1, 0, 0) } do
+		d:tubo(core(star), { from, from + way * 0.1, from + way * 0.22, from + way * 0.46 }, { 0.13, 0.12, 0.05, 0.003 }, { lados = 8 })
 	end
-	braid(d, { rgb(96, 112, 214) }, 0.62, -0.62, 0.124, 4, 0.026)
-	d:tubo(GOLD, { p(-2.2), p(-2.45), p(-2.7), p(-3.05) }, { 0.1, 0.18, 0.1, 0.005 }, { lados = 12 })
-	d:bola(core(star), p(-2.45), V(0.4, 0.4, 0.12), nil, 1)
+	for i = 0, 7 do
+		local way = V(if i % 2 == 0 then 1 else -1, if i // 2 % 2 == 0 then 1 else -1, if i // 4 == 0 then 1 else -1).Unit
+		d:tubo(core(pale), { from, from + way * 0.12, from + way * 0.27 }, { 0.08, 0.07, 0.003 }, { lados = 6 })
+	end
+	d:bola(core(pale), p(F), 0.27, nil, 1.5)
+	d:bola(halo(star, 0.86), p(F), 0.62, nil, 1.5)
+	-- eixo do mundo: atravessa os aneis, com um florao na ponta
+	for s = -1, 1, 2 do
+		d:tubo(old, { p(F + 0.42 * s), p(F + 0.8 * s), p(F + 1.1 * s) }, { 0.016, 0.022, 0.05 }, { lados = 8 })
+	end
+	turned(d, gold, { { F + 1.06, 0.07 }, { F + 1.16, 0.12 }, { F + 1.24, 0.07 }, { F + 1.36, 0.075 }, { F + 1.66, 0.006 } }, 12)
+	-- calice, haste laqueada com uma constelacao e ponteira de estrela
+	turned(d, gold, { { 1.5, 0.1 }, { 1.58, 0.15 }, { 1.68, 0.11 }, { 1.8, 0.13 }, { 1.92, 0.24 }, { 2.02, 0.2 }, { 2.12, 0.1 } }, 20)
+	for i = 0, 5 do
+		local a = i * TAU / 6
+		local c, k = math.cos(a), math.sin(a)
+		claw(d, if i % 2 == 0 then gold else old, p(1.74, k * 0.11, c * 0.11), p(1.92, k * 0.27, c * 0.27), p(2.16, k * 0.34, c * 0.34), 0.055)
+	end
+	d:tubo(lacquer, { p(1.6), p(0.8), p(0), p(-1.4), p(-2.5) }, { 0.09, 0.096, 0.1, 0.095, 0.085 }, { lados = 16, passo = 6 })
+	local last
+	for i = 0, 13 do
+		local f = if i < 5 then 1.42 - i * 0.16 else -0.86 - (i - 5) * 0.17
+		local a = i * 2.3 + math.sin(i * 1.7)
+		local dot = p(f, math.sin(a) * 0.1, math.cos(a) * 0.1)
+		d:bola(core(if i % 3 == 0 then star else pale), dot, if i % 3 == 0 then 0.062 else 0.04, nil, 0.5)
+		if last and i ~= 5 then
+			local turn = {}
+			for k = 0, 5 do -- a linha acompanha a volta da haste
+				local b = last[2] + (a - last[2]) * k / 5
+				turn[k + 1] = p(last[1] + (f - last[1]) * k / 5, math.sin(b) * 0.1, math.cos(b) * 0.1)
+			end
+			d:tubo(gold, turn, 0.008, { lados = 5, passo = 2 })
+		end
+		last = { f, a }
+	end
+	for _, f in { 1.5, 0.7, -0.7, -2.3 } do
+		ring(d, gold, f, 0.112, 0.036)
+	end
+	wrap(d, { rgb(60, 72, 150), Fabric }, 0.66, -0.66, 0.116, 10)
+	turned(d, gold, { { -2.36, 0.09 }, { -2.46, 0.16 }, { -2.56, 0.1 }, { -2.66, 0.12 }, { -2.8, 0.2 }, { -2.94, 0.1 }, { -3.16, 0.005 } }, 18)
+	for i = 0, 4 do
+		local a = i * TAU / 5
+		local c, k = math.cos(a), math.sin(a)
+		claw(d, old, p(-2.8, k * 0.16, c * 0.16), p(-2.84, k * 0.24, c * 0.24), p(-2.8, k * 0.38, c * 0.38), 0.05)
+	end
 end }
 
 -- caveira em pe no alto do cajado, olhando para -Y: para o inimigo na mao, para fora nas costas
@@ -501,43 +714,98 @@ Armas.Necromante = { bainha = onBack(-0.2) * FLIP, cor = rgb(38, 32, 28), brilho
 	wrap(d, { rgb(50, 46, 38), Fabric }, 0.58, -0.58, 0.155, 9)
 end }
 
--- Lanterna: gaiola de costelas com uma alma presa e garras na ponta
-Armas.Lanterna = { bainha = onBack(-0.2) * FLIP, cor = rgb(54, 56, 66), brilho = p(3.38), desenho = function(d)
-	local iron = { rgb(132, 130, 140), Metal }
-	d:tubo(iron, { p(2.2), p(2.4), p(2.55), p(2.68) }, { 0.14, 0.24, 0.46, 0.4 }, { lados = 18 })
-	d:argola(iron, at(2.66), 0.46, 0.07, 26)
-	d:tubo(iron, { p(4.1), p(4.22), p(4.36), p(4.6) }, { 0.38, 0.42, 0.22, 0.05 }, { lados = 18 })
-	d:argola(iron, at(4.14), 0.4, 0.06, 26)
-	for i = 0, 5 do
-		d.giro = spin(i * PI / 3)
-		d:tubo(if i % 2 == 0 then BONE else WORN, { p(2.6, 0.42), p(2.86, 0.66, 0.03), p(3.35, 0.78), p(3.84, 0.66, -0.03), p(4.16, 0.38) }, { 0.075, 0.085, 0.075, 0.08, 0.07 }, { lados = 9 })
-		claw(d, WORN, p(3.35, 0.78), p(3.5, 0.94), p(3.78, 1.04), 0.055)
-		if i % 2 == 0 then
-			claw(d, BONE, p(4.2, 0.32), p(4.62, 0.48), p(5.2, 0.1), 0.1)
-		end
+-- Lanterna: gancho de ferro com fio, e dele pende por uma corrente a lanterna das almas (ArmasVisual a faz balancar)
+Armas.Lanterna = { bainha = onBack(-0.2) * FLIP, cor = rgb(54, 56, 66), brilho = p(3.02, -0.86), desenho = function(d)
+	local iron, dark = { rgb(106, 116, 122), Metal }, { rgb(54, 62, 66), Metal }
+	local edge, bone = { rgb(176, 222, 204), Metal }, { rgb(206, 196, 158) }
+	local green = rgb(50, 240, 130)
+	-- gancho: nasce na coluna, sobe e desce na frente
+	local hook = { p(2.5), p(3.1, 0.14), p(3.7, 0.2), p(4.2, 0.02), p(4.52, -0.42), p(4.46, -0.92), p(4.16, -1.3), p(3.72, -1.46) }
+	d:tubo(dark, hook, { 0.13, 0.13, 0.14, 0.15, 0.15, 0.13, 0.08, 0.005 }, { lados = 12, chato = 0.62, cima = FLAT, passo = 6, tom = function(t)
+		return 0.72 + 0.28 * math.sin(t * 40) ^ 2
+	end })
+	d:arco(edge, 0.1, p(3.66, -0.6), 78, -98, function(t) -- fio por fora do gancho
+		return 0.8 + 0.06 * t
+	end, function(t)
+		return 0.82 + 0.06 * t + 0.22 * math.sin(t * PI) ^ 0.7
+	end, { chanfro = 0.12, passos = 50 })
+	for i, a in { 64, 30, -4, -38 } do -- espinhos nas costas do gancho
+		local r = math.rad(a)
+		local c, k = math.cos(r), math.sin(r)
+		local long = ({ 0.42, 0.52, 0.42, 0.3 })[i]
+		local base = p(3.66 + c * 0.86, -0.6 + k * 0.86)
+		claw(d, if i % 2 == 0 then bone else iron, base, base + p(c * long * 0.5, k * long * 0.5), base + p(c * long + k * 0.14, k * long - c * 0.14), 0.085, 0.6)
 	end
-	d.giro = CFrame.identity
-	-- a alma: chama com olhos, que sai nas skills
-	local soul = { rgb(60, 240, 120), Neon, "Alma" }
-	d:tubo(soul, { p(2.9), p(3.08), p(3.3), p(3.6, 0.05, 0.04), p(4.05, -0.03) }, { 0.1, 0.27, 0.31, 0.19, 0.01 }, { lados = 12 })
+	for s = -1, 1, 2 do -- veios de alma no gancho
+		d:tubo(core(green), { p(2.9, 0.1, 0.075 * s), p(3.5, 0.2, 0.085 * s), p(4.06, 0.1, 0.088 * s), p(4.42, -0.3, 0.09 * s), p(4.44, -0.84, 0.078 * s) }, { 0.004, 0.022, 0.026, 0.022, 0.003 }, { lados = 6 })
+	end
+	-- a lanterna inteira gira em torno do elo de cima
+	local pivot = V(0, -0.86, -4.34)
+	local joint = CFrame.new(pivot)
+	local function hung(ink, name, clear)
+		return { ink[1], ink[2], name or ink[3], clear or ink[4], joint }
+	end
+	local hungIron, hungDark, hungBone = hung(iron), hung(dark), hung(bone)
+	for i = 0, 2 do
+		d:argola(hungIron, at(4.27 - i * 0.15, -0.86) * CFrame.Angles(0, PI / 2, 0) * CFrame.Angles(0, 0, 0) * CFrame.Angles(i % 2 * PI / 2, 0, 0), 0.085, 0.026, 14)
+	end
+	d.giro = at(0, -0.86)
+	-- telhado de seis aguas, com beirais virados para cima
+	disc(d, hungDark, { { 3.98, 0 }, { 3.94, 0.07 }, { 3.84, 0.06 }, { 3.72, 0.13 }, { 3.6, 0.25 }, { 3.5, 0.44 }, { 3.47, 0.58 }, { 3.41, 0.56 }, { 3.41, 0.38 }, { 3.35, 0.36 }, { 3.35, 0 } }, 6)
+	disc(d, hungDark, { { 2.7, 0 }, { 2.7, 0.38 }, { 2.63, 0.4 }, { 2.63, 0.5 }, { 2.56, 0.5 }, { 2.46, 0.32 }, { 2.4, 0.14 }, { 2.36, 0 } }, 6)
+	d:tubo(hungIron, { p(2.4), p(2.3), p(2.16), p(1.9) }, { 0.14, 0.17, 0.09, 0.004 }, { lados = 10 })
+	for i = 0, 5 do
+		local a = i * PI / 3
+		local c, k = math.cos(a), math.sin(a)
+		local function q(f, r)
+			return p(f, k * r, c * r)
+		end
+		claw(d, if i % 2 == 0 then hungIron else hungBone, q(3.48, 0.42), q(3.5, 0.62), q(3.76, 0.76), 0.055)
+		d:tubo(hungIron, { q(3.42, 0.37), q(3.2, 0.44), q(2.9, 0.44), q(2.62, 0.37) }, { 0.04, 0.032, 0.032, 0.045 }, { lados = 8 })
+		claw(d, hungIron, q(2.56, 0.42), q(2.42, 0.54), q(2.2, 0.5), 0.055)
+		d:tubo(hungIron, { q(3.84, 0.06), q(3.72, 0.13), q(3.6, 0.25), q(3.49, 0.5) }, { 0.018, 0.022, 0.026, 0.03 }, { lados = 6 })
+	end
+	d:argola(hungIron, at(3.02), 0.445, 0.022, 30)
+	-- o rosto preso la dentro: chama com olhos e boca abertos, que sai nas skills
+	local soul = { rgb(60, 240, 120), Neon, "Alma", nil, joint }
+	d:tubo(soul, { p(2.66), p(2.8), p(2.98), p(3.16, 0.03, 0.02), p(3.38, -0.02) }, { 0.08, 0.2, 0.235, 0.15, 0.01 }, { lados = 14, passo = 4 })
 	for k = 0, 2 do
 		local a = k * TAU / 3 + 0.6
-		d:tubo(soul, { p(3.1, math.sin(a) * 0.16, math.cos(a) * 0.16), p(3.4, math.sin(a) * 0.34, math.cos(a) * 0.34), p(3.78, math.sin(a) * 0.3, math.cos(a) * 0.3) }, { 0.12, 0.09, 0.006 }, { lados = 8 })
+		d:tubo(soul, { p(2.78, math.sin(a) * 0.12, math.cos(a) * 0.12), p(3, math.sin(a) * 0.26, math.cos(a) * 0.26), p(3.26, math.sin(a) * 0.22, math.cos(a) * 0.22) }, { 0.08, 0.06, 0.005 }, { lados = 8 })
 	end
+	local pit = { rgb(8, 34, 22), nil, "Alma", nil, joint }
 	for s = -1, 1, 2 do
-		d:bola({ rgb(14, 40, 28), nil, "Alma" }, p(3.3, 0.285, 0.12 * s), V(0.11, 0.08, 0.17), nil, 0.75)
+		for e = -1, 1, 2 do
+			d:bola(pit, at(3.06, 0.07 * e, 0.212 * s) * CFrame.Angles(0.35 * e, 0, 0), V(0.06, 0.075, 0.12), nil, 0.75)
+		end
+		d:bola(pit, p(2.88, 0, 0.212 * s), V(0.06, 0.09, 0.15), nil, 0.75)
 	end
-	d:bola({ rgb(60, 240, 120), Neon, "Halo", 0.86 }, p(3.38), V(1.2, 1.2, 1.4), nil, 1.5)
-	spine(d, 2.1, 5, 0.25)
-	shaft(d, { rgb(74, 76, 88), Metal }, 1, -2.4, 0.115)
-	braid(d, { rgb(56, 120, 88) }, 0.6, -0.62, 0.126, 4, 0.028)
-	for _, f in { 0.86, 0.68, -0.7, -2.1 } do
-		ring(d, iron, f, 0.145, 0.05)
+	d:tubo({ rgb(70, 255, 150), Neon, "Halo", 0.84, joint }, { p(2.62), p(2.8), p(3.2), p(3.4) }, { 0.3, 0.4, 0.4, 0.32 }, { lados = 6, passo = 2 })
+	d.giro = CFrame.identity
+	-- coluna de ossos no alto da haste, ferro torcido e ponteira de garra
+	spine(d, 2.42, 6, 0.24)
+	d:tubo(dark, { p(1.1), p(0.5), p(-1), p(-2.4) }, { 0.11, 0.105, 0.1, 0.095 }, { lados = 12, passo = 6 })
+	for s = 0, 1 do
+		local list = {}
+		for i = 0, 30 do
+			local a = i * 0.5 + s * PI
+			list[i + 1] = p(-0.74 - i * 0.052, math.cos(a) * 0.1, math.sin(a) * 0.1)
+		end
+		d:tubo(if s == 0 then iron else core(green), list, if s == 0 then 0.026 else 0.016, { lados = 6, passo = 2 })
 	end
-	for i = 0, 4 do -- corrente pendurada
-		d:argola(iron, at(2.42 - i * 0.16, 0.34 + math.sin(i * 0.8) * 0.05) * CFrame.Angles(0, PI / 2, 0) * CFrame.Angles(i % 2 * PI / 2, 0, 0), 0.085, 0.028, 12)
+	for _, f in { 1, 0.68, -0.7, -2.34 } do
+		ring(d, iron, f, 0.124, 0.042)
 	end
-	d:tubo(BONE, { p(-2.2), p(-2.45), p(-2.7), p(-3.15) }, { 0.1, 0.16, 0.1, 0.005 }, { lados = 10 })
+	wrap(d, { rgb(38, 54, 48), Fabric }, 0.66, -0.66, 0.124, 10)
+	for i = 0, 2 do
+		d.giro = spin(i * TAU / 3)
+		claw(d, if i == 0 then bone else iron, p(-2.3, 0.08), p(-2.62, 0.26), p(-3.1, 0.04), 0.085)
+	end
+	d.giro = CFrame.identity
+	d:pano({ rgb(40, 62, 54), Fabric }, 5, 12, function(u, v)
+		local long = 0.8 + 0.3 * math.abs(math.sin(u * 7))
+		return p(2.36 - v * long, 0.16 + 0.12 * math.sin(v * 2.4) + 0.03 * math.sin(v * 9 + u * 5), (u - 0.5) * 0.44 * (1 - 0.3 * v)), 1 - 0.45 * v
+	end, 0.02)
 end }
 
 -- Garra de Brasa: lamina negra recortada com fio de prata, guarda de bronze entalhada e um chifre azul que protege a mao
@@ -624,6 +892,11 @@ function Armas.montar(handle, name)
 	local d = Malhas.novo()
 	spec.desenho(d)
 	local triangles = d:montar(handle, nil, name)
+	for _, piece in handle:GetChildren() do -- o que pende de uma dobradica, menos a mandibula, balanca no cliente
+		if piece:IsA("BasePart") and piece.Name ~= "Mandibula" and piece:FindFirstChildOfClass("Motor6D") then
+			piece:SetAttribute("Pendulo", true)
+		end
+	end
 	handle:SetAttribute("Brilho", spec.brilho)
 	if spec.fio then
 		handle:SetAttribute("FioA", spec.fio[1])
