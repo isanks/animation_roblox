@@ -1,0 +1,70 @@
+--!strict
+-- Os itens da dungeon. Cada pessoa usa um por lugar (`onde`); um melhor toma o lugar do anterior.
+-- dano e guarda = fracao (0.1 = 10%); vida = pontos a mais; furto = vida que volta a cada inimigo derrotado.
+-- Destino: ReplicatedStorage
+
+local Itens: { [string]: any } = {}
+
+Itens.RARIDADES = {
+	{ nome = "Comum", cor = Color3.fromRGB(190, 196, 208) },
+	{ nome = "Raro", cor = Color3.fromRGB(90, 176, 255) },
+	{ nome = "\u{C9}pico", cor = Color3.fromRGB(196, 110, 255) },
+	{ nome = "Lend\u{E1}rio", cor = Color3.fromRGB(255, 188, 72) },
+}
+
+Itens.LISTA = {
+	{ id = "lasca", nome = "Lasca de Espada", onde = "Fio", raridade = 1, dano = 0.05 },
+	{ id = "fivela", nome = "Fivela Amassada", onde = "Couraca", raridade = 1, vida = 10 },
+	{ id = "anelferro", nome = "Anel de Ferro", onde = "Anel", raridade = 1, furto = 2 },
+	{ id = "fiorubro", nome = "Fio Rubro", onde = "Fio", raridade = 2, dano = 0.1 },
+	{ id = "peitoral", nome = "Peitoral do Vigia", onde = "Couraca", raridade = 2, vida = 25 },
+	{ id = "anelbrasa", nome = "Anel da Brasa", onde = "Anel", raridade = 2, furto = 4 },
+	{ id = "manto", nome = "Manto do Carrasco", onde = "Manto", raridade = 2, guarda = 0.08 },
+	{ id = "gume", nome = "Gume do Juramento", onde = "Fio", raridade = 3, dano = 0.18 },
+	{ id = "coracao", nome = "Cora\u{E7}\u{E3}o de Armadura", onde = "Couraca", raridade = 3, vida = 45 },
+	{ id = "mantorei", nome = "Manto do Trono Vazio", onde = "Manto", raridade = 3, guarda = 0.15 },
+	{ id = "coroa", nome = "Coroa Partida", onde = "Coroa", raridade = 4, dano = 0.15, vida = 30 },
+	{ id = "chama", nome = "Chama do Rei Oco", onde = "Anel", raridade = 4, dano = 0.1, furto = 8 },
+}
+
+-- Sorteia pelos pesos de cada raridade: { comum, raro, epico, lendario }
+function Itens.sortear(random: Random, weights: { number }): any
+	local total = 0
+	for _, w in weights do
+		total += w
+	end
+	local roll, tier = random:NextNumber() * total, 1
+	for i, w in weights do
+		if roll < w then
+			tier = i
+			break
+		end
+		roll -= w
+	end
+	local pool = {}
+	for _, item in Itens.LISTA do
+		if item.raridade == tier then
+			table.insert(pool, item)
+		end
+	end
+	return pool[random:NextInteger(1, #pool)]
+end
+
+function Itens.descrever(item: any): string
+	local parts = {}
+	if item.dano then
+		table.insert(parts, string.format("+%d%% de dano", item.dano * 100 + 0.5))
+	end
+	if item.vida then
+		table.insert(parts, "+" .. item.vida .. " de vida")
+	end
+	if item.guarda then
+		table.insert(parts, string.format("-%d%% de dano recebido", item.guarda * 100 + 0.5))
+	end
+	if item.furto then
+		table.insert(parts, "cura " .. item.furto .. " por inimigo")
+	end
+	return table.concat(parts, "  \u{B7}  ")
+end
+
+return Itens

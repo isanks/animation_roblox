@@ -11,6 +11,7 @@ local StarterPlayer = game:GetService("StarterPlayer")
 -- o desenho das armas; este modulo e clonado para rodar, entao o outro e buscado pelo lugar
 local Modelos = require(game:GetService("ServerStorage").ModelosArmas:Clone())
 local Trajes = require(game:GetService("ServerStorage").ModelosEsqueletos:Clone())
+local Ocos = require(game:GetService("ServerStorage").ModelosInimigos:Clone())
 
 local FPS = 30
 local GROUND = -3 -- chao em relacao ao centro do HumanoidRootPart
@@ -124,6 +125,35 @@ local function buildMinions()
 		c.Parent = folder
 	end
 	hound().Parent = folder
+	folder.Parent = ReplicatedStorage
+end
+
+-- Inimigos da dungeon: corpo R6 com armadura por cima e a arma na junta Punho, como no personagem. Masmorra os copia.
+local function buildEnemies()
+	local old = ReplicatedStorage:FindFirstChild("InimigosModelos")
+	if old then
+		old:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "InimigosModelos"
+	for name, spec in Ocos.LISTA do
+		local c = blankR6(name, spec.corpo, spec.corpo)
+		local humanoid = c.Humanoid
+		humanoid.DisplayDistanceType, humanoid.HealthDisplayType = Enum.HumanoidDisplayDistanceType.None, Enum.HumanoidHealthDisplayType.AlwaysOff
+		humanoid.BreakJointsOnDeath, humanoid.AutoRotate, humanoid.RequiresNeck = false, false, false
+		c.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+		local arm = c["Right Arm"]
+		local handle = part("Espada", Vector3.new(0.16, 0.16, 0.6), spec.corpo, Enum.Material.SmoothPlastic, c)
+		local joint = Instance.new("Motor6D")
+		joint.Name, joint.Part0, joint.Part1 = "Punho", arm, handle
+		joint.C0, joint.C1, joint.Parent = CFrame.new(0, -0.85, 0), CFrame.new(0, 0, 0.1), arm
+		handle.CFrame = arm.CFrame * joint.C0 * joint.C1:Inverse()
+		Ocos.vestir(c)
+		if spec.escala then
+			c:ScaleTo(spec.escala)
+		end
+		c.Parent = folder
+	end
 	folder.Parent = ReplicatedStorage
 end
 
@@ -1606,6 +1636,108 @@ local DEFS = {
 	},
 }
 
+---------------------------------------------------------------- inimigos da dungeon
+-- Todo golpe segura a pose de aviso antes de bater. Os segundos do acerto se repetem no modulo Inimigos.
+
+local OCO = { V(-6, -16, 0), V(0.6, -0.7, -0.3), V(0.35, 0.45, -0.8), V(20, 0, -14), V(15, 5, 0), V(-16, -22, 0) }
+local function oco(t)
+	return { t, table.unpack(OCO) }
+end
+-- talho de cima para a esquerda: acerta em 0.55
+local CAVALEIRO_1 = world({
+	oco(0),
+	{ 0.28, V(6, -56, 6), V(0.7, 0.6, 0.55), V(0.45, 0.8, 0.45), V(70, 0, -16), V(28, 8, 0), V(-32, -28, 0), V(0, 22, 0) },
+	{ 0.47, V(9, -66, 7), V(0.66, 0.66, 0.6), V(0.35, 0.72, 0.65), V(78, 0, -16), V(32, 8, 0), V(-36, -28, 0), V(0, 26, 0) },
+	{ 0.55, V(-22, 24, -4), V(0.05, -0.05, -1), V(-0.4, -0.1, -0.9), V(-40, 0, -44), V(50, 5, 0), V(-50, -20, 0) },
+	{ 0.64, V(-28, 54, -6), V(-0.5, -0.5, -0.75), V(-0.9, -0.4, 0.1), V(-54, 0, -40), V(52, 8, 0), V(-52, -18, 0) },
+	{ 0.84, V(-26, 52, -5), V(-0.5, -0.55, -0.7), V(-0.9, -0.4, 0.15), V(-48, 0, -36), V(49, 8, 0), V(-49, -18, 0) },
+	oco(1.15),
+})
+-- volta da esquerda para a direita: acerta em 0.48
+local CAVALEIRO_2 = world({
+	{ 0, V(-16, 40, -4), V(-0.4, -0.5, -0.75), V(-0.8, -0.2, -0.2), V(-40, 0, -34), V(36, 8, 0), V(-36, -18, 0) },
+	{ 0.24, V(-4, 74, -4), V(-0.7, 0.1, -0.6), V(-0.8, 0.35, 0.5), V(-54, 0, -30), V(14, 15, 0), V(-14, -8, 0), V(0, -30, 0) },
+	{ 0.4, V(-4, 80, -4), V(-0.75, 0.15, -0.5), V(-0.7, 0.35, 0.65), V(-58, 0, -30), V(10, 15, 0), V(-10, -8, 0), V(0, -34, 0) },
+	{ 0.48, V(-18, -6, 4), V(0.15, 0, -1), V(0.3, 0.05, -0.95), V(20, 0, -44), V(-34, 20, 0), V(36, -8, 0) },
+	{ 0.57, V(-14, -52, 6), V(0.9, 0.1, -0.35), V(0.95, 0.15, 0.3), V(56, 0, -28), V(-44, 20, 0), V(42, -10, 0) },
+	{ 0.78, V(-12, -54, 6), V(0.92, 0.05, -0.25), V(0.93, 0.15, 0.4), V(50, 0, -26), V(-42, 20, 0), V(40, -10, 0) },
+	oco(1.08),
+})
+-- dois machados na mao e um besta: o besteiro firma, mira e solta em 0.95
+local BESTEIRO = world({
+	{ 0, V(-5, -14, 0), V(0.5, -0.75, -0.4), V(-0.3, -0.5, -0.8), V(30, 0, -8), V(14, 5, 0), V(-15, -22, 0) },
+	{ 0.3, V(-4, -34, 2), V(0.12, 0.02, -1), V(0, 0, -1), V(86, -34, 0), V(20, 8, 0), V(-26, -26, 0), V(0, 30, 6) },
+	{ 0.94, V(-6, -36, 2), V(0.1, 0.02, -1), V(0, 0, -1), V(88, -36, 0), V(24, 8, 0), V(-30, -26, 0), V(0, 32, 8) },
+	{ 1.0, V(6, -40, 3), V(0.14, 0.28, -0.95), V(0, 0.3, -0.95), V(100, -34, 0), V(20, 8, 0), V(-30, -26, 0), V(0, 32, 0) },
+	{ 1.25, V(-4, -34, 2), V(0.12, 0, -1), V(0, 0, -1), V(84, -32, 0), V(20, 8, 0), V(-26, -26, 0), V(0, 30, 4) },
+	{ 1.6, V(-5, -14, 0), V(0.5, -0.75, -0.4), V(-0.3, -0.5, -0.8), V(30, 0, -8), V(14, 5, 0), V(-15, -22, 0) },
+})
+-- Rei Oco. Esmaga: ergue com as duas maos, espera e racha o chao em 1.05
+local REI_ESMAGA = world({
+	oco(0),
+	{ 0.35, V(14, -6, 2), V(0.3, 0.9, 0.1), V(0, 0.8, 0.6), V(158, -12, 0), V(-6, 6, 0), V(-30, -14, 0), V(-6, 0, 0) },
+	{ 0.95, V(22, -6, 2), V(0.26, 0.94, 0.25), V(0, 0.45, 0.9), V(170, -12, 0), V(4, 6, 0), V(-36, -14, 0), V(-10, 0, 0) },
+	{ 1.05, V(-48, 8, 0), V(0.06, -0.5, -0.86), V(0, -0.3, -0.95), V(66, -20, 0), V(60, 5, 0), V(-60, -18, 0), V(-4, 0, 0) },
+	{ 1.45, V(-46, 8, 0), V(0.06, -0.52, -0.85), V(0, -0.32, -0.94), V(62, -20, 0), V(57, 5, 0), V(-57, -18, 0) },
+	oco(1.95),
+})
+-- Investida: agacha com a espada para tras (0.75), corre com ela estendida ate 1.25
+local REI_INVESTIDA = world({
+	oco(0),
+	{ 0.35, V(-30, -60, 6), V(0.5, -0.3, 0.85), V(0.05, 0.05, -1), V(84, 0, -12), V(60, 10, 0), V(-52, -28, 0), V(-6, 20, 0) },
+	{ 0.72, V(-34, -68, 7), V(0.45, -0.25, 0.9), V(0.05, 0.05, -1), V(92, 0, -12), V(66, 10, 0), V(-56, -28, 0), V(-8, 24, 0) },
+	{ 0.82, V(-40, 34, -4), V(0.06, 0, -1), V(0, 0, -1), V(-70, 0, -46), V(64, 5, 0), V(-66, -18, 0), V(-8, 0, 0) },
+	{ 1.25, V(-38, 32, -4), V(0.06, 0, -1), V(0, 0, -1), V(-66, 0, -44), V(62, 5, 0), V(-64, -18, 0), V(-8, 0, 0) },
+	{ 1.5, V(-20, 26, -3), V(0.1, -0.2, -0.97), V(0, -0.1, -1), V(-40, 0, -34), V(40, 5, 0), V(-42, -18, 0) },
+	oco(1.95),
+})
+-- Salto: agacha, sobe com a espada no alto e cai em 1.3 (Inimigos leva o corpo pelo ar)
+local REI_SALTO = world({
+	oco(0),
+	{ 0.4, V(-34, -14, 3), V(0.6, -0.6, 0.5), V(0.4, -0.1, 0.9), V(-36, 0, -24), V(62, 6, 0), V(-54, -20, 0) },
+	{ 0.58, V(-6, -8, 2), V(0.4, 0.5, -0.5), V(0.1, 0.9, 0.3), V(120, 0, -20), V(-20, 5, 0), V(-46, -10, 0) },
+	{ 0.85, V(20, -4, 2), V(0.24, 0.96, 0.15), V(0, 0.5, 0.87), V(168, -10, 0), V(52, 5, 0), V(-60, -10, 0), V(-10, 0, 0) },
+	{ 1.18, V(16, -2, 2), V(0.2, 0.95, -0.1), V(0, 0.7, 0.7), V(160, -10, 0), V(44, 5, 0), V(-52, -10, 0), V(-10, 0, 0) },
+	{ 1.3, V(-52, 8, 0), V(0.06, -0.55, -0.83), V(0, -0.45, -0.9), V(60, -20, 0), V(64, 5, 0), V(-64, -18, 0), V(-4, 0, 0) },
+	{ 1.75, V(-48, 8, 0), V(0.06, -0.55, -0.83), V(0, -0.45, -0.9), V(56, -20, 0), V(60, 5, 0), V(-60, -18, 0) },
+	oco(2.3),
+})
+-- Rugido: abre os bracos, espada ao lado
+local REI_RUGIDO = world({
+	oco(0),
+	{ 0.4, V(-26, 0, 0), V(0.5, -0.8, -0.3), V(0.4, -0.3, -0.85), V(20, 0, -20), V(30, 8, -6), V(-26, -14, 6), V(-24, 0, 0) },
+	{ 0.75, V(22, 0, 0), V(0.95, -0.1, 0.25), V(0.8, 0.5, 0.3), V(-20, 0, -84), V(16, 18, -12), V(-22, -22, 12), V(24, 0, 0) },
+	{ 1.9, V(25, 0, 0), V(0.97, 0, 0.25), V(0.75, 0.6, 0.3), V(-24, 0, -90), V(18, 18, -12), V(-24, -22, 12), V(28, 0, 0) },
+	oco(2.4),
+})
+-- Chuva: crava a espada no chao em 0.7 e segura
+local REI_CHUVA = world({
+	oco(0),
+	{ 0.45, V(14, -4, 0), V(0.25, 0.75, -0.6), V(0, -0.95, -0.3), V(130, -24, 0), V(14, 10, -6), V(-18, -16, 6), V(8, 0, 0) },
+	{ 0.7, V(-24, 4, 0), V(0.14, -0.42, -0.9), V(0, -1, -0.06), V(54, -30, 0), V(40, 8, -6), V(-38, -16, 6), V(-14, 0, 0) },
+	{ 2.2, V(-22, 4, 0), V(0.14, -0.4, -0.9), V(0, -1, -0.06), V(56, -30, 0), V(38, 8, -6), V(-36, -16, 6), V(-10, 0, 0) },
+	oco(2.7),
+})
+-- perde a postura: cai num joelho, apoiado na espada, e levanta em 3.6
+local KNEEL = { V(-26, 6, 4), V(0.2, -0.4, -0.9), V(0, -1, -0.1), V(-10, 0, -20), V(78, 5, 0), V(-62, -8, 0), V(-34, 0, 8), V(0, -0.9, 0) }
+local REI_QUEBRA = world({
+	oco(0),
+	{ 0.18, V(28, -18, 8), V(0.8, 0.2, -0.4), V(0.7, 0.6, 0), V(-30, 0, -60), V(-26, 8, 0), V(20, -14, 0), V(30, 0, 0) },
+	{ 0.6, table.unpack(KNEEL) },
+	{ 1.7, V(-30, 4, 5), table.unpack(KNEEL, 2) },
+	{ 3.1, table.unpack(KNEEL) },
+	oco(3.6),
+})
+-- fica de joelhos e tomba para a frente
+local REI_MORTE = world({
+	oco(0),
+	{ 0.2, V(26, -18, 8), V(0.8, 0.2, -0.4), V(0.7, 0.6, 0), V(-30, 0, -60), V(-26, 8, 0), V(20, -14, 0), V(30, 0, 0) },
+	{ 0.75, table.unpack(KNEEL) },
+	{ 2.1, V(-34, 4, 8), table.unpack(KNEEL, 2) },
+	{ 2.7, V(-84, 6, 4), V(0.6, -0.1, -0.8), V(0.4, 0, -0.9), V(70, 0, -40), V(-84, 5, -6), V(-88, -8, 6), V(-80, 0, 20) },
+	{ 4, V(-88, 6, 4), V(0.6, -0.1, -0.8), V(0.4, 0, -0.9), V(74, 0, -44), V(-88, 5, -6), V(-88, -8, 6), V(-88, 0, 24) },
+})
+
 function M.definicoes()
 	local d = table.clone(DEFS)
 	-- os mesmos com a espada na mao ou guardada
@@ -1856,6 +1988,25 @@ function M.definicoes()
 			return knuckles({ torso = CFrame.identity, head = CFrame.identity, ll = CFrame.identity, rl = CFrame.identity }, 176, 176, 6)
 		end,
 	}
+	d.CavaleiroGolpe1, d.CavaleiroGolpe2, d.CavaleiroGolpe3 = action(CAVALEIRO_1), action(CAVALEIRO_2), action(slower(PERFURAR, 1.15, 0))
+	d.CarrascoGolpe1, d.CarrascoGolpe2 = action(slower(CAVALEIRO_1, 1.3, 6)), action(slower(TERREMOTO, 1.45, 0))
+	d.BesteiroGolpe1 = action(BESTEIRO)
+	d.ReiGolpe1, d.ReiGolpe2, d.ReiGolpe3 = action(slower(CAVALEIRO_1, 1.2, 0)), action(slower(CAVALEIRO_2, 1.15, 0)), action(REI_ESMAGA)
+	d.ReiGolpe4, d.ReiGolpe5, d.ReiGolpe6, d.ReiGolpe7 = action(REI_INVESTIDA), action(REI_SALTO), action(REI_RUGIDO), action(REI_CHUVA)
+	d.ReiGolpe8, d.ReiGolpe9 = action(REI_QUEBRA), action(REI_MORTE)
+	d.PorteBesta = carry(V(0.4, -0.8, -0.45), V(-0.35, -0.3, -0.9))
+	d.ReiEspera = { -- de pe, com as maos sobre a espada cravada
+		length = 4, loop = true, priority = Enum.AnimationPriority.Idle, ground = "follow",
+		fn = function(t)
+			local b = math.sin(TAU * t / 4)
+			local arm, blade = aim(V(-3 - b, 0, 0), V(-0.34, -0.5 + 0.01 * b, -0.8), V(0, -1, -0.02))
+			return {
+				torso = ori(-3 - b, 0, 0), head = ori(-12 - 1.5 * b, 0, 0),
+				la = ori(0, -22, 0) * ori(58, 0, 0), ra = armTo(arm, blade), blade = blade,
+				ll = ori(2, 12, -9), rl = ori(-2, -12, 9),
+			}
+		end,
+	}
 	local casts = { Perfurar = true, Helice = true, Cravar = true, FalcaoAbre = true, MilAgulhas = true, QuedaDoFalcao = true, Terremoto = true, CruzRubra = true, RodaDeFacas = true, Alfinetar = true, DancaDasSombras = true, SombrasAbre = true, SeteSombras = true, SacarAdagas = true, GuardarAdagas = true, Arranque = true, Mordaca = true, Moinho = true, MontanhaAbre = true, JuizoDaMontanha = true, Meteoro = true, Invocar = true, Colosso = true, Almas = true, Orbita = true, SemPeso = true, Constelacao = true, FimDoCeu = true, CeuAbre = true, MaosDaCova = true, CortejoAbre = true, Cortejo = true, ColossoCrava = true, ColossoGolpe = true, ArqueiroTiro = true, ExplosivoGolpe = true }
 	for name in d do
 		if string.match(name, "^%a+Golpe%d$") or casts[name] then
@@ -1930,6 +2081,7 @@ function M.gerar()
 	readJoints(character)
 	buildWeapons(character)
 	buildMinions()
+	buildEnemies()
 	buildDummy()
 	local folder = ReplicatedStorage:FindFirstChild("Animacoes") or Instance.new("Folder")
 	folder.Name = "Animacoes"

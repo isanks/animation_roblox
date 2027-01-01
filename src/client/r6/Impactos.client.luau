@@ -52,6 +52,7 @@ local animationFolder = ReplicatedStorage:WaitForChild("Animacoes")
 local impactRemote = ReplicatedStorage:WaitForChild("Combate"):WaitForChild("Impacto") :: RemoteEvent
 local attackRemote = ReplicatedStorage:WaitForChild("Combate"):WaitForChild("AtaqueAlvo") :: RemoteEvent
 local Sons = require(ReplicatedStorage:WaitForChild("Sons") :: ModuleScript) :: any
+local Inimigos = require(ReplicatedStorage:WaitForChild("Inimigos") :: ModuleScript) :: any
 local EfeitosFalcao = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosFalcao") :: ModuleScript) :: any
 local EfeitosMontanha = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosMontanha") :: ModuleScript) :: any
 local EfeitosAdagas = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosAdagas") :: ModuleScript) :: any
@@ -104,6 +105,7 @@ type View = {
 	root: BasePart,
 	clean: () -> (),
 	token: number,
+	kind: any?, -- inimigo da dungeon (modulo Inimigos)
 }
 local views: { [Instance]: View } = {}
 
@@ -167,15 +169,37 @@ local function addView(instance: Instance)
 		track.Priority, track.Looped = sequence.Priority, sequence.Loop
 		return track
 	end
+	local kind = Inimigos[instance:GetAttribute("Inimigo") or ""]
 	local reactions = {}
 	for i = 1, REACTIONS do
 		reactions[i] = load("Dano" .. i)
 	end
 	local attacks = {}
-	for _, name in ATTACKS do
-		attacks[name] = load(name)
+	if kind then
+		for name in kind.ataques do
+			attacks[name] = load(name)
+		end
+	else
+		for _, name in ATTACKS do
+			attacks[name] = load(name)
+		end
 	end
-	load("BonecoParado"):Play(0)
+	local idle, walk = load(if kind then kind.parado else "BonecoParado"), load(if kind then kind.andar else "BonecoAndar")
+	idle:Play(0)
+	if kind and kind.porte then -- o braco da arma fica por cima do parado e do andar, e por baixo dos golpes
+		idle.Priority, walk.Priority = Enum.AnimationPriority.Core, Enum.AnimationPriority.Idle
+		local carry = load(kind.porte)
+		carry.Priority = Enum.AnimationPriority.Movement
+		carry:Play(0)
+	end
+	if kind and kind.dormindo and instance:GetAttribute("Dormindo") then
+		local sleep = load(kind.dormindo)
+		sleep.Priority = Enum.AnimationPriority.Action
+		sleep:Play(0)
+		instance:GetAttributeChangedSignal("Dormindo"):Once(function()
+			sleep:Stop(0.5)
+		end)
+	end
 	local held, flight, flip = load("BonecoPreso"), load("BonecoVoo"), load("BonecoGiro")
 	-- preso pelo raio: no chao, curva o corpo com o choque; no ar (ou quando a descarga o ergue), se debate
 	local shock = reactions[3]
@@ -244,15 +268,16 @@ local function addView(instance: Instance)
 			EfeitosSelo.prender(instance)
 		end
 	end)
-	local cleanBar = healthBar(instance, humanoid, head)
+	local cleanBar = if kind and kind.chefe then function() end else healthBar(instance, humanoid, head) -- a do chefe fica no alto da tela
 	views[instance] = {
 		reactions = reactions,
 		attacks = attacks,
 		flight = flight,
 		flip = flip,
 		held = held,
-		walk = load("BonecoAndar"),
-		walkSpeed = animationFolder:WaitForChild("BonecoAndar"):GetAttribute("Velocidade") :: number,
+		walk = walk,
+		walkSpeed = (animationFolder:WaitForChild(if kind then kind.andar else "BonecoAndar"):GetAttribute("Velocidade") :: number) * instance:GetScale(),
+		kind = kind,
 		root = root,
 		clean = function()
 			heldConnection:Disconnect()
@@ -548,7 +573,7 @@ impactRemote.OnClientEvent:Connect(function(model: Model?, impact: Impact)
 	end
 end)
 
-attackRemote.OnClientEvent:Connect(function(model: Model?, name: string)
+attackRemote.OnClientEvent:Connect(function(model: Model?, name: string, _armored: boolean?, pace: number?)
 	local view = model and views[model]
 	local track = view and view.attacks[name]
 	if not model or not view or not track then
@@ -556,6 +581,27 @@ attackRemote.OnClientEvent:Connect(function(model: Model?, name: string)
 	end
 	for _, reaction in view.reactions do
 		reaction:Stop(0.1)
+	end
+	if view.kind then
+		for _, other in view.attacks do
+			if other ~= track then
+				other:Stop(0.12)
+			end
+		end
+		view.token += 1
+		local token, rate = view.token, pace or 1
+		track:Play(0.1, 1, rate)
+		if name == view.kind.morte then -- fica caido
+			task.delay(3.9, track.AdjustSpeed, track, 0)
+		end
+		for _, sound in view.kind.ataques[name].sons do
+			task.delay(sound[1] / rate, function()
+				if view.token == token and view.root.Parent then
+					Sons.tocar(sound[2], view.root)
+				end
+			end)
+		end
+		return
 	end
 	track:Play(0.06)
 	if name == "BonecoForte" then

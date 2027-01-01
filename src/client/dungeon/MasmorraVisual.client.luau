@@ -1,0 +1,744 @@
+--!strict
+-- O que se ve e ouve da dungeon: a luz do castelo, as armadilhas em movimento, os avisos no chao, flechas, ondas, paredes de energia,
+-- titulos, objetivo, barra do chefe e itens. O dano e as regras ficam no servidor (Masmorra e CerebroInimigos).
+-- Destino: StarterPlayer.StarterPlayerScripts
+
+local CollectionService = game:GetService("CollectionService")
+local Debris = game:GetService("Debris")
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local combat = ReplicatedStorage:WaitForChild("Combate")
+local event = combat:WaitForChild("Masmorra") :: RemoteEvent
+local attackRemote = combat:WaitForChild("AtaqueAlvo") :: RemoteEvent
+local Sons = require(ReplicatedStorage:WaitForChild("Sons") :: ModuleScript) :: any
+local Inimigos = require(ReplicatedStorage:WaitForChild("Inimigos") :: ModuleScript) :: any
+local Itens = require(ReplicatedStorage:WaitForChild("Itens") :: ModuleScript) :: any
+
+local rgb = Color3.fromRGB
+local RED, HOT, BONE, GOLD = rgb(255, 44, 62), rgb(255, 150, 96), rgb(236, 232, 226), rgb(255, 196, 96)
+local random = Random.new()
+local castle = workspace:WaitForChild("Castelo", 20)
+
+local function smooth(x: number): number
+	x = math.clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+
+-- chama step(0..1) a cada quadro por `duration` segundos
+local function animate(duration: number, step: (number) -> (), done: (() -> ())?)
+	local start = os.clock()
+	local connection: RBXScriptConnection
+	connection = RunService.PreRender:Connect(function()
+		local x = math.min((os.clock() - start) / duration, 1)
+		step(x)
+		if x >= 1 then
+			connection:Disconnect()
+			if done then
+				done()
+			end
+		end
+	end)
+	step(0)
+end
+
+local function piece(size: Vector3, cf: CFrame, color: Color3, alpha: number, shape: Enum.PartType?): Part
+	local p = Instance.new("Part")
+	p.Name, p.Size, p.CFrame, p.Color, p.Transparency = "Efeito", size, cf, color, alpha
+	p.Material, p.Anchored, p.CastShadow = Enum.Material.Neon, true, false
+	p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+	if shape then
+		p.Shape = shape
+	end
+	p.Parent = workspace
+	return p
+end
+
+local FLAT = CFrame.Angles(0, 0, math.pi / 2)
+local function disc(center: Vector3, radius: number, high: number, color: Color3, alpha: number): Part
+	return piece(Vector3.new(high, radius * 2, radius * 2), CFrame.new(center) * FLAT, color, alpha, Enum.PartType.Cylinder)
+end
+
+local function shake(amount: number, at: Vector3)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if character and root then
+		local near = 1 - math.clamp(((root.Position - at).Magnitude - 10) / 60, 0, 1)
+		if near > 0 then
+			character:SetAttribute("Tremor", amount * near)
+			character:SetAttribute("TremorEm", os.clock())
+		end
+	end
+end
+
+-- particulas de uma vez so, num ponto
+local function burst(at: Vector3, count: number, set: (ParticleEmitter) -> ())
+	local p = piece(Vector3.one * 0.2, CFrame.new(at), RED, 1)
+	local e = Instance.new("ParticleEmitter")
+	e.Enabled, e.LightInfluence = false, 0
+	set(e)
+	e.Parent = p
+	e:Emit(count)
+	Debris:AddItem(p, 3)
+end
+
+---------------------------------------------------------------- luz: o castelo e de noite; fora dele, a luz do lugar
+
+local sky = Lighting:FindFirstChildOfClass("Atmosphere")
+local INSIDE: { [string]: any } = {
+	Ambient = rgb(46, 44, 62), OutdoorAmbient = rgb(66, 66, 94), Brightness = 1.7, ClockTime = 0.3, ExposureCompensation = 0.3, EnvironmentDiffuseScale = 0.45, EnvironmentSpecularScale = 0.5,
+}
+local MIST: { [string]: any } = { Density = 0.33, Offset = 0.05, Color = rgb(92, 78, 112), Decay = rgb(46, 20, 40), Glare = 0, Haze = 2 }
+local before: { [string]: any } = {}
+for name in INSIDE do
+	before[name] = (Lighting :: any)[name]
+end
+local clear: { [string]: any } = {}
+if sky then
+	for name in MIST do
+		clear[name] = (sky :: any)[name]
+	end
+end
+local grade = Instance.new("ColorCorrectionEffect")
+grade.Name, grade.Enabled, grade.Parent = "LuzMasmorra", false, Lighting
+local dark = false
+local function setLight(on: boolean)
+	if dark == on then
+		return
+	end
+	dark = on
+	local info = TweenInfo.new(0.35)
+	TweenService:Create(Lighting, info, if on then INSIDE else before):Play()
+	if sky then
+		TweenService:Create(sky, info, if on then MIST else clear):Play()
+	end
+	grade.Enabled, grade.Contrast, grade.Saturation, grade.TintColor = on, 0.08, 0.06, rgb(255, 246, 244)
+	local rays = Lighting:FindFirstChildOfClass("SunRaysEffect")
+	if rays then
+		rays.Enabled = not on
+	end
+end
+
+---------------------------------------------------------------- tela
+
+local gui = Instance.new("ScreenGui")
+gui.Name, gui.ResetOnSpawn, gui.IgnoreGuiInset, gui.DisplayOrder = "Masmorra", false, true, 4
+gui.Parent = player:WaitForChild("PlayerGui")
+local SERIF, PLAIN = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Bold), Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium)
+
+local function label(text: string, size: number, font: Font, color: Color3, parent: Instance): TextLabel
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency, l.Text, l.TextSize, l.FontFace, l.TextColor3 = 1, text, size, font, color
+	l.TextStrokeTransparency, l.TextStrokeColor3 = 0.55, rgb(8, 6, 10)
+	l.Parent = parent
+	return l
+end
+
+local black = Instance.new("Frame")
+black.Size, black.BackgroundColor3, black.BackgroundTransparency, black.BorderSizePixel, black.ZIndex, black.Parent = UDim2.fromScale(1, 1), rgb(4, 3, 6), 1, 0, 9, gui
+
+-- titulo da sala: nome entre duas linhas finas
+local title = Instance.new("CanvasGroup")
+title.Size, title.Position, title.AnchorPoint = UDim2.fromOffset(620, 96), UDim2.fromScale(0.5, 0.24), Vector2.new(0.5, 0.5)
+title.BackgroundTransparency, title.GroupTransparency, title.Parent = 1, 1, gui
+local titleText = label("", 34, SERIF, BONE, title)
+titleText.Size, titleText.Position = UDim2.new(1, 0, 0, 44), UDim2.fromOffset(0, 14)
+local subText = label("", 15, PLAIN, GOLD, title)
+subText.Size, subText.Position = UDim2.new(1, 0, 0, 20), UDim2.fromOffset(0, 66)
+local lines = {}
+for i, y in { 8, 62 } do
+	local f = Instance.new("Frame")
+	f.AnchorPoint, f.Position, f.BackgroundColor3, f.BorderSizePixel, f.Parent = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, y), RED, 0, title
+	local g = Instance.new("UIGradient")
+	g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) })
+	g.Parent = f
+	lines[i] = f
+end
+local titleToken = 0
+local function showTitle(text: string, sub: string?)
+	titleToken += 1
+	local token = titleToken
+	titleText.Text, subText.Text = text, sub or ""
+	animate(3.4, function(x)
+		if titleToken == token then
+			local t = x * 3.4
+			title.GroupTransparency = 1 - smooth(t / 0.5) * (1 - smooth((t - 2.7) / 0.7))
+			for _, f in lines do
+				f.Size = UDim2.fromOffset(520 * smooth(t / 0.8), 2)
+			end
+		end
+	end)
+end
+
+local notice = label("", 19, PLAIN, BONE, gui)
+notice.Size, notice.Position, notice.AnchorPoint, notice.TextTransparency, notice.TextStrokeTransparency = UDim2.fromOffset(600, 26), UDim2.fromScale(0.5, 0.33), Vector2.new(0.5, 0.5), 1, 1
+local noticeToken = 0
+local function showNotice(text: string, color: Color3?)
+	noticeToken += 1
+	local token = noticeToken
+	notice.Text, notice.TextColor3 = text, color or BONE
+	animate(2.4, function(x)
+		if noticeToken == token then
+			local shown = smooth(x * 8) * (1 - smooth((x - 0.75) / 0.25))
+			notice.TextTransparency, notice.TextStrokeTransparency = 1 - shown, 1 - 0.5 * shown
+		end
+	end)
+end
+
+-- objetivo, no canto
+local goal = label("", 16, PLAIN, BONE, gui)
+goal.Size, goal.Position, goal.TextXAlignment, goal.Visible = UDim2.fromOffset(420, 22), UDim2.fromOffset(34, 92), Enum.TextXAlignment.Left, false
+local dot = Instance.new("Frame")
+dot.Size, dot.Position, dot.Rotation, dot.BackgroundColor3, dot.BorderSizePixel, dot.Parent = UDim2.fromOffset(8, 8), UDim2.new(0, -17, 0.5, -4), 45, RED, 0, goal
+
+-- barra do chefe: vida e, embaixo, a postura
+local bossFrame = Instance.new("CanvasGroup")
+bossFrame.Size, bossFrame.Position, bossFrame.AnchorPoint = UDim2.new(0.5, 0, 0, 58), UDim2.new(0.5, 0, 0, 46), Vector2.new(0.5, 0)
+bossFrame.BackgroundTransparency, bossFrame.GroupTransparency, bossFrame.Parent = 1, 1, gui
+local limit = Instance.new("UISizeConstraint")
+limit.MaxSize, limit.Parent = Vector2.new(760, 58), bossFrame
+local bossName = label("", 21, SERIF, BONE, bossFrame)
+bossName.Size = UDim2.new(1, 0, 0, 26)
+local function bar(y: number, high: number, color: Color3): (Frame, Frame)
+	local back = Instance.new("Frame")
+	back.Size, back.Position, back.BackgroundColor3, back.BackgroundTransparency, back.BorderSizePixel, back.Parent = UDim2.new(1, -4, 0, high), UDim2.fromOffset(2, y), rgb(14, 10, 14), 0.25, 0, bossFrame
+	local late = Instance.new("Frame")
+	late.Size, late.BackgroundColor3, late.BorderSizePixel, late.Parent = UDim2.fromScale(1, 1), rgb(255, 226, 200), 0, back
+	local fill = Instance.new("Frame")
+	fill.Size, fill.BackgroundColor3, fill.BorderSizePixel, fill.ZIndex, fill.Parent = UDim2.fromScale(1, 1), color, 0, 2, back
+	return fill, late
+end
+local lifeFill, lifeLate = bar(30, 12, rgb(196, 26, 44))
+local poiseFill, poiseLate = bar(46, 5, GOLD)
+poiseLate.Visible = false
+for _, x in { 0.33, 0.66 } do -- marcas das fases
+	local mark = Instance.new("Frame")
+	mark.Size, mark.Position, mark.BackgroundColor3, mark.BorderSizePixel, mark.ZIndex, mark.Parent = UDim2.new(0, 2, 1, 0), UDim2.fromScale(x, 0), rgb(14, 10, 14), 0, 3, lifeFill.Parent
+end
+local bossClean: (() -> ())? = nil
+local function setBoss(model: Model?, name: string?)
+	if bossClean then
+		bossClean()
+		bossClean = nil
+	end
+	local humanoid = model and model:WaitForChild("Humanoid", 5) :: Humanoid?
+	if not model or not humanoid then
+		TweenService:Create(bossFrame, TweenInfo.new(1.2), { GroupTransparency = 1 }):Play()
+		return
+	end
+	bossName.Text = name or ""
+	lifeFill.Size, lifeLate.Size, poiseFill.Size = UDim2.fromScale(0, 1), UDim2.fromScale(0, 1), UDim2.fromScale(0, 1)
+	TweenService:Create(bossFrame, TweenInfo.new(0.6), { GroupTransparency = 0 }):Play()
+	TweenService:Create(lifeFill, TweenInfo.new(1.6, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(1, 1) }):Play()
+	local a = humanoid.HealthChanged:Connect(function()
+		local size = UDim2.fromScale(if model:GetAttribute("Derrotado") then 0 else humanoid.Health / humanoid.MaxHealth, 1)
+		TweenService:Create(lifeFill, TweenInfo.new(0.1), { Size = size }):Play()
+		TweenService:Create(lifeLate, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.35), { Size = size }):Play()
+	end)
+	local b = model:GetAttributeChangedSignal("Postura"):Connect(function()
+		TweenService:Create(poiseFill, TweenInfo.new(0.15), { Size = UDim2.fromScale(model:GetAttribute("Postura") or 0, 1) }):Play()
+	end)
+	local c = model:GetAttributeChangedSignal("Derrotado"):Connect(function()
+		TweenService:Create(lifeFill, TweenInfo.new(0.2), { Size = UDim2.fromScale(0, 1) }):Play()
+	end)
+	local d = model:GetAttributeChangedSignal("Tonto"):Connect(function()
+		if model:GetAttribute("Tonto") then
+			showNotice("Guarda quebrada: bata agora", GOLD)
+		end
+	end)
+	bossClean = function()
+		a:Disconnect()
+		b:Disconnect()
+		c:Disconnect()
+		d:Disconnect()
+	end
+end
+
+-- cartao de item, um embaixo do outro
+local stack = Instance.new("Frame")
+stack.Size, stack.Position, stack.AnchorPoint, stack.BackgroundTransparency, stack.Parent = UDim2.fromOffset(300, 320), UDim2.new(1, -26, 0.5, 0), Vector2.new(1, 0.5), 1, gui
+local list = Instance.new("UIListLayout")
+list.Padding, list.VerticalAlignment, list.HorizontalAlignment, list.Parent = UDim.new(0, 10), Enum.VerticalAlignment.Center, Enum.HorizontalAlignment.Right, stack
+local function showItem(id: string, better: boolean)
+	local item
+	for _, other in Itens.LISTA do
+		item = if other.id == id then other else item
+	end
+	if not item then
+		return
+	end
+	local tier = Itens.RARIDADES[item.raridade]
+	local card = Instance.new("CanvasGroup")
+	card.Size, card.BackgroundColor3, card.BackgroundTransparency, card.GroupTransparency, card.BorderSizePixel, card.Parent = UDim2.fromOffset(300, 78), rgb(16, 13, 18), 0.12, 1, 0, stack
+	local edge = Instance.new("Frame")
+	edge.Size, edge.BackgroundColor3, edge.BorderSizePixel, edge.Parent = UDim2.new(0, 4, 1, 0), tier.cor, 0, card
+	for i, row in { { tier.nome .. if better then "" else "  (repetido: virou cura)", 13, PLAIN, tier.cor }, { item.nome, 20, SERIF, BONE }, { Itens.descrever(item), 14, PLAIN, rgb(196, 192, 198) } } :: { any } do
+		local l = label(row[1], row[2], row[3], row[4], card)
+		l.Size, l.Position, l.TextXAlignment, l.TextStrokeTransparency = UDim2.new(1, -28, 0, 22), UDim2.fromOffset(18, 5 + (i - 1) * 23), Enum.TextXAlignment.Left, 1
+	end
+	TweenService:Create(card, TweenInfo.new(0.3), { GroupTransparency = 0 }):Play()
+	Sons.tocar(if item.raridade >= 3 then "sino" else "guarda", (workspace.CurrentCamera :: Camera).CFrame.Position)
+	task.delay(6, function()
+		TweenService:Create(card, TweenInfo.new(0.5), { GroupTransparency = 1 }):Play()
+		task.wait(0.5)
+		card:Destroy()
+	end)
+end
+
+---------------------------------------------------------------- avisos no chao e efeitos
+
+-- circulo que enche ate a hora do golpe
+local function warnCircle(at: Vector3, radius: number, time: number, follow: (() -> Vector3?)?)
+	local base, fill = disc(at + Vector3.new(0, 0.22, 0), radius, 0.08, RED, 0.72), disc(at + Vector3.new(0, 0.28, 0), 0.5, 0.08, HOT, 0.55)
+	local n = 28
+	local rim = {}
+	for i = 1, n do
+		rim[i] = piece(Vector3.new(2 * radius * math.tan(math.pi / n) + 0.1, 0.16, 0.28), CFrame.new(at), RED, 0.1)
+	end
+	local center = at
+	animate(time, function(x)
+		local moved = follow and follow()
+		center = moved or center
+		base.CFrame = CFrame.new(center + Vector3.new(0, 0.22, 0)) * FLAT
+		local r = radius * 2 * x
+		fill.Size, fill.CFrame = Vector3.new(0.08, r, r), CFrame.new(center + Vector3.new(0, 0.28, 0)) * FLAT
+		for i, p in rim do
+			p.CFrame = CFrame.new(center + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 2 * math.pi * i / n, 0) * CFrame.new(0, 0, -radius)
+		end
+	end, function()
+		base:Destroy()
+		fill:Destroy()
+		for _, p in rim do
+			p:Destroy()
+		end
+	end)
+end
+
+-- faixa a frente de quem vai investir ou estocar
+local function warnLine(root: BasePart, low: number, wide: number, long: number, time: number, lock: number)
+	local base, fill = piece(Vector3.new(wide, 0.08, long), root.CFrame, RED, 0.72), piece(Vector3.new(wide, 0.08, 0.1), root.CFrame, HOT, 0.5)
+	local from = root.CFrame
+	animate(time, function(x)
+		if root.Parent and x * time < lock then
+			local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+			if look.Magnitude > 0.1 then
+				from = CFrame.lookAt(root.Position, root.Position + look)
+			end
+		end
+		base.CFrame = from * CFrame.new(0, 0.24 - low, -long / 2)
+		fill.Size = Vector3.new(wide, 0.08, math.max(0.1, long * x))
+		fill.CFrame = from * CFrame.new(0, 0.3 - low, -long * x / 2)
+	end, function()
+		base:Destroy()
+		fill:Destroy()
+	end)
+end
+
+-- o chao racha: fendas acesas, lascas de pedra e poeira
+local function crack(at: Vector3, radius: number)
+	shake(2.6, at)
+	local glow = disc(at + Vector3.new(0, 0.2, 0), radius * 0.4, 0.1, HOT, 0.2)
+	animate(0.4, function(x)
+		local r = radius * (0.8 + 1.3 * (1 - (1 - x) ^ 3))
+		glow.Size, glow.Transparency = Vector3.new(0.1, r, r), 0.2 + 0.8 * x
+	end, function()
+		glow:Destroy()
+	end)
+	for i = 1, 9 do
+		local a = i / 9 * 2 * math.pi + random:NextNumber(-0.25, 0.25)
+		local from, turn = at, a
+		for k = 1, 3 do
+			local long = radius * random:NextNumber(0.24, 0.38)
+			turn += random:NextNumber(-0.5, 0.5)
+			local to = from + Vector3.new(math.cos(turn), 0, math.sin(turn)) * long
+			local p = piece(Vector3.new(0.6 - k * 0.14, 0.1, long), CFrame.lookAt((from + to) / 2, to) + Vector3.new(0, 0.2, 0), RED, 0)
+			TweenService:Create(p, TweenInfo.new(1.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Transparency = 1, Color = rgb(60, 10, 16) }):Play()
+			Debris:AddItem(p, 1.4)
+			from = to
+		end
+	end
+	for _ = 1, 12 do
+		local a, s = random:NextNumber(0, 2 * math.pi), random:NextNumber(0.5, 1.5)
+		local r = radius * random:NextNumber(0.3, 0.9)
+		local p = piece(Vector3.new(s, s * 0.8, s * 1.2), CFrame.new(at), rgb(86, 88, 100), 0)
+		p.Material = Enum.Material.Slate
+		local start, dir = at + Vector3.new(math.cos(a), 0, math.sin(a)) * r, Vector3.new(math.cos(a), 0, math.sin(a)) * random:NextNumber(3, 8)
+		local up, spin = random:NextNumber(12, 24), CFrame.Angles(random:NextNumber(3, 9), random:NextNumber(3, 9), 0)
+		animate(0.8, function(x)
+			local t = x * 0.8
+			p.CFrame = CFrame.new(start + dir * x + Vector3.new(0, up * t - 32 * t * t, 0)) * CFrame.identity:Lerp(spin, x)
+			p.Transparency = smooth((x - 0.75) / 0.25)
+		end, function()
+			p:Destroy()
+		end)
+	end
+	burst(at + Vector3.new(0, 0.5, 0), 22, function(e)
+		e.Texture, e.Color = "rbxasset://textures/particles/smoke_main.dds", ColorSequence.new(rgb(120, 112, 124))
+		e.Size, e.Transparency = NumberSequence.new(2, 5), NumberSequence.new(0.6, 1)
+		e.Lifetime, e.Speed, e.Drag, e.SpreadAngle = NumberRange.new(0.5, 1), NumberRange.new(radius, radius * 2.4), 4, Vector2.new(180, 10)
+		e.EmissionDirection = Enum.NormalId.Front
+	end)
+end
+
+-- pilar de fogo rubro
+local function pillar(at: Vector3, radius: number)
+	shake(1.2, at)
+	Sons.tocar("erupcao", at)
+	local outer, core = disc(at, radius * 0.5, 1, RED, 0.35), disc(at, radius * 0.3, 1, rgb(255, 224, 190), 0.05)
+	animate(0.55, function(x)
+		local high, thin = 26 * (1 - (1 - math.min(1, x * 3)) ^ 3) + 0.1, 1 - smooth((x - 0.35) / 0.65)
+		for p, k in { [outer] = 1.7, [core] = 0.8 } do
+			local r = radius * k * thin + 0.05
+			p.Size, p.CFrame = Vector3.new(high, r, r), CFrame.new(at + Vector3.new(0, high / 2, 0)) * FLAT
+		end
+	end, function()
+		outer:Destroy()
+		core:Destroy()
+	end)
+	burst(at + Vector3.new(0, 1, 0), 26, function(e)
+		e.Texture, e.Color = "rbxasset://textures/particles/fire_main.dds", ColorSequence.new(HOT, RED)
+		e.Size, e.Transparency = NumberSequence.new(2.4, 0), NumberSequence.new(0.1, 1)
+		e.Lifetime, e.Speed, e.SpreadAngle, e.LightEmission = NumberRange.new(0.35, 0.8), NumberRange.new(14, 34), Vector2.new(28, 28), 0.9
+	end)
+end
+
+-- onda baixa que corre pelo chao
+local function ring(at: Vector3, speed: number, reach: number)
+	local n = 40
+	local parts = {}
+	for i = 1, n do
+		local low = piece(Vector3.one, CFrame.new(at), RED, 0.15)
+		local high = piece(Vector3.one, CFrame.new(at), HOT, 0.35)
+		parts[i] = { low, high }
+	end
+	animate(reach / speed, function(x)
+		local r, fade = math.max(0.5, reach * x), smooth((x - 0.8) / 0.2)
+		local wide = 2 * r * math.tan(math.pi / n) + 0.2
+		for i, pair in parts do
+			local turn = CFrame.new(at) * CFrame.Angles(0, 2 * math.pi * i / n, 0)
+			local wave = 1 + 0.45 * math.sin(i * 2.4 + x * 30)
+			pair[1].Size, pair[1].CFrame = Vector3.new(wide, 1.7 * wave, 0.5), turn * CFrame.new(0, 0.85 * wave, -r)
+			pair[2].Size, pair[2].CFrame = Vector3.new(wide, 0.5, 1.6), turn * CFrame.new(0, 0.3, -r + 0.8)
+			pair[1].Transparency, pair[2].Transparency = 0.15 + 0.85 * fade, 0.35 + 0.65 * fade
+		end
+	end, function()
+		for _, pair in parts do
+			pair[1]:Destroy()
+			pair[2]:Destroy()
+		end
+	end)
+end
+
+-- um oco se levanta: circulo aceso e fumaca rubra que sobe
+local function rise(at: Vector3, scale: number)
+	Sons.tocar("erguer", at)
+	local mark = disc(at + Vector3.new(0, 0.2, 0), 2.6 * scale, 0.1, RED, 0.1)
+	local beam = disc(at, 1.4 * scale, 9 * scale, RED, 0.5)
+	beam.CFrame += Vector3.new(0, 4.5 * scale, 0)
+	animate(0.9, function(x)
+		mark.Transparency = 0.1 + 0.9 * x
+		local r = 2.8 * scale * (1 - smooth(x))
+		beam.Size, beam.Transparency = Vector3.new(9 * scale, r, r), 0.45 + 0.5 * x
+	end, function()
+		mark:Destroy()
+		beam:Destroy()
+	end)
+	burst(at + Vector3.new(0, 0.5, 0), 24, function(e)
+		e.Texture, e.Color = "rbxasset://textures/particles/smoke_main.dds", ColorSequence.new(rgb(150, 24, 40), rgb(30, 10, 16))
+		e.Size, e.Transparency = NumberSequence.new(1.6 * scale, 3.4 * scale), NumberSequence.new(0.35, 1)
+		e.Lifetime, e.Speed, e.SpreadAngle = NumberRange.new(0.6, 1.3), NumberRange.new(3, 11), Vector2.new(50, 50)
+	end)
+end
+
+local function arrow(from: Vector3, dir: Vector3, speed: number, reach: number)
+	local shaft = piece(Vector3.new(0.14, 0.14, 3), CFrame.lookAt(from, from + dir), rgb(255, 96, 84), 0)
+	local a, b, trail = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Trail")
+	a.Position, b.Position = Vector3.new(0, 0.22, 1), Vector3.new(0, -0.22, 1)
+	trail.Attachment0, trail.Attachment1, trail.Lifetime, trail.LightEmission, trail.FaceCamera = a, b, 0.16, 1, true
+	trail.Color, trail.Transparency = ColorSequence.new(HOT, RED), NumberSequence.new(0.2, 1)
+	a.Parent, b.Parent, trail.Parent = shaft, shaft, shaft
+	shaft:AddTag("FlechaOca")
+	animate(reach / speed, function(x)
+		if shaft.Parent then
+			shaft.CFrame = CFrame.lookAt(from, from + dir) + dir * reach * x
+		end
+	end, function()
+		Debris:AddItem(shaft, 0.5) -- fica cravada um instante
+	end)
+end
+
+local function heal(at: Vector3)
+	burst(at, 18, function(e)
+		e.Texture, e.Color, e.LightEmission = "rbxasset://textures/particles/sparkles_main.dds", ColorSequence.new(rgb(255, 130, 140)), 1
+		e.Size, e.Lifetime, e.Speed, e.SpreadAngle = NumberSequence.new(0.6, 0), NumberRange.new(0.5, 1), NumberRange.new(4, 9), Vector2.new(180, 180)
+	end)
+end
+
+-- os golpes com aviso: a area aparece presa ao corpo ate ele parar de mirar
+attackRemote.OnClientEvent:Connect(function(model: Model?, name: string, _armored: boolean?, pace: number?)
+	local kind = model and Inimigos[model:GetAttribute("Inimigo") or ""]
+	local attack = kind and kind.ataques[name]
+	local root = model and model:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not attack or not attack.aviso or not root then
+		return
+	end
+	local low, time = 3 * (kind.escala or 1), attack.acerto / (pace or 1)
+	if attack.circulo then
+		local last: Vector3? = nil
+		local start = os.clock()
+		warnCircle(root.Position, attack.circulo[1], time, function()
+			if root.Parent and (os.clock() - start < time - 0.15 or not last) then
+				last = (root.CFrame * CFrame.new(0, -low, -attack.circulo[2])).Position
+			end
+			return last
+		end)
+	else
+		local wide, long = if attack.faixa then attack.faixa[1] else attack.caixa.X, if attack.faixa then attack.faixa[2] else attack.caixa.Z
+		warnLine(root, low, wide, long, time, time - 0.18)
+	end
+end)
+
+local EVENTS: { [string]: (...any) -> () } = {
+	titulo = showTitle,
+	aviso = function(text)
+		showNotice(text)
+	end,
+	ponto = function()
+		showNotice("Ponto de retorno", GOLD)
+	end,
+	item = showItem,
+	chefe = setBoss,
+	nasce = rise,
+	racha = crack,
+	anel = ring,
+	flecha = arrow,
+	flechaFim = function(at)
+		for _, shaft in CollectionService:GetTagged("FlechaOca") do
+			if (shaft :: BasePart).Position ~= nil and ((shaft :: BasePart).Position - at).Magnitude < 12 then
+				shaft:Destroy()
+			end
+		end
+	end,
+	pilar = function(at, radius, time, quiet)
+		warnCircle(at, radius, time)
+		if not quiet then
+			task.delay(time, pillar, at, radius)
+		end
+	end,
+	rugido = function(at)
+		shake(3, at)
+		for i = 0, 2 do
+			task.delay(i * 0.14, function()
+				local ball = piece(Vector3.one, CFrame.new(at), RED, 0.6, Enum.PartType.Ball)
+				ball.Material = Enum.Material.ForceField
+				animate(0.6, function(x)
+					ball.Size, ball.Transparency = Vector3.one * (6 + 64 * (1 - (1 - x) ^ 2)), 0.3 + 0.7 * x
+				end, function()
+					ball:Destroy()
+				end)
+			end)
+		end
+	end,
+	orbe = function(at)
+		heal(at)
+		Sons.tocar("acende", at)
+	end,
+	cura = function()
+		showNotice("Vida restaurada", rgb(150, 230, 255))
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root then
+			heal(root.Position)
+			Sons.tocar("acende", root.Position)
+		end
+	end,
+	portao = function(model: Instance?, open)
+		local part = model and model:FindFirstChildWhichIsA("BasePart", true)
+		if part then
+			Sons.tocar(if open then "terremoto" else "caixaoFecha", part.Position)
+			shake(if open then 0.8 else 1.6, part.Position)
+		end
+	end,
+	bau = function(chest: Model?)
+		if chest then
+			local at = chest:GetPivot().Position
+			Sons.tocar("caixaoFecha", at)
+			burst(at + Vector3.new(0, 2, 0), 40, function(e)
+				e.Texture, e.Color, e.LightEmission = "rbxasset://textures/particles/sparkles_main.dds", ColorSequence.new(GOLD), 1
+				e.Size, e.Lifetime, e.Speed = NumberSequence.new(0.5, 0), NumberRange.new(0.8, 1.8), NumberRange.new(8, 18)
+				e.SpreadAngle, e.Acceleration = Vector2.new(40, 40), Vector3.new(0, -14, 0)
+			end)
+		end
+	end,
+	escurece = function()
+		black.BackgroundTransparency = 0
+		task.delay(0.7, function()
+			TweenService:Create(black, TweenInfo.new(0.7), { BackgroundTransparency = 1 }):Play()
+		end)
+	end,
+}
+event.OnClientEvent:Connect(function(kind: string, ...)
+	local act = EVENTS[kind]
+	if act then
+		act(...)
+	end
+end)
+
+if not castle then
+	return
+end
+
+---------------------------------------------------------------- objetivo, paredes de energia, alavancas, portal de saida
+
+local function showGoal()
+	local text = castle:GetAttribute("Objetivo")
+	goal.Visible = player:GetAttribute("NaMasmorra") == true and text ~= nil
+	goal.Text = text or ""
+end
+castle:GetAttributeChangedSignal("Objetivo"):Connect(showGoal)
+player:GetAttributeChangedSignal("NaMasmorra"):Connect(function()
+	showGoal()
+	if not player:GetAttribute("NaMasmorra") then
+		setBoss(nil)
+	end
+end)
+
+local function watchSeal(wall: Instance)
+	if wall:IsA("BasePart") and wall:GetAttribute("Selo") then
+		wall.Transparency = if wall:GetAttribute("Ligado") then -0.6 else 1
+		wall:GetAttributeChangedSignal("Ligado"):Connect(function()
+			local on = wall:GetAttribute("Ligado")
+			TweenService:Create(wall, TweenInfo.new(0.5), { Transparency = if on then -0.6 else 1 }):Play()
+			if on then
+				Sons.tocar("trava", wall.Position)
+			end
+		end)
+	end
+end
+local gates = castle:WaitForChild("Portoes")
+gates.ChildAdded:Connect(watchSeal)
+for _, wall in gates:GetChildren() do
+	watchSeal(wall)
+end
+
+local function watchLever(lever: Instance)
+	local stick, ball = lever:WaitForChild("Cabo") :: BasePart, lever:WaitForChild("Bola") :: BasePart
+	local axis = stick:GetAttribute("Eixo") :: CFrame
+	local offsets = { [stick] = axis:ToObjectSpace(stick.CFrame), [ball] = axis:ToObjectSpace(ball.CFrame) }
+	lever:GetAttributeChangedSignal("Puxada"):Connect(function()
+		local down = lever:GetAttribute("Puxada") == true
+		if down then
+			Sons.tocar("destrava", stick.Position)
+		end
+		animate(0.5, function(x)
+			local a = math.rad(-76) * (if down then smooth(x) else 1 - smooth(x))
+			for p, offset in offsets do
+				p.CFrame = axis * CFrame.Angles(a, 0, 0) * offset
+			end
+		end)
+		ball.Color = if down then rgb(110, 255, 170) else RED
+	end)
+end
+CollectionService:GetInstanceAddedSignal("Alavanca"):Connect(watchLever)
+for _, lever in CollectionService:GetTagged("Alavanca") do
+	task.spawn(watchLever, lever)
+end
+
+-- conferido de tempos em tempos, porque o portal so chega ao cliente quando se esta perto
+local function showExit()
+	local room = castle:FindFirstChild("10 Tesouro")
+	local portal = room and room:FindFirstChild("PortalSaida")
+	local gate = portal and portal:FindFirstChild("Fenda") :: BasePart?
+	if gate then
+		local on = castle:GetAttribute("SaidaAberta") == true
+		gate.Transparency = if on then 0.25 else 1
+		local light = gate:FindFirstChildOfClass("PointLight")
+		if light then
+			light.Enabled = on
+		end
+	end
+end
+
+---------------------------------------------------------------- armadilhas: posicao pelo relogio do servidor
+
+local homes: { [BasePart]: CFrame } = {}
+local heard: { [Instance]: number } = {}
+local function home(part: BasePart): CFrame
+	homes[part] = homes[part] or part.CFrame
+	return homes[part]
+end
+
+local nearTraps: { Instance } = {}
+RunService.PreRender:Connect(function()
+	if #nearTraps == 0 then
+		return
+	end
+	local clock = workspace:GetServerTimeNow()
+	for _, trap in nearTraps do
+		local period, phase = trap:GetAttribute("Periodo") :: number, trap:GetAttribute("Fase") :: number
+		local spikes, axis = trap:FindFirstChild("Base") :: BasePart?, trap:FindFirstChild("Eixo") :: BasePart?
+		if spikes then
+			-- quietos; as pontas espiam e tremem; sobem de vez; descem
+			local turn = clock / period + phase
+			local t = turn % 1
+			local up = if t < 0.44 then 0 elseif t < 0.64 then 0.16 + 0.03 * math.sin(clock * 50) elseif t < 0.68 then 0.16 + 0.84 * (t - 0.64) / 0.04 elseif t < 0.9 then 1 else 1 - (t - 0.9) / 0.1
+			spikes.CFrame = home(spikes) + Vector3.new(0, 2.95 * up, 0)
+			local n = math.floor(turn + 0.36)
+			if heard[trap] ~= n then
+				if heard[trap] then
+					Sons.tocar("corteFaca", spikes.Position)
+				end
+				heard[trap] = n
+			end
+		elseif axis then
+			local angle = math.rad(trap:GetAttribute("Angulo") :: number) * math.sin(2 * math.pi * (clock / period + phase))
+			axis.CFrame = home(axis) * CFrame.Angles(0, 0, angle)
+			local n = math.floor((clock / period + phase) * 2 + 0.12)
+			if heard[trap] ~= n then
+				if heard[trap] then
+					Sons.tocar("machado", (axis.CFrame * CFrame.new(0, -14, 0)).Position)
+				end
+				heard[trap] = n
+			end
+		end
+	end
+end)
+
+---------------------------------------------------------------- o que esta longe fica apagado
+
+local depth = (castle:GetAttribute("Origem") :: CFrame).Position
+while true do
+	local camera = workspace.CurrentCamera
+	if camera then
+		local at = camera.CFrame.Position
+		local below = at.Y < depth.Y + 95 and at.Z < depth.Z + 120
+		setLight(below)
+		showExit()
+		table.clear(nearTraps)
+		if below then
+			for _, tag in { "Espinhos", "Pendulo" } do
+				for _, trap in CollectionService:GetTagged(tag) do
+					local part = trap:FindFirstChildWhichIsA("BasePart", true)
+					if part and (part.Position - at).Magnitude < 130 then
+						table.insert(nearTraps, trap)
+					end
+				end
+			end
+		end
+		for _, torch in CollectionService:GetTagged("Tocha") do
+			local core = torch:FindFirstChild("Brasa") :: BasePart?
+			if core then
+				local close = below and (core.Position - at).Magnitude < 125
+				for _, light in core:GetChildren() do
+					if light:IsA("Light") then
+						light.Enabled = close
+					end
+				end
+			end
+		end
+	end
+	task.wait(0.4)
+end

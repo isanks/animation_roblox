@@ -1,7 +1,8 @@
 --!strict
 -- Combate no servidor: dano da espada e da skill, e o boneco que revida. O cliente so avisa o que
 -- usou; quem foi atingido, quanto perdeu e para onde foi empurrado e decidido aqui.
--- Alvos sao os modelos com a tag "Alvo".
+-- Alvos sao os modelos com a tag "Alvo". Os que tem o atributo Inimigo (modulo Inimigos) sao da dungeon: morrem de verdade e
+-- quem pensa por eles e CerebroInimigos.
 -- Destino: ServerScriptService
 
 local CollectionService = game:GetService("CollectionService")
@@ -18,6 +19,8 @@ type Blow = Push & { golpe: number, dano: number, pausa: number, reacao: number 
 -- os golpes do combo de cada arma ficam no modulo Armas
 local Mira = require(ReplicatedStorage:WaitForChild("Mira") :: ModuleScript) :: any
 local Armas = require(ReplicatedStorage:WaitForChild("Armas") :: ModuleScript) :: any
+local Inimigos = require(ReplicatedStorage:WaitForChild("Inimigos") :: ModuleScript) :: any
+local Masmorra = require(script.Parent:WaitForChild("Masmorra") :: ModuleScript) :: any
 -- emVolta = a caixa fica centrada no jogador e empurra para fora; sem isso, ela fica a frente dele
 -- raio = abertura que precisa acertar: um raio corre pelo chao e so quem ele pega entra na cena e leva o dano
 -- (cena = segundos do acerto ate o golpe; erro = recarga quando nao pega ninguem). Durante a cena o jogador nao leva dano.
@@ -107,6 +110,7 @@ local DEFEAT_TIME = 2.6
 local CHASE_SPEED, REACH = 10, 4.6
 local GIVE_UP_TIME, GIVE_UP_DISTANCE = 12, 55
 local RESET_TIME = 6
+local DODGE, DODGE_REST = 0.3, 0.65 -- o dash atravessa golpes por esse tempo; o intervalo minimo entre duas esquivas
 
 Players.RespawnTime = 3
 
@@ -209,6 +213,16 @@ type Target = {
 	step: number,
 	returnStart: number?,
 	release: (() -> ())?, -- acorrentado: solta
+	tall: number, -- quanto o centro do corpo fica acima do de um boneco comum
+	-- so nos inimigos da dungeon (ver CerebroInimigos)
+	kind: any?,
+	dead: boolean?,
+	postura: number?,
+	exposto: number?,
+	fase: number?,
+	usados: { [string]: number }?,
+	lado: number?,
+	fixo: boolean?,
 }
 local targets: { [Instance]: Target } = {}
 
@@ -242,7 +256,19 @@ local function addTarget(instance: Instance)
 	align.CFrame = root.CFrame.Rotation
 	align.Parent = root
 
+	local kind = Inimigos[instance:GetAttribute("Inimigo") or ""]
+	if kind then
+		humanoid.WalkSpeed = kind.velocidade
+	end
+
 	targets[instance] = {
+		kind = kind,
+		tall = 3 * (instance:GetScale() - 1),
+		postura = 0,
+		fase = 1,
+		usados = {},
+		lado = if math.random() < 0.5 then 1 else -1,
+		fixo = instance:GetAttribute("Fixo") == true,
 		model = instance,
 		humanoid = humanoid,
 		root = root,
@@ -257,7 +283,7 @@ local function addTarget(instance: Instance)
 		attacking = false,
 		armored = false,
 		hitsTaken = 0,
-		nextAttack = 0,
+		nextAttack = if kind then os.clock() + 0.9 + math.random() else 0,
 		step = 1,
 	}
 end
@@ -289,17 +315,20 @@ end
 
 local function strike(attacker: Player, direction: Vector3, target: Target, blow: Blow & { giro: boolean?, caido: number? })
 	local now = os.clock()
-	if now < target.downUntil then
+	if now < target.downUntil or target.dead or target.model:GetAttribute("Dormindo") then
 		return
 	end
-	local health = target.humanoid.Health - blow.dano
+	local kind = target.kind
+	local boss = kind ~= nil and kind.chefe == true
+	local damage = math.round(blow.dano * (1 + ((attacker:GetAttribute("BonusDano") :: number?) or 0)) * (if now < (target.exposto or 0) then 1.5 else 1))
+	local health = target.humanoid.Health - damage
 	local defeated = health <= 0
-	local launched = defeated or blow.subida > 0
-	local resisted = target.armored and not launched -- leva o dano, mas nao para o golpe que esta dando
-	if launched and target.release then
+	local launched = (defeated or blow.subida > 0) and not boss -- o chefe nao voa
+	local resisted = boss or target.armored and not launched -- leva o dano, mas nao para o golpe que esta dando
+	if (launched or boss and blow.subida > 0) and target.release then
 		target.release() -- arrancado das correntes
 	end
-	target.humanoid.Health = math.max(1, health) -- nao morre: cai e volta
+	target.humanoid.Health = math.max(1, health) -- o boneco nao morre: cai e volta
 	target.lastHit, target.foe, target.returnStart = now, attacker, nil
 
 	if not resisted then
@@ -310,7 +339,18 @@ local function strike(attacker: Player, direction: Vector3, target: Target, blow
 		target.humanoid:Move(Vector3.zero)
 		face(target, -direction)
 	end
-	if defeated then
+	if defeated and kind then
+		target.dead, target.downUntil = true, math.huge
+		target.attackToken += 1
+		target.attacking = false
+		target.push.Enabled = false
+		target.humanoid:Move(Vector3.zero)
+		target.model:SetAttribute("Derrotado", true)
+		if boss then
+			attackRemote:FireAllClients(target.model, kind.morte, true, 1)
+		end
+		task.spawn(Masmorra.morreu, target, attacker)
+	elseif defeated then
 		target.downUntil = now + DEFEAT_TIME + 2.1
 		target.model:SetAttribute("Derrotado", true)
 		task.delay(DEFEAT_TIME, function()
@@ -319,8 +359,14 @@ local function strike(attacker: Player, direction: Vector3, target: Target, blow
 		end)
 	elseif launched then
 		target.downUntil = now + (blow.caido or DOWN_TIME)
+	elseif boss and kind.postura and now >= (target.exposto or 0) then
+		target.postura = (target.postura or 0) + damage
+		target.model:SetAttribute("Postura", math.min(1, target.postura :: number / kind.postura))
+		if target.postura :: number >= kind.postura then
+			Masmorra.quebrar(target)
+		end
 	end
-	if launched then
+	if launched and not target.dead then
 		target.hitsTaken, target.step = 0, 1
 		target.nextAttack = target.downUntil + 0.4
 		setGroup(target.model, DOWN_GROUP)
@@ -333,15 +379,19 @@ local function strike(attacker: Player, direction: Vector3, target: Target, blow
 	impactRemote:FireAllClients(target.model, {
 		golpe = blow.golpe,
 		reacao = if resisted then 0 elseif defeated then 4 else blow.reacao,
-		dano = blow.dano,
+		dano = damage,
 		pausa = blow.pausa,
 		derrotado = defeated,
 		giro = blow.giro,
 		atacante = attacker,
-		ponto = target.root.Position - direction * 0.8 + Vector3.new(0, 0.4, 0),
+		ponto = target.root.Position - direction * (0.8 + target.tall * 0.3) + Vector3.new(0, 0.4, 0),
 	})
 	if not resisted and not target.release then
-		task.spawn(knock, target, direction, if defeated and blow.subida == 0 then DEFEAT else blow)
+		local push: Push = if defeated and blow.subida == 0 then DEFEAT else blow
+		if kind and kind.peso then -- os grandes recuam menos
+			push = { empurrao = push.empurrao * kind.peso, duracao = push.duracao, subida = push.subida * (0.5 + kind.peso / 2) }
+		end
+		task.spawn(knock, target, direction, push)
 	end
 end
 
@@ -455,6 +505,12 @@ end
 -- Acorrenta o alvo no chao por `duration`. Quem estava no ar e puxado para baixo; quem estava caido fica de pe.
 -- Golpes comuns acertam sem empurrar; um golpe que lanca arrebenta as correntes. Atributo para os clientes: "Travado".
 local function bind(target: Target, duration: number, kind: string?)
+	if target.dead or target.model:GetAttribute("Dormindo") then
+		return
+	end
+	if target.kind and target.kind.chefe then
+		duration *= 0.5
+	end
 	if target.release then
 		target.release()
 	end
@@ -477,7 +533,7 @@ local function bind(target: Target, duration: number, kind: string?)
 	rope.Attachment0 = target.push.Attachment0
 	rope.MaxForce, rope.MaxVelocity, rope.Responsiveness = 1e6, 55, 30
 	local float = kind == "Bolha" -- sobe devagar e fica boiando
-	rope.Position = Vector3.new(at.X, if ground then ground.Position.Y + (if float then 6.5 else 3) else at.Y, at.Z)
+	rope.Position = Vector3.new(at.X, if ground then ground.Position.Y + target.tall + (if float then 6.5 else 3) else at.Y, at.Z)
 	if float then
 		rope.MaxVelocity, rope.Responsiveness = 14, 8
 	end
@@ -507,6 +563,7 @@ local function hold(player: Player, from: CFrame, list: { Target }, duration: nu
 	local params = RaycastParams.new()
 	params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, bodies()
 	for i, target in list do
+		local from = from + Vector3.new(0, target.tall, 0) -- os grandes ficam com os pes na mesma altura
 		if target.release then
 			target.release()
 		end
@@ -527,7 +584,7 @@ local function hold(player: Player, from: CFrame, list: { Target }, duration: nu
 		rope.Position = at
 		rope.Parent = target.root
 		ropes[i] = rope
-		local airborne = workspace:Raycast(at, Vector3.new(0, -4.2, 0), params) == nil
+		local airborne = workspace:Raycast(at, Vector3.new(0, -4.2 - target.tall, 0), params) == nil
 		target.model:SetAttribute("Erguido", if airborne then true else nil)
 		target.model:SetAttribute("Preso", player.UserId)
 		-- varios alvos ficam lado a lado
@@ -787,7 +844,8 @@ skillRemote.OnServerEvent:Connect(function(player: Player, name: unknown)
 	end
 end)
 
--- O dash e a arma guardada nao mudam o combate: o servidor so repassa.
+-- O dash atravessa golpes por um instante (DODGE). A arma guardada nao muda o combate: o servidor so repassa.
+local dodging: { [Player]: number } = {}
 local lastDash: { [Player]: number } = {}
 dashRemote.OnServerEvent:Connect(function(player: Player, direction: unknown)
 	local now = os.clock()
@@ -795,6 +853,9 @@ dashRemote.OnServerEvent:Connect(function(player: Player, direction: unknown)
 		return
 	end
 	lastDash[player] = now
+	if now > (dodging[player] or 0) + DODGE_REST - DODGE then
+		dodging[player] = now + DODGE
+	end
 	local level = flat(direction)
 	if level.Magnitude > 0.1 then
 		show(player, "dash", level.Unit)
@@ -843,9 +904,51 @@ weaponRemote.OnServerEvent:Connect(function(player: Player, drawn: unknown)
 end)
 
 Players.PlayerRemoving:Connect(function(player)
-	lastDash[player] = nil
+	lastDash[player], dodging[player] = nil, nil
 	last[player], skillReady[player], protected[player] = nil, nil, nil
 end)
+
+-- Fere um jogador, se ele nao estiver protegido. Devolve se pegou.
+local function wound(player: Player, amount: number, blow: number, heavy: boolean, look: Vector3): boolean
+	local root, humanoid = living(player)
+	local now = os.clock()
+	if not root or not humanoid or now <= (protected[player] or 0) or now <= (dodging[player] or 0) then
+		return false
+	end
+	local damage = amount * (1 - math.min(0.6, (player:GetAttribute("BonusGuarda") :: number?) or 0))
+	damage = math.ceil(if Invocados.guardado(player) then damage / 2 else damage)
+	humanoid.Health = math.max(0, humanoid.Health - damage)
+	impactRemote:FireAllClients(player.Character, {
+		golpe = blow,
+		reacao = 0,
+		dano = damage,
+		pausa = 0,
+		derrotado = humanoid.Health <= 0,
+		forte = heavy,
+		direcao = look,
+		ponto = root.Position - look * 0.8 + Vector3.new(0, 0.5, 0),
+	})
+	return true
+end
+
+-- Dungeon -----------------------------------------------------------------------
+
+Masmorra.iniciar({
+	targets = targets, living = living, bodies = bodies, knock = knock, ferir = wound, attackRemote = attackRemote, evento = remote("Masmorra"),
+	-- derruba de vez, sem ninguem ter batido
+	derrubar = function(model: Model)
+		local target = targets[model]
+		if target and not target.dead then
+			target.dead, target.downUntil = true, math.huge
+			target.attackToken += 1
+			target.humanoid:Move(Vector3.zero)
+			model:SetAttribute("Derrotado", true)
+			impactRemote:FireAllClients(model, { golpe = 9, reacao = 4, dano = 0, pausa = 0.05, derrotado = true, ponto = target.root.Position })
+			task.spawn(knock, target, -target.root.CFrame.LookVector, DEFEAT)
+			task.delay(2.6, model.Destroy, model)
+		end
+	end,
+})
 
 -- O boneco revida ---------------------------------------------------------------
 
@@ -869,22 +972,9 @@ local function hurtPlayers(target: Target, attack: Attack)
 				player = candidate
 			end
 		end
-		local root, humanoid = living(player)
-		if player and root and humanoid and not seen[player] and os.clock() > (protected[player] or 0) then
+		if player and not seen[player] then
 			seen[player] = true
-			local look = flat(target.root.CFrame.LookVector).Unit
-			local damage = if Invocados.guardado(player) then math.ceil(attack.dano / 2) else attack.dano
-			humanoid.Health = math.max(0, humanoid.Health - damage)
-			impactRemote:FireAllClients(player.Character, {
-				golpe = attack.golpe,
-				reacao = 0,
-				dano = damage,
-				pausa = 0,
-				derrotado = humanoid.Health <= 0,
-				forte = attack.forte,
-				direcao = look,
-				ponto = root.Position - look * 0.8 + Vector3.new(0, 0.5, 0),
-			})
+			wound(player, attack.dano, attack.golpe, attack.forte, flat(target.root.CFrame.LookVector).Unit)
 		end
 	end
 end
@@ -987,6 +1077,10 @@ while true do
 	task.wait(0.1)
 	local now = os.clock()
 	for _, target in targets do
-		think(target, now)
+		if target.kind then
+			Masmorra.pensar(target, now)
+		else
+			think(target, now)
+		end
 	end
 end

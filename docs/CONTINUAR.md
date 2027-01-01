@@ -1,12 +1,12 @@
 # Continuar daqui
 
-Passagem para outra sessão ou conta do Claude. Estado em 01/01/2027, depois do machado, das adagas e dos modelos novos das armas e dos esqueletos.
+Passagem para outra sessão ou conta do Claude. Estado em 01/01/2027, depois da dungeon do castelo.
 
 ## Mensagem para colar na outra conta
 
 ```text
 Abra a pasta do repositório animation_roblox (https://github.com/isanks/animation_roblox) e leia, nesta ordem:
-docs/CONTINUAR.md, README.md e docs/esboco-skills.md.
+docs/CONTINUAR.md, README.md, docs/dungeons.md e docs/esboco-skills.md.
 Responda em português. Trabalhe direto na main, sem branches.
 Confira se o Roblox Studio está conectado e se o lugar aberto tem os mesmos scripts do repositório.
 Armas e esqueletos já estão lisos, feitos por código com `Malhas`. Agora tudo está sendo refeito a partir de referências, uma peça por vez e com vídeo de cada uma (lista em "Em aberto").
@@ -42,7 +42,9 @@ A seguir:
 
 Andar e correr de mãos livres já são próprios (`freeGait` no gerador): os dois braços balançam, o corpo vira para onde anda e deita na curva. Com a arma na mão, o corpo mira pela câmera.
 
-1. dungeons: o primeiro andar é um castelo com cavaleiros, armadilhas, chefe e recompensa. Depois isso vai para o jogo publicado.
+1. conferir a dungeon na tela e filmar. O 1º andar, o Castelo dos Ocos, está pronto e testado pelo código (ver [dungeons.md](dungeons.md));
+2. acertar a dificuldade depois de alguém jogar;
+3. levar para o jogo publicado (precisa de acesso à conta) e desenhar o 2º andar.
 
 Cada arma tem a sua cor de efeito: espada roxo-azulado, lança ciano, machado dourado, cajado rubi, Astral azul e ouro, necromante verde, adagas brasa.
 

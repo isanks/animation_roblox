@@ -41,13 +41,16 @@ for _, handle in ReplicatedStorage:WaitForChild("ArmasModelos"):GetChildren() do
 	end)
 end
 
-for _, model in ReplicatedStorage:WaitForChild("InvocadosModelos"):GetChildren() do
-	task.spawn(function()
-		if Malhas.falta(model) then
-			local ok, why = pcall(Esqueletos.vestir, model)
-			if not ok then
-				warn("Malhas: nao consegui refazer " .. model.Name .. ": " .. tostring(why))
+local Ocos = require(ServerStorage:WaitForChild("ModelosInimigos") :: ModuleScript) :: any
+for folder, maker in { InvocadosModelos = Esqueletos, InimigosModelos = Ocos } :: { [string]: any } do
+	for _, model in ReplicatedStorage:WaitForChild(folder):GetChildren() do
+		task.spawn(function()
+			if Malhas.falta(model) then
+				local ok, why = pcall(maker.vestir, model)
+				if not ok then
+					warn("Malhas: nao consegui refazer " .. model.Name .. ": " .. tostring(why))
+				end
 			end
-		end
-	end)
+		end)
+	end
 end
