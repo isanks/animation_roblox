@@ -341,14 +341,14 @@ local function warnCircle(at: Vector3, radius: number, time: number, follow: (()
 end
 
 -- faixa a frente de quem vai investir ou estocar
-local function warnLine(root: BasePart, low: number, wide: number, long: number, time: number, lock: number)
+local function warnLine(root: BasePart, low: number, wide: number, long: number, time: number, lock: number, turn: number)
 	local base, fill = piece(Vector3.new(wide, 0.08, long), root.CFrame, RED, 0.72), piece(Vector3.new(wide, 0.08, 0.1), root.CFrame, HOT, 0.5)
 	local from = root.CFrame
 	animate(time, function(x)
 		if root.Parent and x * time < lock then
 			local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
 			if look.Magnitude > 0.1 then
-				from = CFrame.lookAt(root.Position, root.Position + look)
+				from = CFrame.lookAt(root.Position, root.Position + look) * CFrame.Angles(0, turn, 0)
 			end
 		end
 		base.CFrame = from * CFrame.new(0, 0.24 - low, -long / 2)
@@ -428,13 +428,14 @@ local function pillar(at: Vector3, radius: number)
 	end)
 end
 
--- onda baixa que corre pelo chao
-local function ring(at: Vector3, speed: number, reach: number)
+-- onda baixa que corre pelo chao; a do gelo e azul
+local ICE, FROST = rgb(70, 160, 255), rgb(214, 240, 255)
+local function ring(at: Vector3, speed: number, reach: number, icy: boolean?)
 	local n = 40
 	local parts = {}
 	for i = 1, n do
-		local low = piece(Vector3.one, CFrame.new(at), RED, 0.15)
-		local high = piece(Vector3.one, CFrame.new(at), HOT, 0.35)
+		local low = piece(Vector3.one, CFrame.new(at), if icy then ICE else RED, 0.15)
+		local high = piece(Vector3.one, CFrame.new(at), if icy then FROST else HOT, 0.35)
 		parts[i] = { low, high }
 	end
 	animate(reach / speed, function(x)
@@ -484,7 +485,6 @@ end
 
 -- o que voa: a flecha do besteiro, a brasa do feiticeiro e a lanca da dama. `flying` guarda como parar cada uma
 local flying: { [number]: () -> () } = {}
-local ICE, FROST = rgb(70, 160, 255), rgb(214, 240, 255)
 local function arrow(from: Vector3, dir: Vector3, speed: number, reach: number, shape: string?, id: number)
 	local ember, lance = shape == "brasa", shape == "gelo"
 	local frame = CFrame.lookAt(from, from + dir)
@@ -626,6 +626,39 @@ local function freeze(at: Vector3, radius: number)
 	end)
 end
 
+-- lanca de gelo que cai do ceu e se parte no chao; `time` = quando ela chega
+local function lance(at: Vector3, radius: number, time: number)
+	local drop = 0.34
+	task.delay(math.max(0, time - drop), function()
+		local folder = Instance.new("Folder")
+		folder.Name = "Efeito"
+		local put = Gelo.piece(folder, "lanca")
+		local trail = piece(Vector3.new(0.5, 22, 0.5), CFrame.new(at), FROST, 0.6)
+		folder.Parent = workspace
+		local lean = Vector3.new(random:NextNumber(-7, 7), 48, random:NextNumber(-7, 7))
+		local aim = CFrame.lookAt(at + lean, at, Vector3.xAxis)
+		animate(drop, function(x)
+			local spot = aim.Rotation + at + lean * (1 - x * x)
+			put(spot, 11, 1)
+			trail.CFrame = spot * CFrame.Angles(math.pi / 2, 0, 0) * CFrame.new(0, 15, 0)
+		end, function()
+			folder:Destroy()
+			trail:Destroy()
+			shake(1.3, at)
+			Sons.tocar("quebraGelo", at)
+			local list = {}
+			for i = 1, 6 do
+				local a = i / 6 * 2 * math.pi + random:NextNumber(-0.3, 0.3)
+				local out = Vector3.new(math.cos(a), 0, math.sin(a))
+				table.insert(list, { at + out * radius * 0.45, out * 0.8 + Vector3.yAxis, radius * random:NextNumber(0.55, 0.85), random:NextNumber(0, 0.04) })
+			end
+			thorns(list, 0.45)
+			Gelo.rachadura(at, radius, 0.7)
+			Gelo.chips(at + Vector3.yAxis, 7, 0.7, 12, at.Y)
+		end)
+	end)
+end
+
 -- a estatua racha e acorda
 local function awaken(at: Vector3)
 	shake(1.6, at)
@@ -671,6 +704,7 @@ attackRemote.OnClientEvent:Connect(function(model: Model?, name: string, _armore
 		local last: Vector3? = nil
 		local start = os.clock()
 		warnCircle(root.Position, attack.circulo[1], time, function()
+			-- o circulo segue o corpo ate ele parar de mirar
 			if root.Parent and (os.clock() - start < time - 0.15 or not last) then
 				last = (root.CFrame * CFrame.new(0, -low, -attack.circulo[2])).Position
 			end
@@ -678,7 +712,10 @@ attackRemote.OnClientEvent:Connect(function(model: Model?, name: string, _armore
 		end)
 	else
 		local wide, long = if attack.faixa then attack.faixa[1] else attack.caixa.X, if attack.faixa then attack.faixa[2] else attack.caixa.Z
-		warnLine(root, low, wide, long, time, time - 0.18)
+		local fan = if attack.leque and ((model :: Model):GetAttribute("Fase") or 1) :: number >= 2 then attack.leque else { 1, 0 }
+		for k = 1, fan[1] do
+			warnLine(root, low, wide, long, time, time - 0.18, math.rad(fan[2] * (k - (fan[1] + 1) / 2)))
+		end
 	end
 end)
 
@@ -693,7 +730,13 @@ local EVENTS: { [string]: (...any) -> () } = {
 	item = showItem,
 	chefe = setBoss,
 	nasce = rise,
-	racha = crack,
+	racha = function(at, radius, icy)
+		if icy then
+			freeze(at, radius)
+		else
+			crack(at, radius)
+		end
+	end,
 	anel = ring,
 	flecha = arrow,
 	flechaFim = function(id)
@@ -704,17 +747,29 @@ local EVENTS: { [string]: (...any) -> () } = {
 	espinhos = spikes,
 	geada = freeze,
 	desperta = awaken,
-	pilar = function(at, radius, time, quiet)
+	pilar = function(at, radius, time, quiet, icy)
 		warnCircle(at, radius, time)
-		if not quiet then
+		if quiet then
+			return
+		elseif icy then
+			lance(at, radius, time)
+		else
 			task.delay(time, pillar, at, radius)
 		end
 	end,
-	rugido = function(at)
+	rugido = function(at, icy)
 		shake(3, at)
+		if icy then -- a neve levanta em volta dele
+			burst(at - Vector3.new(0, 4, 0), 44, function(e)
+				e.Texture, e.Color = "rbxasset://textures/particles/smoke_main.dds", ColorSequence.new(rgb(232, 244, 255))
+				e.Size, e.Transparency = NumberSequence.new(3, 9), NumberSequence.new(0.5, 1)
+				e.Lifetime, e.Speed, e.Drag, e.SpreadAngle = NumberRange.new(0.8, 1.6), NumberRange.new(24, 46), 2.4, Vector2.new(180, 14)
+				e.EmissionDirection = Enum.NormalId.Front
+			end)
+		end
 		for i = 0, 2 do
 			task.delay(i * 0.14, function()
-				local ball = piece(Vector3.one, CFrame.new(at), RED, 0.6, Enum.PartType.Ball)
+				local ball = piece(Vector3.one, CFrame.new(at), if icy then ICE else RED, 0.6, Enum.PartType.Ball)
 				ball.Material = Enum.Material.ForceField
 				animate(0.6, function(x)
 					ball.Size, ball.Transparency = Vector3.one * (6 + 64 * (1 - (1 - x) ^ 2)), 0.3 + 0.7 * x

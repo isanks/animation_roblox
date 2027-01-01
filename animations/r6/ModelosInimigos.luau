@@ -1,6 +1,6 @@
 -- Armaduras e armas dos inimigos do castelo: os Ocos, armaduras vazias com um fogo rubro dentro. Feito com Malhas. Destino: ServerStorage
 -- vestir(modelo) tira as pecas "Osso" e desenha de novo, pelo nome do modelo. Medidas no espaco de cada membro: -Z e a frente.
--- Os outros inimigos ficam em ModelosMobs (castelo) e ModelosMobsGelo (vila), e entram aqui no fim.
+-- Os outros inimigos ficam em ModelosMobs (castelo), ModelosMobsGelo (vila) e ModelosChefes, e entram aqui no fim.
 
 local Malhas = require(game:GetService("ServerStorage").Malhas:Clone())
 local Neon, Metal, Fabric, Wood = Enum.Material.Neon, Enum.Material.Metal, Enum.Material.Fabric, Enum.Material.Wood
@@ -13,7 +13,6 @@ M.LISTA = {
 	Cavaleiro = { corpo = rgb(30, 30, 38) },
 	Besteiro = { corpo = rgb(44, 34, 34) },
 	Carrasco = { corpo = rgb(24, 22, 26), escala = 1.28 },
-	ReiOco = { corpo = rgb(18, 15, 20), escala = 1.75 },
 }
 
 local EYE = { rgb(255, 48, 60), Neon, "Nucleo" }
@@ -294,72 +293,10 @@ function M.Carrasco()
 	return c
 end
 
----------------------------------------------------------------- Rei Oco
-
-function M.ReiOco()
-	local c = corpo()
-	placas(c, { aco = BLACK, escuro = BLACK2, fio = GOLD, grossura = 1.05 })
-	local head, torso = c.Head, c.Torso
-	elmo(head, BLACK, BLACK2, GOLD, 1.02)
-	-- coroa partida: pontas altas, uma quebrada e uma faltando
-	filete(head, GOLD, 0.42, 0.68, 0.75, 0.07)
-	for i = 0, 8 do
-		if i ~= 5 then
-			local a = i / 9 * TAU + PI
-			local dir = V(math.sin(a), 0, math.cos(a))
-			local tall = if i == 0 then 1.5 elseif i == 4 then 0.5 elseif i % 2 == 0 then 1.15 else 0.8
-			local at = V(dir.X * 0.68, 0.44, dir.Z * 0.75)
-			head:tubo(GOLD, { at, at + dir * 0.06 + V(0, tall * 0.5, 0), at + dir * 0.2 + V(0, tall, 0) }, { 0.15, 0.1, if i == 4 then 0.07 else 0.006 }, { lados = 6 })
-			if i % 2 == 0 and i ~= 4 then
-				head:bola(EYE, at + dir * 0.1 + V(0, 0.16, 0), 0.19, nil, 0.6)
-			end
-		end
-	end
-	for s = -1, 1, 2 do -- fogo que escapa da fresta
-		head:chama(EYE, CFrame.new(0.52 * s, 0.12, -0.52) * CFrame.Angles(0.6, 0, -0.9 * s), 0.62, 0.13, 0.12)
-	end
-	-- peito rachado com o fogo dentro
-	torso:tubo(EYE, { V(0.1, 0.78, -0.72), V(-0.12, 0.52, -0.84), V(0.1, 0.3, -0.86), V(-0.06, 0.04, -0.78), V(0.08, -0.24, -0.66) }, { 0.01, 0.07, 0.1, 0.06, 0.005 }, { lados = 6, passo = 2 })
-	for _, crack in { { V(-0.1, 0.5, -0.84), V(-0.42, 0.62, -0.8), V(-0.66, 0.5, -0.72) }, { V(0.1, 0.3, -0.86), V(0.4, 0.2, -0.82), V(0.58, 0.34, -0.76) }, { V(-0.05, 0.05, -0.8), V(-0.34, -0.08, -0.74), V(-0.46, -0.26, -0.64) } } do
-		torso:tubo(EYE, crack, { 0.05, 0.03, 0.003 }, { lados = 5, passo = 2 })
-	end
-	-- ombreiras com pontas em leque
-	for s = -1, 1, 2 do
-		local arm = c[if s < 0 then "Left Arm" else "Right Arm"]
-		for i = -2, 2 do
-			local a = i * 0.42
-			arm:tubo(if i % 2 == 0 then GOLD else BLACK, { V(0.34 * s, 0.94, 0.3 * i), V(0.66 * s, 1.24, 0.4 * i), V((1.06 - math.abs(i) * 0.08) * s, 1.78 - math.abs(i) * 0.22, 0.5 * i + a * 0.2) }, { 0.15, 0.1, 0.005 }, { lados = 7 })
-		end
-		arm:bola(EYE, V(0.62 * s, 0.66, -0.34), V(0.14, 0.26, 0.26), nil, 0.7)
-	end
-	-- capa longa e rasgada, com gola de pele
-	pano(torso, RED, -1.15, 1.15, 1, -2.7, 0.62, 1.2, 3, 0.06)
-	pano(torso, RED2, -1.05, 1.05, 0.95, -2.3, 0.72, 0.9, 9, 0.05)
-	for i = 0, 10 do
-		local u = i / 10 * 2 - 1
-		torso:bola({ rgb(74, 64, 66), Fabric }, V(1.15 * u, 1.08 - 0.16 * u * u, 0.52 - 0.34 * math.abs(u) ^ 2), V(0.5, 0.42, 0.46), function(dir)
-			return 1 + 0.16 * math.noise(dir.X * 4 + i, dir.Y * 4, dir.Z * 4)
-		end, 0.9)
-	end
-	pano(torso, RED, -0.5, 0.5, -0.5, -1.95, -0.7, -0.24, 6)
-	torso:tubo(GOLD, { V(-0.5, -0.56, -0.72), V(0, -0.62, -0.8), V(0.5, -0.56, -0.72) }, 0.06, { lados = 6 })
-	-- montante: lamina larga, serrilhada perto da guarda, com o fogo no meio
-	local d = c.Espada
-	espada(d, STEEL, EDGE, GOLD, 5.6, 0.72, true)
-	for s = -1, 1, 2 do
-		for i = 0, 2 do
-			d:tubo(STEEL, { V(0, 0.28 * s, -0.95 - i * 0.42), V(0, 0.5 * s, -1.08 - i * 0.42), V(0, 0.72 * s - i * 0.05 * s, -0.96 - i * 0.42) }, { 0.1, 0.06, 0.004 }, { lados = 5, passo = 2 })
-		end
-		d:tubo(GOLD, { V(0, 1.1 * s, -0.48), V(0, 1.4 * s, -0.66), V(0, 1.36 * s, -1.02) }, { 0.08, 0.06, 0.005 }, { lados = 6 })
-	end
-	d:bola(EYE, V(0, 0, -0.36), V(0.34, 0.34, 0.34), nil, 0.8)
-	return c
-end
-
 ---------------------------------------------------------------- os outros
 
 local H = { casco = casco, filete = filete, corpo = corpo, placas = placas, elmo = elmo }
-for _, name in { "ModelosMobs", "ModelosMobsGelo" } do
+for _, name in { "ModelosMobs", "ModelosMobsGelo", "ModelosChefes" } do
 	require(game:GetService("ServerStorage"):WaitForChild(name):Clone())(M, H)
 end
 

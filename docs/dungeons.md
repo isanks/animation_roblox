@@ -1,6 +1,6 @@
 # Dungeons: os andares do abismo
 
-Cada andar é uma dungeon: salas em ordem, inimigos, armadilhas, chefe e tesouro, para uma pessoa ou um grupo. O primeiro, o **Castelo dos Ocos**, está pronto para testar. O segundo, a **Vila da Nevasca**, já tem a vila, o puzzle, a arma escondida e os inimigos; falta o chefe. O plano dos sete andares está em [abismo.md](abismo.md).
+Cada andar é uma dungeon: salas em ordem, inimigos, armadilhas, chefe e tesouro, para uma pessoa ou um grupo. O primeiro, o **Castelo dos Ocos**, está pronto para testar. O segundo, a **Vila da Nevasca**, também: vila, puzzle, arma escondida, inimigos e o covil do chefe. O plano dos sete andares está em [abismo.md](abismo.md).
 
 ## Como entrar
 
@@ -32,17 +32,18 @@ Cada pessoa a mais no grupo aumenta a vida dos inimigos em 60%. Área vermelha n
 
 O baú grande do rei dá também a **Sentença**, a arma escondida do castelo, até a sala secreta dela existir. É um estilo da espada.
 
-Itens (13, de comum a lendário) dão dano, vida, guarda ou roubo de vida. Couraças, mantos e a coroa aparecem no corpo de quem usa. Vão para a mochila; um melhor que o do mesmo lugar já é equipado. Valem enquanto a pessoa estiver no servidor: **ainda não são salvos**.
+Itens (24, de comum a lendário) dão dano, vida, guarda ou roubo de vida. Couraças, mantos e a coroa aparecem no corpo de quem usa. Vão para a mochila; um melhor que o do mesmo lugar já é equipado. Valem enquanto a pessoa estiver no servidor: **ainda não são salvos**.
 
 ## 2º andar: Vila da Nevasca
 
-Ainda sem chefe. O caminho é o puzzle **Fogo na Nevasca**:
+O caminho é o puzzle **Fogo na Nevasca**:
 
 1. Pegue fogo na fogueira da praça.
 2. Leve-o até uma das quatro lanternas de pedra. Andando, a chama dura uns 17 s; correndo, 2,4 s.
 3. A cada 11 s vem uma rajada que apaga o fogo em menos de 1 s. Atrás de uma parede, casa ou pilha de lenha, ele não apaga. A tela avisa antes.
 4. Cada lanterna fica acesa por 2 minutos. Com as quatro acesas juntas, a porta de gelo do santuário derrete.
 5. Na gruta está a **Geada**, a arma escondida, e com ela a **Couraça da Nevasca**, que não sai em baú.
+6. Ao tocar na Geada, o gelo do fundo da gruta cede e abre a passagem para o covil do chefe.
 
 Cada lanterna tem um bando de guarda, que surge do gelo quando alguém chega perto:
 
@@ -63,6 +64,28 @@ Cada lanterna tem um bando de guarda, que surge do gelo quando alguém chega per
 Levar um golpe com o fogo na mão gasta 30% da chama. Se todos saem da vila, os bandos somem; na próxima entrada, tudo recomeça.
 
 A Geada é um estilo da espada (tecla 1 de novo, ou pela mochila). O último golpe do combo congela o alvo por 1,8 s. Tem cinco skills só dela, descritas no [README](../README.md).
+
+### O covil de Skarn, o Uivo Branco
+
+Um lago congelado dentro de uma cratera, com os ossos do que ele comeu no fundo. O chefe dorme ali, com 1900 de vida, e acorda uivando quando alguém chega ao meio do gelo. A entrada se fecha, e quem ficou para trás é levado para dentro.
+
+| Golpe | Quando | Como escapar |
+| --- | --- | --- |
+| Garras e pancada | de perto, até três seguidos | recuar depois da segunda garra; o círculo avisa a pancada |
+| Salto | média e longa distância | sair do círculo; na segunda fase, pular a onda de gelo que se abre |
+| Investida | de longe | sair da faixa; se ele bater na parede, perde um terço da postura e fica zonzo por 2 s |
+| Espinhos | média e longa distância | uma fila pelo chão; na segunda fase, três em leque |
+| Lanças do céu | da segunda fase em diante | não ficar parado: caem onde a pessoa está |
+
+| Fase | Vida | O que muda |
+| --- | --- | --- |
+| 1 | acima de 66% | garras, salto, investida e espinhos |
+| 2 | abaixo de 66% | uiva, chama 2 guardas e crescem lâminas de gelo nos braços |
+| 3 | abaixo de 33% | uiva, chama 1 dama e 2 guardas, e um salto emenda no outro |
+
+Com a postura quebrada, ele cai por 3,4 s e leva mais dano. Quando ele morre, os ajudantes caem juntos, o gelo do baú derrete e cada pessoa recebe a **Presa do Uivo Branco** (lendária, só dele) e mais um item sorteado. O portal do covil só acende depois do baú.
+
+Quem morre volta para a gruta. Se todos caírem, ele volta a dormir com a vida cheia.
 
 ## Armaduras
 
@@ -95,8 +118,9 @@ Os conjuntos saem nos baús, épicos ou lendários. Elmos fechados escondem o ca
 | Arquivo | Vai para | O que é |
 | --- | --- | --- |
 | `maps/GeradorCastelo.luau` | `ServerStorage` | constrói o mapa em `Workspace.Castelo` |
-| `animations/r6/ModelosInimigos.luau` | `ServerStorage` | o desenho dos quatro primeiros inimigos |
+| `animations/r6/ModelosInimigos.luau` | `ServerStorage` | o desenho do Cavaleiro, do Besteiro e do Carrasco |
 | `animations/r6/ModelosMobs.luau` e `ModelosMobsGelo.luau` | `ServerStorage` | o desenho do Feiticeiro e da Gárgula; da Dama, do Guarda e do Golem |
+| `animations/r6/ModelosChefes.luau` | `ServerStorage` | o desenho do Rei Oco e do Skarn |
 | `src/client/dungeon/InimigosVisual.client.luau` | `StarterPlayerScripts` | o que dá vida a eles: brilho, panos, asas, névoa, a estátua que acorda e o corpo que se desfaz |
 | `src/shared/dungeon/Inimigos.luau` | `ReplicatedStorage` | vida, golpes, tempos e sons de cada inimigo |
 | `src/shared/dungeon/Itens.luau` | `ReplicatedStorage` | itens e raridades |
@@ -110,7 +134,7 @@ Os conjuntos saem nos baús, épicos ou lendários. Elmos fechados escondem o ca
 | `src/client/ui/Vida.client.luau` e `MochilaTela.client.luau` | `StarterPlayerScripts` | as telas de vida e mochila |
 | `maps/GeradorNevasca.luau` e `maps/ModelosMapa.luau` | `ServerStorage` | constroem a vila em `Workspace.Nevasca`; os enfeites lisos (neve, pinheiros, telhados, cristais) |
 | `src/shared/dungeon/Vento.luau` | `ReplicatedStorage` | as rajadas, iguais para todos |
-| `src/server/dungeon/Nevasca.server.luau` | `ServerScriptService` | as regras do puzzle da vila e os bandos (`BANDOS`) |
+| `src/server/dungeon/Nevasca.server.luau` | `ServerScriptService` | as regras do puzzle da vila, os bandos (`BANDOS`) e o covil do chefe (`HELP` diz quem atende ao uivo) |
 | `src/client/dungeon/NevascaVisual.client.luau` | `StarterPlayerScripts` | a tocha, o medidor do fogo, as lanternas e o pedestal |
 
 Os que terminam em `.client.luau` são LocalScript, `Nevasca` é Script e os outros são ModuleScript. Para construir os mapas, em modo de edição:
@@ -120,7 +144,7 @@ print(require(game.ServerStorage.GeradorCastelo:Clone()).gerar())
 print(require(game.ServerStorage.GeradorNevasca:Clone()).gerar())
 ```
 
-Os inimigos são criados pelo `GeradorR6`; `.inimigos()` refaz só eles, em uns 11 s.
+Os inimigos são criados pelo `GeradorR6`; `.inimigos()` refaz só eles, em uns 20 s, e `.inimigos("Uivo")` refaz um só.
 
 Duas coisas evitam peças trocadas na tela, e não devem sair:
 
@@ -146,10 +170,13 @@ Todos do servidor dividem a mesma dungeon de cada andar.
 
 - duas ou mais pessoas, celular e controle (as telas novas também);
 - ouvir os sons;
-- a dificuldade: os testes usaram vida alta, para gravar.
+- a dificuldade: os testes usaram vida alta, para gravar. Vale também para o Skarn;
+- o Skarn com duas ou mais pessoas.
 
 Na vila, um jogador automático fez o puzzle inteiro, das quatro lanternas à Geada, em uns 85 s. Mochila, troca de item e de arma e tela de vida também foram testadas com teclado e mouse. A entrega da Sentença, pelo baú do rei, e da Geada com a couraça, na gruta, foi testada em partida.
 
 Os cinco mobs novos lutaram, apanharam e caíram em partida, sem avisos de erro: pátio e salão do castelo, praça, lago, quarta lanterna e a emboscada do santuário.
+
+O Skarn foi testado do gelo que cede ao portal de volta: todos os golpes, as três fases, a queda, o baú, a morte de quem luta e a volta dele ao sono, sem avisos de erro.
 
 Testado no jogo em 01/01/2027, do portal à volta, com um jogador automático: portais, alavancas, fonte, baú, luz, textos e barra do chefe funcionam. No PC de teste, gravando, ficou entre 35 e 56 quadros por segundo; sem gravar, 60.

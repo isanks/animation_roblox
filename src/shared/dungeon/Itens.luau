@@ -43,6 +43,7 @@ Itens.LISTA = {
 	{ id = "alvorada", nome = "Coura\u{E7}a da Alvorada", onde = "Couraca", raridade = 4, vida = 70, dano = 0.05 },
 	{ id = "elmoalvorada", nome = "Elmo da Alvorada", onde = "Coroa", raridade = 4, vida = 20, dano = 0.12, fechado = true },
 	{ id = "nevasca", nome = "Coura\u{E7}a da Nevasca", onde = "Couraca", raridade = 4, vida = 60, guarda = 0.06, unico = true, dica = "Est\u{E1} com a arma escondida da Vila da Nevasca." },
+	{ id = "presa", nome = "Presa do Uivo Branco", onde = "Fio", raridade = 4, dano = 0.24, furto = 4, unico = true, dica = "Cai de Skarn, no covil atr\u{E1}s da gruta da Vila da Nevasca." },
 }
 
 -- Sorteia pelos pesos de cada raridade: { comum, raro, epico, lendario }

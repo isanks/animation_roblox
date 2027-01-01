@@ -733,10 +733,11 @@ M.NOMES = { "fivela", "peitoral", "coracao", "nevasca", "manto", "mantorei", "co
 local SIZES = { Head = V(2, 1, 1), Torso = V(2, 2, 1) }
 
 -- os conjuntos com elmo ficam num modulo a parte
-local conjuntos = require(game:GetService("ServerStorage").ModelosConjuntos:Clone())({
+M.FERRAMENTAS = { -- ModelosConjuntos acrescenta as dele aqui; ModelosChefes tambem usa
 	volta = volta, domo = domo, dupla = dupla, espelho = espelho, inteiro = inteiro, casco = casco, friso = friso,
 	forro = forro, corpo = corpo, virado = virado, capa = capa, FULL = FULL,
-})
+}
+local conjuntos = require(game:GetService("ServerStorage").ModelosConjuntos:Clone())(M.FERRAMENTAS)
 M.PESADAS = conjuntos.NOMES -- demoram mais: RefazMalhas as deixa por ultimo, uma de cada vez
 for _, name in conjuntos.NOMES do
 	M[name] = conjuntos[name]

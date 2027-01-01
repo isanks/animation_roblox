@@ -4,6 +4,8 @@
 -- caixa = area a frente do corpo; circulo = { raio, studs a frente }; firme = apanhar nao interrompe; aviso = mostra a area no chao;
 -- segue = golpe que vem emendado; especial = rotina propria em CerebroInimigos; sons = { segundo, nome }; golpe = estilo do acerto em Impactos.
 -- tiro = { quantos, graus entre eles, segundos entre eles, forma }; sobe = segundo em que o salto deixa o chao.
+-- segueFase = so emenda dessa fase em diante; leque = { filas, graus entre elas } dos espinhos, da fase 2 em diante;
+-- corre = { velocidade, segundo em que para } da investida; bate = postura que ele perde se ela acaba numa parede.
 -- No inimigo: gelo = surge e se desfaz em gelo; voa = pula de qualquer altura; recua = atira e se afasta; estatua = espera a onda de pedra.
 -- Destino: ReplicatedStorage
 
@@ -85,10 +87,11 @@ Inimigos.Golem = {
 
 ---------------------------------------------------------------- chefe
 
--- postura = dano seguido ate ele cair de joelhos, tonto; fases = fracao da vida em que muda e qual onda ele chama
+-- postura = dano seguido ate ele cair de joelhos, tonto; fases = fracao da vida em que muda e qual onda ele chama;
+-- rugido = golpe da troca de fase; abre = golpe com que comeca a luta; quebra e morte = animacoes
 Inimigos.ReiOco = {
 	nome = "O Rei Oco", vida = 1500, velocidade = 14, escala = 1.75, parado = "Parado", andar = "Andar", dormindo = "ReiEspera", distancia = 10, peso = 0,
-	chefe = true, postura = 260, tonto = 3.6, fases = { { 0.66, 2 }, { 0.33, 3 } }, quebra = "ReiGolpe8", morte = "ReiGolpe9",
+	chefe = true, postura = 260, tonto = 3.6, fases = { { 0.66, 2 }, { 0.33, 3 } }, rugido = "ReiGolpe6", quebra = "ReiGolpe8", morte = "ReiGolpe9",
 	ataques = {
 		ReiGolpe1 = { golpe = 7, dano = 17, acerto = 0.66, duracao = 1.1, descanso = 0.35, perto = 0, longe = 14, peso = 4, caixa = V(17, 12, 14), passo = 40, segue = "ReiGolpe2", sons = { { 0.52, "corteForte" } } },
 		ReiGolpe2 = { golpe = 7, dano = 17, acerto = 0.55, duracao = 1.2, descanso = 1, perto = 0, longe = 0, peso = 0, caixa = V(17, 12, 14), passo = 40, sons = { { 0.43, "corteForte" } } },
@@ -99,6 +102,25 @@ Inimigos.ReiOco = {
 		ReiGolpe7 = { golpe = 7, dano = 24, acerto = 0.7, duracao = 2.6, descanso = 0.9, perto = 0, longe = 80, peso = 2.5, fase = 2, especial = "chuva", sons = { { 0.68, "terremoto" }, { 0.8, "carga" } } },
 		ReiGolpe8 = { golpe = 7, dano = 0, acerto = 0, duracao = 3.6, descanso = 0.3, perto = 0, longe = 0, peso = 0, sons = { { 0, "ruina" }, { 0.5, "queda" } } },
 		ReiGolpe9 = { golpe = 7, dano = 0, acerto = 0, duracao = 4, descanso = 0, perto = 0, longe = 0, peso = 0, sons = { { 0, "ruina" }, { 0.6, "queda" }, { 2.6, "batida" } } },
+	},
+}
+
+-- O chefe da Vila da Nevasca: rapido e sem descanso, o contrario do rei. Uma garra puxa a outra; a investida que acaba na parede
+-- lhe custa a guarda; na segunda fase crescem laminas de gelo nos bracos e na terceira um bote emenda no outro
+Inimigos.Uivo = {
+	nome = "Skarn, o Uivo Branco", vida = 1900, velocidade = 19, escala = 1.9, parado = "UivoParado", andar = "UivoAndar", dormindo = "UivoEspera", distancia = 10, peso = 0, gelo = true,
+	chefe = true, postura = 300, tonto = 3.4, fases = { { 0.66, 2 }, { 0.33, 3 } }, abre = "UivoGolpe6", rugido = "UivoGolpe6", quebra = "UivoGolpe8", morte = "UivoGolpe9",
+	ataques = {
+		UivoGolpe1 = { golpe = 23, dano = 15, acerto = 0.5, duracao = 1.05, descanso = 0.9, perto = 0, longe = 14, peso = 3, caixa = V(16, 12, 14), passo = 46, segue = "UivoGolpe2", sons = { { 0.05, "rosnado" }, { 0.4, "corteForte" } } },
+		UivoGolpe2 = { golpe = 23, dano = 15, acerto = 0.42, duracao = 1, descanso = 0.8, perto = 0, longe = 14, peso = 0, caixa = V(16, 12, 14), passo = 46, segue = "UivoGolpe3", sons = { { 0.32, "corteForte" } } },
+		UivoGolpe3 = { golpe = 24, dano = 28, acerto = 0.72, duracao = 1.7, descanso = 1.2, perto = 0, longe = 16, peso = 1.5, circulo = { 11, 7 }, forte = true, aviso = true, especial = "geada", sons = { { 0, "aviso" }, { 0.6, "corteForte" }, { 0.72, "luaBranca" } } },
+		UivoGolpe4 = { golpe = 24, dano = 26, acerto = 0.76, duracao = 2.45, descanso = 1, perto = 15, longe = 90, peso = 3.5, caixa = V(11, 12, 12), faixa = { 10, 72 }, corre = { 92, 1.6 }, bate = 110, forte = true, aviso = true, especial = "investida", sons = { { 0, "aviso" }, { 0.1, "rosnado" }, { 0.74, "lanca" } } },
+		UivoGolpe5 = { golpe = 24, dano = 28, acerto = 1.15, duracao = 1.95, descanso = 1, perto = 7, longe = 90, peso = 3, circulo = { 12, 0 }, forte = true, especial = "salto", sobe = 0.45, segue = "UivoGolpe5", segueFase = 3, sons = { { 0.05, "rosnado" }, { 0.42, "falcao" }, { 1.15, "terremoto" } } },
+		UivoGolpe6 = { golpe = 24, dano = 0, acerto = 0.8, duracao = 2.45, descanso = 0.4, perto = 0, longe = 0, peso = 0, especial = "rugido", sons = { { 0.55, "uivo" } } },
+		UivoGolpe7 = { golpe = 24, dano = 22, acerto = 0.7, duracao = 2.4, descanso = 0.8, perto = 0, longe = 90, peso = 2.5, fase = 2, especial = "chuva", sons = { { 0.1, "cargaGelo" }, { 0.68, "rugido" } } },
+		UivoGolpe8 = { golpe = 24, dano = 0, acerto = 0, duracao = 3.4, descanso = 0.3, perto = 0, longe = 0, peso = 0, sons = { { 0, "quebraGelo" }, { 0.5, "queda" }, { 1, "rosnado" } } },
+		UivoGolpe9 = { golpe = 24, dano = 0, acerto = 0, duracao = 4, descanso = 0, perto = 0, longe = 0, peso = 0, sons = { { 0, "quebraGelo" }, { 0.3, "uivo" }, { 1.8, "queda" }, { 2.7, "batida" } } },
+		UivoGolpe0 = { golpe = 24, dano = 22, acerto = 1.1, duracao = 1.95, descanso = 0.9, perto = 5, longe = 60, peso = 2.5, faixa = { 7, 48 }, leque = { 3, 26 }, forte = true, aviso = true, especial = "espinhos", sons = { { 0, "aviso" }, { 0.9, "batida" }, { 1.1, "luaBranca" } } },
 	},
 }
 

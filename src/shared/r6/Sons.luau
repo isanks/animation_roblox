@@ -329,6 +329,14 @@ local LISTA: { [string]: { Som } } = {
 		{ id = ROCK, volume = 0.5, inicio = 0.09, tom = { 0.65, 0.7 } },
 		{ id = DEEP_LONG, volume = 0.6, tom = { 0.8, 0.8 } },
 	},
+	uivo = { -- a voz sobe por cima de um rugido
+		{ id = WAIL, volume = 2, inicio = 0.3, tom = { 0.6, 0.66 } },
+		{ id = ROAR, volume = 1.4, tom = { 1.05, 1.15 } },
+		{ id = GUST_LOW, volume = 0.9, tom = { 0.7, 0.75 } },
+	},
+	rosnado = {
+		{ id = GROWL, volume = 1.3, inicio = 0.3, tom = { 0.62, 0.72 }, some = { 0.6, 0.4 } },
+	},
 	mordida = {
 		{ id = GROWL, volume = 0.9, inicio = 0.35, tom = { 1.1, 1.3 }, some = { 0.35, 0.25 } },
 		{ id = CRACK, volume = 0.8, inicio = 0.06, tom = { 1, 1.1 }, atraso = 0.05 },

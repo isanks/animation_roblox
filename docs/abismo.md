@@ -9,7 +9,7 @@ As armas são **inspiradas** nos animes, com nome, desenho e cores nossos. Copia
 | # | Andar | Ambiente | Perigo do lugar | Chefe | Situação |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Castelo dos Ocos | castelo à noite | espinhos, pêndulos, flechas | Rei Oco | pronto; falta a sala secreta |
-| 2 | Vila da Nevasca | vila de madeira na neve, lago e santuário | rajadas de vento que apagam fogo | a definir | vila, puzzle, arma e inimigos prontos; falta o chefe |
+| 2 | Vila da Nevasca | vila de madeira na neve, lago e santuário | rajadas de vento que apagam fogo | Skarn, o Uivo Branco | pronto |
 | 3 | Templo da Mata | floresta fechada, portais vermelhos, raposas de pedra | névoa que faz andar em círculo | Raposa de Nove Lanternas | ideia |
 | 4 | Forja Funda | mina, lava, correntes e engrenagens | lava que sobe e desce | Ferreiro Sem Rosto | ideia |
 | 5 | Biblioteca Suspensa | estantes flutuando, céu estrelado | gravidade que muda de lado | O Copista | ideia |

@@ -586,7 +586,9 @@ impactRemote.OnClientEvent:Connect(function(model: Model?, impact: Impact)
 	if impact.golpe == 23 or impact.golpe == 24 then
 		EfeitosGelo.acerto(impact.ponto, impact.golpe == 24)
 	end
-	damageNumber(impact.ponto, impact.dano, impact.golpe)
+	if impact.dano > 0 then -- quem desaba com o chefe nao levou golpe nenhum
+		damageNumber(impact.ponto, impact.dano, impact.golpe)
+	end
 	if impact.atacante == player then
 		attackerFeel(impact.golpe, impact.pausa)
 	end

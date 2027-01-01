@@ -261,6 +261,41 @@ function R.Cristais(d, r, h, seed)
 	d.giro = CFrame.identity
 end
 
+-- Agulha:altura:semente -- lanca de gelo enorme que rompeu o chao, com outras menores encostadas
+function R.Agulha(d, h, seed)
+	local random = Random.new(seed or 1)
+	for i = 0, 4 do
+		local a = i / 4 * TAU + random:NextNumber(-0.4, 0.4)
+		local tall = h * (if i == 0 then 1 else random:NextNumber(0.28, 0.62))
+		local wide = tall * random:NextNumber(0.1, 0.13)
+		local off = if i == 0 then 0 else h * 0.13
+		d.giro = CFrame.new(math.cos(a) * off, -0.6, math.sin(a) * off) * CFrame.Angles(0.16 + math.sin(a) * off / h * 2, random:NextNumber(0, 2), -math.cos(a) * off / h * 2)
+		lathe(d, ICE, { { 0, wide }, { tall * 0.3, wide * 1.12 }, { tall * 0.74, wide * 0.72 }, { tall, 0.03 } }, 6)
+	end
+	d.giro = CFrame.identity
+end
+
+-- Costela:altura:semente -- osso enorme que sai do chao e se curva para +X, com neve em cima
+function R.Costela(d, h, seed)
+	local s = (seed or 1) * 2.7
+	local bone = { rgb(206, 208, 204), Mat.SmoothPlastic, "Osso" }
+	local way, fat, cap, thin = {}, {}, {}, {}
+	for i = 0, 12 do
+		local t = i / 12
+		local a = -0.5 + 2.35 * t
+		local at = V(0.52 * h * (math.cos(0.5) - math.cos(a)) + 0.1 * noise(t * 5, s), h * 0.66 * (math.sin(a) + math.sin(0.5)), 0.03 * h * math.sin(t * 3 + s))
+		way[i + 1], fat[i + 1] = at, h * (0.05 - 0.036 * t ^ 1.6) * (1 + 0.16 * noise(t * 8, s, 2))
+		if i >= 4 and i <= 11 then
+			table.insert(cap, at + V(0, fat[i + 1] * 0.75, 0))
+			table.insert(thin, fat[i + 1] * 0.8 * math.sin((i - 3.4) / 8 * math.pi) + 0.02)
+		end
+	end
+	d:tubo(bone, way, fat, { lados = 9, passo = 2, tom = function(t)
+		return 0.62 + 0.38 * math.min(1, t * 3)
+	end })
+	d:tubo(SNOW, cap, thin, { lados = 7, passo = 2, chato = 0.7 })
+end
+
 -- Rocha:tamanho:semente -- pedra com neve no topo
 function R.Rocha(d, size, seed)
 	local s = (seed or 1) * 3.1

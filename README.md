@@ -18,7 +18,7 @@ Projeto de animação e desenvolvimento no Roblox. Para retomar o trabalho, come
 - `src/shared/r6/Sons.luau`: lista de sons do combate e função para tocá-los
 - `src/shared/r6/Energia.luau`: texturas e malhas de energia dos efeitos (raios, pinceladas, estouros), pintadas por código
 - `blender/prototipos`: testes antigos, como R6 x R15
-- `maps`, `src/*/dungeon`, `animations/r6/ModelosInimigos.luau`, `ModelosMobs.luau` e `ModelosMobsGelo.luau`: os andares do abismo (o castelo e a vila na neve), com mapas, inimigos, chefe, puzzle e itens. Ver [docs/dungeons.md](docs/dungeons.md) e o plano em [docs/abismo.md](docs/abismo.md)
+- `maps`, `src/*/dungeon`, `animations/r6/ModelosInimigos.luau`, `ModelosMobs.luau`, `ModelosMobsGelo.luau` e `ModelosChefes.luau`: os andares do abismo (o castelo e a vila na neve), com mapas, inimigos, chefes, puzzle e itens. Ver [docs/dungeons.md](docs/dungeons.md) e o plano em [docs/abismo.md](docs/abismo.md)
 - `src/client/ui`: as telas de vida e da mochila
 - `places`: lugares do Roblox Studio (`.rbxl`)
 
@@ -57,7 +57,7 @@ Para ter mais bonecos, duplique `Workspace.BonecoTreino`. Os valores ficam em `B
 
 ## Remontar o R6 em um lugar novo
 
-1. Copie `GeradorR6.luau`, `Malhas.luau`, `ModelosArmas.luau`, `ModelosArmaduras.luau`, `ModelosConjuntos.luau`, `ModelosGeada.luau`, `ModelosCristais.luau`, `ModelosEsqueletos.luau`, `ModelosInimigos.luau`, `ModelosMobs.luau` e `ModelosMobsGelo.luau` para ModuleScripts com os mesmos nomes em `ServerStorage`. Os quatro de `conjuntos` ficam dentro de `ModelosConjuntos`.
+1. Copie `GeradorR6.luau`, `Malhas.luau`, `ModelosArmas.luau`, `ModelosArmaduras.luau`, `ModelosConjuntos.luau`, `ModelosGeada.luau`, `ModelosCristais.luau`, `ModelosEsqueletos.luau`, `ModelosInimigos.luau`, `ModelosMobs.luau`, `ModelosMobsGelo.luau` e `ModelosChefes.luau` para ModuleScripts com os mesmos nomes em `ServerStorage`. Os quatro de `conjuntos` ficam dentro de `ModelosConjuntos`.
 2. Em `StarterPlayer.StarterCharacterScripts`: `Movimento`, `CameraOmbro` e `Animate` como LocalScript e `Cena` como ModuleScript.
 3. Em `StarterPlayer.StarterPlayerScripts`: `Impactos`, `Vizinhos`, `BarraSkills`, `InvocadosVisual`, `MiraVisual`, `ArmasVisual`, `ArmadurasVisual` e `Molejo` como LocalScript. Em `ServerScriptService`: `Combate` como Script e `Invocados` como ModuleScript. Em `ReplicatedStorage`: `Sons`, `Energia`, `Armas` e `Mira` como ModuleScript e uma pasta `VFX` com os módulos de `src/shared/r6/VFX`. O `Combate` também precisa dos módulos da dungeon, e as telas de `src/client/ui` vão em `StarterPlayerScripts`; a tabela está em [docs/dungeons.md](docs/dungeons.md).
 4. Na barra de comando do Studio, rode:

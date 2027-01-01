@@ -131,14 +131,25 @@ local function buildMinions()
 end
 
 -- Inimigos da dungeon: corpo R6 com armadura por cima e a arma na junta Punho, como no personagem. Masmorra os copia.
-function M.inimigos()
-	local old = ReplicatedStorage:FindFirstChild("InimigosModelos")
-	if old then
-		old:Destroy()
+-- `only` = nome de um so, e os outros ficam como estao.
+function M.inimigos(only)
+	local folder = ReplicatedStorage:FindFirstChild("InimigosModelos")
+	if folder and not only then
+		folder:Destroy()
+		folder = nil
 	end
-	local folder = Instance.new("Folder")
-	folder.Name = "InimigosModelos"
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = "InimigosModelos"
+	end
 	for name, spec in Ocos.LISTA do
+		if only and name ~= only then
+			continue
+		end
+		local old = folder:FindFirstChild(name)
+		if old then
+			old:Destroy()
+		end
 		local c = blankR6(name, spec.corpo, spec.corpo)
 		local humanoid = c.Humanoid
 		humanoid.DisplayDistanceType, humanoid.HealthDisplayType = Enum.HumanoidDisplayDistanceType.None, Enum.HumanoidHealthDisplayType.AlwaysOff
@@ -2150,6 +2161,116 @@ local GOLEM_3 = {
 	{ 2.2, table.unpack(GOLEM) },
 }
 
+-- O Uivo Branco: curvado, garras a frente, tudo num bote. Garra direita em 0.5, esquerda em 0.42, as duas em 0.72
+local FERA = { V(-32, 0, 0), ZERO, V(28, 0, 0), V(70, 0, 18), V(70, 0, 18), V(36, 14, -10), V(-30, -16, 10) }
+local function fera(t)
+	return { t, table.unpack(FERA) }
+end
+local UIVO_1 = {
+	fera(0),
+	{ 0.2, V(-14, -50, 8), ZERO, V(10, 40, 0), V(84, 0, 20), V(118, 0, 62), V(40, 10, -8), V(-38, -20, 8) },
+	{ 0.42, V(-8, -66, 11), ZERO, V(4, 50, 0), V(90, 0, 18), V(140, 0, 72), V(46, 10, -8), V(-42, -20, 8) },
+	{ 0.5, V(-40, 18, -6), ZERO, V(26, -14, 0), V(-10, 0, 46), V(104, 0, -6), V(60, 8, -4), V(-58, -14, 4) },
+	{ 0.6, V(-48, 58, -10), ZERO, V(30, -40, 0), V(-36, 0, 50), V(66, 0, -46), V(62, 10, -4), V(-58, -12, 4) },
+	{ 0.78, V(-45, 54, -9), ZERO, V(30, -38, 0), V(-32, 0, 46), V(62, 0, -42), V(58, 10, -4), V(-55, -12, 4) },
+	fera(1.1),
+}
+local UIVO_2 = {
+	{ 0, V(-45, 52, -9), ZERO, V(30, -36, 0), V(-30, 0, 44), V(60, 0, -40), V(56, 10, -4), V(-54, -12, 4) },
+	{ 0.2, V(-14, 66, -10), ZERO, V(8, -48, 0), V(136, 0, 70), V(70, 0, 14), V(16, 14, -6), V(-18, -10, 6) },
+	{ 0.34, V(-10, 74, -12), ZERO, V(4, -54, 0), V(146, 0, 74), V(76, 0, 14), V(8, 14, -6), V(-10, -10, 6) },
+	{ 0.42, V(-42, -18, 6), ZERO, V(26, 14, 0), V(104, 0, -6), V(-10, 0, 46), V(-54, 14, -4), V(58, -8, 4) },
+	{ 0.52, V(-48, -60, 10), ZERO, V(30, 42, 0), V(66, 0, -46), V(-36, 0, 50), V(-54, 12, -4), V(60, -10, 4) },
+	{ 0.7, V(-46, -56, 9), ZERO, V(30, 40, 0), V(62, 0, -42), V(-32, 0, 46), V(-50, 12, -4), V(56, -10, 4) },
+	fera(1.05),
+}
+local UIVO_3 = {
+	{ 0, V(-44, -50, 8), ZERO, V(30, 34, 0), V(56, 0, -34), V(-26, 0, 42), V(-44, 12, -4), V(50, -10, 4) },
+	{ 0.3, V(8, -8, 2), ZERO, V(2, 6, 0), V(154, 0, 40), V(154, 0, 40), V(10, 12, -8), V(-26, -12, 8) },
+	{ 0.62, V(20, 0, 0), ZERO, V(-6, 0, 0), V(182, 0, 26), V(182, 0, 26), V(16, 12, -8), V(-34, -12, 8) },
+	{ 0.72, V(-62, 0, 0), ZERO, V(44, 0, 0), V(104, 0, 4), V(104, 0, 4), V(64, 10, -6), V(-60, -12, 6) },
+	{ 1.15, V(-60, 0, 0), ZERO, V(46, 0, 0), V(100, 0, 8), V(100, 0, 8), V(62, 10, -6), V(-58, -12, 6) },
+	fera(1.7),
+}
+-- baixa a galhada e raspa o chao (0.72), galopa com ela na frente ate 1.3 e joga a cabeca para cima
+local UIVO_4 = {
+	fera(0),
+	{ 0.26, V(-58, 10, 0), V(0, 0, 0.3), V(-14, -6, 0), V(96, 0, 30), V(60, 0, 24), V(70, 10, -8), V(-44, -14, 8) },
+	{ 0.48, V(-60, -10, 0), V(0, 0, 0.5), V(-18, 6, 0), V(60, 0, 24), V(98, 0, 30), V(74, 10, -8), V(-50, -14, 8) },
+	{ 0.7, V(-64, 0, 0), V(0, 0, 0.7), V(-22, 0, 0), V(30, 0, 30), V(30, 0, 30), V(80, 10, -8), V(-56, -14, 8) },
+	{ 0.8, V(-60, 6, 4), ZERO, V(-20, -4, 0), V(130, 0, 12), V(40, 0, 20), V(-52, 6, -4), V(60, -6, 4) },
+	{ 0.94, V(-58, -6, -4), ZERO, V(-20, 4, 0), V(40, 0, 20), V(130, 0, 12), V(62, 6, -4), V(-54, -6, 4) },
+	{ 1.08, V(-60, 6, 4), ZERO, V(-20, -4, 0), V(130, 0, 12), V(40, 0, 20), V(-54, 6, -4), V(62, -6, 4) },
+	{ 1.22, V(-58, -4, -4), ZERO, V(-22, 2, 0), V(50, 0, 24), V(120, 0, 16), V(62, 8, -4), V(-54, -8, 4) },
+	{ 1.36, V(-60, 6, 4), ZERO, V(-20, -4, 0), V(130, 0, 12), V(40, 0, 20), V(-54, 6, -4), V(62, -6, 4) },
+	{ 1.5, V(-58, -6, -4), ZERO, V(-22, 4, 0), V(46, 0, 22), V(124, 0, 14), V(62, 8, -4), V(-54, -8, 4) },
+	{ 1.66, V(-10, 0, 0), ZERO, V(40, 0, 0), V(20, 0, 56), V(20, 0, 56), V(50, 10, -8), V(-48, -12, 8) },
+	{ 1.94, V(-14, 0, 0), ZERO, V(34, 0, 0), V(30, 0, 48), V(30, 0, 48), V(46, 10, -8), V(-44, -12, 8) },
+	fera(2.45),
+}
+-- bote: agacha, salta em 0.45 de garras abertas e cai em 1.15 (o corpo voa em CerebroInimigos)
+local UIVO_5 = {
+	fera(0),
+	{ 0.32, V(-58, 0, 0), ZERO, V(44, 0, 0), V(20, 0, 34), V(20, 0, 34), V(84, 16, -12), V(-64, -14, 10) },
+	{ 0.46, V(-22, 0, 0), ZERO, V(20, 0, 0), V(110, 0, 50), V(110, 0, 50), V(-24, 6, -4), V(-48, -6, 4) },
+	{ 0.74, V(6, 0, 0), ZERO, V(8, 0, 0), V(158, 0, 58), V(158, 0, 58), V(56, 10, -12), V(30, -10, 12) },
+	{ 1.04, V(-34, 0, 0), ZERO, V(24, 0, 0), V(168, 0, 34), V(168, 0, 34), V(66, 10, -10), V(40, -10, 10) },
+	{ 1.15, V(-64, 0, 0), ZERO, V(46, 0, 0), V(96, 0, 12), V(96, 0, 12), V(78, 14, -10), V(-62, -14, 10) },
+	{ 1.5, V(-60, 0, 0), ZERO, V(44, 0, 0), V(92, 0, 16), V(92, 0, 16), V(74, 14, -10), V(-58, -14, 10) },
+	fera(2),
+}
+-- o uivo: junta o ar (0.45) e abre o peito para o ceu em 0.8; treme ate 2
+local UIVO_6 = {
+	fera(0),
+	{ 0.45, V(-60, 0, 0), ZERO, V(10, 0, 0), V(64, 0, -8), V(64, 0, -8), V(70, 14, -10), V(-48, -14, 10) },
+	{ 0.8, V(18, 0, 0), ZERO, V(54, 0, 0), V(-10, 0, 74), V(-10, 0, 74), V(20, 18, -14), V(-26, -20, 14) },
+	{ 1.9, V(24, 0, 0), ZERO, V(62, 0, 0), V(-16, 0, 84), V(-16, 0, 84), V(22, 18, -14), V(-30, -20, 14) },
+	fera(2.5),
+}
+-- chama o gelo do ceu: bracos para o alto em 0.5, puxa para baixo em 0.7 e segura
+local UIVO_7 = {
+	fera(0),
+	{ 0.34, V(14, 0, 0), ZERO, V(36, 0, 0), V(170, 0, 30), V(170, 0, 30), V(16, 14, -10), V(-26, -16, 10) },
+	{ 0.58, V(20, 0, 0), ZERO, V(44, 0, 0), V(184, 0, 24), V(184, 0, 24), V(18, 14, -10), V(-30, -16, 10) },
+	{ 0.7, V(-38, 0, 0), ZERO, V(50, 0, 0), V(74, 0, 44), V(74, 0, 44), V(52, 14, -10), V(-46, -16, 10) },
+	{ 2, V(-34, 0, 0), ZERO, V(52, 0, 0), V(70, 0, 50), V(70, 0, 50), V(48, 14, -10), V(-42, -16, 10) },
+	fera(2.5),
+}
+-- as garras entram no chao em 0.9 e arrancam o gelo para a frente
+local UIVO_0 = {
+	fera(0),
+	{ 0.4, V(4, -14, 3), ZERO, V(8, 10, 0), V(146, 0, 46), V(158, 0, 46), V(18, 12, -8), V(-28, -14, 8) },
+	{ 0.8, V(14, -16, 4), ZERO, V(4, 12, 0), V(164, 0, 40), V(176, 0, 40), V(22, 12, -8), V(-34, -14, 8) },
+	{ 0.9, V(-66, 4, 0), ZERO, V(46, 0, 0), V(88, 0, 8), V(88, 0, 8), V(74, 12, -8), V(-62, -14, 8) },
+	{ 1.14, V(-60, 0, 0), ZERO, V(48, 0, 0), V(112, 0, 4), V(112, 0, 4), V(70, 12, -8), V(-60, -14, 8) },
+	{ 1.34, V(-20, 0, 0), ZERO, V(32, 0, 0), V(132, 0, 44), V(132, 0, 44), V(46, 12, -8), V(-46, -14, 8) },
+	fera(1.95),
+}
+-- guarda quebrada: cambaleia, cai sobre um joelho e uma mao, arfa e se ergue em 3.4
+local CAIDA = { V(-58, 14, 10), ZERO, V(-16, 8, 6), V(66, 0, 20), V(30, 0, -18), V(84, 14, -8), V(-64, -14, 12) }
+local UIVO_8 = {
+	fera(0),
+	{ 0.16, V(26, 16, -8), ZERO, V(44, -14, 0), V(-20, 0, 70), V(20, 0, 84), V(-20, 10, -8), V(26, -10, 8) },
+	{ 0.36, V(14, -10, 8), ZERO, V(30, 20, 8), V(40, 0, 60), V(-10, 0, 50), V(36, 10, -8), V(-36, -14, 8) },
+	{ 0.66, table.unpack(CAIDA) },
+	{ 1.2, V(-53, 14, 9), ZERO, V(-8, 6, 4), V(62, 0, 20), V(28, 0, -16), V(84, 14, -8), V(-64, -14, 12) },
+	{ 1.8, V(-60, 14, 10), ZERO, V(-18, 10, 6), V(68, 0, 20), V(32, 0, -18), V(84, 14, -8), V(-64, -14, 12) },
+	{ 2.4, V(-54, 14, 9), ZERO, V(-6, 4, 2), V(63, 0, 20), V(28, 0, -16), V(84, 14, -8), V(-64, -14, 12) },
+	{ 2.95, table.unpack(CAIDA) },
+	fera(3.4),
+}
+-- ultimo uivo, cortado no meio; os joelhos cedem e ele tomba
+local UIVO_9 = {
+	fera(0),
+	{ 0.16, V(24, 16, -8), ZERO, V(40, -14, 0), V(-20, 0, 70), V(20, 0, 84), V(-20, 10, -8), V(26, -10, 8) },
+	{ 0.7, V(18, 0, 0), ZERO, V(58, 0, 0), V(-10, 0, 66), V(-10, 0, 66), V(44, 16, -12), V(-36, -18, 12) },
+	{ 1.4, V(12, 4, 3), ZERO, V(50, 0, 6), V(-4, 0, 54), V(-4, 0, 54), V(60, 16, -12), V(-52, -18, 12) },
+	{ 1.9, table.unpack(CAIDA) },
+	{ 2.3, V(-62, 12, 14), ZERO, V(-20, 6, 8), V(70, 0, 30), V(36, 0, -6), V(80, 14, -8), V(-72, -14, 12) },
+	{ 2.75, V(-88, 8, 10), ZERO, V(-4, 20, 10), V(140, 0, 50), V(24, 0, 40), V(-76, 8, -8), V(-88, -10, 10) },
+	{ 4, V(-90, 8, 10), ZERO, V(-8, 24, 12), V(144, 0, 54), V(20, 0, 42), V(-80, 8, -8), V(-88, -10, 10) },
+}
+
 function M.definicoes()
 	local d = table.clone(DEFS)
 	-- os mesmos com a espada na mao ou guardada
@@ -2473,6 +2594,32 @@ function M.definicoes()
 	end)
 	d.GargulaGolpe1, d.GargulaGolpe2, d.GargulaGolpe3 = react(GARGULA_1), react(GARGULA_2), react(GARGULA_3)
 	d.GolemGolpe1, d.GolemGolpe2, d.GolemGolpe3 = react(GOLEM_1), react(GOLEM_2), react(GOLEM_3)
+	d.UivoParado = over(breathing(FERA, 2.4, 1.6), function(P, t) -- fareja de um lado para o outro
+		local a = TAU * t / 2.4
+		P.torso *= ori(0, 5 * math.sin(a - 0.6), 2 * math.sin(a))
+		P.head *= ori(0, 9 * math.sin(a), 5 * math.sin(a + 0.8))
+	end)
+	-- enrolado no chao, com a cabeca nos joelhos
+	d.UivoEspera = breathing({ V(-66, 0, 0), ZERO, V(-8, 0, 0), V(72, 0, -16), V(72, 0, -16), V(96, 22, -10), V(70, -22, 10) }, 4, 1.6)
+	d.UivoAndar = over(variant(WALK, { livre = true, cycle = 0.78, amp = 46, lift = 0.35, lean = -38 }), function(P, t)
+		local c = math.cos(TAU * t / 0.78)
+		P.torso *= ori(0, 9 * c, 5 * c)
+		P.head *= ori(30, -9 * c, -3 * c)
+		knuckles(P, 70 - 34 * c, 70 + 34 * c, 16)
+	end)
+	d.UivoGolpe1, d.UivoGolpe2, d.UivoGolpe3, d.UivoGolpe4, d.UivoGolpe5 = react(UIVO_1), react(UIVO_2), react(UIVO_3), react(UIVO_4), react(UIVO_5)
+	d.UivoGolpe6, d.UivoGolpe7, d.UivoGolpe8, d.UivoGolpe9, d.UivoGolpe0 = react(UIVO_6), react(UIVO_7), react(UIVO_8), react(UIVO_9), react(UIVO_0)
+	local howl = d.UivoGolpe6.fn
+	d.UivoGolpe6.fn = function(t) -- o corpo todo treme com a voz
+		local P = howl(t)
+		local force = if t > 0.75 and t < 2 then math.min(1, (t - 0.75) * 6, (2 - t) * 4) else 0
+		P.torso *= ori(force * math.noise(t * 19, 2.5) * 4, force * math.noise(t * 19, 7.5) * 5, 0)
+		P.head *= ori(0, 16 * force * math.sin(t * 5), force * math.noise(t * 23, 4.5) * 8)
+		return P
+	end
+	for i = 0, 9 do
+		d["UivoGolpe" .. i].ground = "follow"
+	end
 	for _, name in { "GargulaGolpe1", "GargulaGolpe2", "GargulaGolpe3", "GolemGolpe1", "GolemGolpe2", "GolemGolpe3" } do
 		d[name].ground = "follow" -- os pes ficam no chao; o pulo e do corpo todo (ver CerebroInimigos)
 	end

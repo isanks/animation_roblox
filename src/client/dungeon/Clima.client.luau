@@ -55,7 +55,7 @@ if village then
 	AREAS.nevasca = {
 		dentro = function(p)
 			local q = at:PointToObjectSpace(p)
-			return math.abs(q.X) < 150 and q.Y > -30 and q.Y < 110 and q.Z > -260 and q.Z < 110
+			return math.abs(q.X) < 150 and q.Y > -30 and q.Y < 110 and q.Z > -330 and q.Z < 110
 		end,
 		luz = { Ambient = rgb(54, 68, 118), OutdoorAmbient = rgb(66, 88, 156), Brightness = 1.5, ClockTime = 5.2, ExposureCompensation = 0.25, EnvironmentDiffuseScale = 0.4, EnvironmentSpecularScale = 0.5 },
 		ceu = { Density = 0.43, Offset = 0, Color = rgb(64, 92, 170), Decay = rgb(20, 34, 84), Glare = 0, Haze = 2.2 },

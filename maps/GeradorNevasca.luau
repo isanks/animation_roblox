@@ -1,7 +1,8 @@
 -- Constroi o comeco do segundo andar do abismo, a Vila da Nevasca, em workspace.Nevasca, e o chao de neve no Terrain.
 -- Uso (modo de edicao): require(game.ServerStorage.GeradorNevasca:Clone()).gerar()
 -- Eixos: +X direita (de onde vem o vento), -Z para o santuario. Tudo e medido a partir de ORIGEM. Construcoes olham para -Z do seu cframe.
--- O que o puzzle usa (ver Enigmas): Fogueira, Lanternas, PortaGelo, Marcas, Pedestal e os portais. Luzes levam a tag Luz (ver Clima).
+-- O que o puzzle usa (ver Nevasca): Fogueira, Lanternas, PortaGelo, Marcas, Pedestal e os portais. Luzes levam a tag Luz (ver Clima).
+-- Atras da gruta fica o covil do Uivo Branco: ParedeFundo fecha a passagem; Covil tem Selo, Bau e PortalCovil.
 -- Destino: ServerStorage
 
 local CollectionService = game:GetService("CollectionService")
@@ -421,6 +422,7 @@ end
 
 local LAGO, RAIO = V(-33, 0, -98), 15
 local MIRANTE = V(39, 4, -62)
+local COVIL, RAIO_COVIL = V(0, 5.2, -222), 42 -- o chao do covil, na altura da gruta
 local function dentro(x, z) -- quanto se esta para fora da area de jogo
 	return math.max(math.abs(x) - 44, -134 - z, z - 14, 0)
 end
@@ -445,6 +447,12 @@ local function altura(x, z)
 		local from = if math.abs(x) < 17 then -140 else -131 -- o patamar fica livre
 		y = math.max(if from == -140 then math.min(y, 2) else y, 27 * math.clamp((from - z) / 6, 0, 1) * (1 - math.clamp((math.abs(x) - 22) / 24, 0, 1)) + 2 * n)
 	end
+	local pit = Vector2.new(x - COVIL.X, z - COVIL.Z).Magnitude + 3 * math.noise(x * 0.06, z * 0.06, 8.1) -- cratera do covil, de paredes altas
+	if pit < RAIO_COVIL + 26 then
+		local wall = math.clamp((pit - RAIO_COVIL) / 11, 0, 1)
+		y = math.max(y, 40 + 4 * n)
+		y = 2.6 + (y - 2.6) * wall * wall * (3 - 2 * wall)
+	end
 	return y
 end
 M.altura = altura
@@ -452,7 +460,7 @@ M.altura = altura
 local function chao()
 	local terrain = workspace.Terrain
 	local base = ORIGEM.Position
-	local low, high = V(-112, -12, -216), V(112, 48, 88)
+	local low, high = V(-112, -12, -312), V(112, 64, 88)
 	local region = Region3.new(base + low, base + high)
 	local nx, ny, nz = (high.X - low.X) / 4, (high.Y - low.Y) / 4, (high.Z - low.Z) / 4
 	local mats, fill = {}, {}
@@ -465,11 +473,12 @@ local function chao()
 			local x, z = low.X + (i - 0.5) * 4, low.Z + (k - 0.5) * 4
 			local h = altura(x, z) - 2 -- a superficie do Terrain sai meia celula acima do que se pede
 			local cave = math.abs(x) < 11 and z < -137 and z > -170
+			local hall = math.abs(x) < 7 and z <= -170 and z > -192 -- a passagem da gruta ao covil
 			for j = 1, ny do
 				local y = low.Y + (j - 1) * 4
 				local part = math.clamp((h - y) / 4, 0, 1)
-				if part > 0 and not (cave and y >= 4 and y < 20) then
-					mats[i][j][k], fill[i][j][k] = if cave then Mat.Glacier else Mat.Snow, part
+				if part > 0 and not (cave and y >= 4 and y < 20) and not (hall and y >= 4 and y < 16) then
+					mats[i][j][k], fill[i][j][k] = if cave or hall then Mat.Glacier else Mat.Snow, part
 				end
 			end
 		end
@@ -482,6 +491,8 @@ local function chao()
 end
 
 ---------------------------------------------------------------- partes do mapa
+
+local portal -- mais abaixo
 
 local Z = {}
 
@@ -720,7 +731,7 @@ function Z.Gruta()
 	for i = 1, 15 do
 		local a = math.rad(200 + i * 20)
 		local x, z = math.cos(a) * 8.6, -156 + math.sin(a) * 11.5
-		if z < -143 then
+		if z < -143 and not (math.abs(x) < 5 and z < -160) then -- o fundo fica livre para a passagem
 			liso(string.format("Cristais:3:%d:%d", rnd:NextInteger(5, 9), rnd:NextInteger(1, 3)), C(x, 5, z) * ang(0, rnd:NextNumber(0, 360), 0))
 		end
 	end
@@ -744,12 +755,146 @@ function Z.Gruta()
 	end)
 end
 
+-- o covil do chefe: um lago congelado numa cratera, com os ossos do que ele comeu e as oferendas que a vila deixava
+function Z.Covil()
+	local before = pai
+	pai = before.Parent -- a parede da gruta fica fora da pasta
+	grupo("ParedeFundo", function()
+		P(V(16, 13, 2.2), C(0, 11, -171), GELO, { nome = "Bloco", igual = true })
+		for i = 1, 9 do
+			local from = V(rnd:NextNumber(-5, 5), rnd:NextNumber(6, 15), -169.86)
+			for _ = 1, 3 do
+				local to = V(math.clamp(from.X + rnd:NextNumber(-2, 2), -6.5, 6.5), math.clamp(from.Y + rnd:NextNumber(-2.4, 2.4), 5.4, 16), from.Z)
+				P(V(0.1, 0.06, (to - from).Magnitude + 0.05), CFrame.lookAt((from + to) / 2, to), { rgb(232, 246, 255), Mat.SmoothPlastic, 0.2 }, SOLTO)
+				from = to
+			end
+		end
+	end)
+	pai = before
+	P(V(17, 1, 24), C(0, 4.7, -182), { rgb(104, 150, 192), Mat.Ice })
+	local grip = PhysicalProperties.new(0.9, 0.7, 0, 4, 1)
+	local ice = cil(RAIO_COVIL + 4, 1, C(COVIL) * C(0, -0.5, 0), { rgb(44, 48, 62), Mat.Ice }, { nome = "Gelo", igual = true }) -- escuro: o chefe e os avisos aparecem bem em cima
+	ice.CustomPhysicalProperties, ice.Reflectance = grip, 0.1
+	for _, q in { { 30, 0, 9 }, { 16, 5, 5 }, { 11, -14, 12 }, { 13, 20, -12 }, { 9, -24, -6 } } do -- manchas mais claras no gelo
+		cil(q[1] / 2, 0.06, C(COVIL + V(q[2], 0.02, q[3])), { rgb(84, 92, 112), Mat.Ice, 0.6 }, SOLTO)
+	end
+	for i = 1, 15 do -- rachaduras que saem do meio
+		local from, turn = COVIL + V(0, 0.05, 0), i / 15 * PI * 2
+		for k = 1, 7 do
+			turn += rnd:NextNumber(-0.42, 0.42)
+			local to = from + V(math.cos(turn), 0, math.sin(turn)) * rnd:NextNumber(3.6, 7)
+			if (to - COVIL).Magnitude < RAIO_COVIL - 1 then
+				P(V(0.34 - k * 0.035, 0.06, (to - from).Magnitude), CFrame.lookAt((from + to) / 2, to), { rgb(150, 204, 246), Mat.SmoothPlastic, 0.45 }, SOLTO)
+			end
+			from = to
+		end
+	end
+	-- parede invisivel em roda: a investida bate nela
+	for i = 0, 27 do
+		local a = i / 28 * PI * 2
+		if math.sin(a) < 0.985 then
+			P(V(11, 60, 2), C(COVIL) * CFrame.Angles(0, -a, 0) * C(RAIO_COVIL + 3, 28, 0) * ang(0, 90, 0), NADA, { nome = "Limite" })
+		end
+	end
+	local function roda(degrees, r, y) -- 0 = entrada; cresce para a direita de quem entra
+		local a = math.rad(degrees)
+		return C(COVIL + V(math.sin(a) * r, y or 0, math.cos(a) * r)) * CFrame.Angles(0, a, 0)
+	end
+	for i, deg in { 26, 52, 78, 104, 128, 232, 256, 282, 308, 334 } do
+		if i % 2 == 1 then
+			liso(string.format("Agulha:%d:%d", ({ 15, 19, 12 })[i % 3 + 1], i % 4 + 1), roda(deg, RAIO_COVIL + 1, -0.6) * ang(0, rnd:NextNumber(-30, 30), 0))
+		else
+			liso(string.format("Cristais:3:7:%d", i % 3 + 1), roda(deg, RAIO_COVIL - 0.5, -0.4), { escala = 1.5 })
+		end
+		monte(roda(deg + 11, RAIO_COVIL + 2).X, roda(deg + 11, RAIO_COVIL + 2).Z, 5, 2)
+	end
+	for _, p in pai:GetChildren() do -- os montes foram postos no nivel da vila
+		if p.Name == "Neve" and p.Position.Y < ORIGEM.Y + 4 then
+			p.Position += V(0, 5.2, 0)
+		end
+	end
+	-- a carcaca: uma nave de costelas no fundo, atras da cama dele
+	for i = 0, 5 do
+		local z = -250 - i * 4.6
+		for s = -1, 1, 2 do
+			local tall = 15 - math.abs(i - 2) * 1.3
+			if not (i == 4 and s == 1) then -- uma partiu
+				liso(string.format("Costela:%d:%d", math.floor(tall), i % 3 + 1), C(s * 8.6, 4.8, z) * ang(0, if s > 0 then 180 else 0, 0) * ang(rnd:NextNumber(-5, 5), 0, 0))
+			else
+				liso("Costela:9:2", C(13, 5.6, z + 2) * ang(0, 30, -86))
+			end
+			P(V(1.6, 9, 1.6), C(s * 9.2, 9.5, z), NADA)
+		end
+	end
+	-- o torii da entrada, lanternas de pedra com fogo frio e as oferendas
+	torii(C(0, 5.2, -187), 0.78)
+	for _, deg in { 40, 90, 140, 220, 270, 320 } do
+		local at = roda(deg, RAIO_COVIL - 5)
+		liso("Toro", at)
+		P(V(2, 6, 2), at * C(0, 3, 0), NADA, { nome = "Corpo" })
+		local core = bola(0.95, at * C(0, 4.1, 0), { rgb(70, 160, 255), Mat.Neon }, { solto = true, nome = "FogoFrio" })
+		chama(core, 1.3, 12)
+		for _, e in core:GetChildren() do
+			e.Color = ColorSequence.new(rgb(206, 238, 255), rgb(40, 120, 240))
+		end
+		luz(core, 30, 0.9, FRIO)
+		local stick = roda(deg + 9, RAIO_COVIL - 3) * ang(rnd:NextNumber(-9, 9), 0, rnd:NextNumber(-9, 9))
+		cil(0.22, 9, stick * C(0, 4, 0), VIGA, SOLTO)
+		for k = 0, 2 do -- tiras de pano vermelho
+			P(V(0.5, 3 - k * 0.6, 0.06), stick * C(0.3 + k * 0.1, 7 - k * 0.9, 0) * ang(0, k * 50, -16 - k * 6), { rgb(150, 34, 42), Mat.Fabric }, SOLTO)
+		end
+	end
+	local moon = P(V(1, 1, 1), C(COVIL + V(0, 34, 0)), NADA, SOLTO)
+	luz(moon, 60, 1.1, rgb(190, 208, 255))
+	-- a parede que fecha a luta
+	grupo("Selo", function()
+		local block = P(V(16, 12.4, 1.6), C(0, 11, -184), GELO, { nome = "Bloco", igual = true })
+		block.Transparency, block.CanCollide = 1, false
+	end)
+	-- o tesouro, preso num bloco de gelo no fundo da carcaca
+	grupo("Bau", function(model)
+		local k, cf = 1.5, C(0, 5.2, -256) * ang(0, 180, 0)
+		P(V(4.4, 2, 2.8) * k, cf * C(0, k, 0), TABUA2, { nome = "Caixa" })
+		for _, sx in { -1.95, 0, 1.95 } do
+			P(V(0.45, 2.08, 2.96) * k, cf * C(sx * k, k, 0), BRANCA, SOLTO)
+		end
+		P(V(4.2, 0.1, 2.6) * k, cf * C(0, 2 * k, 0), { rgb(90, 176, 255), Mat.Neon }, { solto = true, nome = "Brilho" })
+		local lid, out = Instance.new("Model"), pai
+		lid.Name, lid.Parent = "Tampa", model
+		pai = lid
+		local hinge = P(V(4.4, 0.3, 0.3) * k, cf * C(0, 2.1 * k, 1.35 * k), FERRO, { solto = true, nome = "Dobradica" })
+		for i = 0, 4 do
+			local a = PI * (i + 0.5) / 5
+			local at = cf * C(0, 2.05 * k + math.sin(a) * 0.975 * k, -math.cos(a) * 1.3 * k) * CFrame.Angles(-PI / 2 + a, 0, 0)
+			P(V(4.4, 0.92, 0.3) * k, at, TABUA2, SOLTO)
+			for _, sx in { -1.95, 0, 1.95 } do
+				P(V(0.45, 0.96, 0.42) * k, at * C(sx * k, 0, 0), BRANCA, SOLTO)
+			end
+		end
+		pai = out
+		for _, p in lid:GetChildren() do
+			if p ~= hinge then
+				local w = Instance.new("WeldConstraint")
+				w.Part0, w.Part1, w.Parent = hinge, p, p
+				p.Anchored, p.Massless = false, true
+			end
+		end
+		P(V(9, 7, 7), cf * C(0, 3.2, 0) * ang(4, 8, -3), { rgb(150, 206, 244), Mat.Ice, 0.35 }, { nome = "Gelo", igual = true })
+		local q = prompt(P(V(1, 1, 1), cf * C(0, 3.4, -3.4), NADA, { solto = true, nome = "Toque" }), "Abrir", "Ba\u{FA} do covil", 0.6)
+		q.Enabled = false
+	end)
+	local back = portal("PortalCovil", roda(205, RAIO_COVIL - 8) * ang(0, 0, 0), "Voltar", "Portal")
+	back.Toque:FindFirstChildOfClass("ProximityPrompt").Enabled = false
+	back.Fenda.Transparency = 1 -- apagado ate a vitoria
+	back.Fenda:FindFirstChildOfClass("PointLight").Enabled = false
+end
+
 function Z.Mata()
 	local count = 0
 	for _ = 1, 900 do
 		local x, z = rnd:NextNumber(-92, 92), rnd:NextNumber(-196, 66)
 		local out = dentro(x, z)
-		local shrine = math.abs(x) < 17 and z < -112 and z > -182
+		local shrine = math.abs(x) < 17 and z < -112 and z > -182 or Vector2.new(x - COVIL.X, z - COVIL.Z).Magnitude < RAIO_COVIL + 14
 		if out > 2 and out < 46 and not shrine and count < 120 then
 			count += 1
 			local tall = ({ 18, 23, 28 })[rnd:NextInteger(1, 3)]
@@ -769,7 +914,7 @@ function Z.Mata()
 end
 
 -- portal redondo de gelo: `f` no chao, olhando para -Z
-local function portal(name, f, action, object)
+function portal(name, f, action, object)
 	return grupo(name, function()
 		cil(6.5, 0.7, f * C(0, 0.3, 0), PEDRA)
 		cil(5.4, 0.5, f * C(0, 0.8, 0), PEDRA2)
@@ -795,7 +940,7 @@ function Z.Portais()
 	P(V(4, 1, 4), C(0, 1.5, 0) * ang(0, 0, 0), NADA, { solto = true, nome = "Inicio" })
 end
 
-local ORDEM = { "Rua", "Casas", "Fogueira", "Lanternas", "Lago", "Santuario", "Gruta", "Mata", "Portais" }
+local ORDEM = { "Rua", "Casas", "Fogueira", "Lanternas", "Lago", "Santuario", "Gruta", "Covil", "Mata", "Portais" }
 
 function M.gerar()
 	-- em aparelho fraco, corta a distancia e nao as luzes: sem elas a vila fica toda azul. So da para ligar no modo de edicao

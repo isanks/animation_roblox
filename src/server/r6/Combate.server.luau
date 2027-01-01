@@ -254,11 +254,13 @@ local function addTarget(instance: Instance)
 	humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
 	humanoid.WalkSpeed = CHASE_SPEED
 
+	local kind = Inimigos[instance:GetAttribute("Inimigo") or ""]
 	local push = Instance.new("LinearVelocity")
 	push.Attachment0 = attachment :: Attachment
 	push.RelativeTo = Enum.ActuatorRelativeTo.World
 	push.ForceLimitMode = Enum.ForceLimitMode.PerAxis
-	push.MaxAxesForce = Vector3.new(60000, 0, 60000)
+	local power = 60000 * (if kind and kind.chefe then (kind.escala or 1) ^ 3 else 1) -- um chefe pesa varias vezes mais: sem isso a investida e o salto saem a passo
+	push.MaxAxesForce = Vector3.new(power, 0, power)
 	push.Enabled = false
 	push.Parent = root
 	local align = Instance.new("AlignOrientation")
@@ -268,7 +270,6 @@ local function addTarget(instance: Instance)
 	align.CFrame = root.CFrame.Rotation
 	align.Parent = root
 
-	local kind = Inimigos[instance:GetAttribute("Inimigo") or ""]
 	if kind then
 		humanoid.WalkSpeed = kind.velocidade
 	end

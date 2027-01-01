@@ -1,6 +1,6 @@
 # Continuar daqui
 
-Passagem para outra sessão ou conta do Claude. Estado em 01/01/2027, depois dos conjuntos de armadura, do espadão de duas mãos, dos efeitos novos de gelo e dos cinco mobs novos.
+Passagem para outra sessão ou conta do Claude. Estado em 01/01/2027, depois dos conjuntos de armadura, do espadão de duas mãos, dos efeitos novos de gelo, dos cinco mobs novos, do andar e do espadão mais fluidos, do Rei Oco refeito e do chefe do 2º andar.
 
 ## Mensagem para colar na outra conta
 
@@ -21,7 +21,7 @@ Teste no Studio nesta mesma sessão e faça commit e push ao fechar cada arma.
 
 ## O que já existe
 
-Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash, combo, guardar e sacar, 6 armas, 2 armas escondidas, armaduras que aparecem no corpo (quatro conjuntos completos), boneco que apanha e revida, efeitos e sons. Nos dois andares há nove tipos de inimigo, contando o Rei Oco. São 184 animações, contando as dos inimigos, todas geradas por código. Quem está perto também vê os efeitos.
+Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash, combo, guardar e sacar, 6 armas, 2 armas escondidas, armaduras que aparecem no corpo (quatro conjuntos completos), boneco que apanha e revida, efeitos e sons. Nos dois andares há dez tipos de inimigo, contando os dois chefes: o Rei Oco e Skarn, o Uivo Branco. São 197 animações, contando as dos inimigos, todas geradas por código. Quem está perto também vê os efeitos.
 
 | Arma | Z | X | C (trava) | V | G (final com cena) | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -43,11 +43,10 @@ A seguir:
 
 Andar e correr de mãos livres já são próprios (`freeGait` no gerador): os dois braços balançam, o corpo vira para onde anda e deita na curva. Com a arma na mão, o corpo mira pela câmera.
 
-1. 2º andar, a Vila da Nevasca: a vila, o puzzle e a arma escondida com as habilidades dela (Geada) e os inimigos estão prontos; falta o chefe;
-2. 1º andar: falta a sala secreta com o puzzle das velas, para onde vai a Sentença (hoje ela sai do baú do rei), e as habilidades próprias dela (ver [abismo.md](abismo.md));
-3. salvar itens e armas de cada pessoa entre uma partida e outra;
-4. comparar com o jogo publicado e melhorar o PvP (pedido para depois dos andares);
-5. testar com duas ou mais pessoas, acertar a dificuldade e levar para o jogo publicado (precisa de acesso à conta).
+1. 1º andar: falta a sala secreta com o puzzle das velas, para onde vai a Sentença (hoje ela sai do baú do rei), e as habilidades próprias dela (ver [abismo.md](abismo.md));
+2. salvar itens e armas de cada pessoa entre uma partida e outra;
+3. comparar com o jogo publicado e melhorar o PvP (pedido para depois dos andares);
+4. testar com duas ou mais pessoas, acertar a dificuldade e levar para o jogo publicado (precisa de acesso à conta).
 
 O estilo de mapas e luz segue as sete camadas do fim de [abismo.md](abismo.md).
 
@@ -58,7 +57,7 @@ Ainda não testado:
 - errar a abertura da final na lança e no cajado (na espada e no necromante funciona, no machado e nas adagas também);
 - as skills novas da lança, do machado, das adagas, do cajado e do necromante com dois jogadores;
 - as skills da Geada com dois jogadores;
-- a dificuldade dos mobs novos com vida normal (os testes usaram vida alta, para gravar);
+- a dificuldade dos mobs novos e dos dois chefes com vida normal (os testes usaram vida alta, para gravar);
 - o combo de duas mãos da Sentença visto por outro jogador;
 - Cortejo com o estilo Lanterna;
 - controle e celular, também na mochila e na tela de vida;

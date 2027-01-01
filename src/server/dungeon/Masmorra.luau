@@ -32,8 +32,9 @@ local enemies: Folder
 -- asleep: estatuas que esperam a onda delas
 type Room = { box: BasePart, state: string, wave: number, waves: number, alive: { [any]: boolean }, asleep: { [Attachment]: Model }, pulled: number, token: number, lonely: number }
 local rooms: { [string]: Room } = {}
--- lugares fora do castelo, pelo atributo Sala do inimigo: dentro(ponto) = ate onde ele persegue; caiu(modelo) = morreu
-local places: { [string]: { dentro: (Vector3) -> boolean, caiu: (Model) -> () } } = {}
+-- lugares fora do castelo, pelo atributo Sala do inimigo: dentro(ponto) = ate onde ele persegue; caiu(modelo) = morreu;
+-- onda(n) = o chefe de la chamou ajuda
+local places: { [string]: { dentro: (Vector3) -> boolean, caiu: (Model) -> (), onda: ((number) -> ())? } } = {}
 Masmorra.lugares = places
 local inside: { [Player]: boolean } = {}
 local checkpoint = 1
@@ -140,6 +141,16 @@ local function toughen(model: Model, kind: string, crowd: number)
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local health = math.round(Inimigos[kind].vida * (1 + HEALTH_PER_PLAYER * math.max(0, crowd - 1)))
 	humanoid.MaxHealth, humanoid.Health = health, health
+end
+
+-- a vida de um inimigo que ja estava de pe, para quantas pessoas chegaram
+function Masmorra.reforcar(model: Model, crowd: number)
+	toughen(model, model:GetAttribute("Inimigo") :: string, crowd)
+end
+
+-- derruba alguem sem ninguem ter batido
+function Masmorra.derrubar(model: Model)
+	api.derrubar(model)
 end
 
 -- O portal de um andar so responde quando RefazMalhas terminou os inimigos: copiados antes, sairiam pequenos e sem armadura
@@ -323,6 +334,7 @@ local function give(player: Player, item: any)
 	end
 	event:FireClient(player, "item", item.id, result)
 end
+Masmorra.dar = give
 
 local function dropOrb(at: Vector3)
 	local orb = Instance.new("Part")
@@ -494,9 +506,11 @@ end
 -- Onda chamada pelo chefe.
 local function summon(boss: Model, wave: number)
 	local name = boss:GetAttribute("Sala") :: string
-	local room = rooms[name]
+	local room, other = rooms[name], places[name]
 	if room then
 		task.spawn(startWave, name, room, wave)
+	elseif other and other.onda then
+		other.onda(wave)
 	end
 end
 

@@ -1,7 +1,8 @@
 --!strict
 -- O que faz os inimigos dos andares parecerem vivos: a brasa pulsa, panos, asas e cauda balancam, cada um solta a sua particula,
 -- a estatua fica apagada ate acordar e o corpo vencido se desfaz (em gelo, os da vila).
--- As pecas sao achadas pelo atributo Parte, que vem da tinta em ModelosInimigos, ModelosMobs e ModelosMobsGelo.
+-- No chefe, cada fase acende mais (atributo Fase): o nucleo clareia e novas labaredas pegam; com a guarda quebrada ele quase apaga.
+-- As pecas sao achadas pelo atributo Parte, que vem da tinta em ModelosInimigos, ModelosMobs, ModelosMobsGelo e ModelosChefes.
 -- Destino: StarterPlayer.StarterPlayerScripts
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,21 +14,30 @@ local Sons = require(ReplicatedStorage:WaitForChild("Sons") :: ModuleScript) :: 
 local Gelo = (require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosGelo") :: ModuleScript) :: any).util
 
 local V, rgb, WHITE = Vector3.new, Color3.fromRGB, Color3.new(1, 1, 1)
-local SPARK, SMOKE = "rbxasset://textures/particles/sparkles_main.dds", "rbxasset://textures/particles/smoke_main.dds"
+local SPARK, SMOKE, FIRE = "rbxasset://textures/particles/sparkles_main.dds", "rbxasset://textures/particles/smoke_main.dds", "rbxasset://textures/particles/fire_main.dds"
 local FAR = 130
 
 -- de onde sai (membro e ponto, no tamanho 1), cor, faiscas por segundo, para onde vao, luz, e a nevoa que escorre da barra
-type Look = { membro: string, em: Vector3, cor: Color3, taxa: number, sobe: number, luz: number, alcance: number, nevoa: Color3? }
+-- fogos = labaredas do chefe: { membro, ponto, tamanho, por segundo na fase 1, na 2 e na 3 }; quente = para onde o nucleo clareia
+type Look = { membro: string, em: Vector3, cor: Color3, taxa: number, sobe: number, luz: number, alcance: number, nevoa: Color3?, fogos: { { any } }?, quente: Color3? }
 local LOOK: { [string]: Look } = {
 	Feiticeiro = { membro = "Espada", em = V(0, 0, -3.15), cor = rgb(255, 52, 48), taxa = 14, sobe = 4, luz = 1.5, alcance = 13, nevoa = rgb(70, 18, 30) },
 	Gargula = { membro = "Head", em = V(0, -0.3, -0.9), cor = rgb(255, 84, 44), taxa = 5, sobe = 3, luz = 0, alcance = 0 },
 	Dama = { membro = "Torso", em = V(0, 0.4, 0.5), cor = rgb(150, 214, 255), taxa = 12, sobe = -1.6, luz = 0.9, alcance = 12, nevoa = rgb(206, 230, 250) },
 	Congelado = { membro = "Left Arm", em = V(-0.4, 1, 0), cor = rgb(160, 220, 255), taxa = 5, sobe = -1.4, luz = 0.4, alcance = 8, nevoa = rgb(206, 230, 250) },
 	Golem = { membro = "Torso", em = V(0, 0.3, -1), cor = rgb(120, 200, 255), taxa = 9, sobe = -2, luz = 1.3, alcance = 14, nevoa = rgb(206, 230, 250) },
+	ReiOco = { membro = "Torso", em = V(0, 0.5, -0.75), cor = rgb(255, 92, 44), taxa = 12, sobe = 6, luz = 2, alcance = 18, nevoa = rgb(66, 16, 26), quente = rgb(255, 176, 92), fogos = {
+		{ "Head", V(0, 1.1, 0), 1.1, 9, 16, 26 }, { "Espada", V(0, 0, -1.6), 0.8, 0, 12, 20 }, { "Espada", V(0, 0, -3.2), 0.9, 0, 12, 22 }, { "Espada", V(0, 0, -4.8), 0.7, 0, 9, 18 },
+		{ "Left Arm", V(-0.6, 1.2, 0), 0.9, 0, 0, 12 }, { "Right Arm", V(0.6, 1.2, 0), 0.9, 0, 0, 12 },
+	} },
+	Uivo = { membro = "Torso", em = V(0, 0.4, -0.9), cor = rgb(72, 160, 255), taxa = 14, sobe = -1.4, luz = 1.7, alcance = 18, nevoa = rgb(206, 230, 250), quente = rgb(196, 232, 255), fogos = {
+		{ "Head", V(-0.5, 0.25, -0.85), 0.34, 10, 16, 24 }, { "Head", V(0.5, 0.25, -0.85), 0.34, 10, 16, 24 }, { "Torso", V(0, 1.5, 1), 0.8, 0, 8, 16 },
+		{ "Left Arm", V(-0.5, -1.9, 0.1), 0.6, 0, 10, 18 }, { "Right Arm", V(0.5, -1.9, 0.1), 0.6, 0, 10, 18 },
+	} },
 }
 
 type Hinge = { motor: Motor6D, part: string, side: number, front: boolean, angle: number, speed: number, phase: number }
-type Body = { model: Model, root: BasePart, icy: boolean, hinges: { Hinge }, cores: { [BasePart]: Color3 }, skins: { BasePart }, emitters: { ParticleEmitter }, light: PointLight?, power: number, spread: number, glow: number, gone: boolean }
+type Body = { model: Model, root: BasePart, icy: boolean, hinges: { Hinge }, cores: { [BasePart]: Color3 }, skins: { BasePart }, grown: { BasePart }, emitters: { ParticleEmitter }, rates: { [ParticleEmitter]: { number } }, hot: Color3?, light: PointLight?, power: number, spread: number, glow: number, gone: boolean }
 local bodies: { [Instance]: Body } = {}
 
 local function emitter(parent: Instance, texture: string, color: Color3, rate: number): ParticleEmitter
@@ -82,7 +92,7 @@ local function adopt(model: Instance)
 	end
 	local scale = model:GetScale()
 	local spec = Inimigos[kind]
-	local b: Body = { model = model, root = root, icy = spec.gelo == true, hinges = {}, cores = {}, skins = {}, emitters = {}, light = nil, power = 0, spread = 0, glow = 0, gone = false }
+	local b: Body = { model = model, root = root, icy = spec.gelo == true, hinges = {}, cores = {}, skins = {}, grown = {}, emitters = {}, rates = {}, hot = nil, light = nil, power = 0, spread = 0, glow = 0, gone = false }
 	bodies[model] = b
 	model.Destroying:Once(function()
 		bodies[model] = nil
@@ -92,10 +102,14 @@ local function adopt(model: Instance)
 			return
 		end
 		local part = piece:GetAttribute("Parte")
-		if part == "Nucleo" then
+		if part == "Nucleo" or spec.chefe and piece.Material == Enum.Material.Neon then -- no chefe, ate os olhos das caveiras dormem
 			b.cores[piece] = piece.Color
 		elseif piece.Material ~= Enum.Material.Neon then
 			table.insert(b.skins, piece)
+		end
+		if part == "Fase2" then -- o que so cresce na segunda fase
+			table.insert(b.grown, piece)
+			piece.Transparency = if (model:GetAttribute("Fase") or 1) :: number >= 2 then 0 else 1
 		end
 		local motor = piece:FindFirstChildOfClass("Motor6D")
 		if motor and (part == "Pano" or part == "Asa" or part == "Cauda") then
@@ -123,6 +137,23 @@ local function adopt(model: Instance)
 			l.Color, l.Range, l.Brightness, l.Shadows, l.Parent = set.cor, set.alcance, 0, false, a
 			b.light, b.power = l, set.luz
 		end
+		b.hot = set.quente
+		for _, q in set.fogos or {} do
+			local from = model:WaitForChild(q[1], 5)
+			if from then
+				local spot = Instance.new("Attachment")
+				spot.Name, spot.Position, spot.Parent = "Fogo", q[2] * scale, from
+				local f = emitter(spot, FIRE, set.cor, q[4])
+				local size = q[3] * scale
+				f.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, set.quente or WHITE), ColorSequenceKeypoint.new(0.35, set.cor), ColorSequenceKeypoint.new(1, set.cor:Lerp(Color3.new(), 0.7)) })
+				f.LightEmission, f.LightInfluence, f.Brightness = 0.9, 0, 1.6
+				f.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size * 0.5), NumberSequenceKeypoint.new(0.3, size, size * 0.2), NumberSequenceKeypoint.new(1, 0) })
+				f.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.2, 0.15), NumberSequenceKeypoint.new(1, 1) })
+				f.Lifetime, f.Speed, f.Acceleration, f.RotSpeed = NumberRange.new(0.35, 0.75), NumberRange.new(0.5, 2), V(0, 9, 0), NumberRange.new(-60, 60)
+				b.rates[f] = { q[4], q[5], q[6] }
+				table.insert(b.emitters, f)
+			end
+		end
 		if set.nevoa then
 			local hem = Instance.new("Attachment")
 			hem.Name, hem.Position, hem.Parent = "Barra", V(0, -2.5 * scale, 0), root
@@ -146,10 +177,24 @@ local function adopt(model: Instance)
 			end
 		end)
 	end
-	if not spec.chefe then
+	if spec.chefe then
+		model:GetAttributeChangedSignal("Fase"):Connect(function()
+			local phase = math.clamp(model:GetAttribute("Fase") or 1, 1, 3)
+			for f, rate in b.rates do
+				f.Rate = rate[phase]
+				f:Emit(rate[phase])
+			end
+			b.power *= 1.4
+			for _, p in if phase == 2 then b.grown else {} do
+				TweenService:Create(p, TweenInfo.new(0.35), { Transparency = 0 }):Play()
+				Gelo.chips(p.Position, 5, 0.5 * scale, 11, root.Position.Y - 3 * scale)
+			end
+		end)
+	end
+	if not spec.chefe or b.icy then
 		model:GetAttributeChangedSignal("Derrotado"):Connect(function()
 			if model:GetAttribute("Derrotado") then
-				task.delay(1.25, dissolve, b)
+				task.delay(if spec.chefe then 3.7 else 1.25, dissolve, b)
 			end
 		end)
 	end
@@ -181,9 +226,15 @@ RunService.PreSimulation:Connect(function(dt)
 		local near = (camera.CFrame.Position - b.root.Position).Magnitude < FAR
 		local asleep = model:GetAttribute("Dormindo") ~= nil
 		if pulse then
-			b.glow += ((if asleep then 0 else 1) - b.glow) * 0.12
-			local beat = 0.5 + 0.5 * math.sin(now * 2.8 + b.root.Position.X)
+			local out = b.hot and (model:GetAttribute("Derrotado") or model:GetAttribute("Tonto"))
+			asleep = asleep or out and model:GetAttribute("Derrotado") ~= nil
+			b.glow += ((if asleep then 0 elseif out then 0.3 else 1) - b.glow) * 0.12
+			local phase = if b.hot then math.clamp(model:GetAttribute("Fase") or 1, 1, 3) else 1
+			local beat = 0.5 + 0.5 * math.sin(now * (2.8 + 1.4 * (phase - 1)) + b.root.Position.X)
 			for core, color in b.cores do
+				if b.hot then
+					color = color:Lerp(b.hot, 0.22 * (phase - 1))
+				end
 				core.Color = rgb(44, 38, 46):Lerp(color:Lerp(Color3.new(), 0.28 * (1 - beat)):Lerp(WHITE, 0.14 * beat), b.glow)
 			end
 			if b.light then

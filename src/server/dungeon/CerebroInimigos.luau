@@ -142,31 +142,38 @@ end
 -- uma fila de espinhos de gelo corre pelo chao, e fere conforme passa
 local SPIKES, SPIKE_STEP = 8, 0.055 -- iguais em MasmorraVisual
 function ESPECIAIS.espinhos(t, attack)
-	local dir = flat(t.root.CFrame.LookVector).Unit
+	local ahead = flat(t.root.CFrame.LookVector).Unit
 	local from, wide, long = Vector3.new(t.root.Position.X, feet(t), t.root.Position.Z), attack.faixa[1], attack.faixa[2]
-	api.avisar("espinhos", from, dir, long)
-	task.spawn(function()
-		local seen: { [Player]: boolean } = {}
-		for i = 1, SPIKES do
-			if not t.root.Parent then
-				return
+	local rows, turn = 1, 0 -- da segunda fase em diante o chefe abre as filas em leque
+	if attack.leque and t.fase >= 2 then
+		rows, turn = attack.leque[1], attack.leque[2]
+	end
+	local seen: { [Player]: boolean } = {}
+	for k = 1, rows do
+		local dir = CFrame.Angles(0, math.rad(turn * (k - (rows + 1) / 2)), 0) * ahead
+		api.avisar("espinhos", from, dir, long)
+		task.spawn(function()
+			for i = 1, SPIKES do
+				if not t.root.Parent then
+					return
+				end
+				local at = from + dir * (long * i / SPIKES)
+				hurt(t, attack, circle(at, wide / 2), at - dir * 2, seen)
+				task.wait(SPIKE_STEP)
 			end
-			local at = from + dir * (long * i / SPIKES)
-			hurt(t, attack, circle(at, wide / 2), at - dir * 2, seen)
-			task.wait(SPIKE_STEP)
-		end
-	end)
+		end)
+	end
 end
 
 function ESPECIAIS.pancada(t, attack)
 	local center = (t.root.CFrame * CFrame.new(0, 0, -attack.circulo[2])).Position
-	api.avisar("racha", Vector3.new(center.X, feet(t), center.Z), attack.circulo[1])
+	api.avisar("racha", Vector3.new(center.X, feet(t), center.Z), attack.circulo[1], t.kind.gelo)
 end
 
 -- onda que corre pelo chao: pula-se por cima
 local function ring(t: any, attack: any, center: Vector3)
 	local ground = center.Y
-	api.avisar("anel", center, RING_SPEED, RING_REACH)
+	api.avisar("anel", center, RING_SPEED, RING_REACH, t.kind.gelo)
 	task.spawn(function()
 		local seen: { [Player]: boolean } = {}
 		local wave = table.clone(attack)
@@ -190,7 +197,7 @@ end
 function ESPECIAIS.anel(t, attack)
 	local center = (t.root.CFrame * CFrame.new(0, 0, -attack.circulo[2])).Position
 	center = Vector3.new(center.X, feet(t), center.Z)
-	api.avisar("racha", center, attack.circulo[1])
+	api.avisar("racha", center, attack.circulo[1], t.kind.gelo)
 	if t.fase >= 2 then
 		ring(t, attack, center)
 	end
@@ -199,28 +206,45 @@ end
 function ESPECIAIS.investida(t, attack, _foe, start, token, pace)
 	local dir = flat(t.root.CFrame.LookVector).Unit
 	local seen: { [Player]: boolean } = {}
+	local speed, till = 66, 1.25
+	if attack.corre then
+		speed, till = attack.corre[1], attack.corre[2]
+	end
 	t.push.Enabled = true
 	local params = solids()
-	while os.clock() - start < 1.25 / pace and t.attackToken == token do
-		t.push.VectorVelocity = dir * 66 * pace
-		if workspace:Raycast(t.root.Position, dir * 7, params) then
-			break -- bateu na parede
+	local wall: RaycastResult? = nil
+	while os.clock() - start < till / pace and t.attackToken == token do
+		t.push.VectorVelocity = dir * speed * pace
+		wall = workspace:Raycast(t.root.Position, dir * 7, params)
+		if wall then
+			break
 		end
 		hurt(t, attack, box(t.root.CFrame * CFrame.new(0, -2, 3), attack.caixa), nil, seen)
 		RunService.Heartbeat:Wait()
 	end
 	t.push.VectorVelocity, t.push.Enabled = Vector3.zero, false
+	if wall and attack.bate and t.attackToken == token then -- deu com a cabeca na parede: quem o atraiu ate ali ganha a abertura
+		api.avisar("racha", Vector3.new(wall.Position.X, feet(t), wall.Position.Z) - dir * 2, 7, t.kind.gelo)
+		t.postura = (t.postura or 0) + attack.bate
+		t.lastHit = os.clock() -- conta como golpe levado: a postura demora a voltar
+		if t.postura >= t.kind.postura then
+			Cerebro.quebrar(t)
+		else
+			t.stunUntil = math.max(t.stunUntil, os.clock() + 2.2) -- fica zonzo
+			t.model:SetAttribute("Postura", t.postura / t.kind.postura)
+		end
+	end
 end
 
 function ESPECIAIS.rugido(t)
-	api.avisar("rugido", t.root.Position)
+	api.avisar("rugido", t.root.Position, t.kind.gelo)
 	if t.onda then
 		api.onda(t.model, t.onda)
 		t.onda = nil
 	end
 end
 
--- pilares de fogo: `levas` seguidas, cada uma onde as pessoas estao, com mais `soltos` em volta (sem isso, os numeros do rei)
+-- pilares de fogo (ou lancas de gelo que caem do ceu): `levas` seguidas, cada uma onde as pessoas estao, com mais `soltos` em volta (sem isso, os numeros do rei)
 function ESPECIAIS.chuva(t, attack, _foe, _start, token, pace)
 	local ground = feet(t)
 	task.spawn(function()
@@ -241,7 +265,7 @@ function ESPECIAIS.chuva(t, attack, _foe, _start, token, pace)
 			end
 			local wait = 0.95 / pace
 			for _, spot in spots do
-				api.avisar("pilar", spot, 5, wait)
+				api.avisar("pilar", spot, 5, wait, false, t.kind.gelo)
 			end
 			task.delay(wait, function()
 				local seen: { [Player]: boolean } = {}
@@ -293,7 +317,7 @@ local function attackFoe(t: any, foe: BasePart, name: string)
 			return
 		end
 		local spot = Vector3.new(t.root.Position.X, ground, t.root.Position.Z)
-		api.avisar("racha", spot, attack.circulo[1])
+		api.avisar("racha", spot, attack.circulo[1], t.kind.gelo)
 		hurt(t, attack, circle(spot, attack.circulo[1]), spot)
 		if t.fase >= 2 then
 			ring(t, attack, spot)
@@ -319,7 +343,7 @@ local function attackFoe(t: any, foe: BasePart, name: string)
 	if t.attackToken ~= token then
 		return
 	end
-	local chain = attack.segue
+	local chain = if t.fase >= (attack.segueFase or 1) then attack.segue else nil
 	if chain and foe.Parent and flat(foe.Position - t.root.Position).Magnitude < attack.longe * 1.5 and random:NextNumber() < 0.7 then
 		if untilTime(t, token, start, hit + 0.3 / pace, nil) then
 			attackFoe(t, foe, chain)
@@ -454,6 +478,11 @@ function Cerebro.pensar(t: any, now: number)
 		t.humanoid:Move(Vector3.zero)
 		return
 	end
+	if kind.abre and not t.abriu then -- o golpe com que comeca a luta
+		t.abriu = true
+		task.spawn(attackFoe, t, foe, kind.abre)
+		return
+	end
 	-- chefe: muda de fase com um rugido que chama ajuda
 	local nextPhase = kind.fases and kind.fases[t.fase]
 	if nextPhase and t.humanoid.Health / t.humanoid.MaxHealth <= nextPhase[1] then
@@ -461,7 +490,7 @@ function Cerebro.pensar(t: any, now: number)
 		t.ritmo = 1 + (t.fase - 1) * 0.12
 		t.onda = nextPhase[2]
 		t.model:SetAttribute("Fase", t.fase)
-		task.spawn(attackFoe, t, foe, "ReiGolpe6")
+		task.spawn(attackFoe, t, foe, kind.rugido)
 		return
 	end
 	local offset = flat(foe.Position - t.root.Position)

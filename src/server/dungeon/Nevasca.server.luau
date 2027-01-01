@@ -3,6 +3,7 @@
 -- rajada a apaga, a nao ser atras de alguma coisa. Cada lanterna fica acesa por um tempo; com as quatro juntas, a porta de
 -- gelo derrete e a gruta entrega a Geada, a arma escondida do andar. Quando todos saem, o lugar volta ao comeco.
 -- Cada lanterna tem quem a guarde (BANDOS): eles saem do gelo quando alguem chega perto, e apanhar gasta a chama.
+-- Atras da gruta fica o covil de Skarn, o Uivo Branco, o chefe do andar: o gelo do fundo cede quando alguem toca na Geada.
 -- O mapa vem de GeradorNevasca (workspace.Nevasca). Atributos para os clientes: no jogador, NaNevasca, Fogo (0 a 1) e
 -- Abrigo; na lanterna, AcesaAte (relogio do servidor); na vila, Objetivo e PortaAberta.
 -- Destino: ServerScriptService
@@ -12,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Vento = require(ReplicatedStorage:WaitForChild("Vento") :: ModuleScript) :: any
 local Itens = require(ReplicatedStorage:WaitForChild("Itens") :: ModuleScript) :: any
+local Inimigos = require(ReplicatedStorage:WaitForChild("Inimigos") :: ModuleScript) :: any
 local Mochila = require(script.Parent:WaitForChild("Mochila") :: ModuleScript) :: any
 local Masmorra = require(script.Parent:WaitForChild("Masmorra") :: ModuleScript) :: any
 
@@ -51,6 +53,9 @@ for i = 1, 4 do
 	lanterns[i] = village.Lanternas["Lanterna" .. i]
 end
 local opened = false
+local random = Random.new()
+-- o covil: fechado (o gelo do fundo ainda segura), dorme, luta, vencido
+local lairState, lairOpenedChest = "fechado", false
 local blade = village.Pedestal
 local bladePrompt = blade.Toque:FindFirstChildOfClass("ProximityPrompt") :: ProximityPrompt
 
@@ -114,6 +119,250 @@ for name, band in BANDOS do
 	}
 end
 
+---------------------------------------------------------------- o covil
+
+local LAIR, LAIR_WIDE, LAIR_WAKE = origin * Vector3.new(0, 5.2, -222), 48, 21 -- centro, ate onde vale a luta, distancia que o acorda
+local BED = CFrame.lookAlong(origin * Vector3.new(0, 5.2, -232), Vector3.zAxis) -- virado para a entrada
+local DOORSTEP = origin * CFrame.new(0, 8.6, -196)
+local CAVE = origin * CFrame.new(0, 8.6, -146)
+local BOSS = "Uivo"
+local HELP: { { { any } } } = { -- quem atende a cada uivo
+	[2] = { { "Congelado", -24, -222 }, { "Congelado", 24, -222 } },
+	[3] = { { "Dama", 0, -246 }, { "Congelado", -26, -210 }, { "Congelado", 26, -210 } },
+}
+local lair, lairWall = village.Covil, village.ParedeFundo
+local lairChest = lair.Bau
+local chestPrompt = lairChest.Toque:FindFirstChildOfClass("ProximityPrompt") :: ProximityPrompt
+local backPrompt = lair.PortalCovil.Toque:FindFirstChildOfClass("ProximityPrompt") :: ProximityPrompt
+local boss: Model? = nil
+local pack: { [Model]: boolean } = {}
+local duel, lonely = 0, 0 -- duel muda a cada luta e a cada volta ao comeco
+
+local function inLair(p: Vector3): boolean
+	return ((p - LAIR) * Vector3.new(1, 0, 1)).Magnitude < LAIR_WIDE and math.abs(p.Y - LAIR.Y) < 40
+end
+
+local function crowdNow(): number
+	local n = 0
+	for _ in inside do
+		n += 1
+	end
+	return n
+end
+
+-- uma parede de gelo que fecha ou some; on = fechada
+local function iceWall(model: Instance, on: boolean, time: number)
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") then
+			if not p:GetAttribute("Era") then
+				p:SetAttribute("Era", if p.Transparency < 1 then p.Transparency else 0.12)
+			end
+			if p.Name == "Bloco" or p.Name == "Gelo" then
+				p.CanCollide = on
+			end
+			local goal = if on then p:GetAttribute("Era") :: number else 1
+			if time > 0 then
+				TweenService:Create(p, TweenInfo.new(time), { Transparency = goal }):Play()
+			else
+				p.Transparency = goal
+			end
+		end
+	end
+end
+
+local function chestIce(on: boolean)
+	local ice = lairChest.Gelo :: BasePart
+	ice.CanCollide = on
+	TweenService:Create(ice, TweenInfo.new(if on then 0 else 1.6), { Transparency = if on then 0.35 else 1 }):Play()
+end
+
+local function chestLid(open: boolean)
+	local hinge = lairChest.Tampa.Dobradica :: BasePart
+	local home = hinge:GetAttribute("Fechado") :: CFrame?
+	if not home then
+		home = hinge.CFrame
+		hinge:SetAttribute("Fechado", home)
+	end
+	local goal = if open then (home :: CFrame) * CFrame.Angles(math.rad(105), 0, 0) else home :: CFrame
+	TweenService:Create(hinge, TweenInfo.new(if open then 0.9 else 0, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { CFrame = goal }):Play()
+end
+
+local function backGate(on: boolean)
+	local gate = lair.PortalCovil.Fenda :: BasePart
+	;(gate:FindFirstChildOfClass("PointLight") :: PointLight).Enabled = on
+	backPrompt.Enabled = on
+	TweenService:Create(gate, TweenInfo.new(if on then 1.2 else 0), { Transparency = if on then 0.35 else 1 }):Play()
+end
+
+local function sleepBoss()
+	lonely = 0
+	boss = Masmorra.nascer(BOSS, "VilaCovil", BED, 1, true)
+end
+
+-- some com o chefe e com quem ele chamou
+local function clearLair()
+	duel += 1
+	if boss then
+		boss:Destroy()
+		boss = nil
+	end
+	for model in pack do
+		model:Destroy()
+	end
+	pack = {}
+	iceWall(lair.Selo, false, 0)
+end
+
+local function closeLair()
+	clearLair()
+	lairState, lairOpenedChest = "fechado", false
+	iceWall(lairWall, true, 0)
+	chestIce(true)
+	chestLid(false)
+	chestPrompt.Enabled = false
+	backGate(false)
+end
+
+local function openLair()
+	if lairState ~= "fechado" then
+		return
+	end
+	lairState = "dorme"
+	local mine = round
+	task.delay(3, function()
+		if mine ~= round then
+			return
+		end
+		iceWall(lairWall, false, 0.5)
+		tell("geada", origin * Vector3.new(0, 5.4, -169), 7)
+		tell("aviso", "O gelo do fundo cedeu. Algo respira do outro lado")
+		village:SetAttribute("Objetivo", "Siga pela passagem atr\u{E1}s da gruta")
+		sleepBoss()
+	end)
+end
+
+local place: (Player, CFrame, string?) -> () -- mais abaixo
+
+local function beginDuel()
+	local foe = boss
+	if not foe or lairState ~= "dorme" then
+		return
+	end
+	lairState, lonely = "luta", 0
+	duel += 1
+	local token = duel
+	for player in inside do -- quem ficou para tras entra junto
+		local root = living(player)
+		if root and not inLair(root.Position) then
+			task.spawn(place, player, DOORSTEP)
+		end
+	end
+	iceWall(lair.Selo, true, 0.35)
+	tell("geada", origin * Vector3.new(0, 5.3, -185), 6)
+	village:SetAttribute("Objetivo", "Derrote Skarn")
+	tell("titulo", "Skarn, o Uivo Branco", "a fome que desceu com a nevasca")
+	Masmorra.reforcar(foe, crowdNow())
+	task.wait(2)
+	if token == duel and foe.Parent then
+		tell("chefe", foe, Inimigos[BOSS].nome) -- a barra entra quando o titulo sai
+		foe:SetAttribute("Dormindo", nil)
+	end
+end
+
+local function winDuel()
+	lairState, boss = "vencido", nil
+	duel += 1
+	local token = duel
+	for model in pack do -- sem ele, o gelo solta os outros
+		Masmorra.derrubar(model)
+	end
+	pack = {}
+	tell("chefe", nil)
+	task.delay(4.2, function()
+		if token ~= duel then
+			return
+		end
+		tell("titulo", "Skarn caiu", "o gelo soltou o tesouro")
+		iceWall(lair.Selo, false, 0.8)
+		chestIce(false)
+		village:SetAttribute("Objetivo", "Abra o ba\u{FA} do covil")
+		task.wait(1.4)
+		if token == duel then
+			chestPrompt.Enabled = true
+		end
+	end)
+end
+
+Masmorra.lugares.VilaCovil = {
+	dentro = inLair,
+	caiu = function(model: Model)
+		if model == boss then
+			winDuel()
+		else
+			pack[model] = nil
+		end
+	end,
+	onda = function(wave: number)
+		local token = duel
+		for i, who in HELP[wave] or {} do
+			task.delay(0.5 * (i - 1), function()
+				if token == duel then
+					local at = origin * Vector3.new(who[2], 5.2, who[3])
+					pack[Masmorra.nascer(who[1], "VilaCovil", CFrame.lookAlong(at, (LAIR - at).Unit), crowdNow())] = true
+				end
+			end)
+		end
+	end,
+}
+
+local function watchLair(dt: number)
+	if lairState ~= "dorme" and lairState ~= "luta" then
+		return
+	end
+	local someone, close = false, false
+	for player in inside do
+		local root = living(player)
+		if root and inLair(root.Position) then
+			someone = true
+			close = close or ((root.Position - LAIR) * Vector3.new(1, 0, 1)).Magnitude < LAIR_WAKE
+		end
+	end
+	if lairState == "dorme" then
+		if close then
+			task.spawn(beginDuel)
+		end
+		return
+	end
+	lonely = if someone then 0 else lonely + dt
+	if lonely > 2.5 then -- todos cairam: ele volta a dormir
+		clearLair()
+		tell("chefe", nil)
+		lairState = "dorme"
+		village:SetAttribute("Objetivo", "Siga pela passagem atr\u{E1}s da gruta")
+		sleepBoss()
+	end
+end
+
+chestPrompt.Triggered:Connect(function(player: Player)
+	if not inside[player] or lairState ~= "vencido" or lairOpenedChest then
+		return
+	end
+	lairOpenedChest, chestPrompt.Enabled = true, false
+	chestLid(true)
+	tell("bau", lairChest)
+	task.wait(0.7)
+	for other in inside do -- cada pessoa recebe o seu
+		for _, item in Itens.LISTA do
+			if item.id == "presa" then
+				Masmorra.dar(other, item)
+			end
+		end
+		task.delay(1.2, Masmorra.dar, other, Itens.sortear(random, { 0, 15, 50, 35 }))
+	end
+	backGate(true)
+	village:SetAttribute("Objetivo", "Volte pelo portal")
+end)
+
 local function dismiss()
 	round += 1
 	for _, left in awake do
@@ -122,6 +371,7 @@ local function dismiss()
 		end
 	end
 	awake = {}
+	closeLair()
 end
 
 ---------------------------------------------------------------- fogo nas maos
@@ -280,7 +530,7 @@ end
 
 ---------------------------------------------------------------- entrar e sair
 
-local function place(player: Player, at: CFrame, floor: string?) -- floor: nome do andar, quando acabou de entrar
+function place(player: Player, at: CFrame, floor: string?) -- floor: nome do andar, quando acabou de entrar
 	local root = living(player)
 	if not root then
 		return
@@ -320,12 +570,14 @@ end
 
 village.PortalEntrada.Toque:FindFirstChildOfClass("ProximityPrompt").Triggered:Connect(enter)
 Masmorra.liberar(village.PortalEntrada.Toque:FindFirstChildOfClass("ProximityPrompt"))
-village.PortalSaida.Toque:FindFirstChildOfClass("ProximityPrompt").Triggered:Connect(function(player: Player)
-	if inside[player] then
-		leave(player)
-		place(player, village.PortalEntrada:GetPivot() * CFrame.new(0, 3.4, -8))
-	end
-end)
+for _, prompt in { village.PortalSaida.Toque:FindFirstChildOfClass("ProximityPrompt"), backPrompt } do
+	prompt.Triggered:Connect(function(player: Player)
+		if inside[player] then
+			leave(player)
+			place(player, village.PortalEntrada:GetPivot() * CFrame.new(0, 3.4, -8))
+		end
+	end)
+end
 village.Fogueira.Toque:FindFirstChildOfClass("ProximityPrompt").Triggered:Connect(function(player: Player)
 	if inside[player] then
 		take(player)
@@ -362,6 +614,7 @@ bladePrompt.Triggered:Connect(function(player: Player)
 	if not inside[player] or not opened then
 		return
 	end
+	openLair()
 	if player:GetAttribute("Tem_Geada") then
 		event:FireClient(player, "aviso", "A Geada j\u{E1} est\u{E1} na sua mochila")
 		return
@@ -429,7 +682,7 @@ local function watch(player: Player)
 		burnByHits(player, character)
 		task.wait(0.3)
 		if inside[player] then
-			place(player, START)
+			place(player, if lairState == "fechado" then START else CAVE) -- ja perto do covil
 		end
 	end)
 end
@@ -445,6 +698,7 @@ while true do
 	if next(inside) == nil then
 		continue
 	end
+	watchLair(TICK)
 	local force = Vento.forca(workspace:GetServerTimeNow())
 	for player in inside do
 		local fire = player:GetAttribute("Fogo") :: number?
