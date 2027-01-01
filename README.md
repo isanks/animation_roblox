@@ -71,18 +71,22 @@ Teclas 1 a 5 (ou ► no controle) trocam de arma; R guarda e saca.
 | 1 | Espada | 4 cortes | as cinco da tabela de skills | costas |
 | 2 | Lança | 2 estocadas e um giro, com alcance maior | Perfurar: atravessa em linha, 38 | costas |
 | 3 | Machado | 2 golpes pesados e uma pancada no chão | Terremoto: salta e racha o chão em volta, 40 | atrás da cintura |
-| 4 | Cajado | 3 orbes à distância | Meteoro: cai 15 studs à frente, 42 | costas |
+| 4 | Cajado | 3 orbes à distância | Meteoro: cai em cima do alvo da mira, 42 | costas |
 | 5 | Necromante | 3 orbes de alma | Invocar, Colosso (X) e Almas (C), abaixo | costas |
+
+Cajado e necromante têm mira automática: um losango marca o inimigo que será acertado, a até 48 studs e na frente do jogador (a menos de 14, vale até de costas). Orbes, Meteoro e Almas perseguem esse alvo. A escolha fica em `src/shared/r6/Mira.luau`, usada pelo servidor e pelo cliente.
 
 Skills do necromante:
 
 - Invocar (Z): dois guerreiros e um arqueiro por 18 s.
 - Colosso (X): um esqueleto gigante por 16 s, com pancada em área de 24.
-- Almas (C): cinco almas perseguem o alvo mais perto, 46 no total; a última joga para cima.
+- Almas (C): cinco almas perseguem o alvo da mira, 46 no total; a última joga para cima.
 
-Os esqueletos seguem o dono, atacam alvos a até 45 studs dele e se desfazem no fim do tempo ou quando ele morre. Invocar de novo troca os antigos. Eles não levam dano. A lógica fica em `Invocados` (servidor, ao lado de `Combate`) e as animações e efeitos em `InvocadosVisual`.
+Os esqueletos seguem o dono, atacam alvos a até 65 studs dele e se desfazem no fim do tempo ou quando ele morre. Invocar de novo troca os antigos. Eles não levam dano. A lógica fica em `Invocados` (servidor, ao lado de `Combate`) e as animações e efeitos em `InvocadosVisual`.
 
 `src/shared/r6/Armas.luau` lista os golpes e as skills de cada arma. Para uma arma nova: modelo em `WEAPONS` e animações no gerador, uma entrada em `Armas` (e em `ORDEM`), e os danos das skills em `Combate`. A peça principal de toda arma se chama `Espada` dentro do personagem, porque é esse nome que as animações movem.
+
+Ideias de visual para as armas e de novos esqueletos: [docs/estilos.md](docs/estilos.md).
 
 ## Próximos passos
 

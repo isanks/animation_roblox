@@ -40,17 +40,17 @@ Armas.Machado = {
 	},
 }
 
--- de longe: cada golpe atira um orbe no primeiro alvo a frente
+-- de longe: cada golpe atira um orbe que persegue o alvo da mira (modulo Mira); mira = alcance dela
 local function orb(anim: string, dura: number, color: string, blow: number, damage: number, size: number): any
 	return { anim = anim, dura = dura, avanco = 0, som = "orbe", visual = { orbe = color, tamanho = size }, raio = { alcance = 48, velocidade = 75, largura = 3.5, erro = 0 }, golpe = blow, dano = damage, empurrao = 12 * size, duracao = 0.15, subida = 0, pausa = 0.04, reacao = if size > 1 then 3 else 1 }
 end
 Armas.Cajado = {
-	nome = "Cajado", porte = "PorteCajado", skills = { "Meteoro" },
+	nome = "Cajado", mira = 48, porte = "PorteCajado", skills = { "Meteoro" },
 	golpes = { orb("CajadoGolpe1", 0.4, "lamina", 17, 8, 1), orb("CajadoGolpe2", 0.4, "lamina", 17, 8, 1), orb("CajadoGolpe3", 0.66, "lamina", 18, 16, 1.7) },
 }
 
 Armas.Necromante = {
-	nome = "Necromante", porte = "PorteCajado", skills = { "Invocar", "Colosso", "Almas" },
+	nome = "Necromante", mira = 48, porte = "PorteCajado", skills = { "Invocar", "Colosso", "Almas" },
 	golpes = { orb("CajadoGolpe1", 0.4, "alma", 19, 7, 1), orb("CajadoGolpe2", 0.4, "alma", 19, 7, 1), orb("CajadoGolpe3", 0.66, "alma", 20, 14, 1.7) },
 }
 

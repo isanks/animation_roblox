@@ -19,7 +19,7 @@ local KINDS: { [string]: any } = {
 	Arqueiro = { tempo = 18, velocidade = 14, alcance = 28, acerto = 0.45, intervalo = 1.7, altura = 3, tiro = 75, golpe = 19, dano = 6, empurrao = 8, duracao = 0.1, subida = 0, pausa = 0.03, reacao = 3 },
 	Colosso = { tempo = 16, velocidade = 12, alcance = 8, acerto = 0.62, intervalo = 2.1, altura = 5.1, raio = 8, golpe = 20, dano = 24, empurrao = 34, duracao = 0.25, subida = 0, pausa = 0.1, reacao = 3 },
 }
-local SIGHT, LEASH = 45, 60 -- distancia do dono ate o alvo; longe demais do dono = volta para perto dele
+local SIGHT, LEASH = 65, 85 -- distancia do dono ate o alvo; longe demais do dono = volta para perto dele
 local RISE, CRUMBLE = 0.7, 1.2
 local GROUP = "Invocado"
 
@@ -93,16 +93,24 @@ local function live(model: Model, player: Player, kind: any, slot: Vector3)
 				if os.clock() >= nextAttack then
 					nextAttack = os.clock() + kind.intervalo
 					model:SetAttribute("Ataque", (model:GetAttribute("Ataque") or 0) + 1)
-					task.wait(kind.acerto + (if kind.tiro then offset.Magnitude / kind.tiro else 0))
-					if not alive[model] then
-						return
+					-- acompanha o alvo enquanto arma o golpe
+					local start, wind = os.clock(), kind.acerto + (if kind.tiro then offset.Magnitude / kind.tiro else 0)
+					while os.clock() - start < wind do
+						task.wait()
+						if not alive[model] then
+							return
+						end
+						local to = api.flat(target.root.Position - root.Position)
+						if to.Magnitude > 0.5 then
+							root.CFrame = CFrame.lookAt(root.Position, root.Position + to)
+						end
 					end
 					local look = api.flat(root.CFrame.LookVector).Unit
 					if kind.raio then
 						for _, hit in api.targetsIn(root.CFrame * CFrame.new(0, 0, -kind.raio / 2), Vector3.new(kind.raio * 1.5, 12, kind.raio * 1.5)) do
 							api.strike(player, look, hit, kind)
 						end
-					elseif kind.tiro or api.flat(target.root.Position - root.Position).Magnitude < kind.alcance + 2 then
+					elseif kind.tiro or api.flat(target.root.Position - root.Position).Magnitude < kind.alcance + 4 then
 						api.strike(player, look, target, kind)
 					end
 				end
@@ -131,7 +139,8 @@ function Invocados.invocar(player: Player, list: { string })
 	for i, name in list do
 		local kind = KINDS[name]
 		local side = if #list == 1 then 0 else (i - (#list + 1) / 2) * 5
-		local slot = if name == "Arqueiro" or #list == 1 then Vector3.new(side, 0, 5) else Vector3.new(side, 0, 3.5)
+		-- ao lado do dono, para nao tapar a camera
+		local slot = if name == "Colosso" then Vector3.new(11, 0, -2) elseif name == "Arqueiro" then Vector3.new(-9.5, 0, 1) else Vector3.new(side * 1.2, 0, -1)
 		local spot = (from * CFrame.new(side, 0, -6)).Position
 		local ground = workspace:Raycast(spot + Vector3.new(0, 4, 0), Vector3.new(0, -40, 0), params)
 		local standing = CFrame.new(spot.X, (if ground then ground.Position.Y else owner.Position.Y - 3) + kind.altura, spot.Z) * from.Rotation

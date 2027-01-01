@@ -3,10 +3,10 @@
 -- Armas.golpe(root, visual) escolhe o efeito de um golpe do combo (ver `visual` no modulo Armas).
 -- Destino: ReplicatedStorage.VFX
 
-local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Mira = require(ReplicatedStorage:WaitForChild("Mira") :: ModuleScript) :: any
 local Energia = require(ReplicatedStorage:WaitForChild("Energia") :: ModuleScript) :: any
 local Efeitos = require(script.Parent:WaitForChild("Efeitos") :: ModuleScript) :: any
 local util = (require(script.Parent:WaitForChild("EfeitosEclipse") :: ModuleScript) :: any).util
@@ -135,8 +135,8 @@ function Ataques.pancada(at: Vector3, size: number, color: string)
 	Debris:AddItem(anchor, 1.3)
 end
 
--- Tiro do cajado: sai da ponta, corre como o raio de Combate e estoura no primeiro alvo (ou some no fim).
-local ORB_REACH, ORB_SPEED, ORB_WIDTH = 48, 75, 3.5
+-- Tiro do cajado: sai da ponta, persegue o alvo da mira e estoura nele no mesmo tempo que Combate (sem alvo, some no fim).
+local ORB_REACH, ORB_SPEED = 48, 75
 function Ataques.orbe(root: BasePart, palette: string, size: number)
 	local color = COLORS[palette]
 	local texture = if palette == "alma" then "alma" else palette
@@ -154,23 +154,19 @@ function Ataques.orbe(root: BasePart, palette: string, size: number)
 	local sparkle = burst(anchor, math.floor(14 * size), color, 4.5 * size, 0.2)
 	local light = util.newLight(anchor, color, 12 * size)
 	anchor.Parent = workspace
-	local body: BasePart? = nil
-	local endAt, stop = ORB_REACH / ORB_SPEED, ORB_REACH
+	local body: BasePart? = Mira.alvo(root, ORB_REACH)
+	local endAt = (if body then (body.Position - root.Position).Magnitude else ORB_REACH) / ORB_SPEED
+	local goal = frame * Vector3.new(0, 0.3, -ORB_REACH)
+	local bend = frame:VectorToWorldSpace(Vector3.new(rnd(-3, 3), rnd(0.5, 2.5), 0)) -- curva leve
+	local function path(time: number): Vector3
+		local u = math.clamp(time / endAt, 0, 1)
+		return from:Lerp(goal, u) + bend * math.sin(u * math.pi)
+	end
 	animate(ORB_REACH / ORB_SPEED + 0.5, function(t)
-		local now = math.min(ORB_SPEED * t, stop)
-		if not body and now < ORB_REACH then
-			for _, model in CollectionService:GetTagged("Alvo") do
-				local part = model:FindFirstChild("HumanoidRootPart")
-				if part and part:IsA("BasePart") and not model:GetAttribute("Derrotado") then
-					local v = frame:PointToObjectSpace(part.Position)
-					if math.abs(v.X) < ORB_WIDTH / 2 + 1 and math.abs(v.Y) < 14 and v.Z < 0 and -v.Z < now + 1.5 then
-						body, stop, endAt = part, now, t
-					end
-				end
-			end
+		if body and body.Parent then
+			goal = body.Position + Vector3.yAxis * 0.3
 		end
-		local line = (frame * Vector3.new(0, 0.3, -now))
-		local at = if body then body.Position + Vector3.yAxis * 0.3 else from:Lerp(line, smooth(t / 0.15))
+		local at = path(t)
 		local since = t - endAt
 		local live = smooth(t / 0.05) * (if since < 0 then 1 else 0)
 		local pulse = 1 + 0.15 * math.sin(t * 60)
@@ -180,7 +176,7 @@ function Ataques.orbe(root: BasePart, palette: string, size: number)
 		face(dark, at, size * (if since < 0 then 3.2 else 3.5 + 5 * easeOut(since / 0.25)), t * 7, 0.7 * (live + (if body then boom else 0)))
 		face(halo, at, size * (if since < 0 then 2.5 * pulse else 3 + 4 * easeOut(since / 0.25)), -t * 9, live + (if body then boom else 0))
 		face(core, at, size * 2.8 * pulse, t * 4, live + 0.6 * boom)
-		local back = frame.LookVector * math.min(now, 5 * size)
+		local back = at - path(math.max(0, t - 5 * size / ORB_SPEED))
 		for i, part in tail do
 			local wide = (1.3 + 0.5 * i) * size
 			if back.Magnitude > 0.2 then
@@ -277,11 +273,19 @@ function Ataques.terremoto(root: BasePart)
 	end
 end
 
--- Bola que desce do ceu em FALL segundos e estoura `METEOR_AT` studs a frente (igual a `distancia` em Combate).
-local METEOR_AT, FALL = 15, 0.35
+-- Bola que desce do ceu em FALL segundos sobre o alvo da mira; sem alvo, `METEOR_AT` studs a frente.
+-- Os tres numeros sao iguais a `distancia`, `atraso` e `mira` em Combate.
+local METEOR_AT, FALL, METEOR_REACH = 15, 0.35, 48
 function Ataques.meteoro(root: BasePart)
-	local at = ahead(root) * Vector3.new(0, 0, -METEOR_AT)
-	local center = Vector3.new(at.X, util.groundY(root) + 0.1, at.Z)
+	local target: BasePart? = Mira.alvo(root, METEOR_REACH)
+	local ahead15 = ahead(root) * Vector3.new(0, 0, -METEOR_AT)
+	local function ground(): Vector3
+		if target and target.Parent then
+			return Vector3.new(target.Position.X, util.groundY(target) + 0.1, target.Position.Z)
+		end
+		return Vector3.new(ahead15.X, util.groundY(root) + 0.1, ahead15.Z)
+	end
+	local center = ground()
 	local from = center + Vector3.new(0, 46, 0) - root.CFrame.LookVector * 22
 	local anchor = newAnchor(CFrame.new(from))
 	local halo, dark, star = Energia.peca(anchor, "plano", "estouro_lamina"), Energia.peca(anchor, "plano", "estouro_sombra"), Energia.peca(anchor, "plano", "estrela_lamina")
@@ -290,6 +294,9 @@ function Ataques.meteoro(root: BasePart)
 	anchor.Parent = workspace
 	animate(FALL + 0.15, function(t)
 		local u = math.clamp(t / FALL, 0, 1)
+		if u < 1 then
+			center = ground()
+		end
 		local p = from:Lerp(center, u * u)
 		local live = 1 - smooth((t - FALL) / 0.12)
 		anchor.Position = p
@@ -305,7 +312,9 @@ function Ataques.meteoro(root: BasePart)
 		light.Brightness = 2 * live
 	end)
 	Debris:AddItem(anchor, FALL + 0.3)
-	task.delay(FALL, Ataques.pancada, center, 12, "lamina")
+	task.delay(FALL, function()
+		Ataques.pancada(center, 12, "lamina")
+	end)
 end
 
 -- Necromante ------------------------------------------------------------------
@@ -364,16 +373,10 @@ function Ataques.desfazer(model: Model, center: Vector3, scale: number)
 end
 
 -- Almas que giram em volta de quem usa e voam em curva ate o alvo. Os tempos sao os mesmos de Combate.
-local SOULS, SOUL_FIRST, SOUL_STEP, SOUL_REACH = 5, 0.5, 0.12, 40
+local SOULS, SOUL_FIRST, SOUL_STEP, SOUL_REACH = 5, 0.5, 0.12, 48
 function Ataques.almas(root: BasePart)
 	local frame = ahead(root)
-	local target: BasePart?, nearest = nil, SOUL_REACH
-	for _, model in CollectionService:GetTagged("Alvo") do
-		local part = model:FindFirstChild("HumanoidRootPart")
-		if part and part:IsA("BasePart") and not model:GetAttribute("Derrotado") and (part.Position - root.Position).Magnitude < nearest then
-			target, nearest = part, (part.Position - root.Position).Magnitude
-		end
-	end
+	local target: BasePart? = Mira.alvo(root, SOUL_REACH)
 	local lost = frame * Vector3.new(0, 4, -22)
 	local anchor = newAnchor(frame)
 	local souls = {}
