@@ -160,6 +160,136 @@ WEAPONS.Necromante = {
 	},
 }
 
+-- Estilos. Linha com sexto campo: nome da peca. "Pedra" gira em volta do cabo e "Alma" sai nas skills (ArmasVisual, EfeitosArmas).
+local GOLD, NIGHT = Color3.fromRGB(226, 180, 84), Color3.fromRGB(34, 40, 92)
+-- aro aberto com uma estrela no meio e tres pedras em orbita
+WEAPONS.Astral = {
+	bainha = onBack(-0.2) * CFrame.Angles(0, math.pi, 0),
+	cabo = { Vector3.new(0.24, 0.24, 4.8), NIGHT, -0.1 },
+	pecas = {
+		{ "Part", Vector3.new(0.34, 0.34, 0.24), turned(0, 0, -2.45), GOLD },
+		{ "Part", Vector3.new(0.32, 0.32, 0.14), turned(0, 0, -1.6), GOLD },
+		{ "Part", Vector3.new(0.32, 0.32, 0.14), turned(0, 0, 0.7), GOLD },
+		{ "Part", Vector3.new(0.34, 0.34, 0.34), turned(0, 0, 2.35, 45, 0, 0), GOLD },
+		{ "Part", Vector3.new(0.2, 0.62, 0.62), turned(0, 0, -3.5, 45, 0, 0), Color3.fromRGB(255, 214, 120), true },
+		{ "Part", Vector3.new(0.26, 0.5, 0.5), turned(0, 0, -3.5), Color3.fromRGB(255, 236, 190), true },
+	},
+}
+for i = -4, 4 do
+	-- a abertura do aro fica na ponta
+	local a = i / 4 * math.rad(140)
+	local width = 0.24 - 0.025 * math.abs(i)
+	table.insert(WEAPONS.Astral.pecas, { "Part", Vector3.new(width, 0.58, 0.2), turned(0, math.sin(a) * 0.95, -3.5 + math.cos(a) * 0.95, -math.deg(a), 0, 0), if i % 2 == 0 then GOLD else NIGHT })
+end
+for i = 1, 3 do
+	local a = i / 3 * math.pi * 2
+	table.insert(WEAPONS.Astral.pecas, { "Part", Vector3.new(0.26, 0.26, 0.4), turned(math.cos(a) * 1.2, math.sin(a) * 1.2, -3.5, 45, 45, 0), Color3.fromRGB(120, 150, 255), true, "Pedra" })
+end
+
+-- gaiola de costelas com uma alma presa
+WEAPONS.Lanterna = {
+	bainha = onBack(-0.2) * CFrame.Angles(0, math.pi, 0),
+	cabo = { Vector3.new(0.24, 0.24, 4.8), IRON:Lerp(Color3.new(), 0.55), -0.1 },
+	pecas = {
+		{ "Part", Vector3.new(0.9, 0.9, 0.18), turned(0, 0, -2.6), RUST },
+		{ "Part", Vector3.new(0.6, 0.6, 0.2), turned(0, 0, -2.44, 0, 0, 45), RUST },
+		{ "Part", Vector3.new(0.84, 0.84, 0.18), turned(0, 0, -4.15), RUST },
+		{ "Part", Vector3.new(0.5, 0.5, 0.22), turned(0, 0, -4.32, 0, 0, 45), RUST },
+		{ "Part", Vector3.new(0.16, 0.16, 0.6), turned(0, 0, -4.65), BONE },
+		{ "Part", Vector3.new(0.34, 0.34, 0.2), turned(0, 0, -1.7), BONE },
+		{ "Part", Vector3.new(0.3, 0.3, 0.4), turned(0, 0, 2.4), BONE },
+		{ "Bola", Vector3.one * 0.72, turned(0, 0, -3.38), SOUL, true, "Alma" },
+		{ "Part", Vector3.new(0.12, 0.06, 0.16), turned(0.15, 0.36, -3.45), PIT, false, "Alma" },
+		{ "Part", Vector3.new(0.12, 0.06, 0.16), turned(-0.15, 0.36, -3.45), PIT, false, "Alma" },
+	},
+}
+for i = 1, 6 do
+	local spin = CFrame.Angles(0, 0, i / 6 * math.pi * 2)
+	for _, s in { -1, 1 } do
+		table.insert(WEAPONS.Lanterna.pecas, { "Part", Vector3.new(0.13, 0.13, 0.86), spin * turned(0, 0.56, -3.38 + s * 0.38, s * 14, 0, 0), BONE })
+	end
+end
+
+-- Solda ossos invisiveis para a fisica. Cada linha: { membro, tamanho, posicao, cor, neon }.
+local function attach(c, list)
+	for _, row in list do
+		local p = part("Osso", row[2], row[4], if row[5] then Enum.Material.Neon else Enum.Material.SmoothPlastic, nil)
+		p.CanCollide, p.CanTouch, p.CanQuery, p.Massless, p.Anchored = false, false, false, true, false
+		local limb = c[row[1]]
+		p.CFrame, p.Parent = limb.CFrame * row[3], c
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1, w.Parent = limb, p, p
+	end
+end
+
+-- Cao: nao e R6. As juntas tem o nome da peca que movem e InvocadosVisual as anima por codigo.
+local function hound()
+	local c = Instance.new("Model")
+	c.Name = "Cao"
+	local function mover(name, size, parent, at, pivot)
+		local p = part(name, size, BONE, Enum.Material.SmoothPlastic, c)
+		p.Transparency, p.Anchored = 1, false
+		if parent then
+			p.CFrame = parent.CFrame * at * pivot:Inverse()
+			local j = Instance.new("Motor6D")
+			j.Name, j.Part0, j.Part1, j.C0, j.C1, j.Parent = name, parent, p, at, pivot, parent
+		end
+		return p
+	end
+	local root = mover("HumanoidRootPart", Vector3.new(1.4, 1, 2.6))
+	root.CanCollide, root.Massless = true, false
+	c.PrimaryPart = root
+	local head = mover("Head", Vector3.new(0.8, 0.7, 0.9), root, CFrame.new(0, 0.5, -1.45), CFrame.new(0, -0.1, 0.45))
+	mover("Mandibula", Vector3.new(0.4, 0.2, 0.9), head, CFrame.new(0, -0.28, -0.2), CFrame.new(0, 0, 0.45))
+	mover("Cauda", Vector3.new(0.2, 0.2, 1.4), root, CFrame.new(0, 0.4, 1.4), CFrame.new(0, 0, -0.7))
+	local list = {
+		{ "Head", Vector3.new(0.85, 0.7, 0.8), turned(0, 0.1, 0), BONE },
+		{ "Head", Vector3.new(0.5, 0.34, 0.75), turned(0, 0.02, -0.72), BONE },
+		{ "Head", Vector3.new(0.3, 0.14, 0.1), turned(0, 0.12, -1.1), PIT },
+		{ "Mandibula", Vector3.new(0.44, 0.14, 0.95), turned(0, 0, -0.1), BONE },
+		{ "HumanoidRootPart", Vector3.new(0.5, 0.5, 0.6), turned(0, 0.42, -1.3, 20, 0, 0), BONE },
+		{ "HumanoidRootPart", Vector3.new(1.1, 0.4, 0.5), turned(0, 0.15, -1.1), BONE },
+		{ "HumanoidRootPart", Vector3.new(0.95, 0.5, 0.6), turned(0, 0.15, 1.15), BONE },
+	}
+	for _, s in { -1, 1 } do
+		table.insert(list, { "Head", Vector3.new(0.08, 0.2, 0.26), turned(s * 0.42, 0.16, -0.16), PIT })
+		table.insert(list, { "Head", Vector3.new(0.1, 0.12, 0.14), turned(s * 0.44, 0.16, -0.18), SOUL, true })
+		table.insert(list, { "Head", Vector3.new(0.14, 0.5, 0.2), turned(s * 0.3, 0.6, 0.2, 24, 0, s * -12), PIT })
+		table.insert(list, { "Head", Vector3.new(0.07, 0.22, 0.07), turned(s * 0.18, -0.2, -1), BONE })
+		table.insert(list, { "Mandibula", Vector3.new(0.07, 0.2, 0.07), turned(s * 0.16, 0.14, -0.45), BONE })
+		for _, front in { true, false } do
+			local name = (if front then "Frente" else "Tras") .. (if s < 0 then "E" else "D")
+			mover(name, Vector3.new(0.3, 1.9, 0.4), root, CFrame.new(s * 0.52, 0, if front then -1.05 else 1.1), CFrame.new(0, 0.9, 0))
+			local bend = if front then -1 else 1
+			table.insert(list, { name, Vector3.new(0.3, 0.95, 0.34), turned(0, 0.5, 0, bend * 20, 0, 0), BONE })
+			table.insert(list, { name, Vector3.new(0.34, 0.3, 0.38), turned(0, 0.05, bend * -0.16), BONE })
+			table.insert(list, { name, Vector3.new(0.22, 0.9, 0.24), turned(0, -0.42, bend * -0.02, bend * -18, 0, 0), BONE })
+			table.insert(list, { name, Vector3.new(0.34, 0.2, 0.55), turned(0, -0.88, -0.05), BONE })
+		end
+	end
+	for i = 1, 7 do
+		table.insert(list, { "HumanoidRootPart", Vector3.new(0.24, 0.3, 0.26), turned(0, 0.46, -1.35 + i * 0.37), BONE })
+		table.insert(list, { "HumanoidRootPart", Vector3.new(0.1, 0.24, 0.14), turned(0, 0.68, -1.35 + i * 0.37, -20, 0, 0), BONE })
+	end
+	for i = 1, 4 do
+		local z, drop = -1.05 + i * 0.36, 0.85 - i * 0.08
+		for _, s in { -1, 1 } do
+			table.insert(list, { "HumanoidRootPart", Vector3.new(0.5, 0.12, 0.16), turned(s * 0.3, 0.38, z, 0, 0, s * -14), BONE })
+			table.insert(list, { "HumanoidRootPart", Vector3.new(0.12, drop, 0.16), turned(s * 0.56, 0.34 - drop / 2, z), BONE })
+		end
+		table.insert(list, { "Cauda", Vector3.new(0.24 - i * 0.035, 0.24 - i * 0.035, 0.3), turned(0, i * 0.05, -0.85 + i * 0.36), BONE })
+	end
+	table.insert(list, { "HumanoidRootPart", Vector3.new(0.5, 0.45, 0.7), turned(0, 0, -0.4), SOUL, true })
+	attach(c, list)
+	local humanoid = Instance.new("Humanoid")
+	humanoid.RigType, humanoid.HipHeight = Enum.HumanoidRigType.R15, 1.45
+	humanoid.RequiresNeck, humanoid.BreakJointsOnDeath = false, false
+	humanoid.DisplayDistanceType, humanoid.HealthDisplayType = Enum.HumanoidDisplayDistanceType.None, Enum.HumanoidHealthDisplayType.AlwaysOff
+	humanoid.Parent = c
+	c.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	return c
+end
+
 -- Invocados do necromante: o corpo R6 fica invisivel e os ossos vao soldados em cada membro.
 -- thick engrossa os ossos. Cada osso: { membro, tamanho, posicao, cor, neon }.
 local function skeleton(name, thick, color, extra)
@@ -206,14 +336,7 @@ local function skeleton(name, thick, color, extra)
 	for _, row in extra do
 		table.insert(list, row)
 	end
-	for _, row in list do
-		local p = part("Osso", row[2], row[4], if row[5] then Enum.Material.Neon else Enum.Material.SmoothPlastic, nil)
-		p.CanCollide, p.CanTouch, p.CanQuery, p.Massless, p.Anchored = false, false, false, true, false
-		local limb = c[row[1]]
-		p.CFrame, p.Parent = limb.CFrame * row[3], c
-		local w = Instance.new("WeldConstraint")
-		w.Part0, w.Part1, w.Parent = limb, p, p
-	end
+	attach(c, list)
 	return c
 end
 
@@ -252,6 +375,40 @@ local function buildMinions()
 		{ "Right Arm", Vector3.new(1.3, 0.5, 1.3), turned(0.1, 0.9, 0), RUST },
 		{ "Torso", Vector3.new(0.6, 0.6, 0.5), turned(0, 0.25, -0.05), SOUL, true }, -- o nucleo de alma
 	})
+	local door = Color3.fromRGB(92, 66, 48)
+	local shield = {
+		{ "Head", Vector3.new(1.25, 1.1, 1.25), turned(0, 0.15, 0), RUST }, -- elmo fechado
+		{ "Head", Vector3.new(0.9, 0.14, 0.1), turned(0, 0.12, -0.62), PIT },
+		{ "Head", Vector3.new(0.6, 0.07, 0.1), turned(0, 0.12, -0.65), SOUL, true },
+		{ "Head", Vector3.new(0.14, 0.4, 1.3), turned(0, 0.85, 0), IRON },
+		{ "Right Arm", Vector3.new(1.2, 0.5, 1.2), turned(0.1, 0.9, 0), RUST },
+		{ "Left Arm", Vector3.new(2.6, 0.12, 0.3), turned(0, -1.34, -1), IRON },
+		{ "Left Arm", Vector3.new(2.6, 0.12, 0.3), turned(0, -1.34, 1), IRON },
+		{ "Left Arm", Vector3.new(0.4, 0.3, 0.4), turned(0, -1.4, 0), IRON },
+	}
+	for i = -2, 2 do -- tabuas da porta velha, de tamanhos diferentes
+		table.insert(shield, { "Left Arm", Vector3.new(0.48, 0.2, 3.5 - math.abs(i) * 0.2 - (i % 2) * 0.25), turned(i * 0.5, -1.2, 0), if i % 2 == 0 then door else door:Lerp(Color3.new(), 0.25) })
+	end
+	skeleton("Escudeiro", 1.3, BONE, shield).Parent = folder
+	-- sem bracos, com as costelas inchadas de luz
+	local bomb = skeleton("Explosivo", 1, BONE:Lerp(PIT, 0.25), {
+		{ "Torso", Vector3.new(1.35, 1.35, 1.35), turned(0, 0.2, -0.05, 20, 30, 0), SOUL, true },
+		{ "Torso", Vector3.new(1.9, 0.14, 0.14), turned(0, 0.5, -0.85), BONE },
+		{ "Torso", Vector3.new(1.9, 0.14, 0.14), turned(0, 0.05, -0.85), BONE },
+		{ "Torso", Vector3.new(0.14, 0.14, 1.7), turned(0.95, 0.5, 0), BONE },
+		{ "Torso", Vector3.new(0.14, 0.14, 1.7), turned(-0.95, 0.5, 0), BONE },
+		{ "Torso", Vector3.new(0.14, 0.14, 1.7), turned(0.95, 0.05, 0), BONE },
+		{ "Torso", Vector3.new(0.14, 0.14, 1.7), turned(-0.95, 0.05, 0), BONE },
+		{ "Head", Vector3.new(0.08, 0.5, 0.06), turned(0.2, 0.3, -0.53, 0, 0, 25), SOUL, true }, -- rachadura
+	})
+	for _, p in bomb:GetChildren() do
+		local w = p:FindFirstChildOfClass("WeldConstraint")
+		if w and string.find(w.Part0.Name, "Arm") then
+			p:Destroy()
+		end
+	end
+	bomb.Parent = folder
+	hound().Parent = folder
 	brute:ScaleTo(1.7)
 	brute.Parent = folder
 	folder.Parent = ReplicatedStorage
@@ -278,12 +435,16 @@ local function buildWeapons(character)
 			if row[1] == "Bola" then
 				p.Shape = Enum.PartType.Ball
 			end
-			p.Name, p.Size, p.Color = "Peca", row[2], row[4]
+			p.Name, p.Size, p.Color = row[6] or "Peca", row[2], row[4]
 			p.Material = if row[5] then Enum.Material.Neon else Enum.Material.SmoothPlastic
 			p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = false, false, false, true
 			p.CFrame, p.Parent = handle.CFrame * row[3], handle
-			local w = Instance.new("WeldConstraint")
-			w.Part0, w.Part1, w.Parent = handle, p, p
+			local w = Instance.new(if row[6] == "Pedra" then "Weld" else "WeldConstraint")
+			w.Part0, w.Part1 = handle, p
+			if w:IsA("Weld") then
+				w.C0 = row[3]
+			end
+			w.Parent = p
 		end
 		local outline = character.Espada.Contorno:Clone()
 		outline.Adornee, outline.Parent = handle, handle
@@ -1317,6 +1478,23 @@ function M.definicoes()
 	d.Ruina = action(RUINA)
 	d.RuinaRaio = action(RUINA_RAIO)
 	d.Selo, d.Laminas = action(SELO), action(LAMINAS)
+	d.PorteEscudo = {
+		length = 2, loop = true, priority = Enum.AnimationPriority.Action, ground = "clamp", so = { "Left Arm" },
+		fn = function(t)
+			return {
+				torso = CFrame.identity, head = CFrame.identity, ll = CFrame.identity, rl = CFrame.identity, ra = CFrame.identity, blade = V(0, 0, -1),
+				la = ori(2 * math.sin(TAU * t / 2), 0, 0) * armTo(V(0.3, -0.3, -0.95), V(0, 1, 0)),
+			}
+		end,
+	}
+	d.EscudoGolpe = react({
+		{ 0, V(-6, 8, 0), ZERO, ZERO, V(74, 0, -12), V(20, 0, 14), BASE_L, BASE_R },
+		{ 0.14, V(4, 42, 0), V(0, -0.15, 0), V(0, -20, 0), V(70, 0, 4), V(44, 0, 20), V(-22, 0, 0), V(24, 0, 0) },
+		{ 0.23, V(-24, -24, 0), V(0, -0.2, 0), ZERO, V(104, 0, -4), V(-40, 0, 26), V(42, 0, 0), V(-42, 0, 0) },
+		{ 0.38, V(-22, -22, 0), V(0, -0.2, 0), ZERO, V(100, 0, -4), V(-34, 0, 24), V(38, 0, 0), V(-38, 0, 0) },
+		{ 0.66, V(-6, 8, 0), ZERO, ZERO, V(74, 0, -12), V(20, 0, 14), BASE_L, BASE_R },
+	})
+	d.EscudoGolpe.priority = Enum.AnimationPriority.Action2
 	d.PorteLanca = carry(V(0.5, -0.82, -0.25), V(0.15, 0.62, -0.77))
 	d.PorteMachado = carry(V(0.5, -0.5, -0.7), V(0.2, 0.75, 0.62)) -- apoiado no ombro
 	d.PorteCajado = carry(V(0.5, -0.6, -0.6), V(0.03, 1, -0.06))
