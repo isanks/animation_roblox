@@ -146,6 +146,19 @@ Os esqueletos seguem o dono, atacam alvos a até 65 studs dele e se desfazem no 
 
 Em todas, o núcleo pulsa, um clarão acende ao sacar e um rastro aparece quando a lâmina corre. Nas lâminas a energia escorre do cabo para a ponta; nos cajados, duas fitas de luz giram em volta da cabeça (`ArmasVisual`). Guardada, a arma quase se apaga. Em `ModelosArmas`, a lâmina é desenhada por pontos (distância da mão, altura), e peça com dobradiça balança como pêndulo, e os nomes `Nucleo`, `Halo`, `Pedra`, `Mandibula` e `Alma` são os que os efeitos procuram.
 
+## Visual dos esqueletos
+
+| Esqueleto | Modelo |
+| --- | --- |
+| Guerreiro | elmo de ferro com máscara, cabelo ralo, mortalha rasgada, flechas nas costas e um facão maior que ele |
+| Arqueiro | capuz fundo, manto em tiras e um arco feito de costelas |
+| Escudeiro | couraça arrombada, um chifre quebrado e escudo oval de tábuas lascadas |
+| Explosivo | a alma grita dentro das costelas inchadas |
+| Cão | crânio de fera com presas, restos de pelo e uma flecha no lombo |
+| Colosso | feito dos ossos e crânios dos outros |
+
+Todos usam a mesma caveira brava (`Malhas.cranio`), ossos encardidos e luz verde pintada perto da alma (`cor` do desenho, em `Malhas`), olhos que deixam rastro e névoa nos pés (`InvocadosVisual`).
+
 Ideias de visual para as armas e de novos esqueletos: [docs/estilos.md](docs/estilos.md).
 
 ## Próximos passos

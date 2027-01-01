@@ -36,11 +36,10 @@ Estilos prontos: cajado Astral e Necromante Lanterna (apertar 4 ou 5 de novo). E
 
 ## Em aberto
 
-Refazer o visual por referência. Prontas: as oito armas e os planetas das skills. Falta, nesta ordem:
+Refazer o visual por referência. Prontos: as oito armas, os planetas das skills e os seis esqueletos. Falta, nesta ordem:
 
-1. esqueletos: mais medo, magros e curvados, trapos, elmo, escudo quebrado, flechas cravadas, olhos e névoa verdes;
-2. sons novos de golpes, feitiços e acertos;
-3. por último, os ajustes pequenos (cores, volumes, tamanhos).
+1. sons novos de golpes, feitiços e acertos;
+2. por último, os ajustes pequenos (cores, volumes, tamanhos).
 
 Cada arma tem a sua cor de efeito: espada roxo-azulado, lança ciano, machado dourado, cajado rubi, Astral azul e ouro, necromante verde, adagas brasa.
 

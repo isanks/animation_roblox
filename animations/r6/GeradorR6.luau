@@ -1639,7 +1639,8 @@ function M.definicoes()
 	d.GuerreiroParado = table.clone(d.ParadoLivre)
 	d.GuerreiroParado.fn = function(t)
 		local P = still(t)
-		P.torso, P.head = ori(-22, 10, 7) * P.torso, ori(12, 0, -10) * P.head
+		P.torso, P.head = ori(-34, 12, 7) * P.torso, ori(26, 4, -12) * P.head
+		P.ll, P.rl = ori(10, 0, -9) * P.ll, ori(-12, 0, 11) * P.rl -- pernas abertas, como quem vai cair
 		return P
 	end
 	local step = limp.fn

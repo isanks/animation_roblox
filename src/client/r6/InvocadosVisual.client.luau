@@ -38,7 +38,7 @@ type Aura = { ritmo: number, faiscas: number, fumaca: number, luz: number, olhos
 local AURA: { [string]: Aura } = {
 	Guerreiro = { ritmo = 2, faiscas = 3, fumaca = 4, luz = 0.5, olhos = { Vector3.new(0.215, 0.1, -0.5), Vector3.new(-0.215, 0.1, -0.5) }, rastro = 0.35 },
 	Arqueiro = { ritmo = 2.4, faiscas = 4, fumaca = 5, luz = 0.5, olhos = { Vector3.new(0.215, 0.1, -0.5), Vector3.new(-0.215, 0.1, -0.5) }, rastro = 0.5 },
-	Escudeiro = { ritmo = 1.6, faiscas = 4, fumaca = 4, luz = 0.6, olhos = { Vector3.new(0.3, 0.13, -0.64), Vector3.new(-0.3, 0.13, -0.64) }, rastro = 0.3 },
+	Escudeiro = { ritmo = 1.6, faiscas = 4, fumaca = 4, luz = 0.6, olhos = { Vector3.new(0.215, 0.1, -0.5), Vector3.new(-0.215, 0.1, -0.5) }, rastro = 0.3 },
 	Explosivo = { ritmo = 7, faiscas = 18, fumaca = 14, luz = 1.7, olhos = { Vector3.new(0.215, 0.1, -0.5), Vector3.new(-0.215, 0.1, -0.5) }, rastro = 0.3 },
 	Cao = { ritmo = 3, faiscas = 7, fumaca = 8, luz = 0.6, olhos = { Vector3.new(0.3, 0.17, -0.66), Vector3.new(-0.3, 0.17, -0.66) }, rastro = 0.55 },
 	Colosso = { ritmo = 1.3, faiscas = 12, fumaca = 12, luz = 1.5, olhos = { Vector3.new(0.215, 0.1, -0.5), Vector3.new(-0.215, 0.1, -0.5) }, rastro = 0.45 },
@@ -86,6 +86,13 @@ local function aura(model: Model, root: BasePart, kind: string, scale: number)
 	local smoke = emitter(chest, "rbxasset://textures/particles/smoke_main.dds", set.fumaca * 0.6, sized({ { 0, 0.35 }, { 0.4, 0.9, 0.3 }, { 1, 1.5, 0.4 } }), NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.8), NumberSequenceKeypoint.new(1, 1) }))
 	smoke.Color, smoke.Lifetime, smoke.Speed = ColorSequence.new(SOUL, Color3.fromRGB(8, 70, 50)), NumberRange.new(0.9, 1.6), NumberRange.new(0.4, 1.2)
 	smoke.Rotation, smoke.RotSpeed, smoke.Acceleration = NumberRange.new(0, 360), NumberRange.new(-50, 50), Vector3.yAxis * 2
+	-- nevoa de cova que se arrasta pelo chao em volta dos pes
+	local feet = Instance.new("Attachment")
+	feet.Position, feet.Parent = Vector3.yAxis * ((if kind == "Cao" then -1.5 else -2.7) * scale), root
+	local mist = emitter(feet, "rbxasset://textures/particles/smoke_main.dds", 5, sized({ { 0, 1 }, { 0.5, 2.4, 0.5 }, { 1, 3.2, 0.6 } }), NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.78), NumberSequenceKeypoint.new(1, 1) }))
+	mist.Color, mist.Lifetime, mist.Speed = ColorSequence.new(SOUL, Color3.fromRGB(10, 90, 50)), NumberRange.new(1.6, 2.6), NumberRange.new(0.6, 1.5)
+	mist.EmissionDirection, mist.SpreadAngle = Enum.NormalId.Front, Vector2.new(5, 180)
+	mist.Rotation, mist.RotSpeed, mist.LightEmission = NumberRange.new(0, 360), NumberRange.new(-30, 30), 0.6
 	local light = Instance.new("PointLight")
 	light.Color, light.Range, light.Shadows, light.Brightness, light.Parent = SOUL, 5.5 * scale, false, 0, chest
 	local trails: { Trail } = {}
