@@ -8,6 +8,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 
+-- o desenho das armas; este modulo e clonado para rodar, entao o outro e buscado pelo lugar
+local Modelos = require(game:GetService("ServerStorage").ModelosArmas:Clone())
+
 local FPS = 30
 local GROUND = -3 -- chao em relacao ao centro do HumanoidRootPart
 local M = {}
@@ -29,37 +32,8 @@ end
 
 local function addSword(character)
 	local arm = character["Right Arm"]
-	local handle = part("Espada", Vector3.new(0.22, 0.24, 1.3), Color3.fromRGB(45, 48, 60), Enum.Material.SmoothPlastic, character)
-	local function piece(name, size, offset, color, material)
-		local p = part(name, size, color, material, handle)
-		p.CFrame = handle.CFrame * offset
-		local w = Instance.new("WeldConstraint")
-		w.Part0, w.Part1, w.Parent = handle, p, p
-		return p
-	end
-	local function wedge(name, size, offset, color)
-		local p = Instance.new("WedgePart")
-		p.Name, p.Size, p.Color, p.Material = name, size, color, Enum.Material.SmoothPlastic
-		p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = false, false, false, true
-		p.CFrame, p.Parent = handle.CFrame * offset, handle
-		local w = Instance.new("WeldConstraint")
-		w.Part0, w.Part1, w.Parent = handle, p, p
-	end
-	local steel, trim = Color3.fromRGB(238, 241, 250), Color3.fromRGB(200, 207, 226)
-	local smooth = Enum.Material.SmoothPlastic
-	-- lamina afunilada de dois gumes: nucleo reto + cunhas nos dois lados
-	piece("Lamina", Vector3.new(0.13, 0.34, 3.5), CFrame.new(0, 0, -2.5), steel, smooth)
-	piece("Vinco", Vector3.new(0.17, 0.05, 3.3), CFrame.new(0, 0, -2.4), trim, smooth)
-	for _, flip in { 0, math.pi } do
-		local side = CFrame.Angles(0, 0, flip)
-		wedge("Gume", Vector3.new(0.1, 0.17, 3.5), side * CFrame.new(0, 0.255, -2.5), steel)
-		wedge("Ponta", Vector3.new(0.13, 0.17, 0.9), side * CFrame.new(0, 0.085, -4.7), steel)
-		-- guarda em forma de chifres voltados para a lamina
-		wedge("Guarda", Vector3.new(0.24, 0.3, 0.8), side * CFrame.new(0, 0.3, -0.72) * CFrame.Angles(math.rad(62), 0, 0), trim)
-		wedge("GuardaPonta", Vector3.new(0.18, 0.2, 0.55), side * CFrame.new(0, 0.5, -0.95) * CFrame.Angles(math.rad(25), 0, 0), trim)
-		wedge("Pomo", Vector3.new(0.24, 0.18, 0.5), side * CFrame.new(0, 0.09, 0.85) * CFrame.Angles(0, math.pi, 0), trim)
-	end
-	piece("Gema", Vector3.new(0.34, 0.3, 0.3), CFrame.new(0, 0, -0.72) * CFrame.Angles(math.rad(45), 0, 0), Color3.fromRGB(92, 104, 190), Enum.Material.Neon)
+	local handle = part("Espada", Vector3.new(0.2, 0.2, 0.6), Modelos.Espada.cabo[2], Enum.Material.SmoothPlastic, character)
+	Modelos.montar(handle, Modelos.Espada)
 	local outline = Instance.new("Highlight")
 	outline.Name, outline.FillTransparency, outline.OutlineTransparency = "Contorno", 1, 0.25
 	outline.OutlineColor, outline.DepthMode = Color3.fromRGB(40, 44, 62), Enum.HighlightDepthMode.Occluded
@@ -82,160 +56,12 @@ local function addSword(character)
 	holster.Name, holster.Part1, holster.Parent = "BainhaE", nil, character.Torso
 end
 
--- As outras armas. A peca principal tambem se chama "Espada": e o nome que as animacoes movem na junta Punho.
--- Cada linha: { classe, tamanho, posicao, cor, neon }; a arma aponta para -Z e a mao fica na origem.
--- bainha = lugar guardado, em relacao ao tronco.
-local WOOD, DARK_WOOD, STEEL, IRON = Color3.fromRGB(112, 76, 50), Color3.fromRGB(58, 44, 52), Color3.fromRGB(232, 236, 246), Color3.fromRGB(120, 126, 146)
-local BACK_DOWN = Vector3.new(-0.55, -0.83, 0).Unit
-local function onBack(slide)
-	return CFrame.fromMatrix(Vector3.new(0, 0, 0.68) - BACK_DOWN * slide, Vector3.zAxis, (-BACK_DOWN):Cross(Vector3.zAxis), -BACK_DOWN)
-end
+local IRON, BONE, RUST = Color3.fromRGB(120, 126, 146), Color3.fromRGB(226, 219, 196), Color3.fromRGB(104, 96, 92)
+local SOUL, PIT = Color3.fromRGB(90, 255, 150), Color3.fromRGB(22, 20, 28)
 local function turned(x, y, z, rx, ry, rz)
 	return CFrame.new(x, y, z) * CFrame.Angles(math.rad(rx or 0), math.rad(ry or 0), math.rad(rz or 0))
 end
--- as adagas ficam cruzadas nas costas, um cabo sobre cada ombro
-local function crossed(side)
-	local down = Vector3.new(-0.55 * side, -0.83, 0).Unit
-	return CFrame.fromMatrix(Vector3.new(0, 0, 0.68 + 0.1 * side) - down * 1.05, Vector3.zAxis, (-down):Cross(Vector3.zAxis), -down)
-end
-local CRIMSON, DAGGER = Color3.fromRGB(255, 44, 68), Color3.fromRGB(206, 210, 226)
-local WEAPONS = {
-	-- duas = o mesmo desenho repetido na peca "Esquerda", da outra mao
-	Adagas = {
-		duas = true, bainha = crossed(1), bainhaE = crossed(-1),
-		cabo = { Vector3.new(0.22, 0.26, 0.85), Color3.fromRGB(44, 30, 42) },
-		pecas = {
-			{ "Part", Vector3.new(0.26, 0.3, 0.12), turned(0, 0, 0.2), DARK_WOOD },
-			{ "Part", Vector3.new(0.3, 0.3, 0.3), turned(0, 0, 0.52, 45, 0, 0), IRON },
-			{ "Part", Vector3.new(0.2, 0.18, 0.18), turned(0, 0, 0.72, 45, 0, 0), CRIMSON, true },
-			{ "WedgePart", Vector3.new(0.24, 0.24, 0.6), turned(0, 0.3, -0.52, 50, 0, 0), IRON },
-			{ "WedgePart", Vector3.new(0.24, 0.24, 0.6), turned(0, -0.3, -0.52, -50, 0, 180), IRON },
-			{ "Part", Vector3.new(0.14, 0.42, 0.9), turned(0, 0.02, -0.95, -4, 0, 0), DAGGER },
-			{ "Part", Vector3.new(0.13, 0.36, 0.7), turned(0, 0.02, -1.6, 7, 0, 0), DAGGER },
-			{ "WedgePart", Vector3.new(0.12, 0.34, 0.75), turned(0, -0.06, -2.25, 7, 0, 180), DAGGER },
-			{ "WedgePart", Vector3.new(0.12, 0.22, 0.4), turned(0, 0.3, -1.1, 0, 180, 0), DAGGER },
-			{ "Part", Vector3.new(0.18, 0.07, 1.5), turned(0, 0.02, -1.25, 1, 0, 0), CRIMSON, true },
-		},
-	},
-	Lanca = {
-		bainha = onBack(-0.4) * CFrame.Angles(0, math.pi, 0), -- ponta para cima
-		cabo = { Vector3.new(0.22, 0.22, 7), WOOD },
-		pecas = {
-			{ "Part", Vector3.new(0.3, 0.3, 0.5), turned(0, 0, -3.5), Color3.fromRGB(190, 60, 64) },
-			{ "Part", Vector3.new(0.28, 0.28, 1.1), turned(0, 0, 0), DARK_WOOD },
-			{ "Part", Vector3.new(0.12, 0.42, 1), turned(0, 0, -4.15), STEEL },
-			{ "WedgePart", Vector3.new(0.12, 0.21, 1.1), turned(0, 0.105, -5.2), STEEL },
-			{ "WedgePart", Vector3.new(0.12, 0.21, 1.1), turned(0, -0.105, -5.2, 0, 0, 180), STEEL },
-			{ "WedgePart", Vector3.new(0.1, 0.4, 0.6), turned(0, 0.4, -3.95), STEEL },
-			{ "WedgePart", Vector3.new(0.1, 0.4, 0.6), turned(0, -0.4, -3.95, 0, 0, 180), STEEL },
-			{ "Part", Vector3.new(0.26, 0.26, 0.4), turned(0, 0, 3.5), IRON },
-		},
-	},
-	Machado = {
-		-- atravessado atras da cintura, com a lamina para a direita
-		bainha = CFrame.fromMatrix(Vector3.new(-0.95, -0.95, 0.72), Vector3.zAxis, Vector3.new(-0.97, -0.24, 0).Unit:Cross(Vector3.zAxis), Vector3.new(-0.97, -0.24, 0).Unit),
-		cabo = { Vector3.new(0.24, 0.26, 3.8), WOOD, -0.9 },
-		pecas = {
-			{ "Part", Vector3.new(0.3, 0.32, 1), turned(0, 0, 0.1), DARK_WOOD },
-			{ "Part", Vector3.new(0.34, 0.5, 0.7), turned(0, 0, -2.5), IRON },
-			{ "Part", Vector3.new(0.2, 1.5, 0.75), turned(0, 0, -2.5), STEEL },
-			{ "Part", Vector3.new(0.16, 0.5, 1.2), turned(0, 0.95, -2.5), STEEL },
-			{ "Part", Vector3.new(0.16, 0.5, 1.2), turned(0, -0.95, -2.5), STEEL },
-			{ "Part", Vector3.new(0.12, 0.3, 1.7), turned(0, 1.3, -2.5), STEEL },
-			{ "Part", Vector3.new(0.12, 0.3, 1.7), turned(0, -1.3, -2.5), STEEL },
-			{ "Part", Vector3.new(0.36, 0.3, 0.3), turned(0, 0, -2.5, 45, 0, 0), Color3.fromRGB(255, 150, 60), true },
-		},
-	},
-	Cajado = {
-		bainha = onBack(-0.2) * CFrame.Angles(0, math.pi, 0),
-		cabo = { Vector3.new(0.24, 0.24, 5), WOOD, -0.2 },
-		pecas = {
-			{ "Part", Vector3.new(0.32, 0.32, 0.35), turned(0, 0, -2.6), Color3.fromRGB(214, 176, 92) },
-			{ "Part", Vector3.new(0.18, 0.2, 1), turned(0, 0.3, -3, 28, 0, 0), WOOD },
-			{ "Part", Vector3.new(0.18, 0.2, 1), turned(0, -0.3, -3, -28, 0, 0), WOOD },
-			{ "Part", Vector3.new(0.18, 0.2, 0.8), turned(0, 0.4, -3.75, -22, 0, 0), WOOD },
-			{ "Part", Vector3.new(0.18, 0.2, 0.8), turned(0, -0.4, -3.75, 22, 0, 0), WOOD },
-			{ "Bola", Vector3.one * 0.72, turned(0, 0, -3.35), Color3.fromRGB(110, 215, 255), true },
-			{ "Part", Vector3.new(0.28, 0.28, 0.3), turned(0, 0, 2.3), Color3.fromRGB(214, 176, 92) },
-		},
-	},
-}
-
 local blankR6 -- definida mais abaixo
-local BONE, RUST, SOUL = Color3.fromRGB(226, 219, 196), Color3.fromRGB(104, 96, 92), Color3.fromRGB(90, 255, 150)
-local PIT = Color3.fromRGB(22, 20, 28)
--- cajado torto com uma caveira de olhos verdes e costelas em volta
-WEAPONS.Necromante = {
-	bainha = onBack(-0.2) * CFrame.Angles(0, math.pi, 0),
-	cabo = { Vector3.new(0.26, 0.26, 4.8), Color3.fromRGB(44, 36, 46), -0.1 },
-	pecas = {
-		{ "Part", Vector3.new(0.38, 0.38, 0.3), turned(0, 0, -2.45), BONE },
-		{ "Part", Vector3.new(0.34, 0.34, 0.2), turned(0, 0, -1.9), BONE },
-		{ "Part", Vector3.new(0.34, 0.34, 0.2), turned(0, 0, -1.5), BONE },
-		-- caveira em pe na ponta, olhando para a frente de quem segura
-		{ "Part", Vector3.new(0.72, 0.74, 0.62), turned(0, 0, -3.1), BONE },
-		{ "Part", Vector3.new(0.5, 0.5, 0.25), turned(0, 0.06, -2.7), BONE },
-		{ "Part", Vector3.new(0.2, 0.06, 0.2), turned(0.17, 0.37, -3.1), PIT },
-		{ "Part", Vector3.new(0.2, 0.06, 0.2), turned(-0.17, 0.37, -3.1), PIT },
-		{ "Part", Vector3.new(0.11, 0.06, 0.11), turned(0.17, 0.4, -3.1), SOUL, true },
-		{ "Part", Vector3.new(0.11, 0.06, 0.11), turned(-0.17, 0.4, -3.1), SOUL, true },
-		{ "Part", Vector3.new(0.16, 0.16, 0.7), turned(0.48, 0, -3.35, 0, -40, 0), PIT },
-		{ "Part", Vector3.new(0.16, 0.16, 0.7), turned(-0.48, 0, -3.35, 0, 40, 0), PIT },
-		{ "Part", Vector3.new(0.12, 0.12, 0.55), turned(0.68, 0, -3.85), PIT },
-		{ "Part", Vector3.new(0.12, 0.12, 0.55), turned(-0.68, 0, -3.85), PIT },
-		{ "Part", Vector3.new(0.3, 0.3, 0.4), turned(0, 0, 2.4), BONE },
-	},
-}
-
--- Estilos. Linha com sexto campo: nome da peca. "Pedra" gira em volta do cabo e "Alma" sai nas skills (ArmasVisual, EfeitosArmas).
-local GOLD, NIGHT = Color3.fromRGB(226, 180, 84), Color3.fromRGB(34, 40, 92)
--- aro aberto com uma estrela no meio e tres pedras em orbita
-WEAPONS.Astral = {
-	bainha = onBack(-0.2) * CFrame.Angles(0, math.pi, 0),
-	cabo = { Vector3.new(0.24, 0.24, 4.8), NIGHT, -0.1 },
-	pecas = {
-		{ "Part", Vector3.new(0.34, 0.34, 0.24), turned(0, 0, -2.45), GOLD },
-		{ "Part", Vector3.new(0.32, 0.32, 0.14), turned(0, 0, -1.6), GOLD },
-		{ "Part", Vector3.new(0.32, 0.32, 0.14), turned(0, 0, 0.7), GOLD },
-		{ "Part", Vector3.new(0.34, 0.34, 0.34), turned(0, 0, 2.35, 45, 0, 0), GOLD },
-		{ "Part", Vector3.new(0.2, 0.62, 0.62), turned(0, 0, -3.5, 45, 0, 0), Color3.fromRGB(255, 214, 120), true },
-		{ "Part", Vector3.new(0.26, 0.5, 0.5), turned(0, 0, -3.5), Color3.fromRGB(255, 236, 190), true },
-	},
-}
-for i = -4, 4 do
-	-- a abertura do aro fica na ponta
-	local a = i / 4 * math.rad(140)
-	local width = 0.24 - 0.025 * math.abs(i)
-	table.insert(WEAPONS.Astral.pecas, { "Part", Vector3.new(width, 0.58, 0.2), turned(0, math.sin(a) * 0.95, -3.5 + math.cos(a) * 0.95, -math.deg(a), 0, 0), if i % 2 == 0 then GOLD else NIGHT })
-end
-for i = 1, 3 do
-	local a = i / 3 * math.pi * 2
-	table.insert(WEAPONS.Astral.pecas, { "Part", Vector3.new(0.26, 0.26, 0.4), turned(math.cos(a) * 1.2, math.sin(a) * 1.2, -3.5, 45, 45, 0), Color3.fromRGB(120, 150, 255), true, "Pedra" })
-end
-
--- gaiola de costelas com uma alma presa
-WEAPONS.Lanterna = {
-	bainha = onBack(-0.2) * CFrame.Angles(0, math.pi, 0),
-	cabo = { Vector3.new(0.24, 0.24, 4.8), IRON:Lerp(Color3.new(), 0.55), -0.1 },
-	pecas = {
-		{ "Part", Vector3.new(0.9, 0.9, 0.18), turned(0, 0, -2.6), RUST },
-		{ "Part", Vector3.new(0.6, 0.6, 0.2), turned(0, 0, -2.44, 0, 0, 45), RUST },
-		{ "Part", Vector3.new(0.84, 0.84, 0.18), turned(0, 0, -4.15), RUST },
-		{ "Part", Vector3.new(0.5, 0.5, 0.22), turned(0, 0, -4.32, 0, 0, 45), RUST },
-		{ "Part", Vector3.new(0.16, 0.16, 0.6), turned(0, 0, -4.65), BONE },
-		{ "Part", Vector3.new(0.34, 0.34, 0.2), turned(0, 0, -1.7), BONE },
-		{ "Part", Vector3.new(0.3, 0.3, 0.4), turned(0, 0, 2.4), BONE },
-		{ "Bola", Vector3.one * 0.72, turned(0, 0, -3.38), SOUL, true, "Alma" },
-		{ "Part", Vector3.new(0.12, 0.06, 0.16), turned(0.15, 0.36, -3.45), PIT, false, "Alma" },
-		{ "Part", Vector3.new(0.12, 0.06, 0.16), turned(-0.15, 0.36, -3.45), PIT, false, "Alma" },
-	},
-}
-for i = 1, 6 do
-	local spin = CFrame.Angles(0, 0, i / 6 * math.pi * 2)
-	for _, s in { -1, 1 } do
-		table.insert(WEAPONS.Lanterna.pecas, { "Part", Vector3.new(0.13, 0.13, 0.86), spin * turned(0, 0.56, -3.38 + s * 0.38, s * 14, 0, 0), BONE })
-	end
-end
 
 -- Solda ossos invisiveis para a fisica. Cada linha: { membro, tamanho, posicao, cor, neon, nome }; nome vira o atributo Parte.
 local function attach(c, list)
@@ -513,34 +339,18 @@ local function buildWeapons(character)
 	local sword = character.Espada:Clone()
 	sword:SetAttribute("Bainha", character.Torso.Bainha.C0)
 	sword.Name, sword.Parent = "Espada", folder
-	for name, spec in WEAPONS do
-		-- o cabo fica centrado na mao; `cabo[3]` empurra a madeira para a frente
-		local list = table.clone(spec.pecas)
-		table.insert(list, { "Part", spec.cabo[1], turned(0, 0, spec.cabo[3] or 0), spec.cabo[2] })
-		local handle = part(name, Vector3.new(0.2, 0.2, 0.6), spec.cabo[2], Enum.Material.Wood, folder)
-		local function fill(handle)
-		for _, row in list do
-			local p = Instance.new(if row[1] == "Bola" then "Part" else row[1])
-			if row[1] == "Bola" then
-				p.Shape = Enum.PartType.Ball
-			end
-			p.Name, p.Size, p.Color = row[6] or "Peca", row[2], row[4]
-			p.Material = if row[5] then Enum.Material.Neon else Enum.Material.SmoothPlastic
-			p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = false, false, false, true
-			p.CFrame, p.Parent = handle.CFrame * row[3], handle
-			local w = Instance.new(if row[6] == "Pedra" then "Weld" else "WeldConstraint")
-			w.Part0, w.Part1 = handle, p
-			if w:IsA("Weld") then
-				w.C0 = row[3]
-			end
-			w.Parent = p
+	-- a peca principal de toda arma se chama "Espada" no personagem: e o nome que as animacoes movem na junta Punho
+	for _, name in Modelos.NOMES do
+		if name == "Espada" then
+			continue
 		end
-		end
-		fill(handle)
-		if spec.duas then
+		local spec = Modelos[name]
+		local handle = part(name, Vector3.new(0.2, 0.2, 0.6), spec.cabo[2], Enum.Material.SmoothPlastic, folder)
+		Modelos.montar(handle, spec)
+		if spec.duas then -- o mesmo desenho na peca "Esquerda", da outra mao
 			local second = part("Esquerda", handle.Size, handle.Color, handle.Material, handle)
 			second.CFrame = handle.CFrame * CFrame.new(-2, 0, 0)
-			fill(second)
+			Modelos.montar(second, spec)
 			handle:SetAttribute("BainhaE", spec.bainhaE)
 		end
 		local outline = character.Espada.Contorno:Clone()

@@ -1,6 +1,6 @@
 # Continuar daqui
 
-Passagem para outra sessão ou conta do Claude. Estado em 01/01/2027, depois do machado e das adagas.
+Passagem para outra sessão ou conta do Claude. Estado em 01/01/2027, depois do machado, das adagas e dos modelos novos das armas.
 
 ## Mensagem para colar na outra conta
 

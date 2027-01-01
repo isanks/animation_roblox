@@ -1,6 +1,6 @@
 # Estilos de armas e esqueletos
 
-Já no jogo: cajado Astral, Necromante Lanterna, Escudeiro, Cão de ossos e Explosivo. O resto são só ideias. Cada estilo traz a silhueta, as cores e o que muda no efeito, para virar modelo depois.
+Já no jogo: cajado Astral, Necromante Lanterna, Escudeiro, Cão de ossos e Explosivo. As armas já têm modelo novo: Lua Partida, Asa de Falcão, Rocha Viva, Cristal do Céu, Astral, Coroa, Lanterna e Presas (ver README). O resto são só ideias. Cada estilo traz a silhueta, as cores e o que muda no efeito, para virar modelo depois.
 
 ## Armas
 

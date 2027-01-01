@@ -1,0 +1,200 @@
+--!strict
+-- A arma viva: nucleo que pulsa, halo, particulas, pedras em orbita e um rastro fino quando a lamina corre.
+-- Vale para todos os jogadores. Guardada, a arma quase se apaga; ao sacar ou trocar, acende de uma vez.
+-- Os pontos (Brilho, FioA, FioB) e as pecas "Nucleo" e "Pedra" vem do modulo ModelosArmas.
+-- Destino: StarterPlayer.StarterPlayerScripts
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Energia = require(ReplicatedStorage:WaitForChild("Energia") :: ModuleScript) :: any
+
+local rgb = Color3.fromRGB
+local WHITE = Color3.new(1, 1, 1)
+local SPARK, SMOKE = "rbxasset://textures/particles/sparkles_main.dds", "rbxasset://textures/particles/smoke_main.dds"
+local FAR = 90 -- alem disso, so as pedras giram
+local SWING = 42 -- velocidade da ponta, em relacao ao corpo, que liga o rastro
+
+-- sobe: aceleracao das faiscas; nevoa: cor da fumaca, se houver
+type Style = { cor: Color3, paleta: string, halo: number, taxa: number, tamanho: number, sobe: number, nevoa: Color3?, ritmo: number, giro: number? }
+local STYLES: { [string]: Style } = {
+	Espada = { cor = rgb(120, 134, 255), paleta = "vortice", halo = 1.5, taxa = 3, tamanho = 0.16, sobe = 0.6, ritmo = 1.6 },
+	Lanca = { cor = rgb(96, 214, 255), paleta = "lamina", halo = 1.5, taxa = 3, tamanho = 0.14, sobe = 0, nevoa = rgb(214, 240, 255), ritmo = 2 },
+	Machado = { cor = rgb(255, 138, 48), paleta = "selo", halo = 1.7, taxa = 5, tamanho = 0.15, sobe = 3.2, nevoa = rgb(70, 62, 66), ritmo = 1.1 },
+	Cajado = { cor = rgb(96, 206, 255), paleta = "lamina", halo = 2.8, taxa = 8, tamanho = 0.16, sobe = 0.8, ritmo = 1.4, giro = 1.5 },
+	Astral = { cor = rgb(255, 196, 84), paleta = "astral", halo = 2.9, taxa = 8, tamanho = 0.2, sobe = -0.8, ritmo = 1.2, giro = 1.8 },
+	Necromante = { cor = rgb(90, 255, 150), paleta = "alma", halo = 1.6, taxa = 5, tamanho = 0.15, sobe = 2, nevoa = rgb(70, 190, 120), ritmo = 0.9 },
+	Lanterna = { cor = rgb(90, 255, 150), paleta = "alma", halo = 2.4, taxa = 6, tamanho = 0.15, sobe = 2.4, nevoa = rgb(70, 190, 120), ritmo = 1.3 },
+	Adagas = { cor = rgb(255, 44, 68), paleta = "ruina", halo = 0.9, taxa = 3, tamanho = 0.12, sobe = 0.8, nevoa = rgb(34, 16, 26), ritmo = 2.2 },
+}
+
+type Blade = {
+	handle: BasePart, style: Style, glow: Attachment, light: PointLight, halo: MeshPart?,
+	sparks: { ParticleEmitter }, trail: Trail?, tip: Attachment?, last: Vector3?, cores: { [BasePart]: Color3 }, stones: { [Weld]: CFrame },
+	lit: number, flash: number, drawn: boolean, rush: number,
+}
+local blades: { [BasePart]: Blade } = {}
+local folder = Instance.new("Folder")
+folder.Name = "BrilhoArmas"
+folder.Parent = workspace
+
+local function point(handle: BasePart, name: string, at: Vector3): Attachment
+	local a = Instance.new("Attachment")
+	a.Name, a.Position, a.Parent = name, at, handle
+	return a
+end
+
+local function newSparks(parent: Attachment, style: Style, rate: number): ParticleEmitter
+	local e = Instance.new("ParticleEmitter")
+	e.Texture, e.Color = SPARK, ColorSequence.new(style.cor:Lerp(WHITE, 0.55), style.cor)
+	e.LightEmission, e.LightInfluence, e.Brightness = 1, 0, 2
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.2, style.tamanho, style.tamanho * 0.4), NumberSequenceKeypoint.new(1, 0) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.6, 0.3), NumberSequenceKeypoint.new(1, 1) })
+	e.Lifetime, e.Speed, e.Drag = NumberRange.new(0.6, 1.3), NumberRange.new(0.5, 1.8), 1.5
+	e.SpreadAngle, e.Rotation, e.RotSpeed = Vector2.new(180, 180), NumberRange.new(0, 360), NumberRange.new(-90, 90)
+	e.Acceleration, e.Rate, e.Enabled, e.Parent = Vector3.yAxis * style.sobe, rate * 2, false, parent
+	return e
+end
+
+local function newMist(parent: Attachment, color: Color3): ParticleEmitter
+	local e = Instance.new("ParticleEmitter")
+	e.Name = "Nevoa"
+	e.Texture, e.Color, e.LightInfluence = SMOKE, ColorSequence.new(color), 0.4
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1.1) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.72), NumberSequenceKeypoint.new(1, 1) })
+	e.Lifetime, e.Speed, e.SpreadAngle = NumberRange.new(0.7, 1.2), NumberRange.new(0.2, 0.7), Vector2.new(180, 180)
+	e.Rotation, e.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-50, 50)
+	e.Acceleration, e.Rate, e.Enabled, e.Parent = Vector3.yAxis * 0.7, 4, false, parent
+	return e
+end
+
+local function wake(handle: BasePart, style: Style): Blade
+	local center = (handle:GetAttribute("Brilho") :: Vector3?) or Vector3.new(0, 0, -1)
+	local from, to = handle:GetAttribute("FioA") :: Vector3?, handle:GetAttribute("FioB") :: Vector3?
+	local glow = point(handle, "Brilho", center)
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness, light.Shadows, light.Parent = style.cor, 7, 0, false, glow
+	local blade: Blade = { handle = handle, style = style, glow = glow, light = light, halo = nil, sparks = {}, cores = {}, stones = {}, lit = 0, flash = 1, drawn = false, rush = 0 }
+	if from and to then
+		for i = 0, 2 do -- faiscas ao longo do fio
+			table.insert(blade.sparks, newSparks(point(handle, "Faisca", from:Lerp(to, 0.1 + i * 0.4)), style, style.taxa / 3 * 1.4))
+		end
+		local a, tip = point(handle, "FioA", from), point(handle, "FioB", to)
+		local trail = Instance.new("Trail")
+		trail.Attachment0, trail.Attachment1, trail.Lifetime, trail.MinLength = a, tip, 0.16, 0.05
+		trail.Color, trail.LightEmission, trail.LightInfluence = ColorSequence.new(style.cor:Lerp(WHITE, 0.6), style.cor), 0.8, 0
+		trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(0.4, 0.75), NumberSequenceKeypoint.new(1, 1) })
+		trail.Enabled, trail.Parent = false, handle
+		blade.trail, blade.tip = trail, tip
+	else
+		table.insert(blade.sparks, newSparks(glow, style, style.taxa))
+	end
+	if style.nevoa then
+		table.insert(blade.sparks, newMist(glow, style.nevoa))
+	end
+	local function adopt(piece: Instance)
+		if piece:IsA("BasePart") and piece.Name == "Nucleo" then
+			blade.cores[piece] = piece.Color
+		elseif piece.Name == "Pedra" then
+			local weld = piece:WaitForChild("Weld", 5)
+			if weld and weld:IsA("Weld") then
+				blade.stones[weld] = weld.C0
+			end
+		end
+	end
+	handle.ChildAdded:Connect(adopt)
+	for _, piece in handle:GetChildren() do
+		task.spawn(adopt, piece)
+	end
+	blades[handle] = blade
+	handle.Destroying:Once(function()
+		blades[handle] = nil
+		if blade.halo then
+			blade.halo:Destroy()
+		end
+	end)
+	return blade
+end
+
+local turns, nextPulse = 0, 0
+local function update(blade: Blade, character: Model, root: BasePart, drawn: boolean, dt: number, pulse: boolean)
+	local handle, style = blade.handle, blade.style
+	for weld, base in blade.stones do
+		-- cada pedra sobe e desce um pouco enquanto gira
+		weld.C0 = CFrame.new(0, 0, math.sin(turns * 1.7 + base.X * 3) * 0.14) * CFrame.Angles(0, 0, turns * (style.giro or 1)) * base
+	end
+	local camera = workspace.CurrentCamera
+	local near = camera ~= nil and (camera.CFrame.Position - handle.Position).Magnitude < FAR
+	local shown = near and handle.LocalTransparencyModifier < 0.5
+	if drawn and not blade.drawn and shown then
+		blade.flash = 1
+		for _, e in blade.sparks do
+			e:Emit(if e.Name == "Nevoa" then 3 else 7)
+		end
+	end
+	blade.drawn = drawn
+	local goal = if not shown then 0 elseif drawn then 1 else 0.25
+	blade.lit += (goal - blade.lit) * math.min(1, dt * 9)
+	blade.flash = math.max(0, blade.flash - dt * 2.2)
+
+	local rushing = 0
+	if blade.tip then
+		local at = root.CFrame:PointToObjectSpace(blade.tip.WorldPosition)
+		local speed = if blade.last then (at - blade.last).Magnitude / math.max(dt, 1 / 240) else 0
+		blade.last = at
+		rushing = math.clamp((speed - SWING) / 60, 0, 1)
+		if blade.trail then
+			blade.trail.Enabled = drawn and shown and speed > SWING
+		end
+	end
+	blade.rush += (rushing - blade.rush) * math.min(1, dt * (if rushing > blade.rush then 25 else 5))
+
+	local beat = 0.5 + 0.5 * math.sin(os.clock() * style.ritmo * 2)
+	local power = blade.lit * (0.55 + 0.45 * beat) + blade.flash * blade.lit + blade.rush * 0.8
+	if not blade.halo and Energia.pronta then -- as texturas ficam prontas uns segundos depois de entrar
+		blade.halo = Energia.peca(folder, "plano", "estrela_" .. style.paleta)
+	end
+	local halo = blade.halo
+	if halo then
+		local visible = power * (if character:GetAttribute("Cena") then 0 else 0.8)
+		Energia.alpha(halo, math.min(visible, 0.9))
+		if visible > 0.01 and camera then
+			local at = blade.glow.WorldPosition
+			local toward = camera.CFrame.Position - at
+			Energia.encarar(halo, at + toward.Unit * 0.45, style.halo * (0.85 + 0.2 * beat + blade.flash * 1.1 + blade.rush * 0.4), os.clock() * 0.35)
+		end
+	end
+	if pulse then
+		blade.light.Brightness = power * 0.35
+		for _, e in blade.sparks do
+			e.Enabled = drawn and shown
+		end
+		for core, color in blade.cores do
+			core.Color = color:Lerp(Color3.new(), 0.45 * (1 - math.min(power, 1))):Lerp(WHITE, math.clamp(blade.flash * 0.6 + blade.rush * 0.3, 0, 0.7))
+		end
+	end
+end
+
+RunService.PreRender:Connect(function(dt)
+	turns += dt
+	local now = os.clock()
+	local pulse = now >= nextPulse
+	if pulse then
+		nextPulse = now + 0.05
+	end
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local handle = character and character:FindFirstChild("Espada")
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local arm = character and character:FindFirstChild("Right Arm")
+		local grip = arm and arm:FindFirstChild("Punho")
+		if character and handle and handle:IsA("BasePart") and root and root:IsA("BasePart") and grip and grip:IsA("Motor6D") then
+			local style = STYLES[(character:GetAttribute("Estilo") :: string?) or "Espada"]
+			for _, piece in { handle, handle:FindFirstChild("Esquerda") } :: { Instance } do
+				if piece:IsA("BasePart") and style then
+					update(blades[piece] or wake(piece, style), character, root, grip.Enabled, dt, pulse)
+				end
+			end
+		end
+	end
+end)

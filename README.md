@@ -5,6 +5,7 @@ Projeto de animação e desenvolvimento no Roblox. Para retomar o trabalho, come
 ## Pastas
 
 - `animations/r6/GeradorR6.luau`: monta o personagem R6, as seis armas, os esqueletos, o boneco de treino, os controles e as 104 animações (versão atual)
+- `animations/r6/ModelosArmas.luau`: o desenho das armas, usado pelo gerador
 - `src/client/r6`: scripts do R6: movimento, combo, skills, câmera, cena da Ruína (`Cena`), impacto dos golpes, barra de skills e `Vizinhos`, que mostra o que os outros jogadores fazem
 - `src/shared/r6/VFX`: os efeitos de cada skill e `Habilidades`, a lista das skills com tempos, sons e efeitos
 - `src/client/AndarCorrer.client.luau`, `animations/r15`, `blender/r15`: primeira versão, em R15
@@ -49,9 +50,9 @@ Para ter mais bonecos, duplique `Workspace.BonecoTreino`. Os valores ficam em `B
 
 ## Remontar o R6 em um lugar novo
 
-1. Copie `GeradorR6.luau` para um ModuleScript `GeradorR6` em `ServerStorage`.
+1. Copie `GeradorR6.luau` e `ModelosArmas.luau` para ModuleScripts com os mesmos nomes em `ServerStorage`.
 2. Em `StarterPlayer.StarterCharacterScripts`: `Movimento`, `CameraOmbro` e `Animate` como LocalScript e `Cena` como ModuleScript.
-3. Em `StarterPlayer.StarterPlayerScripts`: `Impactos`, `Vizinhos`, `BarraSkills`, `InvocadosVisual` e `MiraVisual` como LocalScript. Em `ServerScriptService`: `Combate` como Script e `Invocados` como ModuleScript. Em `ReplicatedStorage`: `Sons`, `Energia`, `Armas` e `Mira` como ModuleScript e uma pasta `VFX` com os módulos de `src/shared/r6/VFX`.
+3. Em `StarterPlayer.StarterPlayerScripts`: `Impactos`, `Vizinhos`, `BarraSkills`, `InvocadosVisual`, `MiraVisual` e `ArmasVisual` como LocalScript. Em `ServerScriptService`: `Combate` como Script e `Invocados` como ModuleScript. Em `ReplicatedStorage`: `Sons`, `Energia`, `Armas` e `Mira` como ModuleScript e uma pasta `VFX` com os módulos de `src/shared/r6/VFX`.
 4. Na barra de comando do Studio, rode:
 
    ```lua
@@ -126,7 +127,22 @@ Combo nas três: C, V, G. No necromante, o alvo continua preso durante as almas,
 
 Os esqueletos seguem o dono, atacam alvos a até 65 studs dele e se desfazem no fim do tempo ou quando ele morre. Invocar de novo troca os antigos. Eles não levam dano. A lógica fica em `Invocados` (servidor, ao lado de `Combate`) e as animações e efeitos em `InvocadosVisual`.
 
-`src/shared/r6/Armas.luau` lista os golpes e as skills de cada arma. Para uma arma nova: modelo em `WEAPONS` e animações no gerador, uma entrada em `Armas` (e em `ORDEM`), e os danos das skills em `Combate`. A peça principal de toda arma se chama `Espada` dentro do personagem, porque é esse nome que as animações movem.
+`src/shared/r6/Armas.luau` lista os golpes e as skills de cada arma. Para uma arma nova: modelo em `ModelosArmas` (e em `NOMES`), brilho em `STYLES` de `ArmasVisual`, animações no gerador, uma entrada em `Armas` (e em `ORDEM`), e os danos das skills em `Combate`. A peça principal de toda arma se chama `Espada` dentro do personagem, porque é esse nome que as animações movem.
+
+## Visual das armas
+
+| Arma | Modelo | Efeito na mão |
+| --- | --- | --- |
+| Espada | Lua Partida: lâmina curva com um vão aceso e guarda em lua crescente | faíscas azuis ao longo do fio |
+| Lança | Asa de Falcão: folha longa e duas asas douradas | vento claro na ponta |
+| Machado | Rocha Viva: basalto lascado com brasa nas rachaduras | brasas que sobem e fumaça |
+| Cajado | Cristal do Céu: garras de madeira em volta de um cristal | lascas em órbita |
+| Cajado Astral | lua aberta com uma estrela no meio | três pedras em órbita |
+| Necromante | Coroa: caveira coroada, costelas e manto rasgado | névoa de alma |
+| Necromante Lanterna | gaiola de costelas com uma alma presa | alma acesa e névoa |
+| Adagas | Presas: lâminas negras curvas com um veio vermelho | fumaça escura e faíscas vermelhas |
+
+Em todas, o núcleo pulsa, um clarão acende ao sacar e um rastro fino aparece quando a lâmina corre (`ArmasVisual`). Guardada, a arma quase se apaga. Em `ModelosArmas`, a lâmina é desenhada por pontos (distância da mão, altura), e os nomes `Nucleo`, `Pedra` e `Alma` são os que os efeitos procuram.
 
 Ideias de visual para as armas e de novos esqueletos: [docs/estilos.md](docs/estilos.md).
 
