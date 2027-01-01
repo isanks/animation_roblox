@@ -1,6 +1,6 @@
 # Dungeons: os andares do abismo
 
-Cada andar é uma dungeon: salas em ordem, inimigos, armadilhas, chefe e tesouro, para uma pessoa ou um grupo. O primeiro, o **Castelo dos Ocos**, está pronto para testar. O segundo, a **Vila da Nevasca**, já tem o começo: a vila, o puzzle e a arma escondida. O plano dos sete andares está em [abismo.md](abismo.md).
+Cada andar é uma dungeon: salas em ordem, inimigos, armadilhas, chefe e tesouro, para uma pessoa ou um grupo. O primeiro, o **Castelo dos Ocos**, está pronto para testar. O segundo, a **Vila da Nevasca**, já tem a vila, o puzzle, a arma escondida e os inimigos; falta o chefe. O plano dos sete andares está em [abismo.md](abismo.md).
 
 ## Como entrar
 
@@ -11,10 +11,10 @@ No lugar de testes, o portal vermelho (castelo) fica à esquerda de onde se nasc
 | Parte | O que acontece |
 | --- | --- |
 | Ponte | 2 cavaleiros; a grade do castelo sobe |
-| Pátio | fecha durante a luta; 2 ondas, com besteiros nas passarelas e o primeiro carrasco |
+| Pátio | fecha durante a luta; 2 ondas, com besteiros nas passarelas, um feiticeiro, o primeiro carrasco e duas gárgulas |
 | Corredor das Lâminas | espinhos, pêndulos e gárgulas que atiram |
-| Celas Esquecidas | passagem secreta que sai do pátio e desvia do corredor; tem um baú |
-| Salão | 2 ondas; depois, duas alavancas nos mezaninos abrem o portão |
+| Celas Esquecidas | passagem secreta que sai do pátio e desvia do corredor; um cavaleiro, um feiticeiro e um baú |
+| Salão | 2 ondas, com mais duas gárgulas; depois, duas alavancas nos mezaninos abrem o portão |
 | Escadaria | fonte que cura uma vez e ponto de retorno |
 | Trono | o Rei Oco |
 | Tesouro | baú do rei e portal de saída |
@@ -24,6 +24,8 @@ No lugar de testes, o portal vermelho (castelo) fica à esquerda de onde se nasc
 | Cavaleiro | 130 | três golpes de espada; no máximo dois atacam a mesma pessoa ao mesmo tempo |
 | Besteiro | 85 | atira de longe e recua |
 | Carrasco | 280 | machado lento; a pancada no chão tem aviso |
+| Feiticeiro Oco | 95 | flutua, atira três brasas seguidas, faz cair pilares de fogo e recua devagar |
+| Gárgula | 160 | parece estátua no pedestal; na segunda onda a pedra racha, ela voa e mergulha no alvo, uma de cada vez |
 | Rei Oco | 1500 | três fases, chama reforço e tem postura: ao quebrar, fica de joelhos e leva 50% a mais |
 
 Cada pessoa a mais no grupo aumenta a vida dos inimigos em 60%. Área vermelha no chão avisa os golpes fortes. O dash (Q) desvia se for dado na hora. Quem morre volta ao último ponto; se todos caírem, só aquela sala recomeça.
@@ -34,13 +36,31 @@ Itens (13, de comum a lendário) dão dano, vida, guarda ou roubo de vida. Coura
 
 ## 2º andar: Vila da Nevasca
 
-Ainda sem inimigos nem chefe. O que existe é o puzzle **Fogo na Nevasca**:
+Ainda sem chefe. O caminho é o puzzle **Fogo na Nevasca**:
 
 1. Pegue fogo na fogueira da praça.
 2. Leve-o até uma das quatro lanternas de pedra. Andando, a chama dura uns 17 s; correndo, 2,4 s.
 3. A cada 11 s vem uma rajada que apaga o fogo em menos de 1 s. Atrás de uma parede, casa ou pilha de lenha, ele não apaga. A tela avisa antes.
 4. Cada lanterna fica acesa por 2 minutos. Com as quatro acesas juntas, a porta de gelo do santuário derrete.
 5. Na gruta está a **Geada**, a arma escondida, e com ela a **Couraça da Nevasca**, que não sai em baú.
+
+Cada lanterna tem um bando de guarda, que surge do gelo quando alguém chega perto:
+
+| Lugar | Quem guarda |
+| --- | --- |
+| 1ª lanterna | 2 guardas |
+| 2ª lanterna, no mirante | 1 guarda e 1 dama |
+| 3ª lanterna, no lago | 2 damas |
+| 4ª lanterna | 2 guardas e 1 dama |
+| Santuário, quando a porta derrete | 1 golem, 1 guarda e 1 dama |
+
+| Inimigo | Vida | Como luta |
+| --- | --- | --- |
+| Guarda Congelado | 170 | dois cortes; crava a espada e os cristais sobem em volta |
+| Dama da Nevasca | 115 | flutua, atira lanças de gelo em leque, estoura gelo em roda e recua devagar |
+| Golem de Gelo | 420 | varre com o braço, bate os punhos no chão e abre uma linha de espinhos |
+
+Levar um golpe com o fogo na mão gasta 30% da chama. Se todos saem da vila, os bandos somem; na próxima entrada, tudo recomeça.
 
 A Geada é um estilo da espada (tecla 1 de novo, ou pela mochila). O último golpe do combo congela o alvo por 1,8 s. Tem cinco skills só dela, descritas no [README](../README.md).
 
@@ -52,11 +72,15 @@ A Geada é um estilo da espada (tecla 1 de novo, ou pela mochila). O último gol
 | Peitoral do Vigia | couraça | aço azulado com frisos de ouro |
 | Coração de Armadura | couraça | placas negras com espinhos e um coração de brasa que pulsa |
 | Couraça da Nevasca | couraça | placas brancas e azuis, gola de pelo, cristais nos ombros e um floco aceso no peito |
+| Conjunto da Meia-Noite | couraça e elmo | placas negras em V, cachecol roxo e cintos cruzados |
+| Conjunto Rubro | couraça, elmo com penacho e capa | placas vermelhas em losangos com fio de ouro e uma gema azul no peito |
+| Conjunto da Ordem Branca | couraça, capuz e manto | placas brancas com cruzes vermelhas sobre malha preta |
+| Conjunto da Alvorada | couraça e elmo | escamas brancas com borda de ouro e ombreiras em asa |
 | Manto do Carrasco, Manto do Trono Vazio | capa | pano rasgado que balança com o passo |
 | Coroa Partida | coroa | ouro quebrado com pedras rubras |
 | anéis e fios | mão e arma | aparecem só na mochila e como brilho |
 
-O desenho está em `ModelosArmaduras`, `Mochila.vestir` prende as peças ao corpo e `ArmadurasVisual` move a capa e acende os núcleos. Com armadura ou capa, a arma guardada recua para não atravessá-las (`Mochila.encostar`).
+Os conjuntos saem nos baús, épicos ou lendários. Elmos fechados escondem o cabelo e o chapéu. O desenho está em `ModelosArmaduras` e `ModelosConjuntos`, `Mochila.vestir` prende as peças ao corpo e `ArmadurasVisual` move a capa e acende os núcleos. Com armadura ou capa, a arma guardada recua para não atravessá-las (`Mochila.encostar`).
 
 ## Telas
 
@@ -71,7 +95,9 @@ O desenho está em `ModelosArmaduras`, `Mochila.vestir` prende as peças ao corp
 | Arquivo | Vai para | O que é |
 | --- | --- | --- |
 | `maps/GeradorCastelo.luau` | `ServerStorage` | constrói o mapa em `Workspace.Castelo` |
-| `animations/r6/ModelosInimigos.luau` | `ServerStorage` | o desenho dos quatro inimigos |
+| `animations/r6/ModelosInimigos.luau` | `ServerStorage` | o desenho dos quatro primeiros inimigos |
+| `animations/r6/ModelosMobs.luau` e `ModelosMobsGelo.luau` | `ServerStorage` | o desenho do Feiticeiro e da Gárgula; da Dama, do Guarda e do Golem |
+| `src/client/dungeon/InimigosVisual.client.luau` | `StarterPlayerScripts` | o que dá vida a eles: brilho, panos, asas, névoa, a estátua que acorda e o corpo que se desfaz |
 | `src/shared/dungeon/Inimigos.luau` | `ReplicatedStorage` | vida, golpes, tempos e sons de cada inimigo |
 | `src/shared/dungeon/Itens.luau` | `ReplicatedStorage` | itens e raridades |
 | `src/server/dungeon/Masmorra.luau` | `ServerScriptService` | salas, portões, armadilhas, baús, entrada e saída |
@@ -84,7 +110,7 @@ O desenho está em `ModelosArmaduras`, `Mochila.vestir` prende as peças ao corp
 | `src/client/ui/Vida.client.luau` e `MochilaTela.client.luau` | `StarterPlayerScripts` | as telas de vida e mochila |
 | `maps/GeradorNevasca.luau` e `maps/ModelosMapa.luau` | `ServerStorage` | constroem a vila em `Workspace.Nevasca`; os enfeites lisos (neve, pinheiros, telhados, cristais) |
 | `src/shared/dungeon/Vento.luau` | `ReplicatedStorage` | as rajadas, iguais para todos |
-| `src/server/dungeon/Nevasca.server.luau` | `ServerScriptService` | as regras do puzzle da vila |
+| `src/server/dungeon/Nevasca.server.luau` | `ServerScriptService` | as regras do puzzle da vila e os bandos (`BANDOS`) |
 | `src/client/dungeon/NevascaVisual.client.luau` | `StarterPlayerScripts` | a tocha, o medidor do fogo, as lanternas e o pedestal |
 
 Os que terminam em `.client.luau` são LocalScript, `Nevasca` é Script e os outros são ModuleScript. Para construir os mapas, em modo de edição:
@@ -94,11 +120,18 @@ print(require(game.ServerStorage.GeradorCastelo:Clone()).gerar())
 print(require(game.ServerStorage.GeradorNevasca:Clone()).gerar())
 ```
 
-Os inimigos são criados pelo `GeradorR6`. Gerar um mapa de novo apaga mudanças feitas à mão em `Workspace.Castelo` ou `Workspace.Nevasca`. O gerador da vila também liga `Lighting.PrioritizeLightingQuality`: sem isso, em PC fraco as luzes somem e tudo fica azul. Um script do jogo não consegue ligar essa opção.
+Os inimigos são criados pelo `GeradorR6`; `.inimigos()` refaz só eles, em uns 11 s.
+
+Duas coisas evitam peças trocadas na tela, e não devem sair:
+
+- o portal de cada andar só responde quando os modelos dos inimigos terminam de ser refeitos, entre 10 e 20 s depois de o servidor abrir;
+- a peça `Bloco`, guardada dentro de `ServerStorage.ModelosMapa`, ocupa o lugar das malhas perdidas até elas voltarem. Em um lugar novo, crie-a em modo de edição e salve: `require(game.ServerStorage.ModelosMapa).limpar(Instance.new("Folder"))`.
+
+Gerar um mapa de novo apaga mudanças feitas à mão em `Workspace.Castelo` ou `Workspace.Nevasca`. O gerador da vila também liga `Lighting.PrioritizeLightingQuality`: sem isso, em PC fraco as luzes somem e tudo fica azul. Um script do jogo não consegue ligar essa opção.
 
 ## Mudar ou criar um andar
 
-`Masmorra` lê tudo do mapa. As salas são volumes invisíveis em `Castelo.Salas`; dentro deles, cada ponto tem o nome do inimigo e o atributo `Onda`. Arraste ou duplique no Studio. Atributos da sala: `Titulo`, `Ordem`, `Abre` (portão), `Selo` (parede que fecha), `Alavancas`, `Chefe`, `Porta`. As armadilhas são tags: `Espinhos`, `Pendulo`, `Seteira`.
+`Masmorra` lê tudo do mapa. As salas são volumes invisíveis em `Castelo.Salas`; dentro deles, cada ponto tem o nome do inimigo e o atributo `Onda`. Uma gárgula precisa de um pedestal embaixo (`pedestal` no gerador). Arraste ou duplique no Studio. Atributos da sala: `Titulo`, `Ordem`, `Abre` (portão), `Selo` (parede que fecha), `Alavancas`, `Chefe`, `Porta`. As armadilhas são tags: `Espinhos`, `Pendulo`, `Seteira`.
 
 Todos do servidor dividem a mesma dungeon de cada andar.
 
@@ -112,8 +145,11 @@ Todos do servidor dividem a mesma dungeon de cada andar.
 ## Falta testar
 
 - duas ou mais pessoas, celular e controle (as telas novas também);
-- ouvir os sons.
+- ouvir os sons;
+- a dificuldade: os testes usaram vida alta, para gravar.
 
 Na vila, um jogador automático fez o puzzle inteiro, das quatro lanternas à Geada, em uns 85 s. Mochila, troca de item e de arma e tela de vida também foram testadas com teclado e mouse. A entrega da Sentença, pelo baú do rei, e da Geada com a couraça, na gruta, foi testada em partida.
+
+Os cinco mobs novos lutaram, apanharam e caíram em partida, sem avisos de erro: pátio e salão do castelo, praça, lago, quarta lanterna e a emboscada do santuário.
 
 Testado no jogo em 01/01/2027, do portal à volta, com um jogador automático: portais, alavancas, fonte, baú, luz, textos e barra do chefe funcionam. No PC de teste, gravando, ficou entre 35 e 56 quadros por segundo; sem gravar, 60.

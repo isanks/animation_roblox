@@ -111,6 +111,53 @@ function ESPECIAIS.flecha(t, attack, foe)
 	api.flecha(from, dir, attack.flecha, if wall then wall.Distance else 110, attack.dano, attack.golpe)
 end
 
+-- varios tiros, juntos em leque ou um atras do outro; cada um mira de novo
+function ESPECIAIS.tiros(t, attack, foe, _start, token, pace)
+	local shot, scale = attack.tiro, t.kind.escala or 1
+	task.spawn(function()
+		for i = 1, shot[1] do
+			if t.attackToken ~= token or not foe.Parent or not t.root.Parent then
+				return
+			end
+			local from = (t.root.CFrame * CFrame.new(0.4, 1.1 * scale, -2.6)).Position
+			local gap = (foe.Position - from).Magnitude
+			local aim = foe.Position + foe.AssemblyLinearVelocity * Vector3.new(1, 0, 1) * (gap / attack.flecha) * 0.5
+			local dir = CFrame.Angles(0, math.rad(shot[2] * (i - (shot[1] + 1) / 2)), 0) * (aim - from).Unit
+			local wall = workspace:Raycast(from, dir * 90, solids())
+			api.flecha(from, dir, attack.flecha, if wall then wall.Distance else 90, attack.dano, attack.golpe, shot[4])
+			if shot[3] > 0 then
+				face(t, flat(foe.Position - t.root.Position))
+				task.wait(shot[3] / pace)
+			end
+		end
+	end)
+end
+
+-- o gelo brota em roda
+function ESPECIAIS.geada(t, attack)
+	local center = (t.root.CFrame * CFrame.new(0, 0, -attack.circulo[2])).Position
+	api.avisar("geada", Vector3.new(center.X, feet(t), center.Z), attack.circulo[1])
+end
+
+-- uma fila de espinhos de gelo corre pelo chao, e fere conforme passa
+local SPIKES, SPIKE_STEP = 8, 0.055 -- iguais em MasmorraVisual
+function ESPECIAIS.espinhos(t, attack)
+	local dir = flat(t.root.CFrame.LookVector).Unit
+	local from, wide, long = Vector3.new(t.root.Position.X, feet(t), t.root.Position.Z), attack.faixa[1], attack.faixa[2]
+	api.avisar("espinhos", from, dir, long)
+	task.spawn(function()
+		local seen: { [Player]: boolean } = {}
+		for i = 1, SPIKES do
+			if not t.root.Parent then
+				return
+			end
+			local at = from + dir * (long * i / SPIKES)
+			hurt(t, attack, circle(at, wide / 2), at - dir * 2, seen)
+			task.wait(SPIKE_STEP)
+		end
+	end)
+end
+
 function ESPECIAIS.pancada(t, attack)
 	local center = (t.root.CFrame * CFrame.new(0, 0, -attack.circulo[2])).Position
 	api.avisar("racha", Vector3.new(center.X, feet(t), center.Z), attack.circulo[1])
@@ -173,11 +220,11 @@ function ESPECIAIS.rugido(t)
 	end
 end
 
--- pilares de fogo: tres levas, cada uma onde as pessoas estao
+-- pilares de fogo: `levas` seguidas, cada uma onde as pessoas estao, com mais `soltos` em volta (sem isso, os numeros do rei)
 function ESPECIAIS.chuva(t, attack, _foe, _start, token, pace)
 	local ground = feet(t)
 	task.spawn(function()
-		for _ = 1, if t.fase >= 3 then 4 else 3 do
+		for _ = 1, attack.levas or if t.fase >= 3 then 4 else 3 do
 			if t.attackToken ~= token or not t.root.Parent then
 				return
 			end
@@ -186,7 +233,7 @@ function ESPECIAIS.chuva(t, attack, _foe, _start, token, pace)
 				local root = api.living(player)
 				if root and api.naSala(t.model:GetAttribute("Sala"), root.Position) then
 					table.insert(spots, Vector3.new(root.Position.X, ground, root.Position.Z))
-					for _ = 1, 3 do
+					for _ = 1, attack.soltos or 3 do
 						local a, r = random:NextNumber(0, 2 * math.pi), random:NextNumber(9, 20)
 						table.insert(spots, Vector3.new(root.Position.X + math.cos(a) * r, ground, root.Position.Z + math.sin(a) * r))
 					end
@@ -227,15 +274,16 @@ local function attackFoe(t: any, foe: BasePart, name: string)
 	end
 	if attack.especial == "salto" then
 		-- escolhe onde cair na metade do caminho: o circulo aparece ali
-		if not untilTime(t, token, start, 0.58 / pace, foe) then
+		local leap = attack.sobe or 0.58
+		if not untilTime(t, token, start, leap / pace, foe) then
 			return
 		end
-		local ground = feet(t)
+		local ground = if t.kind.voa then foe.Position.Y - 3 else feet(t)
 		local target = flat(foe.Position)
-		local fly = (1.3 - 0.58) / pace
+		local fly = (attack.acerto - leap) / pace
 		api.avisar("pilar", Vector3.new(target.X, ground, target.Z), attack.circulo[1], fly, true)
 		t.humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
-		t.root.AssemblyLinearVelocity = Vector3.new(0, workspace.Gravity * fly / 2, 0)
+		t.root.AssemblyLinearVelocity = Vector3.new(0, workspace.Gravity * fly / 2 + (ground - feet(t)) / fly, 0)
 		t.push.Enabled = true
 		local from = flat(t.root.Position)
 		t.push.VectorVelocity = (target - from) / fly
@@ -421,11 +469,12 @@ function Cerebro.pensar(t: any, now: number)
 	local away = if gap > 0.1 then -offset.Unit else Vector3.zAxis
 	face(t, offset)
 	if kind.recua then
-		-- besteiro: atira de longe e se afasta quando chegam perto
+		-- quem atira: de longe, e se afasta quando chegam perto
 		local eye = t.root.Position + Vector3.new(0, 1, 0)
 		local sees = workspace:Raycast(eye, foe.Position - eye, solids()) == nil
-		if sees and now >= t.nextAttack then
-			task.spawn(attackFoe, t, foe, "BesteiroGolpe1")
+		local name = if sees and now >= t.nextAttack then choose(t, gap, now) else nil
+		if name then
+			task.spawn(attackFoe, t, foe, name)
 		elseif t.fixo then
 			t.humanoid:Move(Vector3.zero)
 		elseif gap < kind.recua and clear(t, t.root.Position + away * 6) then
@@ -442,7 +491,7 @@ function Cerebro.pensar(t: any, now: number)
 	if t.vez or gap > 15 or not level then
 		if now >= t.nextAttack then
 			local name = choose(t, gap, now)
-			if name and (kind.chefe or level) then
+			if name and (kind.chefe or level or t.kind.ataques[name].especial == "salto") then
 				task.spawn(attackFoe, t, foe, name)
 				return
 			end

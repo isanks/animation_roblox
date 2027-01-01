@@ -329,8 +329,13 @@ function Mapa.por(name, cf, parent, o)
 end
 
 -- Poe uma malha pronta do Roblox no lugar das que se perderam, ate `refazer` (ver RefazMalhas).
+-- A peca Bloco fica guardada dentro deste modulo: criar uma na hora espera o Roblox, e alguem pode entrar nesse meio tempo.
 function Mapa.limpar(root)
-	local block = AssetService:CreateMeshPartAsync(Content.fromUri("rbxasset://fonts/torso.mesh"), { CollisionFidelity = Enum.CollisionFidelity.Box })
+	local block = script:FindFirstChild("Bloco")
+	if not block then
+		block = AssetService:CreateMeshPartAsync(Content.fromUri("rbxasset://fonts/torso.mesh"), { CollisionFidelity = Enum.CollisionFidelity.Box })
+		block.Name, block.Parent = "Bloco", script
+	end
 	for _, p in root:GetDescendants() do
 		if p:IsA("MeshPart") and p:GetAttribute("Receita") then
 			local size = p.Size

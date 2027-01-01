@@ -2,6 +2,7 @@
 -- O puzzle "Fogo na Nevasca": a pessoa pega fogo na fogueira e leva ate quatro lanternas de pedra. Correr gasta a chama e a
 -- rajada a apaga, a nao ser atras de alguma coisa. Cada lanterna fica acesa por um tempo; com as quatro juntas, a porta de
 -- gelo derrete e a gruta entrega a Geada, a arma escondida do andar. Quando todos saem, o lugar volta ao comeco.
+-- Cada lanterna tem quem a guarde (BANDOS): eles saem do gelo quando alguem chega perto, e apanhar gasta a chama.
 -- O mapa vem de GeradorNevasca (workspace.Nevasca). Atributos para os clientes: no jogador, NaNevasca, Fogo (0 a 1) e
 -- Abrigo; na lanterna, AcesaAte (relogio do servidor); na vila, Objetivo e PortaAberta.
 -- Destino: ServerScriptService
@@ -12,12 +13,25 @@ local TweenService = game:GetService("TweenService")
 local Vento = require(ReplicatedStorage:WaitForChild("Vento") :: ModuleScript) :: any
 local Itens = require(ReplicatedStorage:WaitForChild("Itens") :: ModuleScript) :: any
 local Mochila = require(script.Parent:WaitForChild("Mochila") :: ModuleScript) :: any
+local Masmorra = require(script.Parent:WaitForChild("Masmorra") :: ModuleScript) :: any
 
 local STAYS_LIT = 120 -- segundos que uma lanterna fica acesa
 local STILL, WALK, RUN, DASH = 1 / 45, 1 / 17, 1 / 2.4, 1 / 1.1 -- quanto da chama se perde por segundo em cada passo
 local GUST = 1 / 0.9 -- e na rajada, sem abrigo
 local SHELTER = 15 -- distancia de um abrigo, do lado de onde vem o vento
 local TICK = 0.1
+local HIT_COST = 0.3 -- quanto da chama some a cada golpe levado
+local WAKE, CHASE = 24, 50 -- distancia do centro em que o bando surge e ate onde ele persegue; maior, tres bandos se juntam na praca
+
+-- quem guarda cada lugar (x e z na vila). Sem `chama`, surge quando alguem chega perto. O Golem so vem quando a porta derrete
+type Band = { centro: Vector3, chama: string?, quem: { { any } } }
+local BANDOS: { [string]: Band } = {
+	Lanterna1 = { centro = Vector3.new(-36, 0, -33), quem = { { "Congelado", -30, -36 }, { "Congelado", -28, -26 } } },
+	Mirante = { centro = Vector3.new(38, 4, -64), quem = { { "Congelado", 33, -64 }, { "Dama", 42, -72 } } },
+	Lago = { centro = Vector3.new(-33, 0, -98), quem = { { "Dama", -40, -110 }, { "Dama", -24, -106 } } },
+	Lanterna4 = { centro = Vector3.new(20, 0, -112), quem = { { "Congelado", 22, -106 }, { "Congelado", 28, -107 }, { "Dama", 31, -112 } } },
+	Santuario = { centro = Vector3.new(0, 0, -106), chama = "porta", quem = { { "Golem", 0, -110 }, { "Congelado", -9, -104 }, { "Dama", 7, -99 } } },
+}
 local FIRE, COLD = Color3.fromRGB(220, 96, 36), Color3.fromRGB(70, 76, 92)
 
 local found = workspace:FindFirstChild("Nevasca")
@@ -51,6 +65,63 @@ local function tell(kind: string, ...: any)
 	for player in inside do
 		event:FireClient(player, kind, ...)
 	end
+end
+
+---------------------------------------------------------------- quem guarda a vila
+
+local ground = RaycastParams.new()
+ground.FilterType, ground.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { village, workspace.Terrain }
+local awake: { [string]: { [Model]: boolean } } = {} -- bandos que ja surgiram e quem resta deles
+local round = 0 -- muda quando a vila volta ao comeco
+
+local function summon(name: string)
+	local band, mine = BANDOS[name], round
+	awake[name] = {}
+	tell("aviso", if band.chama then "Algo acordou na neve" else "O gelo se mexe")
+	local crowd = 0
+	for _ in inside do
+		crowd += 1
+	end
+	for i, who in band.quem do
+		task.delay(0.35 * (i - 1), function()
+			if mine ~= round then
+				return
+			end
+			local above = origin * Vector3.new(who[2], 24, who[3])
+			local hit = workspace:Raycast(above, Vector3.new(0, -40, 0), ground)
+			local at = if hit then hit.Position else above - Vector3.new(0, 24, 0)
+			local foe = (origin * band.centro - at) * Vector3.new(1, 0, 1)
+			awake[name][Masmorra.nascer(who[1], "Vila" .. name, if foe.Magnitude > 0.5 then CFrame.lookAlong(at, foe) else CFrame.new(at), crowd)] = true
+		end)
+	end
+end
+
+for name, band in BANDOS do
+	local center = origin * band.centro
+	Masmorra.lugares["Vila" .. name] = {
+		dentro = function(p: Vector3): boolean
+			return ((p - center) * Vector3.new(1, 0, 1)).Magnitude < CHASE and math.abs(p.Y - center.Y) < 30
+		end,
+		caiu = function(model: Model)
+			local left = awake[name]
+			if left and left[model] then
+				left[model] = nil
+				if next(left) == nil then
+					tell("aviso", "O caminho est\u{E1} livre")
+				end
+			end
+		end,
+	}
+end
+
+local function dismiss()
+	round += 1
+	for _, left in awake do
+		for model in left do
+			model:Destroy()
+		end
+	end
+	awake = {}
 end
 
 ---------------------------------------------------------------- fogo nas maos
@@ -190,6 +261,7 @@ local function light(player: Player, i: number)
 			model:SetAttribute("AcesaAte", math.huge)
 		end
 		moveDoor(true)
+		task.delay(1.6, summon, "Santuario")
 	else
 		tell("aviso", "A lanterna acendeu (" .. count() .. "/4)")
 	end
@@ -197,6 +269,7 @@ local function light(player: Player, i: number)
 end
 
 local function reset()
+	dismiss()
 	for i, model in lanterns do
 		model:SetAttribute("AcesaAte", nil)
 		showLantern(i, false)
@@ -240,9 +313,13 @@ local function leave(player: Player)
 	inside[player] = nil
 	drop(player)
 	player:SetAttribute("NaNevasca", nil)
+	if next(inside) == nil then
+		dismiss()
+	end
 end
 
 village.PortalEntrada.Toque:FindFirstChildOfClass("ProximityPrompt").Triggered:Connect(enter)
+Masmorra.liberar(village.PortalEntrada.Toque:FindFirstChildOfClass("ProximityPrompt"))
 village.PortalSaida.Toque:FindFirstChildOfClass("ProximityPrompt").Triggered:Connect(function(player: Player)
 	if inside[player] then
 		leave(player)
@@ -325,10 +402,31 @@ local function sheltered(root: BasePart): boolean
 	return false
 end
 
+-- cada golpe levado come um pedaco da chama
+local function burnByHits(player: Player, character: Instance)
+	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
+	local health = humanoid.Health
+	humanoid.HealthChanged:Connect(function(now)
+		local fire = player:GetAttribute("Fogo") :: number?
+		if fire and now < health - 1 then
+			if fire > HIT_COST then
+				player:SetAttribute("Fogo", fire - HIT_COST)
+			else
+				drop(player, "O golpe apagou o fogo")
+			end
+		end
+		health = now
+	end)
+end
+
 local function watch(player: Player)
+	if player.Character then
+		task.spawn(burnByHits, player, player.Character)
+	end
 	player.CharacterAdded:Connect(function(character)
 		drop(player)
 		character:WaitForChild("HumanoidRootPart")
+		burnByHits(player, character)
 		task.wait(0.3)
 		if inside[player] then
 			place(player, START)
@@ -351,6 +449,14 @@ while true do
 	for player in inside do
 		local fire = player:GetAttribute("Fogo") :: number?
 		local root = living(player)
+		if root then
+			local at = origin:PointToObjectSpace(root.Position)
+			for name, band in BANDOS do
+				if not awake[name] and not band.chama and ((at - band.centro) * Vector3.new(1, 0, 1)).Magnitude < WAKE then
+					summon(name)
+				end
+			end
+		end
 		if fire and not root then
 			drop(player)
 		elseif fire and root then

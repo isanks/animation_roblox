@@ -119,7 +119,11 @@ local views: { [Instance]: View } = {}
 local function healthBar(model: Model, humanoid: Humanoid, head: BasePart): () -> ()
 	local gui = Instance.new("BillboardGui")
 	gui.Name, gui.Adornee, gui.ResetOnSpawn = "VidaAlvo", head, false
-	gui.Size, gui.StudsOffsetWorldSpace = UDim2.fromScale(3.4, 0.34), Vector3.new(0, 1.7, 0)
+	gui.Size, gui.StudsOffsetWorldSpace = UDim2.fromScale(3.4, 0.34), Vector3.new(0, 1.7 * model:GetScale(), 0)
+	gui.Enabled = not model:GetAttribute("Dormindo") -- a estatua nao se entrega
+	model:GetAttributeChangedSignal("Dormindo"):Once(function()
+		gui.Enabled = true
+	end)
 	gui.MaxDistance, gui.LightInfluence = 90, 0
 	local function bar(color: Color3, z: number): Frame
 		local f = Instance.new("Frame")

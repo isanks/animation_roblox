@@ -3,6 +3,8 @@
 -- Golpe: acerto = segundos ate ferir; duracao = ate poder agir de novo; descanso = pausa depois; perto/longe = distancia em que o usa;
 -- caixa = area a frente do corpo; circulo = { raio, studs a frente }; firme = apanhar nao interrompe; aviso = mostra a area no chao;
 -- segue = golpe que vem emendado; especial = rotina propria em CerebroInimigos; sons = { segundo, nome }; golpe = estilo do acerto em Impactos.
+-- tiro = { quantos, graus entre eles, segundos entre eles, forma }; sobe = segundo em que o salto deixa o chao.
+-- No inimigo: gelo = surge e se desfaz em gelo; voa = pula de qualquer altura; recua = atira e se afasta; estatua = espera a onda de pedra.
 -- Destino: ReplicatedStorage
 
 local V = Vector3.new
@@ -32,6 +34,56 @@ Inimigos.Carrasco = {
 		CarrascoGolpe2 = { golpe = 7, dano = 30, acerto = 0.92, duracao = 2.1, descanso = 1.6, perto = 0, longe = 11, peso = 2, circulo = { 11, 4 }, firme = true, forte = true, aviso = true, especial = "pancada", sons = { { 0, "aviso" }, { 0.8, "machado" }, { 0.92, "terremoto" } } },
 	},
 }
+
+-- Flutua, atira tres brasas e chama pilares de fogo debaixo de quem fica parado
+Inimigos.Feiticeiro = {
+	nome = "Feiticeiro Oco", vida = 95, velocidade = 8.5, escala = 1.1, parado = "FeiticeiroParado", andar = "FeiticeiroAndar", porte = "PorteCajado", distancia = 34, recua = 9,
+	ataques = {
+		FeiticeiroGolpe1 = { golpe = 6, dano = 9, acerto = 0.7, duracao = 1.7, descanso = 1.3, perto = 0, longe = 80, peso = 3, especial = "tiros", flecha = 58, tiro = { 3, 0, 0.18, "brasa" }, sons = { { 0.1, "cargaMagia" }, { 0.7, "magiaLeve" }, { 0.88, "magiaLeve" }, { 1.06, "magiaLeve" } } },
+		FeiticeiroGolpe2 = { golpe = 7, dano = 20, acerto = 0.75, duracao = 2, descanso = 1.8, perto = 0, longe = 60, peso = 2, especial = "chuva", levas = 1, soltos = 2, sons = { { 0.1, "cargaMagia" }, { 0.75, "batida" } } },
+	},
+}
+
+-- Dorme de estatua no pedestal; quando a onda chega, racha a pedra e mergulha
+Inimigos.Gargula = {
+	nome = "G\u{E1}rgula", vida = 160, velocidade = 15, escala = 1.3, parado = "GargulaParado", andar = "GargulaAndar", dormindo = "GargulaEspera", distancia = 6, peso = 0.7, estatua = true, voa = true,
+	ataques = {
+		GargulaGolpe1 = { golpe = 6, dano = 12, acerto = 0.58, duracao = 1.1, descanso = 0.8, perto = 0, longe = 8, peso = 3, caixa = V(9, 8, 8), passo = 30, segue = "GargulaGolpe2", sons = { { 0.46, "corteForte" } } },
+		GargulaGolpe2 = { golpe = 6, dano = 12, acerto = 0.5, duracao = 1.1, descanso = 1.2, perto = 0, longe = 0, peso = 0, caixa = V(9, 8, 8), passo = 30, sons = { { 0.4, "corteForte" } } },
+		GargulaGolpe3 = { golpe = 7, dano = 24, acerto = 1.1, duracao = 2, descanso = 1.3, perto = 11, longe = 70, peso = 2.5, circulo = { 8, 0 }, forte = true, especial = "salto", sobe = 0.5, sons = { { 0.15, "rugido" }, { 0.5, "falcao" }, { 1.1, "terremoto" } } },
+	},
+}
+
+---------------------------------------------------------------- Vila da Nevasca
+
+Inimigos.Congelado = {
+	nome = "Guarda Congelado", vida = 170, velocidade = 12, escala = 1.1, parado = "Parado", andar = "Andar", distancia = 6, peso = 0.8, gelo = true,
+	ataques = {
+		CongeladoGolpe1 = { golpe = 23, dano = 12, acerto = 0.6, duracao = 1.1, descanso = 0.9, perto = 0, longe = 7.5, peso = 3, caixa = V(8, 7, 8.5), passo = 24, segue = "CongeladoGolpe2", sons = { { 0.5, "corteForte" } } },
+		CongeladoGolpe2 = { golpe = 23, dano = 12, acerto = 0.53, duracao = 1.1, descanso = 1.3, perto = 0, longe = 0, peso = 0, caixa = V(8.5, 7, 8.5), passo = 22, sons = { { 0.43, "corteForte" } } },
+		CongeladoGolpe3 = { golpe = 24, dano = 20, acerto = 0.95, duracao = 2, descanso = 1.4, perto = 0, longe = 11, peso = 2, circulo = { 9, 2 }, firme = true, forte = true, aviso = true, especial = "geada", sons = { { 0, "aviso" }, { 0.2, "cargaGelo" }, { 0.95, "luaBranca" } } },
+	},
+}
+
+-- Espectro de mascara branca: lancas de gelo de longe; de perto, estoura o gelo em roda
+Inimigos.Dama = {
+	nome = "Dama da Nevasca", vida = 115, velocidade = 8.5, escala = 1.12, parado = "DamaParado", andar = "DamaAndar", distancia = 32, recua = 9, gelo = true,
+	ataques = {
+		DamaGolpe1 = { golpe = 23, dano = 11, acerto = 0.75, duracao = 1.6, descanso = 1.4, perto = 8, longe = 80, peso = 3, especial = "tiros", flecha = 66, tiro = { 3, 13, 0, "gelo" }, sons = { { 0.05, "cargaGelo" }, { 0.75, "sopro" } } },
+		DamaGolpe2 = { golpe = 24, dano = 18, acerto = 0.95, duracao = 2, descanso = 1.5, perto = 0, longe = 11, peso = 4, circulo = { 11, 0 }, firme = true, forte = true, aviso = true, especial = "geada", sons = { { 0, "aviso" }, { 0.1, "cargaGelo" }, { 0.95, "luaBranca" } } },
+	},
+}
+
+Inimigos.Golem = {
+	nome = "Golem de Gelo", vida = 420, velocidade = 8.5, escala = 1.55, parado = "GolemParado", andar = "GolemAndar", distancia = 9, peso = 0.25, gelo = true,
+	ataques = {
+		GolemGolpe1 = { golpe = 24, dano = 20, acerto = 0.85, duracao = 1.7, descanso = 1, perto = 0, longe = 12, peso = 3, caixa = V(14, 11, 13), passo = 22, firme = true, forte = true, sons = { { 0.7, "machado" } } },
+		GolemGolpe2 = { golpe = 24, dano = 30, acerto = 1.1, duracao = 2.3, descanso = 1.5, perto = 0, longe = 14, peso = 2, circulo = { 12, 6 }, firme = true, forte = true, aviso = true, especial = "geada", sons = { { 0, "aviso" }, { 0.98, "machado" }, { 1.1, "terremoto" } } },
+		GolemGolpe3 = { golpe = 24, dano = 24, acerto = 1, duracao = 2.2, descanso = 1.3, perto = 10, longe = 46, peso = 3, faixa = { 7, 42 }, firme = true, forte = true, aviso = true, especial = "espinhos", sons = { { 0, "aviso" }, { 1, "terremoto" }, { 1.02, "sopro" } } },
+	},
+}
+
+---------------------------------------------------------------- chefe
 
 -- postura = dano seguido ate ele cair de joelhos, tonto; fases = fracao da vida em que muda e qual onda ele chama
 Inimigos.ReiOco = {

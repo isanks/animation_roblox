@@ -120,6 +120,7 @@ for folder, maker in { InvocadosModelos = Esqueletos, InimigosModelos = Ocos } :
 			if not ok then
 				warn("Malhas: nao consegui refazer " .. model.Name .. ": " .. tostring(why))
 			end
+			model:SetAttribute("Pronta", true) -- no meio do trabalho o modelo fica em tamanho 1; ver Masmorra.liberar
 		end)
 	end
 end

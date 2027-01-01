@@ -1,6 +1,7 @@
 --!strict
 -- O que se ve e ouve da dungeon: a luz do castelo, as armadilhas em movimento, os avisos no chao, flechas, ondas, paredes de energia,
--- titulos, objetivo, barra do chefe e itens. O dano e as regras ficam no servidor (Masmorra e CerebroInimigos).
+-- titulos, objetivo, barra do chefe e itens. Os golpes dos inimigos da vila tambem passam por aqui.
+-- O dano e as regras ficam no servidor (Masmorra e CerebroInimigos).
 -- Destino: StarterPlayer.StarterPlayerScripts
 
 local CollectionService = game:GetService("CollectionService")
@@ -18,6 +19,7 @@ local attackRemote = combat:WaitForChild("AtaqueAlvo") :: RemoteEvent
 local Sons = require(ReplicatedStorage:WaitForChild("Sons") :: ModuleScript) :: any
 local Inimigos = require(ReplicatedStorage:WaitForChild("Inimigos") :: ModuleScript) :: any
 local Itens = require(ReplicatedStorage:WaitForChild("Itens") :: ModuleScript) :: any
+local Gelo = (require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosGelo") :: ModuleScript) :: any).util
 
 local rgb = Color3.fromRGB
 local RED, HOT, BONE, GOLD = rgb(255, 44, 62), rgb(255, 150, 96), rgb(236, 232, 226), rgb(255, 196, 96)
@@ -453,8 +455,14 @@ local function ring(at: Vector3, speed: number, reach: number)
 	end)
 end
 
--- um oco se levanta: circulo aceso e fumaca rubra que sobe
-local function rise(at: Vector3, scale: number)
+-- um oco se levanta: circulo aceso e fumaca rubra que sobe. Os da vila rompem o chao com gelo
+local function rise(at: Vector3, scale: number, icy: boolean?)
+	if icy then
+		Sons.tocar("congela", at)
+		Gelo.rachadura(at, 4.5 * scale, 0.9)
+		Gelo.ourico(at, 3.2 * scale, 0.3, nil, at.Y)
+		return
+	end
 	Sons.tocar("erguer", at)
 	local mark = disc(at + Vector3.new(0, 0.2, 0), 2.6 * scale, 0.1, RED, 0.1)
 	local beam = disc(at, 1.4 * scale, 9 * scale, RED, 0.5)
@@ -474,21 +482,173 @@ local function rise(at: Vector3, scale: number)
 	end)
 end
 
-local function arrow(from: Vector3, dir: Vector3, speed: number, reach: number)
-	local shaft = piece(Vector3.new(0.14, 0.14, 3), CFrame.lookAt(from, from + dir), rgb(255, 96, 84), 0)
+-- o que voa: a flecha do besteiro, a brasa do feiticeiro e a lanca da dama. `flying` guarda como parar cada uma
+local flying: { [number]: () -> () } = {}
+local ICE, FROST = rgb(70, 160, 255), rgb(214, 240, 255)
+local function arrow(from: Vector3, dir: Vector3, speed: number, reach: number, shape: string?, id: number)
+	local ember, lance = shape == "brasa", shape == "gelo"
+	local frame = CFrame.lookAt(from, from + dir)
+	local shaft = if ember then piece(Vector3.one * 0.95, frame, RED, 0.15, Enum.PartType.Ball) else piece(Vector3.new(0.14, 0.14, 3), frame, rgb(255, 96, 84), if lance then 1 else 0)
+	local half, long = if ember then 0.42 elseif lance then 0.3 else 0.22, if shape then 0.3 else 0.16
 	local a, b, trail = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Trail")
-	a.Position, b.Position = Vector3.new(0, 0.22, 1), Vector3.new(0, -0.22, 1)
-	trail.Attachment0, trail.Attachment1, trail.Lifetime, trail.LightEmission, trail.FaceCamera = a, b, 0.16, 1, true
-	trail.Color, trail.Transparency = ColorSequence.new(HOT, RED), NumberSequence.new(0.2, 1)
+	a.Position, b.Position = Vector3.new(0, half, if ember then 0 else 1), Vector3.new(0, -half, if ember then 0 else 1)
+	trail.Attachment0, trail.Attachment1, trail.Lifetime, trail.LightEmission, trail.FaceCamera = a, b, long, 1, true
+	trail.Color, trail.Transparency = if lance then ColorSequence.new(FROST, ICE) else ColorSequence.new(HOT, RED), NumberSequence.new(0.2, 1)
+	trail.WidthScale = NumberSequence.new(1, if shape then 0 else 1)
 	a.Parent, b.Parent, trail.Parent = shaft, shaft, shaft
-	shaft:AddTag("FlechaOca")
+	local heart: Part? = nil
+	local put: ((CFrame, number, number) -> ())? = nil
+	if shape then
+		local light = Instance.new("PointLight")
+		light.Color, light.Range, light.Brightness, light.Shadows, light.Parent = if lance then ICE else RED, 9, 2, false, shaft
+		local e = Instance.new("ParticleEmitter")
+		e.Texture = if lance then "rbxasset://textures/particles/sparkles_main.dds" else "rbxasset://textures/particles/fire_main.dds"
+		e.Color, e.LightEmission, e.LightInfluence = if lance then ColorSequence.new(FROST, ICE) else ColorSequence.new(HOT, rgb(120, 10, 24)), 0.9, 0
+		e.Size, e.Transparency = if lance then NumberSequence.new(0.3, 0) else NumberSequence.new(1.1, 0), NumberSequence.new(0.25, 1)
+		e.Lifetime, e.Rate, e.Speed, e.SpreadAngle = NumberRange.new(0.2, 0.45), 46, NumberRange.new(0.4, 2), Vector2.new(180, 180)
+		e.Rotation, e.Parent = NumberRange.new(0, 360), shaft
+	end
+	if ember then
+		heart = piece(Vector3.one * 0.5, frame, rgb(255, 220, 190), 0, Enum.PartType.Ball)
+	elseif lance then
+		put = Gelo.piece(shaft, "lanca")
+	end
+	local at, over = from, false
+	local function stop(hit: boolean?)
+		if over then
+			return
+		end
+		over, flying[id] = true, nil
+		if ember then
+			burst(at, 16, function(e)
+				e.Texture, e.Color, e.LightEmission = "rbxasset://textures/particles/fire_main.dds", ColorSequence.new(HOT, RED), 1
+				e.Size, e.Transparency = NumberSequence.new(1.5, 0), NumberSequence.new(0.1, 1)
+				e.Lifetime, e.Speed, e.SpreadAngle = NumberRange.new(0.2, 0.45), NumberRange.new(6, 15), Vector2.new(180, 180)
+			end)
+		elseif lance then
+			Gelo.chips(at, 6, 0.55, 8, at.Y - 3)
+		end
+		if heart then
+			heart:Destroy()
+		end
+		Debris:AddItem(shaft, if hit or shape then 0 else 0.5) -- a flecha fica cravada um instante
+	end
+	flying[id] = function()
+		stop(true)
+	end
 	animate(reach / speed, function(x)
-		if shaft.Parent then
-			shaft.CFrame = CFrame.lookAt(from, from + dir) + dir * reach * x
+		if over then
+			return
+		end
+		at = from + dir * reach * x
+		shaft.CFrame = frame + dir * reach * x
+		if heart then
+			heart.CFrame = shaft.CFrame
+			shaft.Size = Vector3.one * (0.95 + 0.14 * math.sin(os.clock() * 40))
+		elseif put then
+			put(shaft.CFrame * CFrame.Angles(0, 0, x * reach * 0.3), 3.6, 1)
+		end
+	end, stop)
+end
+
+-- cristais que rompem o chao: nascem num tranco, seguram e afundam. list = { { onde, para onde apontam, tamanho, atraso } }
+local function thorns(list: { { any } }, hold: number)
+	local folder = Instance.new("Folder")
+	folder.Name = "Efeito"
+	local last = 0
+	local crystals = {}
+	for i, q in list do
+		local way = q[2].Unit
+		local side = way:Cross(if math.abs(way.Z) > 0.9 then Vector3.xAxis else Vector3.zAxis).Unit
+		crystals[i] = { put = Gelo.piece(folder, "lasca"), at = CFrame.fromMatrix(q[1], side, way) * CFrame.Angles(0, random:NextNumber(0, 6), 0), size = q[3], late = q[4] }
+		last = math.max(last, q[4])
+	end
+	folder.Parent = workspace
+	local total = last + hold + 0.4
+	animate(total, function(x)
+		for _, c in crystals do
+			local u = x * total - c.late
+			if u > 0 then
+				local up = if u < 0.07 then 1.18 * smooth(u / 0.07) else 1 + 0.18 * math.exp(-18 * (u - 0.07))
+				local gone = smooth((u - hold) / 0.35)
+				local thick = c.size * (1.25 - 0.3 * gone)
+				c.put(c.at * CFrame.new(0, -c.size * 0.5 * gone, 0), Vector3.new(thick, c.size * math.max(0.05, up), thick), 1 - gone)
+			end
 		end
 	end, function()
-		Debris:AddItem(shaft, 0.5) -- fica cravada um instante
+		folder:Destroy()
 	end)
+end
+
+-- fila de espinhos que corre pelo chao (os passos sao os de CerebroInimigos)
+local function spikes(from: Vector3, dir: Vector3, long: number)
+	local side = dir:Cross(Vector3.yAxis)
+	local list = {}
+	for i = 1, 8 do
+		local at, late = from + dir * (long * i / 8), (i - 1) * 0.055
+		for k = -1, 1 do
+			local spot = at + side * (k * random:NextNumber(1.6, 2.6)) + dir * random:NextNumber(-1, 1)
+			table.insert(list, { spot, dir * 0.55 + side * k * 0.4 + Vector3.yAxis, (if k == 0 then 6.4 else 4) * random:NextNumber(0.85, 1.2), late + random:NextNumber(0, 0.03) })
+		end
+		task.delay(late, function()
+			shake(1.1, at)
+			if i % 2 == 0 then
+				Gelo.rachadura(at, 4.5, 0.7)
+				Gelo.chips(at + Vector3.yAxis, 4, 0.6, 9, from.Y)
+			end
+		end)
+	end
+	thorns(list, 0.75)
+end
+
+-- o gelo brota em roda: uma coroa de cristais virada para fora e o chao rachado
+local function freeze(at: Vector3, radius: number)
+	shake(2.2, at)
+	local list = {}
+	local many = math.floor(radius * 1.7)
+	for i = 1, many do
+		local a = i / many * 2 * math.pi + random:NextNumber(-0.12, 0.12)
+		local out = Vector3.new(math.cos(a), 0, math.sin(a))
+		local tall = i % 2 == 0
+		table.insert(list, { at + out * radius * (if tall then 0.78 else 0.6), out * (if tall then 0.7 else 0.45) + Vector3.yAxis, radius * (if tall then 0.58 else 0.4) * random:NextNumber(0.85, 1.15), 0.05 + random:NextNumber(0, 0.05) })
+		if i % 3 == 0 then
+			table.insert(list, { at + out * radius * 0.34, out * 0.3 + Vector3.yAxis, radius * 0.34, random:NextNumber(0, 0.03) })
+		end
+	end
+	thorns(list, 0.7)
+	Gelo.rachadura(at, radius, 0.9)
+	Gelo.chips(at + Vector3.yAxis, 12, 0.8, 14, at.Y)
+	burst(at + Vector3.new(0, 0.6, 0), 26, function(e)
+		e.Texture, e.Color = "rbxasset://textures/particles/smoke_main.dds", ColorSequence.new(FROST)
+		e.Size, e.Transparency = NumberSequence.new(2, 5), NumberSequence.new(0.55, 1)
+		e.Lifetime, e.Speed, e.Drag, e.SpreadAngle = NumberRange.new(0.5, 1), NumberRange.new(radius, radius * 2.2), 4, Vector2.new(180, 10)
+		e.EmissionDirection = Enum.NormalId.Front
+	end)
+end
+
+-- a estatua racha e acorda
+local function awaken(at: Vector3)
+	shake(1.6, at)
+	Sons.tocar("batida", at)
+	Sons.tocar("rugido", at)
+	burst(at, 22, function(e)
+		e.Texture, e.Color = "rbxasset://textures/particles/smoke_main.dds", ColorSequence.new(rgb(150, 146, 156))
+		e.Size, e.Transparency = NumberSequence.new(1.6, 4), NumberSequence.new(0.4, 1)
+		e.Lifetime, e.Speed, e.Drag, e.SpreadAngle = NumberRange.new(0.5, 1.1), NumberRange.new(5, 13), 3, Vector2.new(180, 180)
+	end)
+	for _ = 1, 14 do
+		local s = random:NextNumber(0.25, 0.8)
+		local p = piece(Vector3.new(s, s * 0.6, s), CFrame.new(at), rgb(120, 116, 128), 0)
+		p.Material = Enum.Material.Slate
+		local dir = random:NextUnitVector() * random:NextNumber(4, 11)
+		local spin = CFrame.Angles(random:NextNumber(3, 9), random:NextNumber(3, 9), 0)
+		animate(0.9, function(x)
+			p.CFrame = CFrame.new(at + dir * (0.3 + x) + Vector3.new(0, 9 * x - 22 * x * x, 0)) * CFrame.identity:Lerp(spin, x)
+			p.Transparency = smooth((x - 0.7) / 0.3)
+		end, function()
+			p:Destroy()
+		end)
+	end
 end
 
 local function heal(at: Vector3)
@@ -536,13 +696,14 @@ local EVENTS: { [string]: (...any) -> () } = {
 	racha = crack,
 	anel = ring,
 	flecha = arrow,
-	flechaFim = function(at)
-		for _, shaft in CollectionService:GetTagged("FlechaOca") do
-			if (shaft :: BasePart).Position ~= nil and ((shaft :: BasePart).Position - at).Magnitude < 12 then
-				shaft:Destroy()
-			end
+	flechaFim = function(id)
+		if flying[id] then
+			flying[id]()
 		end
 	end,
+	espinhos = spikes,
+	geada = freeze,
+	desperta = awaken,
 	pilar = function(at, radius, time, quiet)
 		warnCircle(at, radius, time)
 		if not quiet then

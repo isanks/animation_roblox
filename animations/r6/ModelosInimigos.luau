@@ -1,5 +1,6 @@
 -- Armaduras e armas dos inimigos do castelo: os Ocos, armaduras vazias com um fogo rubro dentro. Feito com Malhas. Destino: ServerStorage
 -- vestir(modelo) tira as pecas "Osso" e desenha de novo, pelo nome do modelo. Medidas no espaco de cada membro: -Z e a frente.
+-- Os outros inimigos ficam em ModelosMobs (castelo) e ModelosMobsGelo (vila), e entram aqui no fim.
 
 local Malhas = require(game:GetService("ServerStorage").Malhas:Clone())
 local Neon, Metal, Fabric, Wood = Enum.Material.Neon, Enum.Material.Metal, Enum.Material.Fabric, Enum.Material.Wood
@@ -7,7 +8,7 @@ local rgb, V = Color3.fromRGB, Vector3.new
 local PI, TAU = math.pi, math.pi * 2
 
 local M = {}
--- corpo = cor do membro por baixo da armadura
+-- corpo = cor do membro por baixo da armadura; forro = em que membros ele aparece (sem a lista, em todos)
 M.LISTA = {
 	Cavaleiro = { corpo = rgb(30, 30, 38) },
 	Besteiro = { corpo = rgb(44, 34, 34) },
@@ -110,14 +111,15 @@ local function placas(c, o)
 	end
 end
 
-local function elmo(head, A, B, E, k)
+local function elmo(head, A, B, E, k, eye)
+	eye = eye or EYE
 	casco(head, A, { { -0.66, 0.4 * k, 0.46 * k, 0, -0.04 }, { -0.42, 0.58 * k, 0.66 * k, 0, -0.06 }, { 0, 0.66 * k, 0.74 * k, 0, -0.04 }, { 0.36, 0.65 * k, 0.72 * k }, { 0.64, 0.48 * k, 0.54 * k }, { 0.8, 0.14 * k, 0.16 * k } }, { quina = 2.7, tom = function(t)
 		return 0.72 + 0.28 * t
 	end })
 	-- fresta escura com a brasa la dentro
 	head:tubo(VOID, { V(-0.56 * k, 0.1, -0.5 * k), V(-0.3 * k, 0.08, -0.74 * k), V(0, 0.05, -0.8 * k), V(0.3 * k, 0.08, -0.74 * k), V(0.56 * k, 0.1, -0.5 * k) }, { 0.06, 0.1, 0.1, 0.1, 0.06 }, { lados = 8, chato = 0.5, cima = V(0, 0, 1) })
 	for s = -1, 1, 2 do
-		head:tubo(EYE, { V(0.1 * s, 0.05, -0.86 * k), V(0.28 * s, 0.09, -0.82 * k), V(0.44 * s, 0.13, -0.7 * k) }, { 0.02, 0.055, 0.01 }, { lados = 6 })
+		head:tubo(eye, { V(0.1 * s, 0.05, -0.86 * k), V(0.28 * s, 0.09, -0.82 * k), V(0.44 * s, 0.13, -0.7 * k) }, { 0.02, 0.055, 0.01 }, { lados = 6 })
 	end
 	head:tubo(E, { V(-0.62 * k, 0.24, -0.4 * k), V(-0.34 * k, 0.24, -0.74 * k), V(0, 0.2, -0.82 * k), V(0.34 * k, 0.24, -0.74 * k), V(0.62 * k, 0.24, -0.4 * k) }, { 0.03, 0.06, 0.08, 0.06, 0.03 }, { lados = 7 })
 	head:tubo(E, { V(0, 0.2, -0.82 * k), V(0, -0.2, -0.86 * k), V(0, -0.6, -0.56 * k) }, { 0.07, 0.06, 0.02 }, { lados = 7 })
@@ -354,14 +356,21 @@ function M.ReiOco()
 	return c
 end
 
+---------------------------------------------------------------- os outros
+
+local H = { casco = casco, filete = filete, corpo = corpo, placas = placas, elmo = elmo }
+for _, name in { "ModelosMobs", "ModelosMobsGelo" } do
+	require(game:GetService("ServerStorage"):WaitForChild(name):Clone())(M, H)
+end
+
 ---------------------------------------------------------------- montagem
 
 -- corpo de dentro, de cantos redondos: o membro quadrado fica invisivel e so este aparece entre as placas
 local FORRO = { Head = { 0.56, 0.42, 0.44 }, Torso = { 0.97, 0.98, 0.5 } }
 function M.desenhos(name)
-	local c = M[name]()
+	local c, only = M[name](), M.LISTA[name].forro
 	for limb, drawing in c do
-		if limb ~= "Espada" then
+		if limb ~= "Espada" and not (only and not table.find(only, limb)) then
 			local f = FORRO[limb] or { 0.99, 0.47, 0.48 }
 			casco(drawing, { M.LISTA[name].corpo, Fabric }, { { -f[1], f[2] * 0.9, f[3] * 0.9 }, { -f[1] * 0.8, f[2], f[3] }, { f[1] * 0.8, f[2], f[3] }, { f[1], f[2] * 0.86, f[3] * 0.86 } }, { quina = 4.5, passo = 2, lados = 16 })
 		end

@@ -7,7 +7,8 @@ Projeto de animação e desenvolvimento no Roblox. Para retomar o trabalho, come
 - `animations/r6/GeradorR6.luau`: monta o personagem R6, as seis armas, os esqueletos, o boneco de treino, os controles e todas as animações (versão atual)
 - `animations/r6/ModelosArmas.luau`: o desenho liso das armas, feito com `Malhas`. `ModelosArmasV1.luau` guarda a versão anterior; para voltar a uma arma, copie o bloco dela
 - `animations/r6/ModelosArmaduras.luau`: o desenho liso das armaduras, capas, coroa e anéis, e como cada peça se prende ao corpo
-- `animations/r6/ModelosGeada.luau`: as peças de gelo das skills da Geada (dragão, asas, pétalas, espinhos, floco)
+- `animations/r6/ModelosConjuntos.luau` e `animations/r6/conjuntos`: as quatro armaduras completas, uma por arquivo
+- `animations/r6/ModelosGeada.luau`: as peças de gelo das skills da Geada (dragão, asas, pétalas, espinhos, floco). `ModelosCristais.luau` tem os cristais de cada efeito (ouriço, rachadura, onda, bloco, lança, lascas)
 - `animations/r6/ModelosEsqueletos.luau`: o desenho liso dos seis esqueletos
 - `animations/r6/Malhas.luau`: cria as formas lisas por código (tubos, bolas, lâminas, panos). `src/server/r6/RefazMalhas.server.luau` as refaz quando o lugar é aberto, porque o arquivo `.rbxl` não as guarda
 - `src/client/r6`: scripts do R6: movimento, combo, skills, câmera, cena da Ruína (`Cena`), impacto dos golpes, barra de skills e `Vizinhos`, que mostra o que os outros jogadores fazem
@@ -17,7 +18,7 @@ Projeto de animação e desenvolvimento no Roblox. Para retomar o trabalho, come
 - `src/shared/r6/Sons.luau`: lista de sons do combate e função para tocá-los
 - `src/shared/r6/Energia.luau`: texturas e malhas de energia dos efeitos (raios, pinceladas, estouros), pintadas por código
 - `blender/prototipos`: testes antigos, como R6 x R15
-- `maps`, `src/*/dungeon`, `animations/r6/ModelosInimigos.luau`: os andares do abismo (o castelo e a vila na neve), com mapas, inimigos, chefe, puzzle e itens. Ver [docs/dungeons.md](docs/dungeons.md) e o plano em [docs/abismo.md](docs/abismo.md)
+- `maps`, `src/*/dungeon`, `animations/r6/ModelosInimigos.luau`, `ModelosMobs.luau` e `ModelosMobsGelo.luau`: os andares do abismo (o castelo e a vila na neve), com mapas, inimigos, chefe, puzzle e itens. Ver [docs/dungeons.md](docs/dungeons.md) e o plano em [docs/abismo.md](docs/abismo.md)
 - `src/client/ui`: as telas de vida e da mochila
 - `places`: lugares do Roblox Studio (`.rbxl`)
 
@@ -56,7 +57,7 @@ Para ter mais bonecos, duplique `Workspace.BonecoTreino`. Os valores ficam em `B
 
 ## Remontar o R6 em um lugar novo
 
-1. Copie `GeradorR6.luau`, `Malhas.luau`, `ModelosArmas.luau`, `ModelosArmaduras.luau`, `ModelosGeada.luau`, `ModelosEsqueletos.luau` e `ModelosInimigos.luau` para ModuleScripts com os mesmos nomes em `ServerStorage`.
+1. Copie `GeradorR6.luau`, `Malhas.luau`, `ModelosArmas.luau`, `ModelosArmaduras.luau`, `ModelosConjuntos.luau`, `ModelosGeada.luau`, `ModelosCristais.luau`, `ModelosEsqueletos.luau`, `ModelosInimigos.luau`, `ModelosMobs.luau` e `ModelosMobsGelo.luau` para ModuleScripts com os mesmos nomes em `ServerStorage`. Os quatro de `conjuntos` ficam dentro de `ModelosConjuntos`.
 2. Em `StarterPlayer.StarterCharacterScripts`: `Movimento`, `CameraOmbro` e `Animate` como LocalScript e `Cena` como ModuleScript.
 3. Em `StarterPlayer.StarterPlayerScripts`: `Impactos`, `Vizinhos`, `BarraSkills`, `InvocadosVisual`, `MiraVisual`, `ArmasVisual` e `ArmadurasVisual` como LocalScript. Em `ServerScriptService`: `Combate` como Script e `Invocados` como ModuleScript. Em `ReplicatedStorage`: `Sons`, `Energia`, `Armas` e `Mira` como ModuleScript e uma pasta `VFX` com os módulos de `src/shared/r6/VFX`. O `Combate` também precisa dos módulos da dungeon, e as telas de `src/client/ui` vão em `StarterPlayerScripts`; a tabela está em [docs/dungeons.md](docs/dungeons.md).
 4. Na barra de comando do Studio, rode:
@@ -71,7 +72,7 @@ Os efeitos das skills usam imagens criadas em tempo real. No jogo publicado, lig
 
 ## Armas
 
-Teclas 1 a 6 (ou ► no controle) trocam de arma; R guarda e saca. Apertar de novo 4 ou 5 troca o estilo: Cajado e Cajado Astral, Necromante e Necromante Lanterna. A espada ganha dois estilos para quem achar as armas escondidas: Sentença (Castelo dos Ocos) e Geada (Vila da Nevasca). A Sentença usa as skills da espada; a Geada tem as dela, abaixo.
+Teclas 1 a 6 (ou ► no controle) trocam de arma; R guarda e saca. Apertar de novo 4 ou 5 troca o estilo: Cajado e Cajado Astral, Necromante e Necromante Lanterna. A espada ganha dois estilos para quem achar as armas escondidas: Sentença (Castelo dos Ocos) e Geada (Vila da Nevasca). A Sentença usa as skills da espada, mas é segurada com as duas mãos e tem combo, pose e golpes próprios; a Geada tem as skills dela, abaixo.
 
 | Tecla | Arma | Combo | Skill no Z | Guardada |
 | --- | --- | --- | --- | --- |

@@ -639,6 +639,16 @@ local function sala(name, x0, x1, z0, z1, y, h, points, attributes)
 	zona = before
 end
 
+-- pedestal das gargulas: dormem aqui de estatua ate a onda delas (o ponto na sala fica em y = ALTO)
+local ALTO = 4.4
+local function pedestal(x, z)
+	P(V(5.6, 0.8, 5.6), C(x, 0.4, z), LISA)
+	P(V(4.4, 2.8, 4.4), C(x, 2.2, z), PEDRA)
+	P(V(5.4, 0.8, 5.4), C(x, 4, z), CLARA)
+	for i = 0, 3 do
+		P(V(1.1, 1.1, 0.3), C(x, 2.2, z) * ang(0, i * 90, 0) * C(0, 0, -2.25) * ang(0, 0, 45), RUBRO, SOLTO)
+	end
+end
 local function ponto(name, x, y, z, turn)
 	local before = zona
 	zona = salas
@@ -998,9 +1008,10 @@ function Z.Patio(root)
 	entulho(-16, 0, -262, 7, 10)
 	grade("PortaoArmadilhas", C(0, 0, -276), 12, 16)
 	selo("SeloPatio", C(0, 0, -172.5), 13, 17)
+	pedestal(-21, -267) pedestal(21, -267)
 	sala("Patio", -50, 50, -180, -273, -1, 34, {
-		{ "Cavaleiro", 1, -14, -236 }, { "Cavaleiro", 1, 14, -236 }, { "Cavaleiro", 1, 0, -246 }, { "Besteiro", 1, 42, -232, 14.4, 130 },
-		{ "Cavaleiro", 2, -18, -256 }, { "Cavaleiro", 2, 18, -256 }, { "Carrasco", 2, 0, -262 }, { "Besteiro", 2, -42, -222, 14.4, 230 }, { "Besteiro", 2, 42, -222, 14.4, 130 },
+		{ "Cavaleiro", 1, -14, -236 }, { "Cavaleiro", 1, 14, -236 }, { "Feiticeiro", 1, 0, -250 }, { "Besteiro", 1, 42, -232, 14.4, 130 },
+		{ "Gargula", 2, -21, -267, ALTO }, { "Gargula", 2, 21, -267, ALTO }, { "Carrasco", 2, 0, -262 }, { "Cavaleiro", 2, 14, -250 }, { "Besteiro", 2, -42, -222, 14.4, 230 },
 	}, { Ordem = 2, Titulo = "O P\u{E1}tio dos Ocos", Abre = "PortaoArmadilhas", Selo = "SeloPatio" })
 	ponto("Ponto2", 0, 3, -184)
 end
@@ -1116,7 +1127,7 @@ function Z.Passagem(root)
 	muro(V(-58.5, 0, -397.5), V(-46, 0, -397.5), 14, 2, nil, { cornija = false })
 	P(V(16, 2, 40), C(-52, 15, -379), ESCURA)
 	tocha(C(-46.6, 7, -374) * ang(0, 90, 0))
-	sala("Passagem", -109, -75, -240, -373, low - 1, 20, { { "Cavaleiro", 1, -90, -312, low }, { "Cavaleiro", 1, -95, -318, low } }, { Titulo = "Celas Esquecidas", Livre = true })
+	sala("Passagem", -109, -75, -240, -373, low - 1, 20, { { "Cavaleiro", 1, -90, -312, low }, { "Feiticeiro", 1, -94, -326, low } }, { Titulo = "Celas Esquecidas", Livre = true })
 end
 
 -- Salao de banquete, com mezaninos e as duas alavancas
@@ -1191,9 +1202,10 @@ function Z.Salao(root)
 	barril(39, 0, -464) barril(36.4, 0, -466) barril(39.4, 0, -467.4)
 	folhas("PortaoEscadaria", C(0, 0, -480), 13, 16)
 	selo("SeloSalao", C(0, 0, -381), 12, 16)
+	pedestal(-20, -397) pedestal(20, -397) -- acordam nas costas de quem ja entrou
 	sala("Salao", -44, 44, -385, -479, -1, 40, {
-		{ "Cavaleiro", 1, -18, -446 }, { "Cavaleiro", 1, 18, -446 }, { "Cavaleiro", 1, 0, -452 }, { "Besteiro", 1, 35, -440, 15, 120 }, { "Besteiro", 1, -35, -440, 15, 240 },
-		{ "Carrasco", 2, -10, -464 }, { "Carrasco", 2, 10, -464 }, { "Besteiro", 2, 35, -420, 15, 120 }, { "Besteiro", 2, -35, -426, 15, 240 }, { "Cavaleiro", 2, 0, -468 },
+		{ "Cavaleiro", 1, -18, -446 }, { "Cavaleiro", 1, 18, -446 }, { "Feiticeiro", 1, 0, -456 }, { "Besteiro", 1, 35, -440, 15, 120 }, { "Besteiro", 1, -35, -440, 15, 240 },
+		{ "Gargula", 2, -20, -397, ALTO }, { "Gargula", 2, 20, -397, ALTO }, { "Carrasco", 2, 0, -460 }, { "Feiticeiro", 2, 8, -468 }, { "Besteiro", 2, -35, -426, 15, 240 },
 	}, { Ordem = 3, Titulo = "Sal\u{E3}o do Banquete", Alavancas = true, Abre = "PortaoEscadaria", Selo = "SeloSalao" })
 	ponto("Ponto3", 0, 3, -388)
 end

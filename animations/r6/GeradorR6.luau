@@ -131,7 +131,7 @@ local function buildMinions()
 end
 
 -- Inimigos da dungeon: corpo R6 com armadura por cima e a arma na junta Punho, como no personagem. Masmorra os copia.
-local function buildEnemies()
+function M.inimigos()
 	local old = ReplicatedStorage:FindFirstChild("InimigosModelos")
 	if old then
 		old:Destroy()
@@ -1962,6 +1962,112 @@ local REI_MORTE = world({
 	{ 4, V(-88, 6, 4), V(0.6, -0.1, -0.8), V(0.4, 0, -0.9), V(74, 0, -44), V(-88, 5, -6), V(-88, -8, 6), V(-88, 0, 24) },
 })
 
+-- Feiticeiro Oco: flutua. Junta a brasa atras do ombro e a atira em 0.7 (mais duas vezes depois, sem baixar o cajado)
+local AR = V(0, 0.6, 0) -- quanto os que flutuam ficam acima do chao
+local FEITICEIRO_1 = world({
+	{ 0, V(-5, -14, 0), V(0.5, -0.6, -0.6), V(0.03, 1, -0.06), V(24, 0, -14), V(-6, 0, 0), V(-10, 0, 0), ZERO, AR },
+	{ 0.36, V(10, -44, 5), V(0.6, 0.55, 0.45), V(0.2, 0.75, 0.6), V(100, 0, -20), V(-6, 0, 0), V(-10, 0, 0), V(0, 32, 0), V(0, 0.85, 0.2) },
+	{ 0.6, V(13, -52, 6), V(0.55, 0.65, 0.55), V(0.15, 0.6, 0.8), V(108, 0, -20), V(-8, 0, 0), V(-14, 0, 0), V(0, 38, 0), V(0, 0.95, 0.3) },
+	{ 0.7, V(-20, 14, -3), V(0.12, 0.08, -1), V(0, 0.5, -0.87), V(-34, 0, -50), V(-20, 0, 0), V(-30, 0, 0), V(8, -10, 0), V(0, 0.6, -0.4) },
+	{ 1.14, V(-16, 10, -2), V(0.16, 0.06, -1), V(0, 0.55, -0.84), V(-28, 0, -44), V(-18, 0, 0), V(-26, 0, 0), V(6, -8, 0), V(0, 0.65, -0.3) },
+	{ 1.7, V(-5, -14, 0), V(0.5, -0.6, -0.6), V(0.03, 1, -0.06), V(24, 0, -14), V(-6, 0, 0), V(-10, 0, 0), ZERO, AR },
+})
+-- ergue o cajado em pe e o bate no chao em 0.75: os pilares vem de baixo
+local FEITICEIRO_2 = world({
+	{ 0, V(-5, -14, 0), V(0.5, -0.6, -0.6), V(0.03, 1, -0.06), V(24, 0, -14), V(-6, 0, 0), V(-10, 0, 0), ZERO, AR },
+	{ 0.4, V(14, -6, 0), V(0.25, 0.8, -0.55), V(0, 1, 0.05), V(150, 0, -30), V(-4, 0, 0), V(-10, 0, 0), V(18, 0, 0), V(0, 1.3, 0) },
+	{ 0.64, V(18, -6, 0), V(0.22, 0.86, -0.5), V(0, 1, 0.1), V(160, 0, -34), V(-4, 0, 0), V(-10, 0, 0), V(22, 0, 0), V(0, 1.45, 0) },
+	{ 0.75, V(-24, 4, 0), V(0.2, -0.3, -0.92), V(0, 1, -0.06), V(20, 0, -76), V(-22, 0, 0), V(-28, 0, 0), V(-8, 0, 0), V(0, 0.3, 0) },
+	{ 1.5, V(-20, 4, 0), V(0.2, -0.28, -0.92), V(0, 1, -0.06), V(14, 0, -66), V(-20, 0, 0), V(-26, 0, 0), V(-4, 0, 0), V(0, 0.4, 0) },
+	{ 2, V(-5, -14, 0), V(0.5, -0.6, -0.6), V(0.03, 1, -0.06), V(24, 0, -14), V(-6, 0, 0), V(-10, 0, 0), ZERO, AR },
+})
+-- Guarda Congelado: vira a espada para baixo e a crava em 0.95; o gelo brota em volta
+local CONGELADO_3 = world({
+	oco(0),
+	{ 0.45, V(14, -4, 0), V(0.25, 0.75, -0.6), V(0, -0.95, -0.3), V(130, -24, 0), V(14, 10, -6), V(-18, -16, 6), V(8, 0, 0) },
+	{ 0.84, V(18, -4, 0), V(0.25, 0.82, -0.52), V(0, -0.95, -0.25), V(138, -24, 0), V(18, 10, -6), V(-22, -16, 6), V(12, 0, 0) },
+	{ 0.95, V(-26, 4, 0), V(0.14, -0.42, -0.9), V(0, -1, -0.06), V(54, -30, 0), V(42, 8, -6), V(-40, -16, 6), V(-14, 0, 0) },
+	{ 1.6, V(-24, 4, 0), V(0.14, -0.4, -0.9), V(0, -1, -0.06), V(56, -30, 0), V(40, 8, -6), V(-38, -16, 6), V(-10, 0, 0) },
+	oco(2.1),
+})
+-- As poses de quem nao usa arma: { t, tronco, deslocamento, cabeca, bracoE, bracoD, pernaE, pernaD } (ver react)
+local LEVE_E, LEVE_D = V(-8, 0, 0), V(-14, 0, 0) -- as pernas somem debaixo do vestido
+-- Dama da Nevasca: junta o frio acima da cabeca e o lanca em 0.75
+local DAMA_1 = {
+	{ 0, V(-4, 0, 0), AR, ZERO, V(26, 0, 10), V(26, 0, 10), LEVE_E, LEVE_D },
+	{ 0.34, V(14, 0, 0), V(0, 0.95, 0.2), V(10, 0, 0), V(146, 0, 44), V(146, 0, 44), LEVE_E, LEVE_D },
+	{ 0.64, V(20, 0, 0), V(0, 1.1, 0.3), V(12, 0, 0), V(168, 0, 30), V(168, 0, 30), LEVE_E, LEVE_D },
+	{ 0.75, V(-26, 0, 0), V(0, 0.55, -0.5), V(18, 0, 0), V(80, 0, 16), V(80, 0, 16), V(-26, 0, 0), V(-32, 0, 0) },
+	{ 1.1, V(-22, 0, 0), V(0, 0.6, -0.4), V(16, 0, 0), V(72, 0, 22), V(72, 0, 22), V(-22, 0, 0), V(-28, 0, 0) },
+	{ 1.6, V(-4, 0, 0), AR, ZERO, V(26, 0, 10), V(26, 0, 10), LEVE_E, LEVE_D },
+}
+-- fecha-se em volta do frio e abre os bracos em 0.95: o gelo estoura em roda
+local DAMA_2 = {
+	{ 0, V(-4, 0, 0), AR, ZERO, V(26, 0, 10), V(26, 0, 10), LEVE_E, LEVE_D },
+	{ 0.4, V(-34, 0, 0), V(0, 0.15, 0), V(-14, 0, 0), V(74, 0, -26), V(74, 0, -26), V(14, 0, 0), V(6, 0, 0) },
+	{ 0.84, V(-40, 0, 0), V(0, 0, 0), V(-18, 0, 0), V(80, 0, -32), V(80, 0, -32), V(18, 0, 0), V(8, 0, 0) },
+	{ 0.95, V(20, 0, 0), V(0, 1.3, 0), V(22, 0, 0), V(16, 0, 96), V(16, 0, 96), V(-12, 0, -8), V(-18, 0, 8) },
+	{ 1.5, V(16, 0, 0), V(0, 1.2, 0), V(18, 0, 0), V(20, 0, 84), V(20, 0, 84), V(-10, 0, -6), V(-16, 0, 6) },
+	{ 2, V(-4, 0, 0), AR, ZERO, V(26, 0, 10), V(26, 0, 10), LEVE_E, LEVE_D },
+}
+-- Gargula: encolhida, bracos a frente. Uma garra em 0.58, a outra em 0.5, e o mergulho que cai em 1.1
+local GARG = { V(-24, 0, 0), ZERO, V(20, 0, 0), V(34, 0, 24), V(34, 0, 24), V(30, 14, -6), V(-26, -14, 6) }
+local GARGULA_1 = {
+	{ 0, table.unpack(GARG) },
+	{ 0.28, V(-8, -48, 6), ZERO, V(4, 34, 0), V(54, 0, 22), V(118, 0, 54), V(34, 10, -6), V(-30, -20, 6) },
+	{ 0.5, V(-4, -60, 8), ZERO, V(0, 42, 0), V(62, 0, 20), V(134, 0, 58), V(38, 10, -6), V(-34, -20, 6) },
+	{ 0.58, V(-34, 20, -4), ZERO, V(16, -14, 0), V(-20, 0, 40), V(84, 0, -14), V(54, 8, 0), V(-54, -14, 0) },
+	{ 0.68, V(-40, 54, -7), ZERO, V(20, -34, 0), V(-34, 0, 44), V(46, 0, -48), V(56, 10, 0), V(-54, -12, 0) },
+	{ 0.86, V(-38, 50, -6), ZERO, V(20, -32, 0), V(-30, 0, 40), V(42, 0, -44), V(52, 10, 0), V(-50, -12, 0) },
+	{ 1.15, table.unpack(GARG) },
+}
+local GARGULA_2 = {
+	{ 0, V(-38, 46, -6), ZERO, V(20, -30, 0), V(-24, 0, 40), V(40, 0, -40), V(48, 10, 0), V(-48, -12, 0) },
+	{ 0.26, V(-10, 62, -6), ZERO, V(4, -42, 0), V(122, 0, 54), V(40, 0, 10), V(14, 14, 0), V(-14, -10, 0) },
+	{ 0.42, V(-6, 68, -8), ZERO, V(0, -48, 0), V(136, 0, 58), V(46, 0, 10), V(8, 14, 0), V(-8, -10, 0) },
+	{ 0.5, V(-34, -20, 4), ZERO, V(16, 14, 0), V(84, 0, -14), V(-20, 0, 40), V(-50, 14, 0), V(52, -8, 0) },
+	{ 0.6, V(-40, -54, 7), ZERO, V(20, 34, 0), V(46, 0, -48), V(-34, 0, 44), V(-50, 12, 0), V(54, -10, 0) },
+	{ 0.8, V(-38, -50, 6), ZERO, V(20, 32, 0), V(42, 0, -44), V(-30, 0, 40), V(-46, 12, 0), V(50, -10, 0) },
+	{ 1.1, table.unpack(GARG) },
+}
+local GARGULA_3 = {
+	{ 0, table.unpack(GARG) },
+	{ 0.34, V(-48, 0, 0), ZERO, V(34, 0, 0), V(-40, 0, 34), V(-40, 0, 34), V(66, 10, -8), V(-50, -10, 8) },
+	{ 0.5, V(-6, 0, 0), ZERO, V(10, 0, 0), V(20, 0, 70), V(20, 0, 70), V(-14, 6, -6), V(-34, -6, 6) },
+	{ 0.74, V(8, 0, 0), ZERO, V(-14, 0, 0), V(138, 0, 44), V(138, 0, 44), V(44, 8, -8), V(26, -8, 8) },
+	{ 1, V(-30, 0, 0), ZERO, V(10, 0, 0), V(156, 0, 26), V(156, 0, 26), V(54, 8, -8), V(36, -8, 8) },
+	{ 1.1, V(-58, 0, 0), ZERO, V(36, 0, 0), V(84, 0, 10), V(84, 0, 10), V(70, 12, -8), V(-56, -12, 8) },
+	{ 1.5, V(-54, 0, 0), ZERO, V(36, 0, 0), V(78, 0, 14), V(78, 0, 14), V(66, 12, -8), V(-52, -12, 8) },
+	{ 2, table.unpack(GARG) },
+}
+-- Golem de Gelo: a mao aberta em 0.85, os dois punhos em 1.1 e o soco no chao em 1
+local GOLEM = { V(-20, 0, 0), ZERO, V(14, 0, 0), V(26, 0, 14), V(26, 0, 14), V(8, 8, 0), V(-14, -10, 0) }
+local GOLEM_1 = {
+	{ 0, table.unpack(GOLEM) },
+	{ 0.45, V(-2, -48, 5), ZERO, V(4, 30, 0), V(50, 0, 20), V(88, 0, 62), V(20, 8, 0), V(-26, -18, 0) },
+	{ 0.76, V(2, -58, 6), ZERO, V(0, 36, 0), V(56, 0, 20), V(96, 0, 70), V(24, 8, 0), V(-30, -18, 0) },
+	{ 0.85, V(-28, 16, -4), ZERO, V(12, -10, 0), V(-14, 0, 34), V(82, 0, 0), V(44, 6, 0), V(-46, -14, 0) },
+	{ 0.98, V(-32, 54, -7), ZERO, V(14, -30, 0), V(-26, 0, 38), V(62, 0, -44), V(46, 8, 0), V(-46, -12, 0) },
+	{ 1.3, V(-30, 50, -6), ZERO, V(14, -28, 0), V(-22, 0, 34), V(58, 0, -40), V(43, 8, 0), V(-43, -12, 0) },
+	{ 1.75, table.unpack(GOLEM) },
+}
+local GOLEM_2 = {
+	{ 0, table.unpack(GOLEM) },
+	{ 0.5, V(12, 0, 0), ZERO, V(4, 0, 0), V(150, 0, 16), V(150, 0, 16), V(-4, 8, 0), V(-28, -10, 0) },
+	{ 0.98, V(22, 0, 0), ZERO, V(6, 0, 0), V(176, 0, 4), V(176, 0, 4), V(4, 8, 0), V(-34, -10, 0) },
+	{ 1.1, V(-52, 0, 0), ZERO, V(26, 0, 0), V(80, 0, -2), V(80, 0, -2), V(50, 5, 0), V(-52, -10, 0) },
+	{ 1.65, V(-50, 0, 0), ZERO, V(28, 0, 0), V(76, 0, 0), V(76, 0, 0), V(48, 5, 0), V(-50, -10, 0) },
+	{ 2.3, table.unpack(GOLEM) },
+}
+local GOLEM_3 = {
+	{ 0, table.unpack(GOLEM) },
+	{ 0.5, V(12, -40, 5), ZERO, V(2, 30, 0), V(44, 0, 16), V(160, 0, 20), V(26, 8, 0), V(-34, -18, 0) },
+	{ 0.88, V(18, -48, 6), ZERO, V(2, 36, 0), V(48, 0, 16), V(178, 0, 18), V(30, 8, 0), V(-38, -18, 0) },
+	{ 1, V(-50, 20, -5), V(0, 0, -0.2), V(28, -10, 0), V(-30, 0, 36), V(78, 0, -8), V(56, 6, 0), V(-58, -14, 0) },
+	{ 1.6, V(-47, 18, -5), V(0, 0, -0.2), V(28, -10, 0), V(-26, 0, 34), V(74, 0, -6), V(53, 6, 0), V(-55, -14, 0) },
+	{ 2.2, table.unpack(GOLEM) },
+}
+
 function M.definicoes()
 	local d = table.clone(DEFS)
 	-- os mesmos com a espada na mao ou guardada
@@ -2233,6 +2339,61 @@ function M.definicoes()
 			}
 		end,
 	}
+	-- os que flutuam: o corpo sobe e desce, sem passos
+	local function floating(cycle, lean, arms, open, speed)
+		return {
+			length = cycle, loop = true, priority = if speed then Enum.AnimationPriority.Movement else Enum.AnimationPriority.Idle, ground = "clamp",
+			attrs = if speed then { Velocidade = speed } else nil,
+			fn = function(t)
+				local b, c = math.sin(TAU * t / cycle), math.cos(TAU * t / cycle)
+				local P = {
+					torso = CFrame.new(AR + V(0, 0.16 * b, 0)) * ori(lean + 2 * c, 0, 2 * b), head = ori(-lean * 0.7 - 2 * c, 3 * b, 0),
+					ll = ori(lean * 0.6 - 8 + 3 * c, 0, -3), rl = ori(lean * 0.6 - 14 - 3 * c, 0, 3),
+					la = ori(0, 0, -open - 4 * c) * ori(arms + 5 * b, 0, 0), ra = ori(0, 0, open + 4 * c) * ori(arms - 5 * b, 0, 0),
+				}
+				P.blade = P.ra * V(0, 0, -1)
+				return P
+			end,
+		}
+	end
+	d.FeiticeiroParado, d.FeiticeiroAndar = floating(2.6, -5, 24, 14), floating(1.4, -18, 10, 18, 12)
+	d.DamaParado, d.DamaAndar = floating(3, -4, 26, 10), floating(1.6, -20, -14, 24, 11)
+	d.FeiticeiroGolpe1, d.FeiticeiroGolpe2 = action(FEITICEIRO_1, 0, 0, "clamp"), action(FEITICEIRO_2, 0, 0, "clamp")
+	d.DamaGolpe1, d.DamaGolpe2 = react(DAMA_1), react(DAMA_2)
+	d.CongeladoGolpe1, d.CongeladoGolpe2, d.CongeladoGolpe3 = action(slower(CAVALEIRO_1, 1.1, 4)), action(slower(CAVALEIRO_2, 1.1, 4)), action(CONGELADO_3)
+	-- uma pose que respira, a partir de uma linha de react
+	local function breathing(row, cycle, deep)
+		return {
+			length = cycle, loop = true, priority = Enum.AnimationPriority.Idle, ground = "follow",
+			fn = function(t)
+				local b = math.sin(TAU * t / cycle) * deep
+				local P = { torso = ori(row[1].X + 2 * b, row[1].Y, row[1].Z), head = ori(row[3].X - 2 * b, row[3].Y, row[3].Z), ll = ori(row[6].X, row[6].Y, row[6].Z), rl = ori(row[7].X, row[7].Y, row[7].Z) }
+				P.la, P.ra = ori(0, 0, -row[4].Z - b) * ori(row[4].X + 3 * b, 0, 0), ori(0, 0, row[5].Z + b) * ori(row[5].X + 3 * b, 0, 0)
+				P.blade = P.ra * V(0, 0, -1)
+				return P
+			end,
+		}
+	end
+	d.GargulaParado, d.GolemParado = breathing(GARG, 2.2, 1), breathing(GOLEM, 3.4, 1)
+	-- de cocoras, com as garras entre os pes: a estatua nao respira
+	d.GargulaEspera = breathing({ V(-40, 0, 0), ZERO, V(6, 0, 0), V(58, 0, -4), V(58, 0, -4), V(74, 16, -8), V(66, -16, 8) }, 2, 0)
+	d.GargulaAndar = over(variant(WALK, { livre = true, cycle = 0.6, amp = 40, lift = 0.4, lean = -34 }), function(P, t)
+		local c = math.cos(TAU * t / 0.6)
+		P.torso *= ori(0, 0, 5 * c)
+		P.head *= ori(26, 0, -4 * c)
+		knuckles(P, 30 - 26 * c, 30 + 26 * c, 26)
+	end)
+	d.GolemAndar = over(variant(WALK, { livre = true, cycle = 1.1, amp = 36, lean = -20 }), function(P, t)
+		local c = math.cos(TAU * t / 1.1)
+		P.torso *= ori(0, 7 * c, 6 * c)
+		P.head *= ori(12, -7 * c, 0)
+		knuckles(P, 24 - 24 * c, 24 + 24 * c, 14)
+	end)
+	d.GargulaGolpe1, d.GargulaGolpe2, d.GargulaGolpe3 = react(GARGULA_1), react(GARGULA_2), react(GARGULA_3)
+	d.GolemGolpe1, d.GolemGolpe2, d.GolemGolpe3 = react(GOLEM_1), react(GOLEM_2), react(GOLEM_3)
+	for _, name in { "GargulaGolpe1", "GargulaGolpe2", "GargulaGolpe3", "GolemGolpe1", "GolemGolpe2", "GolemGolpe3" } do
+		d[name].ground = "follow" -- os pes ficam no chao; o pulo e do corpo todo (ver CerebroInimigos)
+	end
 	local casts = { SoproBranco = true, LuaBranca = true, Lotus = true, DragaoDeNeve = true, AsasAbre = true, AsasDoInverno = true, Perfurar = true, Helice = true, Cravar = true, FalcaoAbre = true, MilAgulhas = true, QuedaDoFalcao = true, Terremoto = true, CruzRubra = true, RodaDeFacas = true, Alfinetar = true, DancaDasSombras = true, SombrasAbre = true, SeteSombras = true, SacarAdagas = true, GuardarAdagas = true, Arranque = true, Mordaca = true, Moinho = true, MontanhaAbre = true, JuizoDaMontanha = true, Meteoro = true, Invocar = true, Colosso = true, Almas = true, Orbita = true, SemPeso = true, Constelacao = true, FimDoCeu = true, CeuAbre = true, MaosDaCova = true, CortejoAbre = true, Cortejo = true, ColossoCrava = true, ColossoGolpe = true, ArqueiroTiro = true, ExplosivoGolpe = true }
 	for name in d do
 		if string.match(name, "^%a+Golpe%d$") or casts[name] then
@@ -2388,7 +2549,7 @@ function M.gerar()
 	buildArmors()
 	buildFrost()
 	buildMinions()
-	buildEnemies()
+	M.inimigos()
 	buildDummy()
 	return buildAnimations()
 end

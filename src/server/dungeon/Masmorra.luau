@@ -2,6 +2,7 @@
 -- As regras da dungeon: portal, salas com ondas de inimigos, portoes, alavancas, armadilhas, baus, itens e volta ao ultimo ponto.
 -- O mapa vem de GeradorCastelo; tudo aqui le nomes, atributos e tags dele, entao outro andar funciona com o mesmo codigo.
 -- Atributos de uma sala: Ordem, Titulo, Selo (parede que fecha durante a luta), Abre (portao que abre no fim), Alavancas, Chefe, Porta.
+-- Outro lugar com inimigos (a vila, em Nevasca) usa nascer() e lugares; avisos no chao, flechas e orbes valem para os dois.
 -- Combate chama iniciar() uma vez. Destino: ServerScriptService
 
 local CollectionService = game:GetService("CollectionService")
@@ -28,8 +29,12 @@ local castle: Instance?
 local random = Random.new()
 local enemies: Folder
 
-type Room = { box: BasePart, state: string, wave: number, waves: number, alive: { [any]: boolean }, pulled: number, token: number, lonely: number }
+-- asleep: estatuas que esperam a onda delas
+type Room = { box: BasePart, state: string, wave: number, waves: number, alive: { [any]: boolean }, asleep: { [Attachment]: Model }, pulled: number, token: number, lonely: number }
 local rooms: { [string]: Room } = {}
+-- lugares fora do castelo, pelo atributo Sala do inimigo: dentro(ponto) = ate onde ele persegue; caiu(modelo) = morreu
+local places: { [string]: { dentro: (Vector3) -> boolean, caiu: (Model) -> () } } = {}
+Masmorra.lugares = places
 local inside: { [Player]: boolean } = {}
 local checkpoint = 1
 local points: { BasePart } = {}
@@ -42,6 +47,22 @@ end
 
 local function tell(kind: string, ...: any)
 	for player in inside do
+		event:FireClient(player, kind, ...)
+	end
+end
+
+-- quem esta em algum andar; os efeitos das lutas vao para todos eles
+local function people(): { Player }
+	local list = {}
+	for _, player in Players:GetPlayers() do
+		if player:GetAttribute("NaMasmorra") or player:GetAttribute("NaNevasca") then
+			table.insert(list, player)
+		end
+	end
+	return list
+end
+local function shout(kind: string, ...: any)
+	for _, player in people() do
 		event:FireClient(player, kind, ...)
 	end
 end
@@ -115,32 +136,77 @@ end
 
 ---------------------------------------------------------------- inimigos
 
-local function spawnEnemy(room: string, at: Attachment, asleep: boolean?): Model
-	local kind = at.Name
+local function toughen(model: Model, kind: string, crowd: number)
+	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+	local health = math.round(Inimigos[kind].vida * (1 + HEALTH_PER_PLAYER * math.max(0, crowd - 1)))
+	humanoid.MaxHealth, humanoid.Health = health, health
+end
+
+-- O portal de um andar so responde quando RefazMalhas terminou os inimigos: copiados antes, sairiam pequenos e sem armadura
+function Masmorra.liberar(prompt: ProximityPrompt)
+	prompt.Enabled = false
+	task.spawn(function()
+		for _, model in ReplicatedStorage:WaitForChild("InimigosModelos"):GetChildren() do
+			while not model:GetAttribute("Pronta") do
+				task.wait(0.2)
+			end
+		end
+		prompt.Enabled = true
+	end)
+end
+
+-- Poe um inimigo de pe em `floor` (o chao). crowd = quantas pessoas ele vai enfrentar.
+function Masmorra.nascer(kind: string, place: string, floor: CFrame, crowd: number, asleep: boolean?, fixed: boolean?): Model
 	local spec = Inimigos[kind]
 	local model = ReplicatedStorage.InimigosModelos[kind]:Clone()
-	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
-	local health = math.round(spec.vida * (1 + HEALTH_PER_PLAYER * math.max(0, countInside() - 1)))
-	humanoid.MaxHealth, humanoid.Health = health, health
+	toughen(model, kind, crowd)
 	model:SetAttribute("Inimigo", kind)
-	model:SetAttribute("Sala", room)
+	model:SetAttribute("Sala", place)
 	model:SetAttribute("Dormindo", asleep or nil)
-	model:SetAttribute("Fixo", if kind == "Besteiro" and at.Position.Y > -((at.Parent :: BasePart).Size.Y / 2) + 9 then true else nil)
+	model:SetAttribute("Fixo", fixed or nil)
 	model.PrimaryPart = model.HumanoidRootPart
-	model:PivotTo(at.WorldCFrame + Vector3.new(0, 3 * (spec.escala or 1) - 2.9, 0))
+	model:PivotTo(floor + Vector3.new(0, 3 * (spec.escala or 1) + 0.1, 0))
 	model.Parent = enemies
 	CollectionService:AddTag(model, "Alvo")
 	if not asleep then
-		tell("nasce", at.WorldPosition - Vector3.new(0, 3, 0), spec.escala or 1)
+		shout("nasce", floor.Position, spec.escala or 1, spec.gelo)
 	end
 	return model
 end
 
+local function spawnEnemy(room: string, at: Attachment, asleep: boolean?): Model
+	local high = at.Position.Y > -((at.Parent :: BasePart).Size.Y / 2) + 9
+	return Masmorra.nascer(at.Name, room, at.WorldCFrame - Vector3.new(0, 3, 0), countInside(), asleep, at.Name == "Besteiro" and high)
+end
+
+-- as estatuas ficam no lugar desde o comeco
+local function lull(name: string, room: Room)
+	for _, at in room.box:GetChildren() do
+		if at:IsA("Attachment") and Inimigos[at.Name].estatua and not room.asleep[at] then
+			room.asleep[at] = spawnEnemy(name, at, true)
+		end
+	end
+end
+
 local function startWave(name: string, room: Room, wave: number)
 	room.wave = wave
+	local woken = 0
 	for _, at in room.box:GetChildren() do
 		if at:IsA("Attachment") and at:GetAttribute("Onda") == wave and not (Inimigos[at.Name].chefe) then
-			room.alive[spawnEnemy(name, at)] = true
+			local statue = room.asleep[at]
+			if statue and statue.Parent then
+				room.asleep[at], room.alive[statue] = nil, true
+				toughen(statue, at.Name, countInside())
+				task.delay(woken * 1.5, function() -- uma por vez: dois mergulhos juntos nao dao chance
+					if statue.Parent then
+						statue:SetAttribute("Dormindo", nil)
+						shout("desperta", at.WorldPosition)
+					end
+				end)
+				woken += 1
+			else
+				room.alive[spawnEnemy(name, at)] = true
+			end
 			task.wait(0.12)
 		end
 	end
@@ -151,7 +217,10 @@ local function clearRoom(room: Room)
 	for model in room.alive do
 		model:Destroy()
 	end
-	room.alive = {}
+	for _, statue in room.asleep do
+		statue:Destroy()
+	end
+	room.alive, room.asleep = {}, {}
 end
 
 local function prompts(on: boolean)
@@ -209,9 +278,7 @@ local function startRoom(name: string, room: Room)
 	moveGate(room.box:GetAttribute("Porta") :: string?, false)
 	if room.box:GetAttribute("Chefe") then
 		for model in room.alive do
-			local humanoid = model:FindFirstChildOfClass("Humanoid")
-			local health = math.round(Inimigos.ReiOco.vida * (1 + HEALTH_PER_PLAYER * math.max(0, countInside() - 1)))
-			humanoid.MaxHealth, humanoid.Health = health, health
+			toughen(model, "ReiOco", countInside())
 			tell("chefe", model, Inimigos[model:GetAttribute("Inimigo")].nome)
 			task.wait(2.6)
 			if room.token == token then
@@ -290,6 +357,10 @@ function Masmorra.morreu(target: any, killer: Player?)
 	if random:NextNumber() < ORB_CHANCE and not boss then
 		dropOrb(target.root.Position - Vector3.new(0, 1, 0))
 	end
+	if places[name] then
+		places[name].caiu(model)
+		return
+	end
 	if not room then
 		return
 	end
@@ -339,7 +410,6 @@ local function setup()
 		room.state, room.wave = "espera", 0
 		seal(room.box:GetAttribute("Selo") :: string?, false)
 	end
-	enemies:ClearAllChildren()
 	for _, model in (castle :: any).Portoes:GetChildren() do
 		if model:IsA("Model") then
 			moveGate(model.Name, model.Name == "PortaoTrono", true)
@@ -394,6 +464,11 @@ function Masmorra.entrar(player: Player)
 	inside[player] = true
 	player:SetAttribute("NaMasmorra", true)
 	throne()
+	for name, room in rooms do
+		if room.state == "espera" then
+			lull(name, room)
+		end
+	end
 	place(player, spotOf(checkpoint), "castelo")
 	event:FireClient(player, "titulo", "Castelo dos Ocos", "1\u{BA} andar do abismo")
 end
@@ -488,21 +563,24 @@ local function traps()
 	end
 end
 
--- Flecha: o servidor anda com ela e fere quem ela encosta; os clientes so desenham.
-function Masmorra.flecha(from: Vector3, dir: Vector3, speed: number, reach: number, damage: number, blow: number)
-	tell("flecha", from, dir, speed, reach)
+-- Flecha: o servidor anda com ela e fere quem ela encosta; os clientes so desenham. shape = "brasa" ou "gelo" para os feiticos.
+local arrows = 0
+function Masmorra.flecha(from: Vector3, dir: Vector3, speed: number, reach: number, damage: number, blow: number, shape: string?)
+	arrows += 1
+	local id = arrows
+	shout("flecha", from, dir, speed, reach, shape, id)
 	task.spawn(function()
 		local gone = 0
 		while gone < reach do
 			local step = speed * RunService.Heartbeat:Wait()
-			for player in inside do
+			for _, player in people() do
 				local root = api.living(player)
 				if root then
 					local offset = root.Position - from
 					local along = math.clamp(offset:Dot(dir), gone, gone + step)
 					local gap = offset - dir * along
 					if flat(gap).Magnitude < 1.5 and math.abs(gap.Y) < 2.8 and api.ferir(player, damage, blow, false, if flat(dir).Magnitude > 0.1 then flat(dir).Unit else Vector3.zAxis) then
-						tell("flechaFim", from + dir * along)
+						shout("flechaFim", id)
 						return
 					end
 				end
@@ -575,9 +653,13 @@ function Masmorra.iniciar(given: any)
 		return
 	end
 	given.flecha = Masmorra.flecha
-	given.avisar = tell
+	given.avisar = shout
 	given.onda = summon
 	given.naSala = function(name: string?, p: Vector3): boolean
+		local other = name and places[name]
+		if other then
+			return other.dentro(p)
+		end
 		local room = name and rooms[name]
 		return if room then within((room :: Room).box, p, 12) else false
 	end
@@ -593,7 +675,7 @@ function Masmorra.iniciar(given: any)
 					at.Visible = false -- a marca verde serve so para arrastar no modo de edicao
 				end
 			end
-			rooms[box.Name] = { box = box, state = "espera", wave = 0, waves = waves, alive = {}, pulled = 0, token = 0, lonely = 0 }
+			rooms[box.Name] = { box = box, state = "espera", wave = 0, waves = waves, alive = {}, asleep = {}, pulled = 0, token = 0, lonely = 0 }
 		end
 	end
 	for _, lever in CollectionService:GetTagged("Alavanca") do
@@ -630,6 +712,9 @@ function Masmorra.iniciar(given: any)
 		local q = model ~= castle and model:FindFirstChildWhichIsA("ProximityPrompt", true)
 		if q then
 			q.Triggered:Connect(act)
+			if model == entry then
+				Masmorra.liberar(q)
+			end
 		end
 	end
 	(castle :: Instance):GetAttributeChangedSignal("SaidaAberta"):Connect(function()
@@ -691,8 +776,11 @@ function Masmorra.iniciar(given: any)
 						tell("ponto")
 					end
 				end
-				for _, orb in CollectionService:GetTagged("Orbe") do
-					if (orb :: BasePart).Position ~= nil and ((orb :: BasePart).Position - root.Position).Magnitude < 5 and humanoid.Health < humanoid.MaxHealth then
+			end
+			for _, player in people() do
+				local root, humanoid = api.living(player)
+				for _, orb in if root and humanoid then CollectionService:GetTagged("Orbe") else {} do
+					if ((orb :: BasePart).Position - root.Position).Magnitude < 5 and humanoid.Health < humanoid.MaxHealth then
 						humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + ORB_HEAL)
 						event:FireClient(player, "orbe", (orb :: BasePart).Position)
 						orb:Destroy()
@@ -720,6 +808,7 @@ function Masmorra.iniciar(given: any)
 					if room.lonely > 2.5 then -- todos cairam: a sala recomeca
 						room.lonely = 0
 						clearRoom(room)
+						lull(name, room)
 						room.state = "espera"
 						seal(room.box:GetAttribute("Selo") :: string?, false)
 						moveGate(room.box:GetAttribute("Porta") :: string?, true)
