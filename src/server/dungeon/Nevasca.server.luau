@@ -260,13 +260,15 @@ local function beginDuel()
 	iceWall(lair.Selo, true, 0.35)
 	tell("geada", origin * Vector3.new(0, 5.3, -185), 6)
 	village:SetAttribute("Objetivo", "Derrote Skarn")
-	tell("titulo", "Skarn, o Uivo Branco", "a fome que desceu com a nevasca")
 	Masmorra.reforcar(foe, crowdNow())
-	task.wait(2)
-	if token == duel and foe.Parent then
-		tell("chefe", foe, Inimigos[BOSS].nome) -- a barra entra quando o titulo sai
-		foe:SetAttribute("Dormindo", nil)
+	local list = {}
+	for player in inside do
+		table.insert(list, player)
 	end
+	task.wait(0.9) -- o selo fecha atras e so entao a cena comeca
+	Masmorra.entrada(foe, BOSS, list, function()
+		return token == duel
+	end)
 end
 
 local function winDuel()

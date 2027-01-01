@@ -21,7 +21,7 @@ Teste no Studio nesta mesma sessão e faça commit e push ao fechar cada arma.
 
 ## O que já existe
 
-Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash, combo, guardar e sacar, 6 armas, 2 armas escondidas, armaduras que aparecem no corpo (quatro conjuntos completos), boneco que apanha e revida, efeitos e sons. Nos dois andares há dez tipos de inimigo, contando os dois chefes: o Rei Oco e Skarn, o Uivo Branco. São 197 animações, contando as dos inimigos, todas geradas por código. Quem está perto também vê os efeitos.
+Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash, combo, guardar e sacar, 6 armas, 2 armas escondidas, armaduras que aparecem no corpo (quatro conjuntos completos), boneco que apanha e revida, efeitos e sons. Nos dois andares há dez tipos de inimigo, contando os dois chefes: o Rei Oco e Skarn, o Uivo Branco. Cada chefe tem uma cena de entrada, que dá para pular. São 199 animações, contando as dos inimigos, todas geradas por código. Quem está perto também vê os efeitos.
 
 | Arma | Z | X | C (trava) | V | G (final com cena) | Estado |
 | --- | --- | --- | --- | --- | --- | --- |

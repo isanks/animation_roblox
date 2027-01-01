@@ -87,6 +87,17 @@ Com a postura quebrada, ele cai por 3,4 s e leva mais dano. Quando ele morre, os
 
 Quem morre volta para a gruta. Se todos caírem, ele volta a dormir com a vida cheia.
 
+## A entrada dos chefes
+
+Na primeira vez que alguém do grupo chega a um chefe, a câmera sai do ombro e mostra ele acordando: uns 10 s, com o nome no fim. Espaço (ou A no controle, ou o texto na tela) pula, se todos pedirem. Quem já viu a cena no mesmo servidor recebe a versão curta, de uns 3 s, sem tirar a câmera. Durante a cena ninguém anda, ataca ou leva dano.
+
+| Chefe | O que se vê |
+| --- | --- |
+| Rei Oco | as brasas voltam para o peito, os olhos abrem, a coroa partida se junta e gira nas costas, ele arranca a espada do chão, ergue e corta |
+| Skarn | o bafo, uma garra no gelo, depois a outra; ele se levanta, sacode a neve das costas e uiva para a aurora |
+
+Os tempos estão em `Inimigos` (`entrada`), os planos da câmera em `Cena` (`king` e `howler`), os efeitos em `EfeitosChefes` e os movimentos no gerador (`ReiDesperta` e `UivoDesperta`). `Masmorra.entrada` comanda tudo; um chefe novo precisa de uma parte em cada um.
+
 ## Armaduras
 
 | Item | Peça | Como é |
@@ -122,6 +133,7 @@ Os conjuntos saem nos baús, épicos ou lendários. Elmos fechados escondem o ca
 | `animations/r6/ModelosMobs.luau` e `ModelosMobsGelo.luau` | `ServerStorage` | o desenho do Feiticeiro e da Gárgula; da Dama, do Guarda e do Golem |
 | `animations/r6/ModelosChefes.luau` | `ServerStorage` | o desenho do Rei Oco e do Skarn |
 | `src/client/dungeon/InimigosVisual.client.luau` | `StarterPlayerScripts` | o que dá vida a eles: brilho, panos, asas, névoa, a estátua que acorda e o corpo que se desfaz |
+| `src/shared/r6/VFX/EfeitosChefes.luau` | `ReplicatedStorage.VFX` | os efeitos dos chefes acordando |
 | `src/shared/dungeon/Inimigos.luau` | `ReplicatedStorage` | vida, golpes, tempos e sons de cada inimigo |
 | `src/shared/dungeon/Itens.luau` | `ReplicatedStorage` | itens e raridades |
 | `src/server/dungeon/Masmorra.luau` | `ServerScriptService` | salas, portões, armadilhas, baús, entrada e saída |
@@ -171,7 +183,10 @@ Todos do servidor dividem a mesma dungeon de cada andar.
 - duas ou mais pessoas, celular e controle (as telas novas também);
 - ouvir os sons;
 - a dificuldade: os testes usaram vida alta, para gravar. Vale também para o Skarn;
-- o Skarn com duas ou mais pessoas.
+- o Skarn com duas ou mais pessoas;
+- a cena de entrada com duas ou mais pessoas (pular só vale quando todas pedem).
+
+As duas entradas foram testadas em partida com uma pessoa, sem avisos de erro; a versão curta e o pular, só no Rei Oco.
 
 Na vila, um jogador automático fez o puzzle inteiro, das quatro lanternas à Geada, em uns 85 s. Mochila, troca de item e de arma e tela de vida também foram testadas com teclado e mouse. A entrega da Sentença, pelo baú do rei, e da Geada com a couraça, na gruta, foi testada em partida.
 

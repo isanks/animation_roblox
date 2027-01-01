@@ -206,8 +206,21 @@ local function addView(instance: Instance)
 		local sleep = load(kind.dormindo)
 		sleep.Priority = Enum.AnimationPriority.Action
 		sleep:Play(0)
+		local wake: AnimationTrack? = nil
+		if kind.entrada then -- chefe: acorda devagar, na cena de entrada
+			local track = load(kind.entrada.anim)
+			wake = track
+			instance:GetAttributeChangedSignal("Despertando"):Once(function()
+				local from = (instance:GetAttribute("Despertando") or 0) :: number
+				track:Play(if from > 0 then 0.5 else 0.25, 1, if from > 0 then kind.entrada.curta[2] else 1)
+				track.TimePosition = from
+			end)
+		end
 		instance:GetAttributeChangedSignal("Dormindo"):Once(function()
 			sleep:Stop(0.5)
+			if wake then
+				wake:Stop(0.45)
+			end
 		end)
 	end
 	local held, flight, flip = load("BonecoPreso"), load("BonecoVoo"), load("BonecoGiro")

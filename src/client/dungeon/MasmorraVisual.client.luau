@@ -11,6 +11,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 local combat = ReplicatedStorage:WaitForChild("Combate")
@@ -161,9 +162,10 @@ for i, y in { 8, 62 } do
 	lines[i] = f
 end
 local titleToken = 0
-local function showTitle(text: string, sub: string?)
+local function showTitle(text: string, sub: string?, low: boolean?) -- low = embaixo, na entrada de um chefe
 	titleToken += 1
 	local token = titleToken
+	title.Position, titleText.TextSize = UDim2.fromScale(0.5, if low then 0.77 else 0.24), if low then 42 else 34
 	titleText.Text, subText.Text = text, sub or ""
 	local start, leaving = os.clock(), nil :: number?
 	local connection: RBXScriptConnection
@@ -174,7 +176,7 @@ local function showTitle(text: string, sub: string?)
 		end
 		local now = os.clock()
 		local t = now - start
-		if not leaving and t > 2.7 and not arriving and now - arrivedAt > 1.4 then -- fica enquanto a tela esta preta
+		if not leaving and t > (if low then 1.5 else 2.7) and not arriving and now - arrivedAt > 1.4 then -- fica enquanto a tela esta preta
 			leaving = now
 		end
 		local out = if leaving then smooth((now - leaving) / 0.7) else 0
@@ -279,8 +281,69 @@ local function setBoss(model: Model?, name: string?)
 	end
 end
 
+-- A entrada de um chefe: a camera vai para a cena, o nome aparece no fim e quem quiser pode pular
+local skip = Instance.new("TextButton")
+skip.BackgroundTransparency, skip.AutoButtonColor, skip.Text, skip.TextSize, skip.FontFace, skip.TextColor3 = 1, false, "Pular   [Espa\u{E7}o]", 15, PLAIN, BONE
+skip.AnchorPoint, skip.Position, skip.Size = Vector2.new(1, 1), UDim2.new(1, -34, 0.9, -10), UDim2.fromOffset(170, 30)
+skip.TextXAlignment, skip.TextTransparency, skip.Visible, skip.ZIndex, skip.Parent = Enum.TextXAlignment.Right, 1, false, 10, gui
+local showing = 0
+local stack = Instance.new("Frame") -- os cartoes de item; ver showItem
+local function veilGoal(on: boolean) -- o objetivo e os cartoes somem durante a cena
+	stack.Visible = not on
+	local alpha = if on then 1 else 0
+	goal.TextTransparency, goal.TextStrokeTransparency, dot.BackgroundTransparency = alpha, if on then 1 else 0.55, alpha
+end
+local function leaveScene()
+	if skip.Visible then
+		skip.Visible = false
+		event:FireServer("pular")
+	end
+end
+skip.Activated:Connect(leaveScene)
+UserInputService.InputBegan:Connect(function(input)
+	if input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.ButtonA then
+		leaveScene()
+	end
+end)
+local function bossEntrance(model: Model?, begins: boolean)
+	showing += 1
+	local token = showing
+	skip.Visible = false
+	veilGoal(false)
+	local character = player.Character
+	local module = character and character:FindFirstChild("Cena")
+	if not module or not module:IsA("ModuleScript") then
+		return
+	end
+	local Cena = require(module) :: any
+	if not begins or not model then
+		Cena.parar()
+		return
+	end
+	local kind = model:GetAttribute("Inimigo") :: string
+	local show = Inimigos[kind].entrada
+	Cena.apresentar(model, kind)
+	veilGoal(true)
+	task.delay(show.fim, function()
+		if showing == token then
+			veilGoal(false)
+		end
+	end)
+	task.delay(1, function()
+		if showing == token then
+			skip.TextTransparency, skip.Visible = 1, true
+			TweenService:Create(skip, TweenInfo.new(0.5), { TextTransparency = 0.35 }):Play()
+		end
+	end)
+	task.delay(show.nome, function()
+		if showing == token then
+			skip.Visible = false
+			showTitle(Inimigos[kind].nome, show.sub, true)
+		end
+	end)
+end
+
 -- cartao de item, um embaixo do outro
-local stack = Instance.new("Frame")
 stack.Size, stack.Position, stack.AnchorPoint, stack.BackgroundTransparency, stack.Parent = UDim2.fromOffset(300, 320), UDim2.new(0, 26, 0.5, 0), Vector2.new(0, 0.5), 1, gui -- a esquerda: a direita fica a lista de skills
 local list = Instance.new("UIListLayout")
 list.Padding, list.VerticalAlignment, list.HorizontalAlignment, list.Parent = UDim.new(0, 10), Enum.VerticalAlignment.Center, Enum.HorizontalAlignment.Left, stack
@@ -729,6 +792,7 @@ local EVENTS: { [string]: (...any) -> () } = {
 	end,
 	item = showItem,
 	chefe = setBoss,
+	entrada = bossEntrance,
 	nasce = rise,
 	racha = function(at, radius, icy)
 		if icy then

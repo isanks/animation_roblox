@@ -671,12 +671,24 @@ table.insert(connections, action("Correr").Released:Connect(function()
 	sprinting = false
 	updateSpeed()
 end))
-table.insert(connections, action("Dash").Pressed:Connect(dash))
-table.insert(connections, action("Atacar").Pressed:Connect(attack))
+-- durante a entrada de um chefe a pessoa so assiste
+local function unlessWatching(act: () -> ()): () -> ()
+	return function()
+		if not Cena.assistindo() then
+			act()
+		end
+	end
+end
+table.insert(connections, character:GetAttributeChangedSignal("Cena"):Connect(function()
+	updateSpeed()
+	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, not Cena.assistindo())
+end))
+table.insert(connections, action("Dash").Pressed:Connect(unlessWatching(dash)))
+table.insert(connections, action("Atacar").Pressed:Connect(unlessWatching(attack)))
 for i = 1, 5 do
 	table.insert(connections, action("Skill" .. i).Pressed:Connect(function()
 		local name = Armas.habilidades(weapon, character:GetAttribute("Estilo"))[i]
-		if name then
+		if name and not Cena.assistindo() then
 			cast(name)
 		end
 	end))
@@ -708,7 +720,7 @@ task.spawn(function()
 	equip(player:GetAttribute("Arma") :: string?)
 end)
 table.insert(connections, action("Guardar").Pressed:Connect(function()
-	if not attacking and not interrupted() then
+	if not attacking and not interrupted() and not Cena.assistindo() then
 		setDrawn(stance == unarmed)
 	end
 end))

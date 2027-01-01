@@ -3,6 +3,8 @@
 -- juba branca e garras compridas; na segunda fase crescem laminas nos bracos (pecas "Fase2", escondidas ate la).
 -- Entram em ModelosInimigos (M); H traz as ferramentas de la e dos mobs, e as placas vem das armaduras completas
 -- (ModelosArmaduras.FERRAMENTAS). Destino: ServerStorage
+-- Os dois tem pecas que so InimigosVisual mexe: "Halo" (a coroa quebrada que gira atras do rei), "Cauda" e "Neve" (a que cobre o Skarn
+-- enquanto dorme).
 -- Medidas no espaco de cada membro: -Z e a frente. "Pano" fica em dobradicas e "Nucleo" pulsa: InimigosVisual cuida dos dois.
 
 local ServerStorage = game:GetService("ServerStorage")
@@ -32,7 +34,7 @@ return function(M, H)
 		local c = corpo()
 		local head, torso = c.Head, c.Torso
 		local EYE, HOT, VOID = { rgb(255, 48, 52), Neon, "Nucleo" }, { rgb(255, 136, 60), Neon, "Nucleo" }, { rgb(9, 6, 10) }
-		local IRON, STEEL, GOLD = { rgb(50, 44, 56) }, { rgb(84, 74, 92) }, { rgb(214, 150, 66) } -- sem o material Metal: ele reflete o ceu e a armadura fica azul
+		local IRON, STEEL, GOLD = { rgb(50, 44, 56) }, { rgb(78, 68, 86) }, { rgb(172, 114, 52) } -- sem o material Metal: ele reflete o ceu e a armadura fica azul
 		local EDGE, BONE = { rgb(176, 176, 190), Metal }, { rgb(216, 202, 174) }
 		local RED, WINE = { rgb(176, 26, 38), Fabric }, { rgb(108, 16, 30), Fabric }
 		local FEATHER, FEATHER2 = { rgb(40, 35, 48) }, { rgb(74, 62, 84) }
@@ -100,6 +102,32 @@ return function(M, H)
 			local back = 0.5 + 0.5 * cos(a - PI)
 			local out = V(sin(a), 0, -cos(a) * 0.76)
 			pluma(torso, if i % 2 == 0 then IRON else STEEL, GOLD, out * 0.72 + V(0, 0.88, 0), out * (0.94 + 0.16 * back) + V(0, 1.24 + 0.62 * back + (if i % 2 == 0 then 0.14 else 0), 0), out - V(0, 0.2, 0), 0.2, { borda = 0.026, raiz = 0.9 })
+		end
+
+		-------- a coroa que ele perdeu: um aro partido que gira nas costas, com a brasa por dentro. Some enquanto ele dorme
+		local hub = C(0, 1.85, 1.5)
+		local ARO, PONTA, FIO = { rgb(104, 92, 112), nil, "Halo", 0, hub }, { GOLD[1], nil, "Halo", 0, hub }, { EYE[1], Neon, "Halo", 0, hub }
+		local function rim(a, r, z)
+			return hub.Position + V(sin(a) * r, cos(a) * r, z or 0)
+		end
+		for i = 0, 11 do
+			if i ~= 4 and i ~= 7 and i ~= 8 then -- pedacos que faltam
+				local line, fire = {}, {}
+				for k = 0, 5 do
+					local a = (i + 0.06 + 0.88 * k / 5) / 12 * TAU
+					line[k + 1], fire[k + 1] = rim(a, 2.15 + 0.03 * sin(i * 2.7 + k)), rim(a, 1.96)
+				end
+				torso:tubo(ARO, line, { 0.02, 0.12, 0.14, 0.14, 0.12, 0.02 }, { lados = 6, passo = 2 })
+				torso:tubo(FIO, fire, { 0.006, 0.06, 0.07, 0.07, 0.06, 0.006 }, { lados = 5, passo = 2 })
+				local mid, tall = (i + 0.5) / 12 * TAU, if i % 3 == 0 then 1.15 elseif i % 3 == 1 then 0.62 else 0.8
+				for side = -1, 1, 2 do
+					pluma(torso, if i % 3 == 0 then PONTA else ARO, nil, rim(mid, 2.1), rim(mid + 0.05 * sin(i * 3), 2.15 + tall), V(0, 0, side), if i % 3 == 0 then 0.3 else 0.22, { raiz = 0.85, barriga = 0.3, alto = 0.1 })
+				end
+				if i % 3 == 0 then
+					torso:prisma(FIO, { rim(mid, 2.3, -0.11), rim(mid, 2.55, -0.13), rim(mid, 2.95, -0.08) }, { 0.01, 0.045, 0.004 }, 4)
+					torso:prisma(FIO, { rim(mid, 2.3, 0.11), rim(mid, 2.55, 0.13), rim(mid, 2.95, 0.08) }, { 0.01, 0.045, 0.004 }, 4)
+				end
+			end
 		end
 
 		-------- manto de penas de corvo nas costas e a capa em tres panos queimados
@@ -247,7 +275,7 @@ return function(M, H)
 					faces(arm, if i % 2 == 0 then STEEL else IRON, GOLD, {
 						{ { 0, y + 0.26, -0.66 - out }, { 0.46, y + 0.26, -0.64 - out }, { 0.76 + out / 2, y + 0.22, -0.38 - out }, { 0.78 + out / 2, y + 0.28, 0.36 } },
 						{ { 0, y - 0.3, -0.92 - out }, { 0.46, y - 0.14, -0.84 - out }, { 0.84 + out / 2, y - 0.12, -0.48 - out }, { 0.82 + out / 2, y + 0.02, 0.4 } },
-					}, { fio = 0.045 })
+					}, { fio = 0.03 })
 				end
 				faces(arm, STEEL, GOLD, {
 					{ { 0, 1.28, 0.34 }, { 0.36, 1.3, 0.34 }, { 0.74, 1.14, 0.36 }, { 0.88, 0.9, 0.42 } },
@@ -281,6 +309,18 @@ return function(M, H)
 					pluma(arm, STEEL, GOLD, V(0, -0.72 + 0.26 * i, -0.7), V(0, -0.34 + 0.32 * i, -1.14 - 0.07 * i), V(1, 0, 0), 0.13, { borda = 0.024, alto = 0.05 })
 				end
 			end)
+			-- corrente partida no pulso: balanca com ele
+			local hang = C(0.56 * s, -0.84, 0.3)
+			local LINK = { rgb(96, 88, 102), nil, "Pano", 0, hang, 90 + s }
+			for i = 0, if s < 0 then 6 else 3 do
+				local at, loop = hang.Position + V(0.02 * s * i, -0.14 - 0.25 * i, 0.03 * sin(i * 2)), {}
+				for k = 0, 8 do
+					local a = k / 8 * TAU * (if s > 0 and i == 3 then 0.62 else 1) -- o ultimo elo do direito esta aberto
+					local x, y = sin(a) * 0.1, cos(a) * 0.17
+					loop[k + 1] = at + (if i % 2 == 0 then V(x, y, 0) else V(0, y, x))
+				end
+				arm:tubo(LINK, loop, { 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04 }, { lados = 5, passo = 1 })
+			end
 			casco(arm, IRON, { { -1.02, 0.42, 0.44 }, { -0.96, 0.53, 0.55 }, { -0.84, 0.56, 0.57 }, { -0.78, 0.52, 0.52 } }, { passo = 2 })
 			garra(arm, STEEL, GOLD, V(0, -1, 0), s, if s < 0 then 0.96 else 0.66, 4)
 
@@ -361,7 +401,7 @@ return function(M, H)
 		local head, torso = c.Head, c.Torso
 		local LIGHT, VOID = { rgb(70, 170, 255), Neon, "Nucleo" }, { rgb(7, 10, 18) }
 		local BONE, SKIN, SINEW = { rgb(222, 224, 216) }, { rgb(78, 88, 118) }, { rgb(48, 56, 82) }
-		local FUR, FUR2, FUR3 = { rgb(240, 245, 252) }, { rgb(196, 210, 232) }, { rgb(140, 158, 194) }
+		local FUR, FUR2, FUR3 = { rgb(222, 232, 246) }, { rgb(150, 172, 210) }, { rgb(78, 98, 146) } -- pontas claras sobre um fundo escuro: o volume aparece mesmo na neve
 		local ICE, DEEP, CLAW = { rgb(146, 212, 252) }, { rgb(62, 134, 214) }, { rgb(186, 230, 255) }
 		local CLOTH, ROPE, RIBBON = rgb(44, 58, 104), { rgb(112, 92, 74) }, rgb(178, 38, 50)
 
@@ -510,6 +550,54 @@ return function(M, H)
 				local pick = (i * 2 + row) % 5
 				tufo(torso, if pick < 2 then FUR elseif pick < 4 then FUR2 else FUR3, at, dir + V(0, 0.3 - 0.05 * row, 0), 1.16 + 0.34 * back + 0.16 * sin(i * 2.7 + row), 0.125, 0.42 + 0.07 * row)
 			end
+		end
+		for i = 0, 10 do -- fios acesos no meio da juba
+			local a = TAU * (0.14 + 0.72 * i / 10)
+			local dir = V(sin(a), 0, -cos(a))
+			local from = V(dir.X * 0.9, 1.02 - 0.3 * (i % 3), dir.Z * 0.64)
+			torso:tubo(LIGHT, { from, from + dir * 0.5 + V(0, 0.16, 0), from + dir * 0.96 + V(0.05 * sin(i * 2), -0.16, 0), from + dir * 1.2 + V(0, -0.62, 0) }, { 0.01, 0.032, 0.026, 0.002 }, { lados = 5, passo = 3 })
+		end
+		-- cauda de vertebras, peluda na raiz e com gelo na ponta
+		local tailAt = C(0, -0.82, 0.36)
+		local function tailed(ink)
+			return { ink[1], ink[2], "Cauda", 0, tailAt }
+		end
+		local TAIL, VERTEBRA, TFUR, TFUR2, TICE, TGLOW = tailed(SINEW), tailed(BONE), tailed(FUR2), tailed(FUR3), tailed(ICE), tailed(LIGHT)
+		local tail = Malhas.spline({ V(0, -0.82, 0.3), V(0.04, -1.22, 0.96), V(0.1, -1.62, 1.8), V(0.14, -1.66, 2.7), V(0.06, -1.3, 3.56), V(-0.08, -0.66, 4.2) }, 5)
+		local fat = {}
+		for i = 1, #tail do
+			fat[i] = 0.24 * (1 - (i - 1) / (#tail - 1)) ^ 0.8 + 0.03
+		end
+		torso:tubo(TAIL, tail, fat, { lados = 9, passo = 1 })
+		for i = 3, #tail - 1, 2 do
+			local t = i / #tail
+			local at, way = tail[i], (tail[i + 1] - tail[i - 1]).Unit
+			local up = (V(0, 1, 0) - way * way.Y).Unit
+			torso:prisma(VERTEBRA, { at + up * fat[i] * 0.7, at + up * (fat[i] + 0.1) + way * 0.05, at + up * (fat[i] + 0.34 * (1 - 0.5 * t)) + way * 0.2 }, { 0.1, 0.08, 0.003 }, 5)
+			if t < 0.7 then
+				for k = -2, 2 do
+					local dir = (V(1, 0, 0) * sin(k * 0.95) - up * cos(k * 0.95)).Unit
+					tufo(torso, if (i + k) % 3 == 0 then TFUR else TFUR2, at + dir * fat[i] * 0.7, dir + way * 1.3, 0.72 * (1 - 0.4 * t), 0.1, 0.3)
+				end
+			else
+				for k = -1, 1, 2 do
+					cristal(torso, TICE, at, at + V(0.34 * k, 0.16, 0) + way * 0.46, 0.13, i + k)
+				end
+			end
+		end
+		local tip, last = tail[#tail], (tail[#tail] - tail[#tail - 2]).Unit
+		cristal(torso, TICE, tip - last * 0.2, tip + last * 1.2, 0.3, 0.4)
+		cristal(torso, TICE, tip - last * 0.1, tip + last * 0.6 + V(0.34, 0.1, 0), 0.18, 1.1)
+		cristal(torso, TICE, tip - last * 0.1, tip + last * 0.56 + V(-0.32, 0.16, 0), 0.17, 2)
+		torso:prisma(TGLOW, { tip, tip + last * 0.6, tip + last * 1.1 }, { 0.01, 0.06, 0.003 }, 4)
+		-- a neve que o cobriu enquanto dormia: cai quando ele se ergue (InimigosVisual)
+		local function drift(n)
+			return { rgb(238, 244, 252), Enum.Material.SmoothPlastic, "Neve", 0, nil, n }
+		end
+		for i, q in { { 0, 0.35, 1, 2.3, 2.1, 1.3 }, { -0.7, 1, 0.8, 1.5, 1.3, 1.1 }, { 0.75, 0.8, 0.86, 1.4, 1.5, 1.1 }, { 0.1, -0.5, 0.86, 1.7, 1.1, 1 } } do
+			torso:bola(drift(i), V(q[1], q[2], q[3]), V(q[4], q[5], q[6]), function(dir)
+				return 1 + 0.2 * noise(dir.X * 1.9 + i, dir.Y * 1.9, dir.Z * 1.9) + 0.06 * noise(dir.X * 6, dir.Y * 6 + i, dir.Z * 6)
+			end, 1.4)
 		end
 		-- serra de gelo que rompe as costas
 		for i, q in { { 0, 1, 0.7, 0, 1.9, 1, 0.34 }, { -0.42, 0.9, 0.66, -0.56, 1.5, 0.86, 0.27 }, { 0.42, 0.9, 0.66, 0.62, 1.34, 0.9, 0.27 }, { 0.06, 0.46, 0.8, 0.1, 1.26, 1.36, 0.3 }, { -0.28, 0.1, 0.72, -0.3, 0.8, 1.14, 0.2 }, { 0.3, -0.02, 0.7, 0.26, 0.66, 1.1, 0.2 }, { -0.8, 0.9, 0.3, -0.6, 1, 0.5, 0.2 }, { 0.8, 0.9, 0.3, 0.66, 0.9, 0.5, 0.2 } } do

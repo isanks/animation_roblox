@@ -2271,6 +2271,59 @@ local UIVO_9 = {
 	{ 4, V(-90, 8, 10), ZERO, V(-8, 24, 12), V(144, 0, 54), V(20, 0, 42), V(-80, 8, -8), V(-88, -10, 10) },
 }
 
+-- Despertar dos chefes, visto na cena de entrada (ver Cena e EfeitosChefes, que repetem estes segundos).
+-- Rei: a cabeca pende mais, a brasa sobe pela lamina, ele levanta o rosto (2.2), arranca a espada do chao (3.9), a ergue acesa (4.7)
+-- e a desce num talho (5.65)
+local RESTING = { V(-0.34, -0.5, -0.8), V(0, -1, -0.02) } -- maos sobre a espada cravada, como em ReiEspera
+local REI_DESPERTA = world({
+	{ 0, V(-3, 0, 0), RESTING[1], RESTING[2], V(58, -22, 0), V(2, 12, -9), V(-2, -12, 9), V(-12, 0, 0) },
+	{ 0.9, V(-8, 1, 0), RESTING[1], RESTING[2], V(61, -22, 0), V(4, 12, -9), V(-4, -12, 9), V(-22, 2, 2) },
+	{ 1.7, V(-10, 1, 0), RESTING[1], RESTING[2], V(62, -22, 0), V(5, 12, -9), V(-5, -12, 9), V(-26, 3, 3) },
+	{ 2.4, V(-4, -2, 0), RESTING[1], RESTING[2], V(58, -22, 0), V(3, 12, -9), V(-3, -12, 9), V(-2, -8, -3) },
+	{ 3, V(5, 0, 0), RESTING[1], RESTING[2], V(54, -20, 0), V(1, 12, -9), V(-1, -12, 9), V(8, 0, 0) },
+	{ 3.55, V(-16, 8, -2), V(-0.24, -0.62, -0.74), V(0, -1, -0.02), V(50, -16, 0), V(20, 12, -9), V(-16, -14, 9), V(6, -4, 0) },
+	{ 3.9, V(-2, 2, 0), V(0.02, -0.06, -1), V(0, -0.98, -0.2), V(34, 0, -16), V(12, 12, -9), V(-12, -16, 9), V(6, 0, 0) },
+	{ 4.3, V(10, -12, 3), V(0.3, 0.72, -0.62), V(0.22, 0.1, -0.97), V(6, 0, -38), V(10, 14, -8), V(-16, -20, 8), V(4, 6, 0) },
+	{ 4.7, V(15, -14, 4), V(0.3, 0.95, -0.05), V(0.1, 0.99, 0.02), V(-8, 0, -52), V(12, 14, -8), V(-18, -22, 8), V(12, 8, 0) },
+	{ 5.25, V(18, -24, 5), V(0.42, 0.88, 0.3), V(0.2, 0.74, 0.64), V(20, 0, -46), V(20, 12, -6), V(-26, -24, 6), V(6, 14, 0) },
+	{ 5.5, V(6, -20, 4), V(0.45, 0.84, 0.1), V(0.3, 0.6, 0.74), V(34, 0, -36), V(30, 10, -4), V(-34, -24, 4), V(4, 12, 0) },
+	{ 5.68, V(-22, 22, -4), V(0.02, -0.26, -0.96), V(-0.28, -0.34, -0.9), V(-26, 0, -46), V(46, 6, 0), V(-46, -20, 0), V(6, -6, 0) },
+	{ 5.86, V(-24, 46, -6), V(-0.5, -0.62, -0.6), V(-0.84, -0.5, 0.1), V(-50, 0, -44), V(48, 8, 0), V(-48, -18, 0), V(4, -16, 0) },
+	{ 6.3, V(-20, 42, -5), V(-0.5, -0.66, -0.56), V(-0.84, -0.48, 0.2), V(-46, 0, -38), V(44, 8, 0), V(-44, -18, 0), V(8, -20, 0) },
+	oco(7.2),
+})
+-- Skarn: respira fundo, ergue o focinho, crava uma garra no gelo (1.9) e a outra (3.3), levanta devagar com a neve caindo das costas
+-- (4.9), se sacode (5.5) e uiva (6.5)
+local DORME = { V(-66, 0, 0), ZERO, V(-8, 0, 0), V(72, 0, -16), V(72, 0, -16), V(96, 22, -10), V(70, -22, 10) }
+local UIVO_DESPERTA = {
+	{ 0, table.unpack(DORME) },
+	{ 0.8, V(-71, 0, 0), ZERO, V(-16, 0, 0), V(76, 0, -14), V(76, 0, -14), V(98, 22, -10), V(72, -22, 10) },
+	{ 1.35, V(-62, 4, 2), ZERO, V(14, -10, -4), V(128, 0, 22), V(70, 0, -10), V(96, 22, -10), V(70, -22, 10) },
+	{ 1.62, V(-60, 6, 3), ZERO, V(24, -14, -5), V(146, 0, 26), V(70, 0, -8), V(95, 22, -10), V(70, -22, 10) },
+	{ 1.9, V(-66, 2, 0), ZERO, V(30, -6, -2), V(84, 0, 20), V(70, 0, -8), V(95, 22, -10), V(70, -22, 10) },
+	{ 2.5, V(-64, 0, 0), ZERO, V(36, 14, 4), V(82, 0, 20), V(72, 0, -6), V(95, 22, -10), V(70, -22, 10) },
+	{ 2.95, V(-60, -6, -3), ZERO, V(34, -8, 3), V(80, 0, 20), V(140, 0, 26), V(92, 22, -10), V(66, -22, 10) },
+	{ 3.3, V(-64, -2, 0), ZERO, V(34, 0, 0), V(80, 0, 20), V(84, 0, 20), V(90, 20, -10), V(60, -20, 10) },
+	{ 4, V(-54, 3, 2), ZERO, V(20, -4, 2), V(72, 0, 20), V(74, 0, 20), V(76, 18, -10), V(30, -18, 10) },
+	{ 4.9, V(-38, 0, 0), ZERO, V(28, 0, 0), V(64, 0, 20), V(64, 0, 20), V(44, 14, -10), V(-24, -16, 10) },
+	{ 5.5, V(-34, 0, 0), ZERO, V(20, 0, 0), V(58, 0, 26), V(58, 0, 26), V(38, 14, -10), V(-30, -16, 10) },
+	{ 6.1, V(-58, 0, 0), ZERO, V(8, 0, 0), V(66, 0, -6), V(66, 0, -6), V(68, 14, -10), V(-46, -14, 10) },
+	{ 6.5, V(16, 0, 0), ZERO, V(50, 0, 0), V(-8, 0, 72), V(-8, 0, 72), V(20, 18, -14), V(-26, -20, 14) },
+	{ 7.5, V(24, 0, 0), ZERO, V(62, 0, 0), V(-16, 0, 84), V(-16, 0, 84), V(22, 18, -14), V(-30, -20, 14) },
+	fera(8.3),
+}
+-- Nada se mexe junto: a cabeca e os bracos chegam um pouco depois do tronco. Com isso o movimento lento nao parece de boneco.
+local function trailing(def, head, arms)
+	local fn = def.fn
+	def.fn = function(t)
+		local P, late, later = fn(t), fn(math.max(0, t - arms)), fn(math.max(0, t - head))
+		P.la, P.ra, P.blade, P.head = late.la, late.ra, late.blade, later.head
+		return P
+	end
+	def.priority = Enum.AnimationPriority.Action2
+	return def
+end
+
 function M.definicoes()
 	local d = table.clone(DEFS)
 	-- os mesmos com a espada na mao ou guardada
@@ -2619,6 +2672,18 @@ function M.definicoes()
 	end
 	for i = 0, 9 do
 		d["UivoGolpe" .. i].ground = "follow"
+	end
+	d.ReiDesperta = trailing(action(REI_DESPERTA), 0.1, 0.04)
+	d.UivoDesperta = trailing(react(UIVO_DESPERTA), 0.09, 0.05)
+	d.UivoDesperta.ground = "follow"
+	local rises = d.UivoDesperta.fn
+	d.UivoDesperta.fn = function(t) -- sacode a neve e depois treme com a voz
+		local P = rises(t)
+		local shaking = if t > 5 and t < 5.9 then math.sin((t - 5) / 0.9 * math.pi) else 0
+		local voice = if t > 6.45 and t < 7.9 then math.min(1, (t - 6.45) * 6, (7.9 - t) * 4) else 0
+		P.torso *= ori(voice * math.noise(t * 19, 2.5) * 4, shaking * 13 * math.sin(t * 31) + voice * math.noise(t * 19, 7.5) * 5, shaking * 10 * math.sin(t * 31 + 1))
+		P.head *= ori(0, shaking * 24 * math.sin(t * 31 - 0.9) + 12 * voice * math.sin(t * 5), shaking * 16 * math.sin(t * 31) + voice * math.noise(t * 23, 4.5) * 8)
+		return P
 	end
 	for _, name in { "GargulaGolpe1", "GargulaGolpe2", "GargulaGolpe3", "GolemGolpe1", "GolemGolpe2", "GolemGolpe3" } do
 		d[name].ground = "follow" -- os pes ficam no chao; o pulo e do corpo todo (ver CerebroInimigos)

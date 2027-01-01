@@ -1,6 +1,7 @@
 --!strict
 -- Cenas das skills finais, que so comecam se a abertura pegar alguem: os planos de camera e as faixas pretas.
 -- Ruina: descarga, alvo jogado para cima, carga, explosao, alvo preso, lamina, golpe, queda. Cortejo: ver funeral.
+-- A entrada dos chefes tambem e uma cena: MasmorraVisual chama apresentar() e o centro passa a ser o chefe.
 -- Movimento chama iniciar(); CameraOmbro pergunta o enquadramento a cada quadro.
 -- Destino: StarterPlayer.StarterCharacterScripts
 
@@ -15,11 +16,12 @@ local character = script.Parent :: Model
 
 -- segundos desde o comeco da cena; o golpe sai em 4.4, como em Movimento e Combate
 local SURGE, LAUNCH, FACE, BURST, VICTIM, BLADE, SLAM, FALL = 0.08, 0.6, 1.35, 2.2, 3.1, 3.6, 4.2, 5.15
-local ENDS: { [string]: number } = { Ruina = 8, Cortejo = 8.3, FimDoCeu = 8.3, QuedaDoFalcao = 7.9, JuizoDaMontanha = 8.6, SeteSombras = 8.1, AsasDoInverno = 8.9 } -- quando o alvo termina de se levantar
+local ENDS: { [string]: number } = { Ruina = 8, Cortejo = 8.3, FimDoCeu = 8.3, QuedaDoFalcao = 7.9, JuizoDaMontanha = 8.6, SeteSombras = 8.1, AsasDoInverno = 8.9, ReiOco = 9.3, Uivo = 10.4 } -- quando o alvo termina de se levantar
 local BLEND = 0.7 -- volta para a camera normal: corta e assenta
 
--- spot = onde o alvo estava quando o raio o pegou, no espaco do personagem
-type State = { name: string, start: number, base: CFrame, victim: BasePart?, seen: Vector3, spot: Vector3, last: number, floor: number }
+-- spot = onde o alvo estava quando o raio o pegou, no espaco do personagem. Na entrada de um chefe, base e o chefe, victim a cabeca
+-- dele, spot a pessoa; yaw = para onde ela olha
+type State = { name: string, start: number, base: CFrame, victim: BasePart?, seen: Vector3, spot: Vector3, last: number, floor: number, scale: number?, yaw: number? }
 local state: State? = nil
 
 local FLAT = Vector3.new(1, 0, 1)
@@ -98,6 +100,23 @@ function Cena.iniciar(root: BasePart, victim: BasePart?, name: string)
 	bars(true)
 end
 
+-- Um chefe acorda e a pessoa assiste, virada para ele.
+function Cena.apresentar(model: Model, kind: string)
+	local root, head, own = model:FindFirstChild("HumanoidRootPart") :: BasePart?, model:FindFirstChild("Head") :: BasePart?, character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root or not head or not own or not ENDS[kind] then
+		return
+	end
+	local scale, now = model:GetScale(), os.clock()
+	local way = (root.Position - own.Position) * FLAT
+	state = {
+		name = kind, start = now, base = CFrame.lookAlong(root.Position, root.CFrame.LookVector * FLAT), victim = head, seen = head.Position,
+		spot = CFrame.lookAlong(root.Position, root.CFrame.LookVector * FLAT):PointToObjectSpace(own.Position), last = now,
+		floor = math.min(root.Position.Y - 3 * scale, own.Position.Y - 3), scale = scale, yaw = math.atan2(-way.X, -way.Z),
+	}
+	character:SetAttribute("Cena", true)
+	bars(true)
+end
+
 function Cena.parar()
 	if state then
 		state = nil
@@ -112,11 +131,16 @@ function Cena.ativa(): boolean
 	return s ~= nil and os.clock() - s.start < ENDS[s.name]
 end
 
+-- A pessoa esta so assistindo a entrada de um chefe? Movimento ignora os comandos.
+function Cena.assistindo(): boolean
+	return Cena.ativa() and (state :: State).yaw ~= nil
+end
+
 -- Para onde o personagem olha durante a cena (radianos em Y), ou nil fora dela.
 function Cena.rumo(): number?
 	if state and Cena.ativa() then
 		local _, yaw = state.base:ToOrientation()
-		return yaw
+		return state.yaw or yaw
 	end
 	return nil
 end
@@ -327,7 +351,63 @@ local function winter(t: number, s: State): (Vector3, Vector3, number)
 	local near = smooth(part(6.6, 7.7))
 	return v + Vector3.new(-16 + 8 * near, 1.4 - 1.2 * near, 3.5 - 8 * near), v + Vector3.new(0, -1.9 * near + 1.8 * smooth(part(7.5, 8.5)), 0), 64 - 8 * near
 end
-local SHOTS: { [string]: (number, State) -> (Vector3, Vector3, number) } = { Ruina = shot, Cortejo = funeral, FimDoCeu = heaven, QuedaDoFalcao = falcon, JuizoDaMontanha = judgment, SeteSombras = shadows, AsasDoInverno = winter }
+-- Por cima do ombro da pessoa, com o chefe parado la no fundo: a camera avanca devagar.
+local function arrival(s: State, u: number, high: number): (Vector3, Vector3, number)
+	local back = (s.spot * FLAT).Unit
+	local side = Vector3.new(back.Z, 0, -back.X)
+	return s.spot + back * (10 - 3.4 * smooth(u)) + side * 3.1 + Vector3.new(0, 0.9 + 0.5 * u, 0), Vector3.new(0, high, 0), 46 - 5 * u
+end
+-- Rei Oco: ao longe, a brasa subindo pela espada, o rosto que se ergue, a espada arrancada do chao, o talho. Medidas no tamanho 1
+local function king(t: number, s: State): (Vector3, Vector3, number)
+	local k = s.scale or 1
+	local function part(from: number, to: number): number
+		return math.clamp((t - from) / (to - from), 0, 1)
+	end
+	if t < 2.1 then
+		return arrival(s, part(0, 2.1), 0.5 * k)
+	elseif t < 3.9 then
+		local u = smooth(part(2.1, 3.9))
+		return Vector3.new(5 - 1 * u, -2.5 + 2 * u, -3.4 - 1.2 * u) * k, Vector3.new(0.5, -2 + 1.9 * u, -1.3) * k, 44
+	elseif t < 5.35 then
+		local u = smooth(part(3.9, 5.35))
+		return Vector3.new(-1.9 + 0.8 * u, -0.1 + 0.8 * u, -5.6 + 0.9 * u) * k, Vector3.new(0, 1.35 + 0.35 * u, -0.4) * k, 38
+	elseif t < 7.35 then
+		local u = part(5.35, 7.35)
+		local rise = smooth(part(5.8, 6.8))
+		return Vector3.new(4.4 + 1.6 * u, -2.5, -7.4 - 2.2 * u) * k, Vector3.new(0.4, 0.2 + 2.6 * rise, -0.4) * k, 58 + 8 * rise
+	end
+	local out = 1 - (1 - part(7.35, 9.3)) ^ 3
+	return Vector3.new(-2.4 - 1.4 * out, -1.5 + 0.6 * out, -9.5 - 5 * out) * k, Vector3.new(0, 1.1, 0) * k, 56
+end
+-- Skarn: o monte de neve ao longe, o focinho, a garra no gelo, ele se erguendo, visto das costas com a pessoa la embaixo, o uivo
+local function howler(t: number, s: State): (Vector3, Vector3, number)
+	local k = s.scale or 1
+	local function part(from: number, to: number): number
+		return math.clamp((t - from) / (to - from), 0, 1)
+	end
+	local v = s.base:PointToObjectSpace(s.seen)
+	if t < 2.1 then
+		return arrival(s, part(0, 2.1), -1 * k)
+	elseif t < 3.66 then
+		local u = smooth(part(2.1, 3.66))
+		return v + Vector3.new(3.9 - 0.7 * u, -0.2 + 0.5 * u, -3.6 + 0.4 * u) * k, v + Vector3.new(0, -0.1, -0.5) * k, 44
+	elseif t < 4.5 then
+		local u = part(3.66, 4.5)
+		return Vector3.new(-5 - 0.3 * u, -2.5, -6.6 - 0.3 * u) * k, Vector3.new(-1, -1.7, -2.2) * k, 48
+	elseif t < 6.1 then
+		local u = smooth(part(4.5, 6.1))
+		return polar(40 - 16 * u, 8.2 + 0.6 * u, -2.6) * k, Vector3.new(0, -1.3 + 1.5 * u, -1.2) * k, 54
+	elseif t < 7.3 then
+		local u = smooth(part(6.1, 7.3))
+		return Vector3.new(6 - 0.8 * u, 1.6 + 1.2 * u, 5.4 + 0.8 * u) * k, Vector3.new(-0.6, 0.5, -3) * k, 58 -- de lado: a cauda fica ao fundo, sem tapar o corpo
+	elseif t < 8.35 then
+		local u = part(7.3, 8.35)
+		return Vector3.new(1.3, -2, -7.6 - 0.5 * u) * k, Vector3.new(0, 0.6 - 0.6 * u, -1) * k, 54
+	end
+	local out = 1 - (1 - part(8.35, 10.4)) ^ 3
+	return Vector3.new(-3 - 1.4 * out, -2.6 + 0.4 * out, -7.2 - 3.6 * out) * k, Vector3.new(0, 1.9 + 0.3 * out, 0) * k, 62
+end
+local SHOTS: { [string]: (number, State) -> (Vector3, Vector3, number) } = { ReiOco = king, Uivo = howler, Ruina = shot, Cortejo = funeral, FimDoCeu = heaven, QuedaDoFalcao = falcon, JuizoDaMontanha = judgment, SeteSombras = shadows, AsasDoInverno = winter }
 
 -- Recebe o enquadramento normal e devolve o da cena (ou o proprio, fora dela).
 function Cena.enquadrar(normal: CFrame, normalFov: number, shake: CFrame, ignore: { Instance }): (CFrame, number)

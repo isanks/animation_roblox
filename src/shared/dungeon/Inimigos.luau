@@ -88,10 +88,13 @@ Inimigos.Golem = {
 ---------------------------------------------------------------- chefe
 
 -- postura = dano seguido ate ele cair de joelhos, tonto; fases = fracao da vida em que muda e qual onda ele chama;
--- rugido = golpe da troca de fase; abre = golpe com que comeca a luta; quebra e morte = animacoes
+-- rugido = golpe da troca de fase; abre = golpe com que comeca a luta; quebra e morte = animacoes.
+-- entrada = cena de quando a pessoa chega: animacao, segundo em que ele comeca a acordar, fim da cena, segundo do nome, o texto embaixo
+-- dele e, para quem ja a viu, curta = { de que segundo a animacao parte, ritmo }. Os planos ficam em Cena e os efeitos em EfeitosChefes
 Inimigos.ReiOco = {
 	nome = "O Rei Oco", vida = 1500, velocidade = 14, escala = 1.75, parado = "Parado", andar = "Andar", dormindo = "ReiEspera", distancia = 10, peso = 0,
 	chefe = true, postura = 260, tonto = 3.6, fases = { { 0.66, 2 }, { 0.33, 3 } }, rugido = "ReiGolpe6", quebra = "ReiGolpe8", morte = "ReiGolpe9",
+	entrada = { anim = "ReiDesperta", acorda = 2, fim = 9.3, nome = 7.5, sub = "o trono ficou, o rei se foi", curta = { 3.3, 1.3 } },
 	ataques = {
 		ReiGolpe1 = { golpe = 7, dano = 17, acerto = 0.66, duracao = 1.1, descanso = 0.35, perto = 0, longe = 14, peso = 4, caixa = V(17, 12, 14), passo = 40, segue = "ReiGolpe2", sons = { { 0.52, "corteForte" } } },
 		ReiGolpe2 = { golpe = 7, dano = 17, acerto = 0.55, duracao = 1.2, descanso = 1, perto = 0, longe = 0, peso = 0, caixa = V(17, 12, 14), passo = 40, sons = { { 0.43, "corteForte" } } },
@@ -109,7 +112,8 @@ Inimigos.ReiOco = {
 -- lhe custa a guarda; na segunda fase crescem laminas de gelo nos bracos e na terceira um bote emenda no outro
 Inimigos.Uivo = {
 	nome = "Skarn, o Uivo Branco", vida = 1900, velocidade = 19, escala = 1.9, parado = "UivoParado", andar = "UivoAndar", dormindo = "UivoEspera", distancia = 10, peso = 0, gelo = true,
-	chefe = true, postura = 300, tonto = 3.4, fases = { { 0.66, 2 }, { 0.33, 3 } }, abre = "UivoGolpe6", rugido = "UivoGolpe6", quebra = "UivoGolpe8", morte = "UivoGolpe9",
+	chefe = true, postura = 300, tonto = 3.4, fases = { { 0.66, 2 }, { 0.33, 3 } }, rugido = "UivoGolpe6", quebra = "UivoGolpe8", morte = "UivoGolpe9",
+	entrada = { anim = "UivoDesperta", acorda = 2, fim = 10.4, nome = 8.6, sub = "a fome que desceu com a nevasca", curta = { 4.3, 1.25 } },
 	ataques = {
 		UivoGolpe1 = { golpe = 23, dano = 15, acerto = 0.5, duracao = 1.05, descanso = 0.9, perto = 0, longe = 14, peso = 3, caixa = V(16, 12, 14), passo = 46, segue = "UivoGolpe2", sons = { { 0.05, "rosnado" }, { 0.4, "corteForte" } } },
 		UivoGolpe2 = { golpe = 23, dano = 15, acerto = 0.42, duracao = 1, descanso = 0.8, perto = 0, longe = 14, peso = 0, caixa = V(16, 12, 14), passo = 46, segue = "UivoGolpe3", sons = { { 0.32, "corteForte" } } },

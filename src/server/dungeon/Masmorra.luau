@@ -185,6 +185,64 @@ function Masmorra.nascer(kind: string, place: string, floor: CFrame, crowd: numb
 	return model
 end
 
+-- A entrada de um chefe. Se alguem em `list` ainda nao a viu, todos assistem a cena inteira (podem pular juntos); se todos ja viram,
+-- ele so acorda mais depressa. `valid` diz se a luta ainda e a mesma. Devolve true quando ele pode comecar a lutar.
+local seen: { [Player]: { [string]: boolean } } = setmetatable({}, { __mode = "k" }) :: any
+local skipped: { [Player]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+function Masmorra.entrada(model: Model, kind: string, list: { Player }, valid: () -> boolean): boolean
+	local show = Inimigos[kind].entrada
+	local full = false
+	for _, player in list do
+		seen[player] = seen[player] or {}
+		full = full or not seen[player][kind]
+		seen[player][kind], skipped[player] = true, nil
+	end
+	local function rest(time: number): boolean -- true = todos pediram para pular
+		local stop = os.clock() + time
+		while os.clock() < stop and valid() and model.Parent do
+			local left = false
+			for _, player in list do
+				left = left or player.Parent ~= nil and not skipped[player]
+			end
+			if not left then
+				return true
+			end
+			task.wait(0.05)
+		end
+		return false
+	end
+	local function say(...: any)
+		for _, player in list do
+			if player.Parent then
+				event:FireClient(player, ...)
+			end
+		end
+	end
+	if full then
+		say("entrada", model, true)
+		local jump = rest(show.acorda)
+		if valid() and not jump then
+			model:SetAttribute("Despertando", 0)
+			jump = rest(show.fim - show.acorda)
+		end
+		if jump then
+			say("entrada", model, false)
+			task.wait(0.5)
+		end
+	else
+		say("titulo", Inimigos[kind].nome, show.sub)
+		model:SetAttribute("Despertando", show.curta[1])
+		task.wait((show.fim - show.acorda - show.curta[1]) / show.curta[2])
+	end
+	if not valid() or not model.Parent then
+		say("entrada", model, false)
+		return false
+	end
+	say("chefe", model, Inimigos[kind].nome)
+	model:SetAttribute("Dormindo", nil)
+	return true
+end
+
 local function spawnEnemy(room: string, at: Attachment, asleep: boolean?): Model
 	local high = at.Position.Y > -((at.Parent :: BasePart).Size.Y / 2) + 9
 	return Masmorra.nascer(at.Name, room, at.WorldCFrame - Vector3.new(0, 3, 0), countInside(), asleep, at.Name == "Besteiro" and high)
@@ -263,7 +321,9 @@ local function startRoom(name: string, room: Room)
 	room.state, room.pulled = "luta", 0
 	room.token += 1
 	local token = room.token
-	tell("titulo", room.box:GetAttribute("Titulo"), nil)
+	if not room.box:GetAttribute("Chefe") then
+		tell("titulo", room.box:GetAttribute("Titulo"), nil)
+	end
 	if room.box:GetAttribute("Livre") then
 		startWave(name, room, 1)
 		return
@@ -288,13 +348,16 @@ local function startRoom(name: string, room: Room)
 	seal(room.box:GetAttribute("Selo") :: string?, true)
 	moveGate(room.box:GetAttribute("Porta") :: string?, false)
 	if room.box:GetAttribute("Chefe") then
-		for model in room.alive do
-			toughen(model, "ReiOco", countInside())
-			tell("chefe", model, Inimigos[model:GetAttribute("Inimigo")].nome)
-			task.wait(2.6)
-			if room.token == token then
-				model:SetAttribute("Dormindo", nil)
+		local king = next(room.alive)
+		if king then
+			toughen(king, "ReiOco", countInside())
+			local list = {}
+			for player in inside do
+				table.insert(list, player)
 			end
+			Masmorra.entrada(king, "ReiOco", list, function()
+				return room.token == token
+			end)
 		end
 	else
 		startWave(name, room, 1)
@@ -660,6 +723,11 @@ end
 function Masmorra.iniciar(given: any)
 	api = given
 	event = given.evento
+	event.OnServerEvent:Connect(function(player: Player, what: unknown)
+		if what == "pular" then -- so vale durante uma entrada: Masmorra.entrada limpa antes de comecar
+			skipped[player] = true
+		end
+	end)
 	enemies = Instance.new("Folder")
 	enemies.Name, enemies.Parent = "Inimigos", workspace
 	castle = workspace:FindFirstChild("Castelo")
