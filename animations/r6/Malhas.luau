@@ -4,7 +4,7 @@
 -- Toda medida e em studs no espaco do membro; `d.giro` move e gira o que for desenhado depois.
 -- tinta = { cor, material, nome, transparencia, dobradica }. Com dobradica (CFrame no membro) a peca fica num Motor6D.
 -- Um sexto valor qualquer separa pecas de tinta igual. Pecas com a mesma tinta viram uma malha so.
--- As malhas sao criadas por codigo e so existem com o lugar aberto: o servidor refaz as que faltarem (script Malhas).
+-- As malhas sao criadas por codigo e so existem com o lugar aberto: o servidor as refaz a cada partida (RefazMalhas).
 
 local AssetService = game:GetService("AssetService")
 local TAU = math.pi * 2
@@ -793,21 +793,6 @@ function Desenho:montar(limb, name, key)
 		triangles += count
 	end
 	return triangles
-end
-
--- A malha se perdeu (lugar salvo e reaberto)? Le uma delas de volta: o tamanho fica salvo mesmo sem ela.
-function Malhas.falta(container)
-	for _, p in container:GetDescendants() do
-		if p:IsA("MeshPart") and p:GetAttribute("Malha") then
-			local ok, mesh = pcall(AssetService.CreateEditableMeshAsync, AssetService, p.MeshContent)
-			local lost = not ok or #mesh:GetFaces() == 0
-			if ok then
-				mesh:Destroy()
-			end
-			return lost
-		end
-	end
-	return true
 end
 
 return Malhas

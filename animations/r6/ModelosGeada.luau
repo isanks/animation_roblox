@@ -371,6 +371,7 @@ function M.floco()
 end
 
 M.NOMES = { "cabeca", "queixo", "corpo", "pataD", "pataE", "cauda", "pena", "osso", "petala", "espinho1", "espinho2", "pilar", "floco" }
+require(game:GetService("ServerStorage").ModelosCristais:Clone())(M) -- ourico, rachadura, onda, bloco, lanca e lascas
 
 -- Faz (ou refaz) as malhas de `model`, em volta de uma peca invisivel chamada Base. Devolve os triangulos.
 function M.montar(model)

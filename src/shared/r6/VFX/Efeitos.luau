@@ -264,7 +264,7 @@ function Efeitos.corte(root: BasePart, index: any)
 	end
 	anchor.Parent = workspace
 	if tint then
-		require(script.Parent:WaitForChild("EfeitosGelo") :: ModuleScript).corte(anchor, tint ~= TINTS.Geada and tint or nil) -- so aqui: ele tambem usa este modulo
+		require(script.Parent:WaitForChild("EfeitosGelo") :: ModuleScript).corte(anchor, root, index, cut, tint ~= TINTS.Geada and tint or nil) -- so aqui: ele tambem usa este modulo
 	end
 	local from, to = math.rad(cut.from), math.rad(cut.to)
 	animate(0.62, function(t, x)

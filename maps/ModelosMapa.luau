@@ -328,22 +328,24 @@ function Mapa.por(name, cf, parent, o)
 	return out
 end
 
--- Devolve a malha a todas as pecas de `root` que a perderam.
+-- Poe uma malha pronta do Roblox no lugar das que se perderam, ate `refazer` (ver RefazMalhas).
+function Mapa.limpar(root)
+	local block = AssetService:CreateMeshPartAsync(Content.fromUri("rbxasset://fonts/torso.mesh"), { CollisionFidelity = Enum.CollisionFidelity.Box })
+	for _, p in root:GetDescendants() do
+		if p:IsA("MeshPart") and p:GetAttribute("Receita") then
+			local size = p.Size
+			p:ApplyMesh(block)
+			p.Size = size
+		end
+	end
+end
+
+-- Devolve a malha a todas as pecas de `root`.
 function Mapa.refazer(root)
-	local waiting, lost = {}, nil
+	local waiting = {}
 	for _, p in root:GetDescendants() do
 		local key = p:IsA("MeshPart") and p:GetAttribute("Receita")
 		if key then
-			if lost == nil then
-				local ok, mesh = pcall(AssetService.CreateEditableMeshAsync, AssetService, p.MeshContent)
-				lost = not ok or #mesh:GetFaces() == 0
-				if ok then
-					mesh:Destroy()
-				end
-				if not lost then
-					return 0
-				end
-			end
 			local list = waiting[key] or {}
 			waiting[key] = list
 			table.insert(list, p)

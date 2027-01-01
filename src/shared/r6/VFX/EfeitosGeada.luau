@@ -15,53 +15,15 @@ local util = (require(script.Parent:WaitForChild("EfeitosEclipse") :: ModuleScri
 local inLine = (require(script.Parent:WaitForChild("EfeitosFalcao") :: ModuleScript) :: any).naLinha
 local newAnchor, animate, easeOut, smooth = base.newAnchor, base.animate, base.easeOut, base.smooth
 local rnd, show, face, fadeTo = util.rnd, util.show, util.face, util.fadeTo
-local puff, chips = Gelo.util.puff, Gelo.util.chips
+local puff, chips, piece, ourico, rachadura = Gelo.util.puff, Gelo.util.chips, Gelo.util.piece, Gelo.util.ourico, Gelo.util.rachadura
 
 local Geada = {}
 
 local V = Vector3.new
 local FLAT, UP, TAU, PI = V(1, 0, 1), Vector3.yAxis, math.pi * 2, math.pi
 local WHITE, ICE, SNOW = Color3.new(1, 1, 1), Color3.fromRGB(120, 210, 255), Color3.fromRGB(226, 240, 252)
+local FROZEN = Color3.fromRGB(128, 168, 206) -- chao congelado: mais claro que isto estoura em branco com as luzes
 local SPARK, SMOKE = "rbxasset://textures/particles/sparkles_main.dds", "rbxasset://textures/particles/smoke_main.dds"
-
--- Pecas ---------------------------------------------------------------------
-
--- Copia uma peca de gelo. Devolve a funcao que a poe num lugar, com um tamanho e uma opacidade.
-type Place = (CFrame, number | Vector3, number) -> ()
-local function piece(parent: Instance, name: string): Place
-	local source = ReplicatedStorage:FindFirstChild("PecasGeada")
-	local model = source and source:FindFirstChild(name)
-	local core = model and model:FindFirstChild("Base")
-	local list = {}
-	for _, item in if core then core:GetChildren() else {} do
-		if item:IsA("MeshPart") then
-			local p = item:Clone()
-			p:ClearAllChildren()
-			p.Anchored, p.CastShadow = true, false
-			p.Transparency = 1
-			p.Parent = parent
-			table.insert(list, { p = p, at = (core :: BasePart).CFrame:PointToObjectSpace(item.Position), size = item.Size, solid = item.Transparency })
-		end
-	end
-	local last, seen = Vector3.zero, 0
-	return function(frame, size, alpha)
-		if alpha <= 0.001 and seen <= 0.001 then
-			return
-		end
-		local wide = if typeof(size) == "Vector3" then size else Vector3.one * (size :: number)
-		local resized = (wide - last).Magnitude > 0.002
-		for _, e in list do
-			if resized then
-				e.p.Size = e.size * wide
-			end
-			e.p.CFrame = frame * CFrame.new(e.at * wide)
-			if alpha ~= seen then
-				e.p.Transparency = 1 - (1 - e.solid) * math.clamp(alpha, 0, 1)
-			end
-		end
-		last, seen = wide, alpha
-	end
-end
 
 local function ahead(root: BasePart): CFrame
 	return CFrame.lookAt(root.Position, root.Position + root.CFrame.LookVector * FLAT)
@@ -87,7 +49,7 @@ end
 -- placa de neve e gelo no chao
 local function frost(parent: Instance): (Vector3, number, number) -> ()
 	local p = Instance.new("Part")
-	p.Shape, p.Color, p.Material = Enum.PartType.Cylinder, SNOW, Enum.Material.Snow
+	p.Shape, p.Color, p.Material = Enum.PartType.Cylinder, FROZEN, Enum.Material.Snow
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 	p.Transparency, p.Parent = 1, parent
 	local turn = rnd(0, TAU)
@@ -136,7 +98,7 @@ local function burst(at: Vector3, power: number)
 	task.delay(1.5, anchor.Destroy, anchor)
 end
 
--- Carga comum: um floco gira no chao, o ar frio corre para a lamina ---------------------
+-- Carga comum: um floco gira no chao, o ar frio e lascas de gelo correm para a lamina ---------------------
 function Geada.carga(character: Model, duration: number): () -> ()
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart
 	local weapon = character:FindFirstChild("Espada")
@@ -146,6 +108,10 @@ function Geada.carga(character: Model, duration: number): () -> ()
 	local lines = {}
 	for i = 1, 16 do
 		lines[i] = { s = util.newStreak(anchor, WHITE, ICE), dir = V(rnd(-1, 1), rnd(-0.4, 1), rnd(-1, 1)).Unit, phase = rnd(0, 1), width = rnd(0.04, 0.12) }
+	end
+	local bits = {}
+	for i = 1, 9 do
+		bits[i] = { put = piece(anchor, if i % 3 == 0 then "caco2" else "caco1"), turn = i * 2.4, tilt = rnd(-0.9, 0.9), phase = i / 9, size = rnd(0.35, 0.8) }
 	end
 	local flare = Energia.peca(anchor, "plano", "estrela_lamina")
 	local cold = snowfall(anchor, 40, 4, -5, 0.25)
@@ -169,6 +135,11 @@ function Geada.carga(character: Model, duration: number): () -> ()
 			l.s.beam.Width0, l.s.beam.Width1 = 0, l.width
 			fadeTo(l.s.beam, 0, 0.9 * u * fade)
 		end
+		for _, b in bits do -- lascas em espiral, cada vez mais perto
+			local u = (t * 1.5 + b.phase) % 1
+			local a = b.turn + 7 * u
+			b.put(CFrame.new(tip) * CFrame.Angles(b.tilt, a, 0) * CFrame.new(0, 0, -4.2 * (1 - u) - 0.3) * CFrame.Angles(t * 9, a, 0), b.size * (1 - 0.6 * u), fade * smooth(u / 0.25) * (1 - smooth((u - 0.85) / 0.15)))
+		end
 		face(flare, tip, 1.5 + 2.2 * open, t * 5, 0.8 * open * fade)
 		cold.Enabled = fade > 0.5
 	end)
@@ -178,7 +149,7 @@ function Geada.carga(character: Model, duration: number): () -> ()
 	end
 end
 
--- Sopro Branco: uma onda de cristais corre para a frente, cada vez mais larga ------------------------
+-- Sopro Branco: uma onda de gelo corre para a frente, cresce e congela quebrando; no fim ela se despedaca ------------------------
 local function rise(t: number, late: number, life: number): (number, number) -- quanto saiu do chao e a opacidade
 	local u = (t - late) / 0.13
 	if u <= 0 then
@@ -197,21 +168,21 @@ function Geada.sopro(root: BasePart)
 	local reach, speed = 34, 92
 	for row = 0, 9 do
 		local far = 3.4 + row * 3.4
-		local wide = 1 + far * 0.13
-		for k = -1, 1 do
-			if k ~= 0 or row % 2 == 0 then
-				local at = (frame * CFrame.new(k * wide + rnd(-0.4, 0.4), 0, -far - rnd(-0.8, 0.8))).Position
-				at = V(at.X, floorAt(at), at.Z)
-				table.insert(spikes, { put = piece(anchor, if (row + k) % 2 == 0 then "espinho1" else "espinho2"), at = CFrame.lookAt(at, at + frame.LookVector) * CFrame.Angles(-0.12, rnd(-0.5, 0.5) - k * 0.35, 0), size = (0.5 + far * 0.02) * rnd(0.85, 1.2), late = far / speed + rnd(0, 0.03), pos = at })
-			end
+		local wide = 1.4 + far * 0.15
+		for k = -1, 1, 2 do -- leque dos dois lados, tombado para fora e para a frente
+			local at = (frame * CFrame.new(k * wide, 0, -far - rnd(-0.8, 0.8))).Position
+			at = V(at.X, floorAt(at), at.Z)
+			table.insert(spikes, { put = piece(anchor, "lasca"), at = CFrame.lookAt(at, at + frame.LookVector + frame.RightVector * k * 0.9) * CFrame.Angles(-rnd(0.45, 0.8), 0, 0) * CFrame.Angles(0, rnd(0, TAU), 0), size = (1.5 + far * 0.08) * rnd(0.75, 1.25), late = far / speed + rnd(0, 0.04), pos = at })
 		end
 		local at = (frame * CFrame.new(0, 0, -far)).Position
 		plates[row + 1] = { put = frost(anchor), at = V(at.X, floorAt(at), at.Z), size = 3.4 + far * 0.3, late = far / speed }
 	end
-	local crest = {}
-	for i = 1, 3 do
-		crest[i] = Energia.peca(anchor, "arco", if i == 2 then "fita_sombra" else "fita_lamina")
+	-- a onda que corre e, no caminho, as que ficaram para tras ja congeladas
+	local function swell(far: number): Vector3
+		return V(2 + far * 0.115, 1.5 + far * 0.115, 2 + far * 0.07)
 	end
+	local waves = { { put = piece(anchor, "onda"), far = 11 }, { put = piece(anchor, "onda"), far = 22 }, { put = piece(anchor, "onda"), far = reach } }
+	local crest = { Energia.peca(anchor, "arco", "fita_lamina"), Energia.peca(anchor, "arco", "fita_sombra") }
 	local streaks = {}
 	for i = 1, 22 do
 		streaks[i] = { s = util.newStreak(anchor, WHITE, ICE), x = rnd(-1, 1), y = rnd(0.2, 5), late = rnd(0, 0.16), width = rnd(0.06, 0.22) }
@@ -227,13 +198,26 @@ function Geada.sopro(root: BasePart)
 	local spray = snowfall(head, 160, 18, -10, 0.4)
 	anchor.Parent = workspace
 	local broken = false
+	for _, far in { 7, 19, 31 } do
+		task.delay(far / speed, rachadura, (frame * CFrame.new(0, low - frame.Y, -far)).Position, 4 + far * 0.13, 0.9)
+	end
 	animate(1.5, function(t)
 		local far = math.min(reach, speed * t)
 		head.CFrame = frame * CFrame.new(0, low - frame.Y + 1.2, -far)
 		mist.Enabled, spray.Enabled = far < reach, far < reach
 		for _, s in spikes do
 			local up, alpha = rise(t, s.late, 0.62)
-			s.put(s.at * CFrame.new(0, -3.6 * s.size * (1 - math.min(up, 1)), 0), V(s.size, s.size * math.max(up, 0.05), s.size), alpha)
+			s.put(s.at, V(s.size, s.size * math.max(up, 0.05), s.size), alpha)
+		end
+		local whole = 1 - smooth((t - 0.9) / 0.07)
+		for i, w in waves do
+			local last = i == #waves
+			local there = if last then math.max(far, 0.5) else w.far
+			local since = t - w.far / speed
+			-- a de tras nasce quando a da frente passa; a ultima incha um pouco ao parar
+			local tall = if last then 1 + 0.16 * smooth(since / 0.06) * math.exp(-7 * math.max(since, 0)) else easeOut(since / 0.1)
+			local size = swell(there) * (if last then 1 else 0.8)
+			w.put(frame * CFrame.new(0, low - frame.Y, -there), V(size.X, size.Y * math.max(tall, 0.05), size.Z), (if last or since > 0 then 1 else 0) * whole)
 		end
 		for _, p in plates do
 			p.put(p.at, p.size * easeOut((t - p.late) / 0.2), (if t > p.late then 0.75 else 0) * (1 - smooth((t - 1) / 0.45)))
@@ -241,7 +225,7 @@ function Geada.sopro(root: BasePart)
 		local live = 1 - smooth((t - 0.3) / 0.16)
 		for i, part in crest do -- a crista da onda
 			local wide = 5 + far * 0.34 + i
-			show(part, frame * CFrame.new(0, low - frame.Y + 0.9 * i, -far + wide * 0.3) * CFrame.Angles(0.5, PI + (i - 2) * 0.2 + t, 0), V(wide, 2.4, wide), (if i == 2 then 0.5 else 0.9) * live)
+			show(part, frame * CFrame.new(0, low - frame.Y + 1.2 * i + far * 0.05, -far + wide * 0.3) * CFrame.Angles(0.5, PI + (i - 2) * 0.2 + t, 0), V(wide, 2.4, wide), (if i == 2 then 0.35 else 0.6) * live)
 		end
 		for _, l in streaks do
 			local u = math.clamp((t - l.late) / 0.36, 0, 1)
@@ -254,15 +238,18 @@ function Geada.sopro(root: BasePart)
 		if t > 0.9 and not broken then
 			broken = true
 			Sons.tocar("quebraGelo", (frame * CFrame.new(0, 0, -14)).Position)
-			for i = 1, #spikes, 5 do
-				chips(spikes[i].pos + UP * 1.4, 5, 0.9, 9, spikes[i].pos.Y)
+			for i, w in waves do
+				local size = swell(w.far)
+				for k = -1, 1 do
+					chips((frame * CFrame.new(k * size.X * 0.6, low - frame.Y + size.Y * 0.55, -w.far)).Position, 5 + i, 0.7 + 0.3 * i, 9, low)
+				end
 			end
 		end
 	end)
 	task.delay(2, anchor.Destroy, anchor)
 end
 
--- Lua Branca: o circulo se abre, o chao vira gelo e tudo que esta nele sobe congelado --------------------
+-- Lua Branca: o circulo se abre, o chao vira gelo e racha, uma coroa de cristais o cerca e lancas de gelo caem do ceu ---------------
 local MOON = 13
 function Geada.luaCarga(character: Model, duration: number): () -> ()
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart
@@ -292,22 +279,27 @@ function Geada.lua(root: BasePart)
 	local floorAt = floorFinder(root, low)
 	local anchor = newAnchor(CFrame.new(at))
 	local disc = Instance.new("Part")
-	disc.Shape, disc.Color, disc.Material, disc.Reflectance = Enum.PartType.Cylinder, Color3.fromRGB(168, 216, 246), Enum.Material.Ice, 0.12
+	disc.Shape, disc.Color, disc.Material, disc.Reflectance = Enum.PartType.Cylinder, Color3.fromRGB(70, 124, 178), Enum.Material.Ice, 0.06
 	disc.Anchored, disc.CanCollide, disc.CanQuery, disc.CanTouch, disc.CastShadow = true, false, false, false, false
 	disc.CFrame, disc.Transparency, disc.Parent = CFrame.new(at + UP * 0.04) * CFrame.Angles(0, 0, PI / 2), 1, anchor
 	local column = disc:Clone()
 	column.Color, column.Material, column.Reflectance, column.Parent = Color3.fromRGB(206, 240, 255), Enum.Material.Neon, 0, anchor
 	local flake = piece(anchor, "floco")
-	local spikes = {}
-	for ring = 1, 3 do
-		local count, r = 5 + ring * 3, 1.5 + ring * 3.5
-		for i = 1, count do
-			local a = (i + ring * 0.5 + rnd(-0.2, 0.2)) / count * TAU
-			local spot = at + V(math.cos(a), 0, math.sin(a)) * r
-			spot = V(spot.X, floorAt(spot), spot.Z)
-			table.insert(spikes, { put = piece(anchor, if i % 2 == 0 then "espinho1" else "espinho2"), at = CFrame.lookAt(spot, spot + (spot - at) * FLAT) * CFrame.Angles(0.06, rnd(-0.6, 0.6), 0), size = (0.28 + ring * 0.16) * rnd(0.85, 1.2), late = 0.03 + ring * 0.055 + rnd(0, 0.03), pos = spot })
-		end
+	local crown = {}
+	for i = 1, 26 do -- altos e baixos se revezam; os baixos tombam mais para fora
+		local a, tall = (i + rnd(-0.25, 0.25)) / 26 * TAU, i % 2 == 0
+		local out = V(math.cos(a), 0, math.sin(a))
+		local spot = at + out * (MOON - (if tall then 1 else 0.2))
+		spot = V(spot.X, floorAt(spot), spot.Z)
+		crown[i] = { put = piece(anchor, "lasca"), at = CFrame.lookAt(spot, spot + out) * CFrame.Angles(if tall then -0.22 else -0.7, 0, 0) * CFrame.Angles(0, rnd(0, TAU), 0), size = if tall then rnd(4.6, 7.4) else rnd(2.4, 3.6), late = 0.06 + rnd(0, 0.1), pos = spot }
 	end
+	local lances = {}
+	for i = 1, 9 do
+		local a, r = i * 2.4 + rnd(-0.3, 0.3), 2.6 + 8 * math.sqrt(i / 9)
+		local spot = at + V(math.cos(a), 0, math.sin(a)) * r
+		lances[i] = { put = piece(anchor, "lanca"), spot = V(spot.X, floorAt(spot), spot.Z), way = V(rnd(-0.3, 0.3), -1, rnd(-0.3, 0.3)).Unit, size = rnd(5, 7), late = 0.05 + i * 0.045, hit = false }
+	end
+	rachadura(at, MOON, 1.9)
 	local lines = {}
 	for i = 1, 34 do
 		local a, r = rnd(0, TAU), rnd(1, MOON)
@@ -329,14 +321,24 @@ function Geada.lua(root: BasePart)
 		local gone = smooth((t - LIFE) / 0.4)
 		local open = easeOut(t / 0.18)
 		disc.Size, disc.Transparency = V(0.12, MOON * 2 * open, MOON * 2 * open), 0.22 + 0.78 * gone
-		flake(CFrame.new(at + UP * 0.14) * CFrame.Angles(0, -0.66 - t * 0.12, 0), MOON * (0.98 + 0.05 * open), (1 - gone) * (0.75 + 0.25 * math.exp(-5 * t)))
+		flake(CFrame.new(at + UP * 0.14) * CFrame.Angles(0, -0.66 - t * 0.12, 0), MOON * (0.98 + 0.05 * open), (1 - gone) * (0.3 + 0.7 * math.exp(-4 * t)))
 		local beam = 1 - smooth((t - 0.06) / 0.34)
 		local tall = 46 * easeOut(t / 0.14)
 		column.Size = V(tall, MOON * 1.9 * (1 - 0.25 * smooth(t / 0.4)), MOON * 1.9 * (1 - 0.25 * smooth(t / 0.4)))
 		column.CFrame, column.Transparency = CFrame.new(at + UP * tall / 2) * CFrame.Angles(0, 0, PI / 2), 1 - 0.42 * beam
-		for _, s in spikes do
+		for _, s in crown do
 			local up, alpha = rise(t, s.late, LIFE - s.late)
-			s.put(s.at * CFrame.new(0, -3.6 * s.size * (1 - math.min(up, 1)), 0), V(s.size, s.size * math.max(up, 0.05), s.size), alpha)
+			s.put(s.at, V(s.size, s.size * math.max(up, 0.05), s.size), alpha)
+		end
+		for _, l in lances do -- caem, cravam e tremem
+			local u = (t - l.late) / 0.13
+			local shake = if u > 1 then 0.07 * math.exp(-1.1 * (u - 1)) * math.sin(u * 9) else 0
+			local p = l.spot - l.way * (0.56 * l.size - 1.1 + 34 * (1 - math.clamp(u, 0, 1)))
+			l.put(CFrame.lookAt(p, p + l.way, Vector3.zAxis) * CFrame.Angles(shake, 0, 0), l.size, (if u > 0 then 1 else 0) * (1 - smooth((t - LIFE) / 0.08)))
+			if u >= 1 and not l.hit then
+				l.hit = true
+				chips(l.spot, 4, 0.6, 8, l.spot.Y)
+			end
 		end
 		for _, l in lines do
 			local u = math.clamp((t - l.late) / 0.6, 0, 1)
@@ -349,13 +351,16 @@ function Geada.lua(root: BasePart)
 			local wide = MOON * (if i == 3 then 1.5 else 2.5) * easeOut(u)
 			show(ring, CFrame.new(at + UP * 0.25 * i) * CFrame.Angles(PI / 2, 0, i + t * 0.5), V(wide, wide, 0.05), if u <= 0 then 0 else 0.9 * (1 - smooth(u)))
 		end
-		light.Brightness = 1.2 * (1 - gone) + 3 * math.exp(-6 * t)
+		light.Brightness = 0.5 * (1 - gone) + 1.8 * math.exp(-6 * t)
 		drift.Enabled = t < LIFE
 		if t >= LIFE and not broken then
 			broken = true
 			Sons.tocar("quebraGelo", at)
-			for i = 1, #spikes, 4 do
-				chips(spikes[i].pos + UP, 6, 0.9, 10, spikes[i].pos.Y)
+			for i = 1, #crown, 4 do
+				chips(crown[i].pos + UP * 2, 5, 1, 9, crown[i].pos.Y)
+			end
+			for _, l in lances do
+				chips(l.spot + UP * 2.4, 4, 1, 9, l.spot.Y)
 			end
 		end
 	end)
@@ -620,7 +625,7 @@ function Geada.dragao(root: BasePart)
 		local spikes = {}
 		for s = -1, 1, 2 do
 			local spot = (CFrame.lookAt(at, at + frame.LookVector) * CFrame.new(s * rnd(2.6, 3.6), 0, rnd(-1, 1))).Position
-			spikes[#spikes + 1] = { put = piece(anchor, "espinho2"), at = CFrame.lookAt(spot, spot + frame.LookVector + frame.RightVector * s * 0.8), size = rnd(0.34, 0.55) }
+			spikes[#spikes + 1] = { put = piece(anchor, "lasca"), at = CFrame.lookAt(spot, spot + frame.LookVector + frame.RightVector * s * 1.2) * CFrame.Angles(-rnd(0.3, 0.8), 0, 0), size = rnd(1.6, 2.9) }
 		end
 		plates[i] = { put = frost(anchor), at = at, size = rnd(5, 7), spikes = spikes, far = 8 + i * 3.8 }
 	end
@@ -645,12 +650,15 @@ function Geada.dragao(root: BasePart)
 			p.put(p.at, p.size * easeOut((t - late) / 0.25), (if t > late then 0.75 else 0) * (1 - smooth((t - 1.75) / 0.4)))
 			for _, s in p.spikes do
 				local up, alpha = rise(t, late + 0.03, 1.7 - late)
-				s.put(s.at * CFrame.new(0, -3 * s.size * (1 - math.min(up, 1)), 0), V(s.size, s.size * math.max(up, 0.05), s.size), alpha)
+				s.put(s.at, V(s.size, s.size * math.max(up, 0.05), s.size), alpha)
 			end
 		end
 		if at > 40 and not roared then -- na subida leva quem foi pego
 			roared = true
-			burst((frame * CFrame.new(0, low + 0.3, -38)).Position, 9)
+			local spot = (frame * CFrame.new(0, low, -38)).Position
+			burst(spot + UP * 0.3, 9)
+			rachadura(spot, 9, 0.8)
+			ourico(spot, 6.5, 0.5, nil, spot.Y)
 		end
 		if not flying and not left then
 			left = true
@@ -712,7 +720,7 @@ function Geada.lancar(root: BasePart): () -> ()
 	for i = 1, math.max(3, math.floor(reach / 1.5)) do
 		local at = start + look * (i * 1.5) + look:Cross(UP) * math.sin(i * 2.2) * 0.7
 		at = V(at.X, floorAt(at), at.Z)
-		spikes[i] = { put = piece(anchor, if i % 2 == 0 then "espinho1" else "espinho2"), plate = frost(anchor), at = CFrame.lookAt(at, at + look) * CFrame.Angles(0, rnd(-0.7, 0.7), 0), size = rnd(0.28, 0.46), late = i * 1.5 / speed }
+		spikes[i] = { put = piece(anchor, "lasca"), plate = frost(anchor), at = CFrame.lookAt(at, at + look) * CFrame.Angles(-rnd(0.3, 0.75), 0, rnd(-0.45, 0.45)) * CFrame.Angles(0, rnd(0, TAU), 0), size = rnd(1.5, 2.6) + 1.4 * i * 1.5 / reach, late = i * 1.5 / speed }
 	end
 	local flare = Energia.peca(anchor, "plano", "estrela_lamina")
 	local tip = Instance.new("Attachment")
@@ -726,7 +734,7 @@ function Geada.lancar(root: BasePart): () -> ()
 		face(flare, tip.WorldPosition, 3.4, t * 7, 1 - smooth((speed * t - reach) / 10))
 		for _, s in spikes do
 			local up, alpha = rise(t, s.late, 0.75)
-			s.put(s.at * CFrame.new(0, -3 * s.size * (1 - math.min(up, 1)), 0), V(s.size, s.size * math.max(up, 0.05), s.size), alpha)
+			s.put(s.at, V(s.size, s.size * math.max(up, 0.05), s.size), alpha)
 			s.plate(s.at.Position, 2.8 * easeOut((t - s.late) / 0.15), (if t > s.late then 0.7 else 0) * alpha)
 		end
 	end)
@@ -904,6 +912,7 @@ function Geada.asas(character: Model, _duration: number, victim: BasePart?): () 
 		glass.FillTransparency, glass.OutlineTransparency = 1 - 0.55 * inside, 1 - 0.7 * inside
 		if once("cristal", t > CRUSH) then
 			burst(spot + UP * 0.3, 14)
+			rachadura(spot, 15, BREAK - CRUSH + 0.4)
 			chips(spot + UP * 2, 18, 1.1, 17, floor)
 		end
 		local white = math.exp(-9 * math.max(0, t - CRUSH)) * (if t > CRUSH then 1 else 0)
@@ -917,8 +926,9 @@ function Geada.asas(character: Model, _duration: number, victim: BasePart?): () 
 		if not struck then
 			struck = now
 			burst(spot + UP * 3, 16)
+			ourico(spot + UP * 3, 12, 0.14, nil, floor)
 			for i = 0, 3 do
-				chips(spot + UP * (1 + i * 2.4), 18, 1.7 - 0.2 * i, 22, floor)
+				chips(spot + UP * (1 + i * 2.4), 12, 2.2 - 0.3 * i, 20, floor)
 			end
 			for _, o in outer do
 				chips(o.at.Position + UP, 4, 0.9, 11, floor)

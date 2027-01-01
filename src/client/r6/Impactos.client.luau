@@ -579,6 +579,9 @@ impactRemote.OnClientEvent:Connect(function(model: Model?, impact: Impact)
 	flash(model, if view then nil else Color3.fromRGB(255, 70, 70))
 	Sons.tocar(STYLES[impact.golpe].som, impact.ponto)
 	sparks(impact.ponto, impact.golpe)
+	if impact.golpe == 23 or impact.golpe == 24 then
+		EfeitosGelo.acerto(impact.ponto, impact.golpe == 24)
+	end
 	damageNumber(impact.ponto, impact.dano, impact.golpe)
 	if impact.atacante == player then
 		attackerFeel(impact.golpe, impact.pausa)

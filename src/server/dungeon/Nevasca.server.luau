@@ -8,7 +8,6 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ServerStorage = game:GetService("ServerStorage")
 local TweenService = game:GetService("TweenService")
 local Vento = require(ReplicatedStorage:WaitForChild("Vento") :: ModuleScript) :: any
 local Itens = require(ReplicatedStorage:WaitForChild("Itens") :: ModuleScript) :: any
@@ -28,18 +27,6 @@ end
 local village = found :: any
 local event = ReplicatedStorage:WaitForChild("Combate"):WaitForChild("Masmorra") :: RemoteEvent
 local origin = village:GetAttribute("Origem") :: CFrame
-
--- cristal que os clientes copiam para congelar os inimigos (EfeitosGelo)
-local Mapa = require(ServerStorage:WaitForChild("ModelosMapa") :: ModuleScript) :: any
-local pieces = Instance.new("Folder")
-pieces.Name = "PecasGelo"
-for i = 1, 3 do
-	local model = Instance.new("Folder")
-	model.Name = "Cristal" .. i
-	pcall(Mapa.por, "Cristais:2:4:" .. i, CFrame.identity, model)
-	model.Parent = pieces
-end
-pieces.Parent = ReplicatedStorage
 
 local inside: { [Player]: boolean } = {}
 local torches: { [Player]: Model } = {}

@@ -1,11 +1,25 @@
 --!strict
--- As malhas lisas sao criadas por codigo e nao ficam no arquivo do lugar: quando ele e aberto de novo, o servidor as refaz aqui.
+-- As malhas lisas sao criadas por codigo e nao ficam no arquivo do lugar: a cada partida o servidor as refaz aqui.
+-- O arquivo guarda pecas que apontam para malhas que ja nao existem. Se o cliente pedir uma delas (uma lanterna da vila), a
+-- fila de carregamento dele trava e nenhuma malha nova chega: por isso as velhas saem todas antes de alguem entrar.
 -- No jogo publicado precisa de Allow Mesh / Image APIs (Game Settings > Security). Destino: ServerScriptService
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
-local Malhas = require(ServerStorage:WaitForChild("Malhas") :: ModuleScript) :: any
+for _, place in { ReplicatedStorage, game:GetService("StarterPlayer") } :: { Instance } do
+	for _, old in place:GetDescendants() do
+		if old:IsA("MeshPart") and old:GetAttribute("Malha") then
+			old:Destroy()
+		end
+	end
+end
+local village = workspace:FindFirstChild("Nevasca")
+local Mapa = require(ServerStorage:WaitForChild("ModelosMapa") :: ModuleScript) :: any
+if village then
+	Mapa.limpar(village)
+end
+
 local Esqueletos = require(ServerStorage:WaitForChild("ModelosEsqueletos") :: ModuleScript) :: any
 
 local Armas = require(ServerStorage:WaitForChild("ModelosArmas") :: ModuleScript) :: any
@@ -23,7 +37,7 @@ end
 
 local starter = game:GetService("StarterPlayer"):FindFirstChild("StarterCharacter")
 local first = starter and starter:FindFirstChild("Espada")
-if first and Malhas.falta(first) then
+if first then
 	rearm(first, "Espada")
 	for _, player in Players:GetPlayers() do -- quem entrou antes de ficar pronto
 		local held = player.Character and player.Character:FindFirstChild("Espada")
@@ -35,9 +49,7 @@ end
 -- cada modelo na sua tarefa: quase todo o tempo e espera do Roblox, entao juntos levam metade. Pronta = ja se pode copiar
 for _, handle in ReplicatedStorage:WaitForChild("ArmasModelos"):GetChildren() do
 	task.spawn(function()
-		if Malhas.falta(handle) then
-			rearm(handle, handle.Name)
-		end
+		rearm(handle, handle.Name)
 		handle:SetAttribute("Pronta", true)
 	end)
 end
@@ -47,11 +59,9 @@ end
 local Armaduras = require(ServerStorage:WaitForChild("ModelosArmaduras") :: ModuleScript) :: any
 local heavy: { Instance } = {}
 local function remake(model: Instance)
-	if Malhas.falta(model) then
-		local ok, why = pcall(Armaduras.montar, model)
-		if not ok then
-			warn("Malhas: nao consegui refazer " .. model.Name .. ": " .. tostring(why))
-		end
+	local ok, why = pcall(Armaduras.montar, model)
+	if not ok then
+		warn("Malhas: nao consegui refazer " .. model.Name .. ": " .. tostring(why))
 	end
 	model:SetAttribute("Pronta", true)
 end
@@ -85,20 +95,16 @@ end
 local Gelos = require(ServerStorage:WaitForChild("ModelosGeada") :: ModuleScript) :: any
 for _, model in ReplicatedStorage:WaitForChild("PecasGeada"):GetChildren() do
 	task.spawn(function()
-		if Malhas.falta(model) then
-			local ok, why = pcall(Gelos.montar, model)
-			if not ok then
-				warn("Malhas: nao consegui refazer " .. model.Name .. ": " .. tostring(why))
-			end
+		local ok, why = pcall(Gelos.montar, model)
+		if not ok then
+			warn("Malhas: nao consegui refazer " .. model.Name .. ": " .. tostring(why))
 		end
 	end)
 end
 
 -- as pecas lisas da Vila da Nevasca (neve, pinheiros, pingentes)
 task.spawn(function()
-	local village = workspace:FindFirstChild("Nevasca")
 	if village then
-		local Mapa = require(ServerStorage:WaitForChild("ModelosMapa") :: ModuleScript) :: any
 		local ok, why = pcall(Mapa.refazer, village)
 		if not ok then
 			warn("Malhas: nao consegui refazer a vila: " .. tostring(why))
@@ -110,11 +116,9 @@ local Ocos = require(ServerStorage:WaitForChild("ModelosInimigos") :: ModuleScri
 for folder, maker in { InvocadosModelos = Esqueletos, InimigosModelos = Ocos } :: { [string]: any } do
 	for _, model in ReplicatedStorage:WaitForChild(folder):GetChildren() do
 		task.spawn(function()
-			if Malhas.falta(model) then
-				local ok, why = pcall(maker.vestir, model)
-				if not ok then
-					warn("Malhas: nao consegui refazer " .. model.Name .. ": " .. tostring(why))
-				end
+			local ok, why = pcall(maker.vestir, model)
+			if not ok then
+				warn("Malhas: nao consegui refazer " .. model.Name .. ": " .. tostring(why))
 			end
 		end)
 	end
