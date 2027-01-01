@@ -59,6 +59,7 @@ local SKILLS: { [string]: Skill } = {
 		rajada = { golpes = 4, intervalo = 0.2, tempos = { 0.12, 0.4, 0.62, 0.79 }, fim = 0.95, blow = { golpe = 15, dano = 6, empurrao = 4, duracao = 0.08, subida = 0, pausa = 0.03, reacao = 1 } },
 	},
 	JuizoDaMontanha = { golpe = 16, dano = 80, empurrao = 50, duracao = 0.9, subida = 58, pausa = 0.14, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(16, 16, 24), giro = true, caido = 3.9, palco = 12, rota = { { 0.1, 2.2, 12, 30 } }, raio = { alcance = 30, velocidade = 70, largura = 6, cena = 5, erro = 5 } },
+	NoiteCheia = { golpe = 28, dano = 82, empurrao = 34, duracao = 0.9, subida = 58, pausa = 0.14, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(16, 16, 26), giro = true, caido = 3.9, palco = 12, rota = { { 0.1, 1.6, 12, 30 } }, raio = { alcance = 36, velocidade = 80, largura = 6, cena = 5, erro = 5 } },
 	CruzRubra = { golpe = 22, dano = 36, empurrao = 70, duracao = 0.5, subida = 30, pausa = 0.12, reacao = 4, espera = 0.45, recarga = 7, caixa = Vector3.new(9, 8, 22) },
 	RodaDeFacas = { golpe = 22, dano = 28, empurrao = 14, duracao = 0.5, subida = 72, pausa = 0.1, reacao = 4, espera = 0.5, recarga = 10, caixa = Vector3.new(22, 9, 22), emVolta = true },
 	Alfinetar = { golpe = 21, dano = 8, empurrao = 0, duracao = 0.1, subida = 0, pausa = 0.06, reacao = 3, espera = 0.35, recarga = 12, caixa = Vector3.zero, trava = 3, prende = "Facas", raio = { alcance = 34, velocidade = 95, largura = 6, erro = 5 } },
@@ -725,13 +726,20 @@ strikeRemote.OnServerEvent:Connect(function(player: Player, index: unknown)
 	end
 	local full = blow.dano
 	local size = blow.caixa or HITBOX_SIZE
-	local offsetBox = if blow.caixa then CFrame.new(0, 0, -size.Z / 2) else HITBOX_OFFSET
+	local offsetBox = if blow.emVolta then CFrame.identity elseif blow.caixa then CFrame.new(0, 0, -size.Z / 2) else HITBOX_OFFSET
+	local push = blow.empurrao
 	for _, target in targetsIn(root.CFrame * offsetBox, size) do
 		-- empurra para onde o atacante olha, puxando um pouco para longe dele
 		local offset = flat(target.root.Position - root.Position)
 		local direction = if offset.Magnitude > 0.5 then look + offset.Unit * 0.6 else look
 		if hidden and hidden.executa then -- o ultimo golpe pesa o dobro em quem ja esta quase no fim
 			blow.dano = if index == #blows and target.humanoid.Health < target.humanoid.MaxHealth * hidden.executa then full * 2 else full
+		end
+		if blow.puxa then -- a lamina engancha: quem esta longe vem para perto
+			blow.empurrao = if offset.Magnitude > 5.5 then -blow.puxa else push
+		end
+		if hidden and hidden.poder then
+			Poderes.arma(player, hidden.poder, target, look, index == #blows)
 		end
 		strike(player, if direction.Magnitude > 0.1 then direction.Unit else look, target, blow)
 		if hidden and hidden.congela and index == #blows and os.clock() >= target.downUntil then
@@ -944,6 +952,7 @@ weaponRemote.OnServerEvent:Connect(function(player: Player, drawn: unknown, want
 			return
 		end
 		local source = ReplicatedStorage.ArmasModelos[styles[chosen]]
+		source:SetAttribute("Pedida", true) -- as da colecao so sao feitas quando alguem as quer
 		if not source:GetAttribute("Pronta") then
 			-- primeiros segundos do servidor: as malhas ainda estao sendo feitas (RefazMalhas), e a copia sairia sem pedacos
 			local ask = os.clock()

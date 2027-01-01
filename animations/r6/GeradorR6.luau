@@ -1764,6 +1764,139 @@ local ESPADAO_4 = espadao({
 	{ 0.82, V(-46, 8, 0), V(0.05, -0.42, -1.5), V(0, -0.12, -0.99), V(0, 0.99, -0.12), V(60, 5, 0), V(-60, -18, 0), V(2, 0, 0) },
 	low(1.15),
 })
+-- Foice, tambem com as duas maos. No lugar do fio vai a ponta: para onde a lamina curva aponta ("E" esquerda, "D" direita do cabo, ou
+-- uma direcao do mundo). Entre um corte e a volta a lamina passa por cima, girando no cabo.
+local function foice(rows)
+	local list = {}
+	for i, r in rows do
+		local row = table.clone(r)
+		local tip = if r[5] == "E" then UP:Cross(r[4]) elseif r[5] == "D" then -UP:Cross(r[4]) else r[5]
+		row[5] = -tip
+		list[i] = row
+	end
+	return espadao(list)
+end
+local function reaper(t) -- apoiada no ombro, com a lamina atras das costas; igual a PorteFoice
+	return { t, V(-5, -12, 0), V(0.85, -0.2, -1.05), V(0.2, 0.75, 0.62), V(0, -0.62, 0.75), V(14, 5, 0), V(-15, -22, 0) }
+end
+-- ceifa larga, da direita para a esquerda
+local FOICE_1 = foice({
+	{ 0, V(-4, -26, 2), V(0.78, -0.05, -0.95), round(150, 0.6), V(0.7, -0.55, 0.35), V(8, 12, 0), V(-16, -24, 0) },
+	{ 0.14, V(-9, -68, 6), V(0.75, 0, -0.9), round(132, 0.2), "E", V(30, 8, 0), V(-36, -30, 0) },
+	{ 0.21, V(-15, -16, 2), V(0.35, -0.12, -1.35), round(64, 0.04), "E", V(40, 6, 0), V(-44, -28, 0) },
+	{ 0.27, V(-20, 28, -3), V(0, -0.2, -1.6), round(-4, -0.02), "E", V(46, 6, 0), V(-48, -24, 0) },
+	{ 0.33, V(-20, 58, -5), V(-0.3, -0.2, -1.4), round(-86, 0), "E", V(48, 8, 0), V(-50, -20, 0) },
+	{ 0.47, V(-16, 70, -5), V(-0.45, -0.2, -1.15), round(-120, 0.05), "E", V(45, 10, 0), V(-47, -18, 0) },
+	{ 0.68, V(-12, 62, -4), V(-0.42, -0.12, -1.12), round(-114, 0.2), "E", V(38, 10, 0), V(-40, -18, 0) },
+	{ 0.9, V(-8, 24, 0), V(0.25, 0.1, -1.35), V(-0.1, 0.97, -0.15), V(0.1, 0.1, 1), V(22, 8, 0), V(-24, -20, 0), V(4, -6, 0) },
+	reaper(1.15),
+})
+-- a lamina gira no cabo e volta pelo mesmo caminho
+local FOICE_2 = foice({
+	{ 0, V(-15, 64, -4), V(-0.45, -0.15, -1.12), round(-116, 0.1), "E", V(36, 10, 0), V(-38, -18, 0) },
+	{ 0.09, V(-7, 78, -4), V(-0.5, 0.05, -1.05), round(-136, 0.3), UP, V(12, 14, 0), V(-10, -8, 0) },
+	{ 0.17, V(-12, 32, 1), V(-0.2, -0.05, -1.42), round(-82, 0.12), "D", V(-24, 22, 0), V(28, -6, 0) },
+	{ 0.23, V(-17, -14, 4), V(0.15, -0.14, -1.6), round(8, 0.02), "D", V(-38, 24, 0), V(38, -8, 0) },
+	{ 0.3, V(-16, -44, 6), V(0.45, -0.1, -1.4), round(90, 0), "D", V(-45, 25, 0), V(43, -10, 0) },
+	{ 0.45, V(-11, -62, 6), V(0.7, -0.1, -1), round(126, 0.06), "D", V(-42, 25, 0), V(40, -12, 0) },
+	{ 0.66, V(-9, -56, 5), V(0.7, -0.1, -1), round(128, 0.2), "D", V(-36, 25, 0), V(34, -12, 0) },
+	{ 0.9, V(-6, -28, 2), V(0.75, -0.12, -1.02), V(0.4, 0.75, 0.5), V(0.55, -0.55, 0.5), V(-8, 14, 0), V(6, -16, 0), V(3, 6, 0) },
+	reaper(1.12),
+})
+-- uma volta inteira do corpo, com a lamina na frente
+local FOICE_3
+do
+	local rows = {
+		{ 0, V(-10, -60, 5), V(0.7, -0.1, -1), round(128, 0.12), "D", V(-36, 25, 0), V(34, -12, 0) },
+		{ 0.12, V(-20, -78, 7), V(0.72, 0.05, -0.95), round(146, 0.28), UP, V(30, -20, 0), V(-34, -40, 0), V(4, -30, 0), V(0, -0.2, 0) },
+	}
+	for i = 0, 6 do
+		local u = i / 6
+		local yaw = -62 + 430 * u
+		local step = if i % 2 == 0 then 1 else -1
+		table.insert(rows, { 0.17 + 0.34 * u ^ 0.9, V(-16, yaw, 5), V(0.3 - 0.5 * u, -0.12, -1.42 + 0.15 * u), round(104 - 500 * u, 0.02), "E", V(24 * step, yaw + 14, -9), V(-24 * step, yaw - 14, 9), V(0, yaw + 22, 0), V(0, 0.55 * math.sin(u * math.pi), 0) })
+	end
+	for _, row in {
+		{ 0.66, V(-18, 360 + 52, -4), V(-0.45, -0.18, -1.15), round(-118, 0.04), "E", V(46, 368, 0), V(-48, 342, 0), V(0, 360, 0) },
+		{ 0.84, V(-13, 360 + 46, -3), V(-0.42, -0.1, -1.12), round(-112, 0.2), "E", V(36, 368, 0), V(-38, 342, 0), V(0, 360, 0) },
+		{ 1.06, V(-8, 360 + 16, 0), V(0.25, 0.1, -1.35), V(-0.1, 0.97, -0.15), V(0.1, 0.1, 1), V(22, 368, 0), V(-24, 340, 0), V(4, 354, 0) },
+		{ 1.3, V(-5, 348, 0), V(0.85, -0.2, -1.05), V(0.2, 0.75, 0.62), V(0, -0.62, 0.75), V(14, 365, 0), V(-15, 338, 0), V(0, 360, 0) },
+	} do
+		table.insert(rows, row)
+	end
+	FOICE_3 = foice(rows)
+end
+-- salta, crava a ponta no chao por cima do alvo e puxa
+local FOICE_4 = foice({
+	{ 0, V(-14, 48, -3), V(-0.4, -0.1, -1.15), round(-110, 0.15), "E", V(38, 10, 0), V(-40, -18, 0) },
+	{ 0.11, V(-16, 10, 0), V(0.15, 0.6, -1.2), V(-0.15, 0.95, 0.1), V(0, 0.1, 1), V(50, 8, 0), V(-32, -14, 0), V(4, 0, 0), V(0, -0.4, 0) },
+	{ 0.25, V(18, -10, 3), V(0.35, 1.45, -0.6), V(0.06, 0.6, 0.8), V(0, 0.8, -0.6), V(-22, 6, 0), V(-48, -8, 0), V(-6, 0, 0), V(0, 2.2, 0) },
+	{ 0.34, V(13, -2, 0), V(0.2, 1.42, -0.9), V(0, 0.96, -0.28), V(0, -0.28, -0.96), V(28, 5, 0), V(-54, -10, 0), V(-10, 0, 0), V(0, 2, 0) },
+	{ 0.4, V(-16, 5, 0), V(0.08, 0.6, -1.6), V(0, 0.62, -0.78), V(0, -0.78, -0.62), V(48, 5, 0), V(-54, -16, 0), V(-8, 0, 0), V(0, 0.8, 0) },
+	{ 0.45, V(-38, 8, 0), V(0.05, 0, -1.55), V(0, 0.24, -0.97), V(0, -0.97, -0.24), V(60, 5, 0), V(-60, -18, 0), V(-4, 0, 0) },
+	{ 0.56, V(-42, 8, 0), V(0.05, -0.05, -1.55), V(0, 0.22, -0.97), V(0, -0.97, -0.22), V(63, 5, 0), V(-62, -18, 0), V(-6, 0, 0) },
+	{ 0.72, V(-18, -16, 2), V(0.45, -0.2, -1.2), V(0.05, 0.3, -0.95), V(0, -0.95, -0.3), V(44, 5, 0), V(-34, -20, 0), V(6, 8, 0), V(0, -0.3, 0) },
+	{ 0.9, V(-16, -18, 2), V(0.5, -0.2, -1.2), V(0.08, 0.34, -0.94), V(0, -0.94, -0.34), V(38, 5, 0), V(-32, -20, 0), V(4, 8, 0), V(0, -0.2, 0) },
+	{ 1.1, V(-8, -14, 0), V(0.6, 0.1, -1.25), V(0.15, 0.96, 0.1), V(0.9, -0.1, 0.3), V(20, 5, 0), V(-20, -21, 0) },
+	reaper(1.32),
+})
+-- Noite Cheia, a final. Abertura: rasga rente ao chao e solta a meia-lua em 0.34
+local CEIFOU = { V(-18, 66, -6), V(-0.45, -0.2, -1.15), round(-104, 0.04), "E", V(48, 8, 0), V(-50, -20, 0) }
+local function reaped(t)
+	return { t, table.unpack(CEIFOU) }
+end
+local NOITE_ABRE = foice({
+	reaper(0),
+	{ 0.18, V(-28, -62, 10), V(0.72, -0.45, -0.95), round(128, -0.04), "E", V(46, 8, 0), V(-44, -30, 0), V(8, 10, 0), V(0, -0.3, 0) },
+	{ 0.27, V(-28, -4, 2), V(0.25, -0.5, -1.45), round(46, -0.12), "E", V(50, 6, 0), V(-48, -26, 0) },
+	{ 0.34, V(-24, 36, -4), V(-0.1, -0.3, -1.6), round(-30, -0.06), "E", V(50, 6, 0), V(-50, -23, 0) },
+	reaped(0.46),
+	reaped(1.5),
+	reaper(1.9),
+})
+-- A cena: ergue a foice, quatro ceifas que acendem as fases, salta para a frente da lua, mergulha por dentro do alvo (4.42), para, e
+-- tudo se parte em 5. Segundos iguais aos de EfeitosFoice.noite e de Cena.
+local NOITE
+do
+	local rows = {
+		reaped(0), reaped(0.45),
+		{ 0.85, V(4, -8, 0), V(0.25, 0.5, -1.35), V(0.05, 0.98, -0.18), V(-1, 0.05, 0), V(10, 6, 0), V(-12, -18, 0), V(8, 0, 0) },
+		{ 1.14, V(6, -10, 0), V(0.25, 0.62, -1.3), V(0.06, 0.99, -0.1), V(-1, 0.05, 0), V(10, 6, 0), V(-14, -18, 0), V(10, 0, 0) },
+	}
+	for i, c in { 1.35, 1.7, 2.05, 2.4 } do -- as quatro ceifas, alternando o lado
+		local left = i % 2 == 1
+		local s, way = if left then 1 else -1, if left then "E" else "D"
+		local high = ({ 0.1, 0.16, -0.14, 0.3 })[i] -- cada uma num plano
+		table.insert(rows, { c - 0.11, V(-10, -64 * s, 6 * s), V(0.15 + 0.58 * s, 0.1, -0.95), round(124 * s, 0.12 + high), way, V(30 * s, 8, 0), V(-34 * s, -24, 0), V(2, 8 * s, 0) })
+		table.insert(rows, { c, V(-20, 20 * s, -3 * s), V(0.02, -0.1, -1.58), round(4 * s, 0), way, V(46 * s, 8, 0), V(-46 * s, -20, 0) })
+		table.insert(rows, { c + 0.1, V(-15, 66 * s, -5 * s), V(0.15 - 0.58 * s, -0.05, -1.12), round(-108 * s, 0.1 - high), way, V(44 * s, 10, 0), V(-44 * s, -18, 0) })
+		if i < 4 then -- a lamina vira por cima
+			table.insert(rows, { c + 0.17, V(-9, 74 * s, -4 * s), V(0.15 - 0.62 * s, 0.1, -1.02), round(-128 * s, 0.34), UP, V(20 * s, 12, 0), V(-20 * s, -14, 0) })
+		end
+	end
+	local ARCH, CURL = V(0.72, 0.68, 0.1), V(-0.68, 0.72, 0) -- a lamina em arco por cima da cabeca, de frente para quem olha
+	for _, row in {
+		{ 2.68, V(-38, 8, 0), V(0.6, -0.4, -1.1), round(112, 0.05), UP, V(68, 8, 0), V(-38, -10, 0), V(24, 0, 0), V(0, -1, 0) },
+		{ 2.84, V(4, 0, 0), V(0.6, 0.2, -1.1), V(0.7, 0.5, 0.3), V(-0.5, 0.8, 0), V(-12, 5, 0), V(-28, -6, 0), V(14, 0, 0), V(0, 4, 0) },
+		{ 3.15, V(8, -8, 3), V(0.62, 0.7, -0.95), ARCH, CURL, V(30, 6, -5), V(-22, -6, 5), V(4, 0, 0), V(0, 11.4, 0) },
+		{ 3.55, V(10, -12, 4), V(0.62, 0.76, -0.93), ARCH, CURL, V(36, 6, -5), V(-26, -6, 5), V(2, 0, 0), V(0, 12.6, 0) },
+		{ 4.06, V(14, -18, 5), V(0.64, 0.84, -0.9), ARCH, CURL, V(42, 6, -5), V(-32, -6, 5), V(0, 0, 0), V(0, 12.4, 0) },
+		{ 4.2, V(-34, -30, 0), V(0.66, 0.1, -1.05), round(112, 0.16), "E", V(-20, 6, 0), V(-44, -6, 0), V(16, 0, 0), V(0, 8.4, -4) },
+		{ 4.32, V(-30, 14, -2), V(0.1, -0.15, -1.55), round(18, 0), "E", V(30, 6, 0), V(-52, -12, 0), V(8, 0, 0), V(0, 1.2, -11) },
+		{ 4.42, V(-24, 60, -5), V(-0.38, -0.2, -1.3), round(-88, 0), "E", V(56, 6, 0), V(-56, -20, 0), V(0, 0, 0), V(0, 0, -15.6) },
+		{ 4.58, V(-22, 72, -5), V(-0.45, -0.2, -1.15), round(-114, 0.03), "E", V(54, 8, 0), V(-54, -20, 0), V(6, 0, 0), V(0, 0, -17.6) },
+		{ 4.98, V(-20, 74, -5), V(-0.45, -0.18, -1.14), round(-118, 0.05), "E", V(52, 8, 0), V(-52, -20, 0), V(10, 0, 0), V(0, 0, -18) },
+		{ 5.2, V(-10, 26, 0), V(0.2, 0.15, -1.4), V(-0.1, 0.97, -0.15), V(0.1, 0.1, 1), V(26, 8, 0), V(-28, -20, 0), V(4, -4, 0), V(0, 0, -18) },
+		{ 5.42, V(-3, -10, 0), V(0.85, -0.2, -1.05), V(0.2, 0.75, 0.62), V(0, -0.62, 0.75), V(12, 5, 0), V(-14, -22, 0), V(-4, 0, 0), V(0, 0, -18) },
+		{ 5.86, V(-4, -11, 0), V(0.85, -0.2, -1.05), V(0.2, 0.75, 0.62), V(0, -0.62, 0.75), V(12, 5, 0), V(-14, -22, 0), V(-4, 0, 0), V(0, 0, -18) },
+		{ 6.1, V(10, -8, 0), V(0.8, 0, -1.05), V(0.3, 0.8, 0.5), V(0, -0.6, 0.8), V(30, 5, 0), V(-20, -10, 0), V(-8, 0, 0), V(0, 5, -9) },
+		{ 6.32, V(-26, -12, 0), V(0.8, -0.2, -1.05), V(0.25, 0.7, 0.65), V(0, -0.62, 0.75), V(46, 5, 0), V(-42, -20, 0), V(10, 0, 0) },
+		reaper(6.7),
+	} do
+		table.insert(rows, row)
+	end
+	NOITE = foice(rows)
+end
 -- uma animacao de uma mao refeita com as duas: o cabo vem para a frente do peito, ate a mao esquerda alcancar
 local function duas(def)
 	local copy = table.clone(def)
@@ -2405,6 +2538,16 @@ function M.definicoes()
 	d.PorteLanca = carry(V(0.5, -0.82, -0.25), V(0.15, 0.62, -0.77))
 	d.PorteMachado = carry(V(0.5, -0.5, -0.7), V(0.2, 0.75, 0.62)) -- apoiado no ombro
 	d.PorteCajado = carry(V(0.5, -0.6, -0.6), V(0.03, 1, -0.06))
+	d.PorteFoice = carry(V(0.5, -0.5, -0.7), V(0.2, 0.75, 0.62)) -- como o machado, com a lamina virada para tras das costas
+	local shoulder = d.PorteFoice.fn
+	d.PorteFoice.fn = function(t)
+		local P = shoulder(t)
+		local ba = P.ra:VectorToObjectSpace(P.blade)
+		P.cabo = CFrame.Angles(math.atan2(ba.Y, -ba.Z), 0, 0) * CFrame.Angles(0, 0, math.pi)
+		return P
+	end
+	d.NoiteAbre, d.NoiteCheia = action(NOITE_ABRE), action(NOITE)
+	d.NoiteCheia.fps = 60
 	d.LancaGolpe1, d.LancaGolpe2 = action(LANCA_1, 0.1, 0.26), action(LANCA_2, 0.1, 0.26)
 	d.LancaGolpe3 = action(slower(G1, 1.3, 6), 0.15, 0.4)
 	d.MachadoGolpe1, d.MachadoGolpe2 = action(slower(G1, 1.55, 9), 0.18, 0.42), action(slower(G2, 1.55, 9), 0.14, 0.4)
@@ -2688,7 +2831,7 @@ function M.definicoes()
 	for _, name in { "GargulaGolpe1", "GargulaGolpe2", "GargulaGolpe3", "GolemGolpe1", "GolemGolpe2", "GolemGolpe3" } do
 		d[name].ground = "follow" -- os pes ficam no chao; o pulo e do corpo todo (ver CerebroInimigos)
 	end
-	local casts = { SoproBranco = true, LuaBranca = true, Lotus = true, DragaoDeNeve = true, AsasAbre = true, AsasDoInverno = true, Perfurar = true, Helice = true, Cravar = true, FalcaoAbre = true, MilAgulhas = true, QuedaDoFalcao = true, Terremoto = true, CruzRubra = true, RodaDeFacas = true, Alfinetar = true, DancaDasSombras = true, SombrasAbre = true, SeteSombras = true, SacarAdagas = true, GuardarAdagas = true, Arranque = true, Mordaca = true, Moinho = true, MontanhaAbre = true, JuizoDaMontanha = true, Meteoro = true, Invocar = true, Colosso = true, Almas = true, Orbita = true, SemPeso = true, Constelacao = true, FimDoCeu = true, CeuAbre = true, MaosDaCova = true, CortejoAbre = true, Cortejo = true, ColossoCrava = true, ColossoGolpe = true, ArqueiroTiro = true, ExplosivoGolpe = true }
+	local casts = { SoproBranco = true, LuaBranca = true, Lotus = true, DragaoDeNeve = true, AsasAbre = true, AsasDoInverno = true, Perfurar = true, Helice = true, Cravar = true, FalcaoAbre = true, MilAgulhas = true, QuedaDoFalcao = true, Terremoto = true, CruzRubra = true, RodaDeFacas = true, Alfinetar = true, DancaDasSombras = true, SombrasAbre = true, SeteSombras = true, SacarAdagas = true, GuardarAdagas = true, Arranque = true, Mordaca = true, Moinho = true, MontanhaAbre = true, JuizoDaMontanha = true, NoiteAbre = true, NoiteCheia = true, Meteoro = true, Invocar = true, Colosso = true, Almas = true, Orbita = true, SemPeso = true, Constelacao = true, FimDoCeu = true, CeuAbre = true, MaosDaCova = true, CortejoAbre = true, Cortejo = true, ColossoCrava = true, ColossoGolpe = true, ArqueiroTiro = true, ExplosivoGolpe = true }
 	for name in d do
 		if string.match(name, "^%a+Golpe%d$") or casts[name] then
 			d[name].priority = Enum.AnimationPriority.Action2 -- acima do Porte
@@ -2747,6 +2890,12 @@ function M.definicoes()
 	for i = 1, 4 do
 		d["EspadaoGolpe" .. i].priority, d["EspadaoGolpe" .. i].fps = Enum.AnimationPriority.Action2, 60 -- rapido: com 30 o arco da lamina fica quebrado
 		d["EspadaoGolpe" .. i].attrs.Volta = true -- o fim da animacao volta para a guarda: Movimento a deixa terminar se a pessoa ficar parada
+	end
+	d.FoiceGolpe1, d.FoiceGolpe2 = action(FOICE_1, 0.16, 0.4), action(FOICE_2, 0.13, 0.38)
+	d.FoiceGolpe3, d.FoiceGolpe4 = action(FOICE_3, 0.17, 0.52), action(FOICE_4, 0.36, 0.6)
+	for i = 1, 4 do
+		d["FoiceGolpe" .. i].priority, d["FoiceGolpe" .. i].fps = Enum.AnimationPriority.Action2, 60
+		d["FoiceGolpe" .. i].attrs.Volta = true
 	end
 	for _, name in { "DashFrente", "DashFrente2", "DashTras", "DashEsq", "DashDir", "Eclipse", "Vortice", "Laminas", "RuinaRaio", "Ruina" } do
 		d[name .. "Duas"] = duas(d[name])

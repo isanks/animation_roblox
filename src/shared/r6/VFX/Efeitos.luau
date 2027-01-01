@@ -239,11 +239,12 @@ local STRANDS = {
 }
 
 -- cor do corte das armas escondidas, pelo atributo Estilo de quem ataca; as outras cortam em branco
-local TINTS: { [string]: Color3 } = { Geada = Color3.fromRGB(112, 200, 255), Sentenca = Color3.fromRGB(255, 34, 52) }
--- index = numero da tabela acima ou um corte proprio, com `escala` para armas maiores
+local TINTS: { [string]: Color3 } = { Geada = Color3.fromRGB(112, 200, 255), Sentenca = Color3.fromRGB(255, 34, 52), Minguante = Color3.fromRGB(146, 70, 255) }
+-- index = numero da tabela acima ou um corte proprio, com `escala` para armas maiores e `tempo` para as voltas mais longas
 function Efeitos.corte(root: BasePart, index: any)
 	local cut: any = if type(index) == "table" then index else CUTS[index]
-	local scale = cut.escala or 1
+	local scale, pace = cut.escala or 1, cut.tempo or 0.16
+	local late = pace - 0.16
 	local plane = CFrame.new(0, 0.1, -0.5)
 		* CFrame.Angles(0, 0, math.rad(cut.roll))
 		* CFrame.fromMatrix(Vector3.zero, Vector3.xAxis, -Vector3.zAxis)
@@ -267,13 +268,13 @@ function Efeitos.corte(root: BasePart, index: any)
 		require(script.Parent:WaitForChild("EfeitosGelo") :: ModuleScript).corte(anchor, root, index, cut, tint ~= TINTS.Geada and tint or nil) -- so aqui: ele tambem usa este modulo
 	end
 	local from, to = math.rad(cut.from), math.rad(cut.to)
-	animate(0.62, function(t, x)
+	animate(0.62 + late, function(t, x)
 		anchor.CFrame = root.CFrame * plane
 		-- varre rapido e continua deslizando devagar enquanto se dissolve
-		local head = from + (to - from) * (0.88 * easeOut(t / 0.16) + 0.12 * x)
-		local fade = 1 - smooth((t - 0.12) / 0.48)
+		local head = from + (to - from) * (0.88 * easeOut(t / pace) + 0.12 * x)
+		local fade = 1 - smooth((t - 0.12 - late) / 0.48)
 		for i, strand in STRANDS do
-			local tail = from + (head - from) * 0.8 * smooth((t - 0.08 - strand[4]) / 0.5)
+			local tail = from + (head - from) * 0.8 * smooth((t - 0.08 - late - strand[4]) / 0.5)
 			setArc(arcs[i], (strand[1] + 0.5 * x) * scale, tail, head, function(f)
 				-- lua crescente: zero nas duas pontas, mais cheia perto da frente
 				return strand[2] * math.sin(math.clamp(f, 0, 1) ^ 1.7 * math.pi) * (0.15 + 0.85 * fade)
@@ -287,7 +288,7 @@ function Efeitos.corte(root: BasePart, index: any)
 			return 0.22 * (1 - smooth(x * 1.4))
 		end)
 	end)
-	Debris:AddItem(anchor, 0.8)
+	Debris:AddItem(anchor, 0.8 + late)
 end
 
 -- pecas usadas tambem por EfeitosEclipse

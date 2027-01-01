@@ -21,10 +21,11 @@ local COLORS: { [string]: Color3 } = {
 	lamina = Color3.fromRGB(80, 205, 255), selo = Color3.fromRGB(255, 180, 60), ruina = Color3.fromRGB(255, 60, 60), brasa = Color3.fromRGB(255, 100, 34),
 	vortice = Color3.fromRGB(170, 110, 255), alma = Color3.fromRGB(90, 255, 150), astral = Color3.fromRGB(255, 205, 100),
 }
--- os cajados trocam o azul da lanca pela propria cor: rubi na Lua de Rubi, dourado no Astral
-local STAFF = { Cajado = "ruina", Astral = "astral" }
+-- Armas que trocam a cor das habilidades da familia pela propria: rubi na Lua de Rubi, dourado no Astral, violeta na Minguante
+local TONES: { [string]: { [string]: string } } = { Cajado = { lamina = "ruina" }, Astral = { lamina = "astral" }, Minguante = { selo = "vortice" } }
 local function tone(character: Instance?, palette: string): string
-	return if palette == "lamina" and character then STAFF[character:GetAttribute("Estilo") :: string] or palette else palette
+	local own = character and TONES[(character:GetAttribute("Estilo") :: string?) or ""]
+	return own and own[palette] or palette
 end
 -- a alma sai da gaiola do Lanterna e volta depois de `duration`
 local function freeSoul(character: Instance?, duration: number)
@@ -37,7 +38,7 @@ local function freeSoul(character: Instance?, duration: number)
 		end
 	end
 end
-Ataques.soltarAlma, Ataques.tom = freeSoul, tone
+Ataques.soltarAlma, Ataques.tom, Ataques.CORES = freeSoul, tone, COLORS
 local random = Random.new()
 
 local function ahead(root: BasePart): CFrame
@@ -215,9 +216,34 @@ function Ataques.orbe(root: BasePart, palette: string, size: number)
 	Debris:AddItem(anchor, ORB_REACH / ORB_SPEED + 0.6)
 end
 
+-- Fita pintada que corre junto com o arco do corte (mesmos angulos de Efeitos.corte), com uma sombra logo atras.
+local HEAD = 4.4 -- angulo em que a fita da malha "arco" termina
+function Ataques.fita(root: BasePart, cut: any, palette: string)
+	local anchor = newAnchor(root.CFrame)
+	local parts = { Energia.peca(anchor, "arco", "fita_sombra"), Energia.peca(anchor, "arco", "fita_" .. palette), Energia.peca(anchor, "arco", "fita_" .. palette) }
+	anchor.Parent = workspace
+	local from, to, pace = math.rad(cut.from), math.rad(cut.to), cut.tempo or 0.16
+	local left = to > from
+	animate(pace + 0.3, function(t, x)
+		local head = from + (to - from) * (0.9 * easeOut(t / pace) + 0.1 * x)
+		local frame = root.CFrame * CFrame.new(0, 0.1, -0.5) * CFrame.Angles(0, 0, math.rad(cut.roll))
+		local alpha = smooth(t / 0.05) * (1 - smooth((t - pace * 0.8) / (pace * 0.2 + 0.3)))
+		for i, part in parts do
+			local at = head + (if left then -0.14 else 0.14) * (i - 1)
+			local turn = if left then CFrame.Angles(math.pi, HEAD - at, 0) else CFrame.Angles(0, HEAD + at, 0)
+			local wide = (9.9 + 0.9 * x - 0.9 * i) * (cut.escala or 1)
+			show(part, frame * turn, Vector3.new(wide, wide * (0.3 + 0.1 * i), wide), ({ 0.55, 0.95, 0.7 })[i] * alpha)
+		end
+	end)
+	Debris:AddItem(anchor, pace + 0.4)
+end
+
 function Ataques.golpe(root: BasePart, visual: any)
 	if visual.corte then
 		Efeitos.corte(root, visual.corte)
+	end
+	if visual.fita then
+		Ataques.fita(root, visual.corte, visual.fita)
 	end
 	if visual.corte2 then
 		Efeitos.corte(root, visual.corte2)
@@ -232,7 +258,7 @@ function Ataques.golpe(root: BasePart, visual: any)
 	if visual.chao then
 		task.delay(0.08, function()
 			local at = ahead(root) * Vector3.new(0, 0, -5)
-			Ataques.pancada(Vector3.new(at.X, util.groundY(root) + 0.1, at.Z), 5, if type(visual.chao) == "string" then visual.chao else "selo")
+			Ataques.pancada(Vector3.new(at.X, util.groundY(root) + 0.1, at.Z), 5, tone(root.Parent, if type(visual.chao) == "string" then visual.chao else "selo"))
 		end)
 	end
 end
@@ -297,11 +323,12 @@ end
 function Ataques.terremoto(root: BasePart)
 	local at = ahead(root) * Vector3.new(0, 0, -3)
 	local center = Vector3.new(at.X, util.groundY(root) + 0.1, at.Z)
-	Ataques.pancada(center, 14, "selo")
+	local palette = tone(root.Parent, "selo")
+	Ataques.pancada(center, 14, palette)
 	for i = 1, 6 do
 		task.delay(0.05 + 0.02 * i, function()
 			local angle = i / 6 * math.pi * 2
-			Ataques.pancada(center + Vector3.new(math.cos(angle), 0, math.sin(angle)) * 9, 4, "selo")
+			Ataques.pancada(center + Vector3.new(math.cos(angle), 0, math.sin(angle)) * 9, 4, palette)
 		end)
 	end
 end

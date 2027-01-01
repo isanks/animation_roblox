@@ -14,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 local Cerebro = require(script.Parent:WaitForChild("CerebroInimigos") :: ModuleScript) :: any
 local Inimigos = require(ReplicatedStorage:WaitForChild("Inimigos") :: ModuleScript) :: any
 local Itens = require(ReplicatedStorage:WaitForChild("Itens") :: ModuleScript) :: any
+local Armas = require(ReplicatedStorage:WaitForChild("Armas") :: ModuleScript) :: any
 local Mochila = require(script.Parent:WaitForChild("Mochila") :: ModuleScript) :: any
 
 local Masmorra = {}
@@ -685,6 +686,24 @@ function Masmorra.puxar(lever: Instance)
 	end
 end
 
+-- O bau de um chefe pode trazer uma arma da colecao que a pessoa ainda nao tem. Devolve o nome dela.
+local RELIC = 0.6
+function Masmorra.reliquia(player: Player): string?
+	local list = {}
+	for _, name in Armas.COLECAO do
+		if not player:GetAttribute("Tem_" .. name) then
+			table.insert(list, name)
+		end
+	end
+	if #list == 0 or random:NextNumber() > RELIC then
+		return nil
+	end
+	local name = list[random:NextInteger(1, #list)]
+	player:SetAttribute("Tem_" .. name, true)
+	event:FireClient(player, "titulo", Armas.NOMES[name] or name, "arma lend\u{E1}ria do abismo")
+	return name
+end
+
 function Masmorra.abrirBau(chest: Instance)
 	local q = chest:FindFirstChildWhichIsA("ProximityPrompt", true) :: ProximityPrompt
 	if chest:GetAttribute("Aberto") or (chest:GetAttribute("Grande") and not finished) then
@@ -701,6 +720,7 @@ function Masmorra.abrirBau(chest: Instance)
 		if chest:GetAttribute("Grande") then
 			give(player, Itens.sortear(random, { 0, 15, 55, 30 }))
 			task.delay(1.2, give, player, Itens.sortear(random, { 0, 60, 40, 0 }))
+			task.delay(7, Masmorra.reliquia, player)
 			if not player:GetAttribute("Tem_Sentenca") then -- a espada do rei, ate a sala secreta do castelo existir
 				task.delay(3, function()
 					player:SetAttribute("Tem_Sentenca", true)

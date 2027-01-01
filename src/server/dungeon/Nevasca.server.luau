@@ -360,6 +360,7 @@ chestPrompt.Triggered:Connect(function(player: Player)
 			end
 		end
 		task.delay(1.2, Masmorra.dar, other, Itens.sortear(random, { 0, 15, 50, 35 }))
+		task.delay(4, Masmorra.reliquia, other)
 	end
 	backGate(true)
 	village:SetAttribute("Objetivo", "Volte pelo portal")

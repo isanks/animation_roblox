@@ -1,5 +1,5 @@
 --!strict
--- O que se ve quando o poder de uma armadura acontece (modulo Poderes, no servidor). Cada um tem preparo, auge e fim, na cor da
+-- O que se ve quando o poder de uma armadura ou de uma arma da colecao acontece (modulo Poderes, no servidor). Cada um tem preparo, auge e fim, na cor da
 -- armadura, e some aos poucos. Poderes[nome](personagem, raiz, ...)
 -- Destino: ReplicatedStorage.VFX
 
@@ -118,5 +118,10 @@ function Poderes.vulto(character: Model, root: BasePart, at: CFrame)
 	end)
 	Debris:AddItem(model, 1.25)
 end
+
+---------------------------------------------------------------- as armas: cada uma tem o proprio modulo de efeitos
+
+local Foice = require(script.Parent:WaitForChild("EfeitosFoice") :: ModuleScript) :: any
+Poderes.lua, Poderes.luaEstoura = Foice.lua, Foice.luaEstoura
 
 return Poderes

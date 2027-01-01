@@ -48,6 +48,8 @@ local STYLES: { Style } = {
 	{ cor = Color3.fromRGB(110, 205, 255), tamanho = 1.8, tremor = 1.6, forte = true, som = "acertoGelo" }, -- 24 = Geada forte, congela
 	{ cor = Color3.fromRGB(255, 70, 76), tamanho = 1.2, tremor = 0.8, forte = false, som = "acertoPesado" }, -- 25 = Sentenca
 	{ cor = Color3.fromRGB(255, 32, 48), tamanho = 2.1, tremor = 2.2, forte = true, som = "acertoPesado" }, -- 26 = Sentenca forte, executa
+	{ cor = Color3.fromRGB(206, 166, 255), tamanho = 1.05, tremor = 0.6, forte = false, som = "acertoFaca" }, -- 27 = Minguante
+	{ cor = Color3.fromRGB(154, 76, 255), tamanho = 1.9, tremor = 1.9, forte = true, som = "acertoForte" }, -- 28 = Minguante forte, a lua
 }
 
 local player = Players.LocalPlayer

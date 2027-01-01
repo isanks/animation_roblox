@@ -30,7 +30,7 @@ Cada uma é um estilo novo de uma família que já existe, com cor, poder no com
 
 | # | Nome | Família | Poder no combo | Final | Situação |
 |---|------|---------|----------------|-------|----------|
-| 1 | Foice da Véspera (violeta) | machado | marca que explode no fim do combo | Noite Cheia | próxima |
+| 1 | Minguante, a foice da Véspera (violeta) | machado | **Fases da lua**: cada acerto acende uma fase sobre o alvo (até três); o último golpe a derruba e a cheia estoura em volta. Sai do baú de um chefe (60%) | Noite Cheia | no jogo; falta rever o combo e a final em vídeo |
 | 2 | Martelo Trovoada (amarelo) | machado | raio em cadeia | Bigorna do Céu | |
 | 3 | Tridente Maré Alta (azul petróleo) | lança | deixa o alvo lento | Redemoinho | |
 | 4 | Espadão de brasa (laranja) | espadão | queimadura | Dia em Chamas | |

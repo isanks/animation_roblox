@@ -46,18 +46,62 @@ if first then
 		end
 	end
 end
+-- Os modelos pesados (memoria e tempo) so sao feitos quando alguem os quer (atributo Pedida), um de cada vez.
+local heavy: { () -> () } = {}
+local function onDemand(model: Instance, work: () -> ())
+	model:SetAttribute("Espera", true)
+	local function ask()
+		if not model:GetAttribute("Pedida") or not model:GetAttribute("Espera") then
+			return
+		end
+		model:SetAttribute("Espera", nil)
+		table.insert(heavy, work)
+		if #heavy == 1 then -- ninguem trabalhando na fila
+			task.spawn(function()
+				while heavy[1] do
+					heavy[1]()
+					task.wait(0.2)
+					table.remove(heavy, 1)
+				end
+			end)
+		end
+	end
+	model:GetAttributeChangedSignal("Pedida"):Connect(ask)
+	ask()
+end
 -- cada modelo na sua tarefa: quase todo o tempo e espera do Roblox, entao juntos levam metade. Pronta = ja se pode copiar
-for _, handle in ReplicatedStorage:WaitForChild("ArmasModelos"):GetChildren() do
-	task.spawn(function()
+local weapons = ReplicatedStorage:WaitForChild("ArmasModelos")
+for _, handle in weapons:GetChildren() do
+	local function make()
 		rearm(handle, handle.Name)
 		handle:SetAttribute("Pronta", true)
-	end)
+	end
+	if table.find(Armas.PESADAS, handle.Name) then
+		onDemand(handle, make)
+	else
+		task.spawn(make)
+	end
+end
+-- quem ganha uma arma da colecao ja a encontra pronta na mochila
+local function follow(player: Player)
+	for _, name in Armas.PESADAS do
+		local function won()
+			local model = weapons:FindFirstChild(name)
+			if model and player:GetAttribute("Tem_" .. name) then
+				model:SetAttribute("Pedida", true)
+			end
+		end
+		player:GetAttributeChangedSignal("Tem_" .. name):Connect(won)
+		won()
+	end
+end
+Players.PlayerAdded:Connect(follow)
+for _, player in Players:GetPlayers() do
+	follow(player)
 end
 
--- as armaduras; enquanto uma nao fica pronta, Mochila espera por ela. Os conjuntos completos sao pesados (memoria e
--- tempo): cada um so e feito quando alguem ganha o item (Mochila marca Pedida), um de cada vez
+-- as armaduras; enquanto uma nao fica pronta, Mochila espera por ela (e marca Pedida nos conjuntos completos, que sao pesados)
 local Armaduras = require(ServerStorage:WaitForChild("ModelosArmaduras") :: ModuleScript) :: any
-local heavy: { Instance } = {}
 local function remake(model: Instance)
 	local ok, why = pcall(Armaduras.montar, model)
 	if not ok then
@@ -67,25 +111,9 @@ local function remake(model: Instance)
 end
 for _, model in ReplicatedStorage:WaitForChild("ArmadurasModelos"):GetChildren() do
 	if table.find(Armaduras.PESADAS, model.Name) then
-		model:SetAttribute("Espera", true)
-		local function ask()
-			if not model:GetAttribute("Pedida") or not model:GetAttribute("Espera") then
-				return
-			end
-			model:SetAttribute("Espera", nil)
-			table.insert(heavy, model)
-			if #heavy == 1 then -- ninguem trabalhando na fila
-				task.spawn(function()
-					while heavy[1] do
-						remake(heavy[1])
-						task.wait(0.2)
-						table.remove(heavy, 1)
-					end
-				end)
-			end
-		end
-		model:GetAttributeChangedSignal("Pedida"):Connect(ask)
-		ask()
+		onDemand(model, function()
+			remake(model)
+		end)
 	else
 		task.spawn(remake, model)
 	end

@@ -24,6 +24,7 @@ local STYLES: { [string]: Style } = {
 	Geada = { cor = rgb(128, 214, 255), paleta = "lamina", halo = 1.2, taxa = 6, tamanho = 0.15, sobe = -1.4, nevoa = rgb(206, 236, 255), ritmo = 1.3 },
 	Lanca = { cor = rgb(96, 214, 255), paleta = "lamina", halo = 1.1, taxa = 3, tamanho = 0.14, sobe = 0, nevoa = rgb(214, 240, 255), ritmo = 2 },
 	Machado = { cor = rgb(255, 176, 48), paleta = "selo", halo = 1.9, taxa = 7, tamanho = 0.16, sobe = 3.2, ritmo = 1.1 },
+	Minguante = { cor = rgb(146, 66, 255), paleta = "vortice", halo = 1.5, taxa = 7, tamanho = 0.17, sobe = 1.4, nevoa = rgb(52, 24, 104), ritmo = 1 },
 	Cajado = { cor = rgb(255, 46, 74), paleta = "ruina", halo = 2.8, taxa = 8, tamanho = 0.16, sobe = 0.8, ritmo = 1.4, giro = 1.5 },
 	Astral = { cor = rgb(255, 196, 84), paleta = "astral", halo = 2.9, taxa = 8, tamanho = 0.2, sobe = -0.8, ritmo = 1.2, giro = 1.8 },
 	Necromante = { cor = rgb(90, 255, 150), paleta = "alma", halo = 1.4, taxa = 9, tamanho = 0.15, sobe = 2, nevoa = rgb(70, 190, 120), ritmo = 0.9 },

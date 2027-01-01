@@ -1,5 +1,5 @@
 --!strict
--- O poder de cada armadura (campo `poder` da couraca, em Itens). Combate avisa o que aconteceu com a pessoa (deu dash, acertou,
+-- O poder de cada armadura (campo `poder` da couraca, em Itens) e de cada arma da colecao (`poder` em Armas.ESCONDIDAS). Combate avisa o que aconteceu com a pessoa (deu dash, acertou,
 -- levou um golpe) e o poder responde com dano, cura ou protecao. O que aparece na tela e de PoderesVisual, no cliente.
 -- Um golpe de poder leva `eco`: ele nao dispara outro poder.
 -- Destino: ServerScriptService
@@ -240,6 +240,45 @@ function HURT.remendo(player, root, damage)
 		return 0
 	end
 	return nil
+end
+
+---------------------------------------------------------------- as armas: chamado a cada alvo que o combo acerta, antes do dano
+
+local WEAPON: { [string]: (Player, any, Vector3, boolean) -> () } = {}
+
+-- Minguante: cada acerto acende uma fase da lua sobre o alvo (ate tres); o ultimo golpe a derruba, e a cheia estoura em volta
+local moons: { [any]: { count: number, till: number } } = setmetatable({}, { __mode = "k" }) :: any
+function WEAPON.lua(player, target, look, last)
+	local m, now = moons[target], os.clock()
+	local count = if m and now < m.till then m.count else 0
+	if not last then
+		count = math.min(3, count + 1)
+		moons[target] = { count = count, till = now + 5.4 }
+		show(player, "lua", target.model, count)
+	elseif count > 0 then
+		moons[target] = nil
+		show(player, "luaEstoura", target.model, count)
+		task.wait(0.2)
+		if not target.root.Parent then
+			return
+		end
+		local at, full = target.root.Position, count == 3
+		game_.strike(player, look, target, blow(28, 8 * count, if full then 26 else 12, if full then 30 else 0, if full then 4 else 3))
+		if full then
+			for _, other in around(at, 10) do
+				if other ~= target then
+					local away = (other.root.Position - at) * FLAT
+					game_.strike(player, if away.Magnitude > 0.3 then away.Unit else look, other, blow(28, 14, 30))
+				end
+			end
+		end
+	end
+end
+
+function Poderes.arma(player: Player, name: string, target: any, look: Vector3, last: boolean)
+	if WEAPON[name] and not target.dead and os.clock() >= target.downUntil and not target.model:GetAttribute("Dormindo") then
+		task.spawn(WEAPON[name], player, target, look, last)
+	end
 end
 
 ---------------------------------------------------------------- o que Combate chama

@@ -19,6 +19,12 @@ local Montanha = {}
 
 local FLAT, UP, TAU = Vector3.new(1, 0, 1), Vector3.yAxis, math.pi * 2
 local WHITE, EMBER = Color3.new(1, 1, 1), Color3.fromRGB(255, 132, 44)
+-- a brasa das rachaduras acompanha a cor da arma; cada habilidade chama hue() antes de criar as pecas e guarda o nome da paleta
+local function hue(character: Instance?): string
+	local palette = Ataques.tom(character, "selo")
+	EMBER = if palette == "selo" then Color3.fromRGB(255, 132, 44) else Ataques.CORES[palette]
+	return palette
+end
 local STONES = { Color3.fromRGB(126, 118, 114), Color3.fromRGB(104, 97, 98), Color3.fromRGB(148, 138, 130) }
 local random = Random.new()
 
@@ -105,6 +111,7 @@ local BLOCK_AT, BLOCK_HIGH, BLOCK_REACH, BLOCK_SPEED = 5, 2.8, 42, 70 -- alcance
 -- o machado crava (0.2), faz alavanca e o bloco sai do chao
 function Montanha.alavanca(character: Model, duration: number): () -> ()
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart
+	local tint = hue(character)
 	local stopGlow = Ataques.carga("selo", 2.4)(character, duration)
 	local floor = util.groundY(root)
 	local anchor = newAnchor(root.CFrame)
@@ -122,7 +129,7 @@ function Montanha.alavanca(character: Model, duration: number): () -> ()
 			bitten = true
 			local at = ahead(root) * Vector3.new(0, 0, -BLOCK_AT)
 			spot = CFrame.lookAt(Vector3.new(at.X, floor, at.Z), Vector3.new(at.X, floor, at.Z) + root.CFrame.LookVector * FLAT)
-			Ataques.pancada(spot.Position + UP * 0.1, 5, "selo")
+			Ataques.pancada(spot.Position + UP * 0.1, 5, tint)
 		end
 		local rise = smooth((t - 0.28) / (duration - 0.28))
 		local on = if bitten and not stoppedAt then 1 else 0
@@ -141,6 +148,7 @@ function Montanha.alavanca(character: Model, duration: number): () -> ()
 	end
 end
 function Montanha.bloco(root: BasePart)
+	local tint = hue(root.Parent)
 	local frame = ahead(root)
 	local look, floor = frame.LookVector, util.groundY(root)
 	local target: BasePart? = Falcao.naLinha(root, look, BLOCK_REACH)
@@ -148,14 +156,14 @@ function Montanha.bloco(root: BasePart)
 	local from = Vector3.new(start.X, floor + BLOCK_HIGH, start.Z)
 	local anchor = newAnchor(CFrame.new(from))
 	local boulder = newBoulder(anchor, 4.2)
-	local tails = { Energia.peca(anchor, "tubo", "tubo_selo"), Energia.peca(anchor, "tubo", "tubo_sombra") }
-	local flare = Energia.peca(anchor, "plano", "estouro_selo")
+	local tails = { Energia.peca(anchor, "tubo", "tubo_" .. tint), Energia.peca(anchor, "tubo", "tubo_sombra") }
+	local flare = Energia.peca(anchor, "plano", "estouro_" .. tint)
 	local rings = {}
 	for i = 1, 3 do
 		rings[i] = Energia.peca(anchor, "plano", "anel_fumaca")
 	end
 	anchor.Parent = workspace
-	Ataques.pancada(Vector3.new(from.X, floor + 0.1, from.Z), 6, "selo")
+	Ataques.pancada(Vector3.new(from.X, floor + 0.1, from.Z), 6, tint)
 	local goal = from + look * (BLOCK_REACH - BLOCK_AT) - UP * (BLOCK_HIGH - 1)
 	local arrive = math.max(0.08, (if target then ((target.Position - root.Position) * FLAT).Magnitude else BLOCK_REACH) / BLOCK_SPEED)
 	local broken = false
@@ -182,7 +190,7 @@ function Montanha.bloco(root: BasePart)
 		if u >= 1 and not broken then
 			broken = true
 			shatter(goal, floor, 34, 1.7, look * 14, true)
-			Ataques.pancada(if target then goal else Vector3.new(goal.X, floor + 0.1, goal.Z), 7, "selo")
+			Ataques.pancada(if target then goal else Vector3.new(goal.X, floor + 0.1, goal.Z), 7, tint)
 		end
 	end)
 	task.delay(arrive + 0.55, anchor.Destroy, anchor)
@@ -190,6 +198,7 @@ end
 
 -- Rachadura: corre em linha reta, com lascas de pedra que levantam dos dois lados. Abertura da Mordaca e do Juizo.
 local function crack(root: BasePart, reach: number, speed: number, size: number): () -> ()
+	local tint = hue(root.Parent)
 	local frame = ahead(root)
 	local look, floor = frame.LookVector, util.groundY(root) + 0.06
 	local target: BasePart? = Falcao.naLinha(root, look, reach)
@@ -202,7 +211,7 @@ local function crack(root: BasePart, reach: number, speed: number, size: number)
 	local count = math.max(2, math.ceil(span / 4))
 	for i = 1, count do
 		joints[i + 1] = line * Vector3.new(if i == count then 0 else rnd(-0.9, 0.9), 0, -span * i / count)
-		bolts[i] = { Energia.raio(anchor, "sombra"), Energia.raio(anchor, "selo") }
+		bolts[i] = { Energia.raio(anchor, "sombra"), Energia.raio(anchor, tint) }
 	end
 	local shards = {}
 	for i = 1, math.floor(span / 1.1) do
@@ -210,7 +219,7 @@ local function crack(root: BasePart, reach: number, speed: number, size: number)
 		local s = size * rnd(0.6, 1.2)
 		shards[i] = { part = block(anchor, Vector3.new(s * 0.9, s * 1.7, s * 0.5), stone()), far = i * 1.1, off = CFrame.new(side * rnd(0.4, 0.9), 0, 0) * CFrame.Angles(rnd(-0.3, 0.3), rnd(-0.6, 0.6), -side * rnd(0.3, 0.7)), tall = s * 1.7 }
 	end
-	local head = Energia.peca(anchor, "plano", "estouro_selo")
+	local head = Energia.peca(anchor, "plano", "estouro_" .. tint)
 	local light = util.newLight(anchor, EMBER, 16)
 	anchor.Parent = workspace
 	local total = span / speed + 1
@@ -240,7 +249,7 @@ local function crack(root: BasePart, reach: number, speed: number, size: number)
 end
 function Montanha.pisada(root: BasePart)
 	local at = ahead(root) * Vector3.new(0.5, 0, -2)
-	Ataques.pancada(Vector3.new(at.X, util.groundY(root) + 0.1, at.Z), 4, "selo")
+	Ataques.pancada(Vector3.new(at.X, util.groundY(root) + 0.1, at.Z), 4, hue(root.Parent))
 	crack(root, 30, 80, 0.9)
 end
 function Montanha.fenda(root: BasePart): () -> ()
@@ -315,6 +324,8 @@ end
 local BANDS = { { 4.6, 2.8, 0.16, 2.6 }, { 4.5, 1.9, 0.4, 2.1 }, { 4.9, 0.7, 0.9, 2.3 }, { 5.5, 0.14, 0.9, 3 }, { 3.5, 0.2, 0.8, 1.8 } }
 local COLD = Color3.fromRGB(150, 146, 150)
 function Montanha.moinho(root: BasePart)
+	local tint = hue(root.Parent)
+	local ember = EMBER
 	local weapon = root.Parent and root.Parent:FindFirstChild("Espada")
 	if not weapon or not weapon:IsA("BasePart") then
 		return
@@ -324,7 +335,7 @@ function Montanha.moinho(root: BasePart)
 	for i in BANDS do
 		arcs[i] = base.newArc(anchor, 8, false)
 	end
-	local strokes = { Energia.peca(anchor, "arco", "fita_sombra"), Energia.peca(anchor, "arco", "fita_selo"), Energia.peca(anchor, "arco", "fita_selo") }
+	local strokes = { Energia.peca(anchor, "arco", "fita_sombra"), Energia.peca(anchor, "arco", "fita_" .. tint), Energia.peca(anchor, "arco", "fita_" .. tint) }
 	local sparks = {}
 	for i = 1, 30 do
 		sparks[i] = { s = util.newStreak(anchor, if i % 3 == 0 then WHITE else EMBER, EMBER), phase = rnd(0, 1), tilt = rnd(-0.2, 0.8), width = rnd(0.06, 0.16) }
@@ -341,7 +352,7 @@ function Montanha.moinho(root: BasePart)
 		local head = math.atan2(-tip.Z, tip.X)
 		local heat = smooth(t / 0.9)
 		local live = smooth(t / 0.08) * (1 - smooth((t - 1) / 0.25))
-		local color = COLD:Lerp(EMBER, heat)
+		local color = COLD:Lerp(ember, heat)
 		local center = root.Position + UP * math.clamp(tip.Y, -1.5, 2)
 		anchor.CFrame = CFrame.fromMatrix(center, Vector3.xAxis, -Vector3.zAxis)
 		for i, b in BANDS do
@@ -376,7 +387,7 @@ function Montanha.moinho(root: BasePart)
 		if t >= 0.95 and not ended then
 			ended = true
 			local at = ahead(root) * Vector3.new(0, 0, -4)
-			Ataques.pancada(Vector3.new(at.X, floor + 0.1, at.Z), 8, "selo")
+			Ataques.pancada(Vector3.new(at.X, floor + 0.1, at.Z), 8, tint)
 		end
 	end)
 	task.delay(1.55, anchor.Destroy, anchor)

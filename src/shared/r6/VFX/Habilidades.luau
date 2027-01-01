@@ -19,7 +19,7 @@ local Eclipse, Vortice, Ruina = load("EfeitosEclipse"), load("EfeitosVortice"), 
 local Selo, Laminas = load("EfeitosSelo"), load("EfeitosLaminas")
 local Ataques, Cova, Ceu = load("EfeitosArmas"), load("EfeitosCova"), load("EfeitosCeu")
 local Falcao, Montanha, Adagas = load("EfeitosFalcao"), load("EfeitosMontanha"), load("EfeitosAdagas")
-local Geada = load("EfeitosGeada")
+local Geada, Foice = load("EfeitosGeada"), load("EfeitosFoice")
 
 export type Opening = { solta: number, volta: number, somCarga: string, somSolta: string, lancar: (BasePart) -> (() -> ()) }
 export type Mark = { em: number, som: string, noAlvo: boolean?, tremor: number?, quadro: boolean? }
@@ -133,6 +133,26 @@ local Habilidades: { [string]: Skill } = {
 		},
 		carregar = Montanha.juizo,
 		soltar = Montanha.partir,
+	},
+	-- Minguante, a foice: a final
+	NoiteCheia = {
+		carga = 5, volta = 1.5, recarga = 20, erro = 5, somCarga = "trava", somSolta = "estilhaca", tremor = 3.6,
+		abertura = {
+			solta = 0.34, volta = 0.35, somCarga = "cargaFaca", somSolta = "corteFacaForte",
+			lancar = Foice.lancar,
+		},
+		marcas = {
+			{ em = 0.5, som = "cargaAlma" },
+			{ em = 1.32, som = "corteForte", tremor = 0.8 }, { em = 1.67, som = "corteForte", tremor = 0.9 },
+			{ em = 2.02, som = "corteForte", tremor = 1 }, { em = 2.37, som = "machado", tremor = 1.4 },
+			{ em = 2.76, som = "furacao", tremor = 1 },
+			{ em = 3, som = "laminaCresce" },
+			{ em = 4.1, som = "dash" },
+			{ em = 4.38, som = "luaBranca", tremor = 2.6, quadro = true },
+			{ em = 4.86, som = "aviso" },
+		},
+		carregar = Foice.noite,
+		soltar = Foice.partir,
 	},
 	-- adagas: X que voa; anel de facas; facas com fios prendem por 3 s; clones cruzam o alvo; e a final
 	CruzRubra = {

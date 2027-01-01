@@ -29,6 +29,8 @@ local PALETAS: { [string]: { Color3 } } = {
 	planeta_gas = { Color3.fromRGB(112, 48, 26), Color3.fromRGB(184, 96, 48), Color3.fromRGB(226, 162, 98), Color3.fromRGB(246, 220, 176), Color3.fromRGB(255, 246, 226) },
 	planeta_lua = { Color3.fromRGB(40, 22, 72), Color3.fromRGB(92, 60, 150), Color3.fromRGB(150, 112, 206), Color3.fromRGB(226, 206, 255) },
 	planeta_lava = { Color3.fromRGB(16, 10, 14), Color3.fromRGB(58, 26, 26), Color3.fromRGB(190, 40, 12), Color3.fromRGB(255, 138, 30), Color3.fromRGB(255, 236, 150) },
+	planeta_lunar = { Color3.fromRGB(92, 64, 156), Color3.fromRGB(172, 146, 226), Color3.fromRGB(226, 212, 255), Color3.fromRGB(255, 251, 255) },
+	luar = { Color3.fromRGB(44, 14, 110), Color3.fromRGB(146, 84, 255), Color3.fromRGB(232, 216, 255), Color3.fromRGB(255, 255, 255) },
 	aneis = { Color3.fromRGB(120, 84, 70), Color3.fromRGB(214, 176, 130), Color3.fromRGB(255, 244, 220) },
 	fumaca = { Color3.fromRGB(120, 112, 140), Color3.fromRGB(190, 182, 210), Color3.fromRGB(245, 240, 255) },
 }
@@ -154,6 +156,37 @@ local function lava(u: number, v: number): (number, number)
 	local crack = clamp(1 - math.abs(nuvem(x * 1.9, y * 1.9 + 7, z * 1.9)) * 7, 0, 1)
 	local pool = smooth((nuvem(x * 1.3 + 30, y * 1.3, z * 1.3) - 0.28) / 0.16)
 	return 0.2 + 0.25 * nuvem(x * 6, y * 6, z * 6) + 0.8 * math.max(crack ^ 1.5, pool * 0.8), 1
+end
+-- Fases da lua, para a foice: disco escuro com a parte acesa crescendo da direita (0 = nova, 4 = cheia) e o brilho em volta
+local function fase(k: number): Pintura
+	local edge, R = ({ 0.45, 0, -0.5, -1.1 })[k] or 1.1, 0.6
+	return function(u, v)
+		local x, y = u * 2 - 1, v * 2 - 1
+		local r = math.sqrt(x * x + y * y)
+		if r >= R then
+			return 0.34, math.exp(-(r - R) * 7) * (0.16 + 0.12 * k) * smooth((1 - r) / 0.25)
+		end
+		local lit = smooth((x - edge * math.sqrt(R * R - y * y)) / 0.05)
+		local rim = smooth((r - R + 0.06) / 0.04)
+		return lit * (0.74 + 0.42 * nuvem(x * 3.2, y * 3.2, 1.5)) + (1 - lit) * (0.05 + 0.4 * rim), (0.8 + 0.2 * lit) * smooth((R - r) / 0.02)
+	end
+end
+-- meia-lua de luz com pinceladas; a barriga fica para a esquerda
+local function minguante(u: number, v: number): (number, number)
+	local x, y = u * 2 - 1, v * 2 - 1
+	local a, b = 0.9 - math.sqrt(x * x + y * y), math.sqrt((x - 0.36) ^ 2 + y * y) - 0.8
+	if a < 0 or b < 0 then
+		return 0.3, 0.4 * math.exp(math.min(a, b) * 16) * smooth((1 - math.max(math.abs(x), math.abs(y))) / 0.08)
+	end
+	local f, turn = a / (a + b), math.atan2(y, -x)
+	local streak = clamp(1 - math.abs(noise(turn * 1.3, f * 9, 4) + 0.4 * noise(turn * 3, f * 22, 9)) * 3.2, 0, 1)
+	local body = (1 - f) ^ 1.5
+	return body + 0.45 * streak * (1 - f), clamp(0.18 + body + 0.5 * streak * (1 - 0.6 * f), 0, 1) * smooth(math.min(a, b) / 0.03)
+end
+-- luz redonda e macia, sem raios
+local function brilho(u: number, v: number): (number, number)
+	local r = math.sqrt((u * 2 - 1) ^ 2 + (v * 2 - 1) ^ 2)
+	return 0.2 + 0.8 * math.exp(-r * r * 14), clamp(1 - r, 0, 1) ^ 2
 end
 -- u vai da borda de dentro para a de fora
 local function aneis(u: number, v: number): (number, number)
@@ -333,6 +366,13 @@ local function buildAll()
 		local x, y, z = esfera(f, g)
 		return { at = Vector3.new(x, y, z) * 0.5, uv = Vector2.new(f, g), alpha = 1 }
 	end)
+	for k = 1, 2 do -- as duas metades da mesma bola (x > 0 e x < 0, de frente), para quando ela se parte
+		build("meia" .. k, 18, 20, Vector2.zero, function(f, g)
+			local u = (k - 1) * 0.5 + f * 0.5
+			local x, y, z = esfera(u, g)
+			return { at = Vector3.new(z, y, -x) * 0.5, uv = Vector2.new(u, g), alpha = 1 }
+		end)
+	end
 	build("disco", 48, 1, Vector2.zero, function(f, g)
 		local radius = 0.3 + 0.2 * g
 		return { at = Vector3.new(math.cos(f * TAU) * radius, 0, math.sin(f * TAU) * radius), uv = Vector2.new(g, f), alpha = 1 }
@@ -392,6 +432,11 @@ function Energia.preparar()
 			texturas["estrela_" .. name] = paint(128, 128, PALETAS[name], estrela)
 		end
 		texturas.anel_fumaca = paint(512, 512, PALETAS.fumaca, anel)
+		for k = 0, 4 do
+			texturas["fase_" .. k] = paint(128, 128, PALETAS.luar, fase(k))
+		end
+		texturas.corte_lua = paint(256, 256, PALETAS.luar, minguante)
+		texturas.brilho_lua, texturas.brilho_sombra = paint(128, 128, PALETAS.luar, brilho), paint(128, 128, PALETAS.sombra, brilho)
 		manter()
 	end)
 	Energia.pronta = ok
@@ -399,8 +444,8 @@ function Energia.preparar()
 		warn("Energia: texturas indisponiveis, efeitos simplificados:", problem)
 		return
 	end
-	-- os planetas so aparecem nas skills do cajado: ficam por ultimo
-	for name, fn in { planeta_mar = mar, planeta_gas = gas, planeta_lua = lua(), planeta_lava = lava } do
+	-- os planetas so aparecem em habilidades finais: ficam por ultimo
+	for name, fn in { planeta_mar = mar, planeta_gas = gas, planeta_lua = lua(), planeta_lunar = lua(), planeta_lava = lava } do
 		texturas[name] = paint(384, 192, PALETAS[name], fn)
 	end
 	texturas.aneis = paint(256, 32, PALETAS.aneis, aneis)

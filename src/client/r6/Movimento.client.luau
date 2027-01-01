@@ -96,6 +96,9 @@ for _, name in Armas.ORDEM do
 	end
 end
 for _, hidden in Armas.ESCONDIDAS do
+	if hidden.porte then
+		carries[hidden] = load(hidden.porte)
+	end
 	for _, blow in hidden.combo or {} do
 		slashes[blow.anim] = load(blow.anim)
 	end
@@ -105,7 +108,7 @@ local skillTracks: { [string]: AnimationTrack } = {}
 for name in SKILLS do
 	skillTracks[name] = load(name)
 end
-local openingTracks = { Ruina = load("RuinaRaio"), Cortejo = load("CortejoAbre"), FimDoCeu = load("CeuAbre"), QuedaDoFalcao = load("FalcaoAbre"), JuizoDaMontanha = load("MontanhaAbre"), SeteSombras = load("SombrasAbre"), AsasDoInverno = load("AsasAbre") }
+local openingTracks = { Ruina = load("RuinaRaio"), Cortejo = load("CortejoAbre"), FimDoCeu = load("CeuAbre"), QuedaDoFalcao = load("FalcaoAbre"), JuizoDaMontanha = load("MontanhaAbre"), SeteSombras = load("SombrasAbre"), AsasDoInverno = load("AsasAbre"), NoiteCheia = load("NoiteAbre") }
 local skillTwo = { Eclipse = load("EclipseDuas"), Vortice = load("VorticeDuas"), Laminas = load("LaminasDuas"), Ruina = load("RuinaDuas") } -- com as duas maos
 local openingTwo = { Ruina = load("RuinaRaioDuas") }
 local function usesBoth(): boolean
@@ -216,8 +219,11 @@ local HAND_AT = 0.22 -- quando a mao chega ao cabo, nas animacoes Sacar e Guarda
 local drawToken = 0
 
 local function updateCarry()
+	local style = (character:GetAttribute("Estilo") :: string?) or ""
+	local hidden = Armas.ESCONDIDAS[style]
+	local holding = if hidden and hidden.porte and table.find(weapon.estilos or {}, style) then hidden else weapon
 	for owner, track in carries do
-		if owner == weapon and grip.Enabled then
+		if owner == holding and grip.Enabled then
 			if not track.IsPlaying then
 				track:Play(0.15)
 			end
@@ -724,7 +730,10 @@ table.insert(connections, action("Guardar").Pressed:Connect(function()
 		setDrawn(stance == unarmed)
 	end
 end))
-table.insert(connections, character:GetAttributeChangedSignal("Estilo"):Connect(regrip))
+table.insert(connections, character:GetAttributeChangedSignal("Estilo"):Connect(function()
+	regrip()
+	updateCarry()
+end))
 regrip()
 table.insert(connections, character:GetAttributeChangedSignal("FeridoEm"):Connect(onHurt))
 table.insert(connections, RunService.PreAnimation:Connect(updateGait))
