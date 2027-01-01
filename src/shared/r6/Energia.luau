@@ -1,4 +1,5 @@
 --!strict
+--!native
 -- Energia com detalhe para os VFX: texturas pintadas por codigo (fios, raios, estouros, aneis de fumaca)
 -- aplicadas em malhas, com a textura correndo pela superficie. Nenhuma imagem externa.
 -- Beam nao aceita EditableImage; MeshPart.TextureContent aceita.
@@ -13,16 +14,22 @@ local Energia = { pronta = false }
 local TAU = math.pi * 2
 local noise, clamp = math.noise, math.clamp
 
--- fundo, meio e nucleo de cada paleta
+-- fundo, meio e nucleo de cada paleta (os planetas usam mais cores)
 local PALETAS: { [string]: { Color3 } } = {
 	eclipse = { Color3.fromRGB(105, 0, 150), Color3.fromRGB(255, 55, 185), Color3.fromRGB(255, 245, 253) },
 	vortice = { Color3.fromRGB(84, 34, 190), Color3.fromRGB(176, 112, 255), Color3.fromRGB(252, 246, 255) },
 	ruina = { Color3.fromRGB(120, 0, 34), Color3.fromRGB(255, 42, 62), Color3.fromRGB(255, 246, 240) },
+	brasa = { Color3.fromRGB(118, 16, 0), Color3.fromRGB(255, 92, 24), Color3.fromRGB(255, 240, 214) },
 	selo = { Color3.fromRGB(150, 70, 0), Color3.fromRGB(255, 184, 40), Color3.fromRGB(255, 252, 226) },
 	lamina = { Color3.fromRGB(0, 70, 140), Color3.fromRGB(70, 205, 255), Color3.fromRGB(244, 254, 255) },
 	astral = { Color3.fromRGB(30, 40, 150), Color3.fromRGB(255, 196, 84), Color3.fromRGB(255, 250, 232) },
 	alma = { Color3.fromRGB(0, 84, 50), Color3.fromRGB(60, 240, 140), Color3.fromRGB(240, 255, 246) },
 	sombra = { Color3.fromRGB(6, 0, 14), Color3.fromRGB(26, 4, 44), Color3.fromRGB(150, 40, 200) },
+	planeta_mar = { Color3.fromRGB(34, 78, 190), Color3.fromRGB(60, 132, 236), Color3.fromRGB(130, 214, 246), Color3.fromRGB(226, 206, 146), Color3.fromRGB(112, 176, 92), Color3.fromRGB(74, 134, 76), Color3.fromRGB(150, 140, 126), Color3.fromRGB(246, 250, 255) },
+	planeta_gas = { Color3.fromRGB(112, 48, 26), Color3.fromRGB(184, 96, 48), Color3.fromRGB(226, 162, 98), Color3.fromRGB(246, 220, 176), Color3.fromRGB(255, 246, 226) },
+	planeta_lua = { Color3.fromRGB(40, 22, 72), Color3.fromRGB(92, 60, 150), Color3.fromRGB(150, 112, 206), Color3.fromRGB(226, 206, 255) },
+	planeta_lava = { Color3.fromRGB(16, 10, 14), Color3.fromRGB(58, 26, 26), Color3.fromRGB(190, 40, 12), Color3.fromRGB(255, 138, 30), Color3.fromRGB(255, 236, 150) },
+	aneis = { Color3.fromRGB(120, 84, 70), Color3.fromRGB(214, 176, 130), Color3.fromRGB(255, 244, 220) },
 	fumaca = { Color3.fromRGB(120, 112, 140), Color3.fromRGB(190, 182, 210), Color3.fromRGB(245, 240, 255) },
 }
 
@@ -100,6 +107,61 @@ local function estrela(u: number, v: number): (number, number)
 	return arms + core + halo * 0.5, clamp(arms * 1.2 + core + halo, 0, 1)
 end
 
+-- Planetas: u da a volta e v vai de um polo ao outro. O ruido e lido na esfera, entao nao ha emenda.
+local function nuvem(x: number, y: number, z: number): number
+	return noise(x, y, z) + 0.5 * noise(x * 2.1, y * 2.1, z * 2.1 + 5) + 0.25 * noise(x * 4.3, y * 4.3 + 9, z * 4.3) + 0.12 * noise(x * 8.7 + 3, y * 8.7, z * 8.7)
+end
+local function esfera(u: number, v: number): (number, number, number)
+	local a, b = u * TAU, v * math.pi
+	return math.sin(b) * math.cos(a), math.cos(b), math.sin(b) * math.sin(a)
+end
+local function mar(u: number, v: number): (number, number)
+	local x, y, z = esfera(u, v)
+	local land = nuvem(x * 1.6 + 4, y * 1.6, z * 1.6) + 0.04
+	local heat = if land < 0 then clamp(0.28 + land * 0.9, 0, 0.28) else 0.42 + clamp(land * 0.75, 0, 0.4)
+	heat = math.max(heat, smooth((math.abs(y) + 0.12 * nuvem(x * 3, y * 3, z * 3) - 0.82) / 0.06)) -- gelo nos polos
+	local cloud = smooth((nuvem(x * 1.9 + 20, y * 4.4, z * 1.9) - 0.1) / 0.24)
+	return heat + (1 - heat) * cloud * 0.9, 1
+end
+local function gas(u: number, v: number): (number, number)
+	local x, y, z = esfera(u, v)
+	local swirl = nuvem(x * 2.2, y * 5, z * 2.2)
+	local band = 0.5 + 0.34 * math.sin(y * 17 + swirl * 2.6) + 0.16 * math.sin(y * 41 + swirl * 4)
+	local du, dv = (u - 0.3) * 2.3, (v - 0.62) * 3.4 -- a tempestade
+	local eye = math.sqrt(du * du + dv * dv)
+	local storm = smooth((0.3 - eye) / 0.06)
+	return band * (1 - storm) + storm * (0.12 + 0.3 * math.abs(math.sin(eye * 34 + swirl * 2))), 1
+end
+local function lua(): Pintura
+	local random, holes = Random.new(8), {}
+	for i = 1, 34 do
+		holes[i] = { at = random:NextUnitVector(), size = 0.07 + 0.3 * random:NextNumber() ^ 2.4 }
+	end
+	return function(u, v)
+		local x, y, z = esfera(u, v)
+		local at, heat = Vector3.new(x, y, z), 0.52 + 0.42 * nuvem(x * 2.4, y * 2.4, z * 2.4)
+		for _, hole in holes do
+			local r = (at - hole.at).Magnitude / hole.size
+			if r < 1.5 then -- fundo escuro e borda clara
+				heat += 0.34 * math.exp(-((r - 1) * 6) ^ 2) - 0.3 * smooth((0.95 - r) / 0.25)
+			end
+		end
+		return heat, 1
+	end
+end
+local function lava(u: number, v: number): (number, number)
+	local x, y, z = esfera(u, v)
+	local crack = clamp(1 - math.abs(nuvem(x * 1.9, y * 1.9 + 7, z * 1.9)) * 7, 0, 1)
+	local pool = smooth((nuvem(x * 1.3 + 30, y * 1.3, z * 1.3) - 0.28) / 0.16)
+	return 0.2 + 0.25 * nuvem(x * 6, y * 6, z * 6) + 0.8 * math.max(crack ^ 1.5, pool * 0.8), 1
+end
+-- u vai da borda de dentro para a de fora
+local function aneis(u: number, v: number): (number, number)
+	local grain = noise(u * 46, 3.3) + 0.6 * noise(u * 15, 8.1)
+	local gap = 1 - smooth(1 - math.abs(u - 0.62) / 0.05)
+	return 0.55 + 0.7 * grain, clamp(0.62 + grain * 0.9 + 0.1 * noise(u * 20, math.cos(v * TAU) * 3, math.sin(v * TAU) * 3), 0.05, 1) * gap * smooth(u / 0.06) * smooth((1 - u) / 0.1)
+end
+
 -- Atlas de 8 raios: tronco tremido, com halo e galhos que se abrem dele
 local BOLTS, BOLT_MESHES = 8, 3
 local FLICKER = 0.045 -- de quanto em quanto tempo os raios mudam de forma
@@ -150,26 +212,28 @@ local function makeBolts(): Pintura
 	end
 end
 
--- Cria a imagem em fatias, para nao travar um quadro.
+-- Cria a imagem em fatias de poucos milissegundos, para nao travar um quadro.
+local SLICE = 0.007
+local sliceStart = 0
 local function paint(width: number, height: number, palette: { Color3 }, fn: Pintura): Content
 	local pixels = buffer.create(width * height * 4)
-	local deep, mid, hot = palette[1], palette[2], palette[3]
+	local last = #palette - 1
 	for y = 0, height - 1 do
 		for x = 0, width - 1 do
 			local heat, alpha = fn((x + 0.5) / width, (y + 0.5) / height)
-			heat = clamp(heat, 0, 1)
-			local a, b, f = deep, mid, heat * 2
-			if heat > 0.5 then
-				a, b, f = mid, hot, heat * 2 - 1
-			end
+			local f = clamp(heat, 0, 1) * last
+			local step = math.min(math.floor(f), last - 1)
+			local a, b = palette[step + 1], palette[step + 2]
+			f -= step
 			local o = (y * width + x) * 4
 			buffer.writeu8(pixels, o, (a.R + (b.R - a.R) * f) * 255)
 			buffer.writeu8(pixels, o + 1, (a.G + (b.G - a.G) * f) * 255)
 			buffer.writeu8(pixels, o + 2, (a.B + (b.B - a.B) * f) * 255)
 			buffer.writeu8(pixels, o + 3, alpha * 255)
 		end
-		if y % 12 == 11 then
+		if os.clock() - sliceStart > SLICE then
 			task.wait()
+			sliceStart = os.clock()
 		end
 	end
 	local image = AssetService:CreateEditableImage({ Size = Vector2.new(width, height) })
@@ -264,6 +328,15 @@ local function buildAll()
 	build("plano", 1, 1, Vector2.zero, function(f, g)
 		return { at = Vector3.new(f - 0.5, 0.5 - g, 0), uv = Vector2.new(f, g), alpha = 1 }
 	end)
+	-- bola do planeta, e o disco dos aneis em volta dela
+	build("planeta", 36, 20, Vector2.new(0.04, 0), function(f, g)
+		local x, y, z = esfera(f, g)
+		return { at = Vector3.new(x, y, z) * 0.5, uv = Vector2.new(f, g), alpha = 1 }
+	end)
+	build("disco", 48, 1, Vector2.zero, function(f, g)
+		local radius = 0.3 + 0.2 * g
+		return { at = Vector3.new(math.cos(f * TAU) * radius, 0, math.sin(f * TAU) * radius), uv = Vector2.new(g, f), alpha = 1 }
+	end)
 	-- elo de corrente, comprido em Z; sem textura, pintado pela cor da peca
 	build("elo", 16, 6, Vector2.zero, function(f, g)
 		local a, b = f * TAU, g * TAU
@@ -291,14 +364,14 @@ function Energia.preparar()
 	local ok, problem = pcall(function()
 		buildAll()
 		local bolts = makeBolts()
-		for _, name in { "eclipse", "vortice", "sombra", "ruina", "selo", "lamina", "alma", "astral" } do
+		for _, name in { "eclipse", "vortice", "sombra", "ruina", "brasa", "selo", "lamina", "alma", "astral" } do
 			local palette = PALETAS[name]
 			texturas["fita_" .. name] = paint(512, 128, palette, fita)
 			texturas["tubo_" .. name] = paint(256, 256, palette, tubo)
 			texturas["raio_" .. name] = paint(512, 512, palette, bolts)
 			texturas["estouro_" .. name] = paint(256, 256, palette, estouro)
 		end
-		for _, name in { "eclipse", "vortice", "ruina", "selo", "lamina", "alma", "astral" } do
+		for _, name in { "eclipse", "vortice", "ruina", "brasa", "selo", "lamina", "alma", "astral" } do
 			texturas["estrela_" .. name] = paint(128, 128, PALETAS[name], estrela)
 		end
 		texturas.anel_fumaca = paint(512, 512, PALETAS.fumaca, anel)
@@ -306,7 +379,13 @@ function Energia.preparar()
 	Energia.pronta = ok
 	if not ok then
 		warn("Energia: texturas indisponiveis, efeitos simplificados:", problem)
+		return
 	end
+	-- os planetas so aparecem nas skills do cajado: ficam por ultimo
+	for name, fn in { planeta_mar = mar, planeta_gas = gas, planeta_lua = lua(), planeta_lava = lava } do
+		texturas[name] = paint(384, 192, PALETAS[name], fn)
+	end
+	texturas.aneis = paint(256, 32, PALETAS.aneis, aneis)
 end
 
 -- A textura so corre nas malhas que tem alguma peca em cena.
@@ -345,7 +424,7 @@ end
 
 -- Peca texturizada, invisivel ate receber alpha(). Exemplo: peca(ancora, "arco", "fita_vortice").
 function Energia.peca(parent: Instance, mesh: string, texture: string): MeshPart?
-	if not Energia.pronta then
+	if not Energia.pronta or not texturas[texture] then
 		return nil
 	end
 	local part = malhas[mesh].part:Clone()

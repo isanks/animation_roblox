@@ -18,7 +18,13 @@ local Ceu = {}
 
 local FLAT, UP, TAU = Vector3.new(1, 0, 1), Vector3.yAxis, math.pi * 2
 local GOLD, PALE = Color3.fromRGB(255, 205, 110), Color3.fromRGB(255, 244, 220)
-local PLANETS = { Color3.fromRGB(70, 104, 230), Color3.fromRGB(226, 138, 70), Color3.fromRGB(150, 92, 232), Color3.fromRGB(70, 190, 190) }
+-- pele = textura pintada em Energia; ar = cor da atmosfera
+local PLANETS = {
+	{ pele = "planeta_mar", ar = Color3.fromRGB(110, 190, 255), lua = true },
+	{ pele = "planeta_gas", ar = Color3.fromRGB(255, 190, 120), anel = true },
+	{ pele = "planeta_lua", ar = Color3.fromRGB(190, 140, 255), anel = true },
+	{ pele = "planeta_lava", ar = Color3.fromRGB(255, 96, 40), lua = true },
+}
 
 local function solid(parent: Instance, shape: Enum.PartType, size: Vector3, color: Color3, material: Enum.Material): Part
 	local p = Instance.new("Part")
@@ -28,16 +34,28 @@ local function solid(parent: Instance, shape: Enum.PartType, size: Vector3, colo
 	return p
 end
 
--- Planeta: bola com uma faixa clara e um anel de poeira.
-local function newPlanet(parent: Instance, color: Color3): (Vector3, number, number, number) -> ()
-	local ball = solid(parent, Enum.PartType.Ball, Vector3.one, color, Enum.Material.SmoothPlastic)
+-- Planeta: superficie pintada, atmosfera que acende na borda e, conforme o planeta, aneis ou uma lua.
+local function newPlanet(parent: Instance, kind: { pele: string, ar: Color3, anel: boolean?, lua: boolean? }): (Vector3, number, number, number) -> ()
+	local ball: BasePart = Energia.peca(parent, "planeta", kind.pele) or solid(parent, Enum.PartType.Ball, Vector3.one, kind.ar, Enum.Material.SmoothPlastic)
+	local air = solid(parent, Enum.PartType.Ball, Vector3.one, kind.ar, Enum.Material.ForceField)
 	local glow = Energia.peca(parent, "plano", "estouro_astral")
-	local ring = solid(parent, Enum.PartType.Cylinder, Vector3.one, color:Lerp(PALE, 0.5), Enum.Material.Neon)
+	local ring = if kind.anel then Energia.peca(parent, "disco", "aneis") else nil
+	local moon = if kind.lua then solid(parent, Enum.PartType.Ball, Vector3.one, Color3.fromRGB(196, 190, 184), Enum.Material.Slate) else nil
 	return function(at, size, turn, alpha)
-		ball.Size, ball.Position, ball.Transparency = Vector3.one * math.max(size, 0.05), at, 1 - alpha
-		ring.Size = Vector3.new(0.05, size * 1.9, size * 1.9)
-		ring.CFrame, ring.Transparency = CFrame.new(at) * CFrame.Angles(0.4, turn, 0.35) * CFrame.Angles(0, 0, math.pi / 2), 1 - 0.45 * alpha
-		face(glow, at, size * 2, turn, 0.35 * alpha)
+		size = math.max(size, 0.05)
+		local axis = CFrame.new(at) * CFrame.Angles(0.4, 0, 0.35)
+		local clear = if alpha > 0.97 then 0 else 1 - alpha
+		ball.Size, ball.CFrame, ball.Transparency = Vector3.one * size, axis * CFrame.Angles(0, turn * 0.35, 0), clear
+		air.Size, air.Position, air.Transparency = Vector3.one * size * 1.1, at, 1 - 0.75 * alpha
+		if ring then
+			show(ring, axis * CFrame.Angles(0, turn * 0.15, 0), Vector3.new(size * 2.5, 0.05, size * 2.5), alpha)
+		end
+		if moon then
+			local a = turn * 0.9
+			moon.Size, moon.Transparency = Vector3.one * size * 0.2, clear
+			moon.Position = axis * Vector3.new(math.cos(a) * size * 0.95, 0, math.sin(a) * size * 0.95)
+		end
+		face(glow, at, size * 2.1, turn * 0.2, 0.22 * alpha)
 	end
 end
 
@@ -143,16 +161,16 @@ function Ceu.bolha(model: Model)
 	end
 	local floor = util.groundY(body)
 	local anchor = newAnchor(CFrame.new(body.Position))
-	local shell = solid(anchor, Enum.PartType.Ball, Vector3.one, Color3.fromRGB(120, 180, 255), Enum.Material.ForceField)
-	local inner = solid(anchor, Enum.PartType.Ball, Vector3.one, Color3.fromRGB(150, 200, 255), Enum.Material.Glass)
-	local bands = { Energia.peca(anchor, "arco", "fita_lamina"), Energia.peca(anchor, "arco", "fita_astral") }
+	local shell = solid(anchor, Enum.PartType.Ball, Vector3.one, Color3.fromRGB(255, 176, 160), Enum.Material.ForceField)
+	local inner = solid(anchor, Enum.PartType.Ball, Vector3.one, Color3.fromRGB(255, 206, 196), Enum.Material.Glass)
+	local bands = { Energia.peca(anchor, "arco", "fita_ruina"), Energia.peca(anchor, "arco", "fita_astral") }
 	local shadow = Energia.peca(anchor, "plano", "anel_fumaca")
 	local motes, rocks = {}, {}
 	for i = 1, 9 do
 		motes[i] = { part = Energia.peca(anchor, "plano", "estrela_astral"), a = rnd(0, TAU), b = rnd(-1, 1), v = rnd(0.6, 1.6) }
 		rocks[i] = { part = util.rock(anchor), a = rnd(0, TAU), r = rnd(2, 4.5), v = rnd(0.8, 2) }
 	end
-	local light = util.newLight(anchor, Color3.fromRGB(130, 190, 255), 14)
+	local light = util.newLight(anchor, Color3.fromRGB(255, 170, 140), 14)
 	anchor.Parent = workspace
 	local health, hit = humanoid.Health, -10
 	local freeAt: number?, finished = nil, false
@@ -274,8 +292,8 @@ function Ceu.fim(character: Model, _duration: number, victim: BasePart?): () -> 
 		stars[i] = { part = solid(folder, Enum.PartType.Ball, Vector3.one * size, if i % 4 == 0 then GOLD else PALE, Enum.Material.Neon), at = Vector3.new(math.cos(a) * r, if i % 3 == 0 then 0.1 else rnd(1, 30), math.sin(a) * r), far = r }
 	end
 	local planets = {}
-	for i, color in PLANETS do
-		planets[i] = { move = newPlanet(folder, color), size = ({ 9, 5, 6.5, 3.5 })[i], home = ({ Vector3.new(-17, 13, -24), Vector3.new(14, 7, -19), Vector3.new(18, 21, -30), Vector3.new(-8, 23, -14) })[i], line = Vector3.new(0, 11 + i * 1.5, -FAR - 4 - i * 6) }
+	for i, kind in PLANETS do
+		planets[i] = { move = newPlanet(folder, kind), size = ({ 9, 5, 6.5, 3.5 })[i], home = ({ Vector3.new(-17, 13, -24), Vector3.new(14, 7, -19), Vector3.new(18, 21, -30), Vector3.new(-8, 23, -14) })[i], line = Vector3.new(0, 11 + i * 1.5, -FAR - 4 - i * 6) }
 	end
 	local hole = solid(folder, Enum.PartType.Ball, Vector3.one, Color3.new(), Enum.Material.SmoothPlastic)
 	local rim, spark = Energia.peca(anchor, "plano", "estouro_" .. tint), Energia.peca(anchor, "plano", "estrela_astral")

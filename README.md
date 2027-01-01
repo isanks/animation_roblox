@@ -5,7 +5,7 @@ Projeto de animação e desenvolvimento no Roblox. Para retomar o trabalho, come
 ## Pastas
 
 - `animations/r6/GeradorR6.luau`: monta o personagem R6, as seis armas, os esqueletos, o boneco de treino, os controles e as 111 animações (versão atual)
-- `animations/r6/ModelosArmas.luau`: o desenho liso das armas, feito com `Malhas`
+- `animations/r6/ModelosArmas.luau`: o desenho liso das armas, feito com `Malhas`. `ModelosArmasV1.luau` guarda a versão anterior; para voltar a uma arma, copie o bloco dela
 - `animations/r6/ModelosEsqueletos.luau`: o desenho liso dos seis esqueletos
 - `animations/r6/Malhas.luau`: cria as formas lisas por código (tubos, bolas, lâminas, panos). `src/server/r6/RefazMalhas.server.luau` as refaz quando o lugar é aberto, porque o arquivo `.rbxl` não as guarda
 - `src/client/r6`: scripts do R6: movimento, combo, skills, câmera, cena da Ruína (`Cena`), impacto dos golpes, barra de skills e `Vizinhos`, que mostra o que os outros jogadores fazem
@@ -138,11 +138,11 @@ Os esqueletos seguem o dono, atacam alvos a até 65 studs dele e se desfazem no 
 | Espada | Lua Partida: lâmina curva com um vão aceso e guarda em lua crescente | faíscas azuis ao longo do fio |
 | Lança | Asa de Falcão: folha longa e duas asas douradas | vento claro na ponta |
 | Machado | Rocha Viva: basalto lascado com brasa nas rachaduras | brasas que sobem e fumaça |
-| Cajado | Cristal do Céu: garras de madeira em volta de um cristal | lascas em órbita |
+| Cajado | Lua de Rubi: haste de laca vinho, lua dourada aberta e um orbe cor de vinho | gotas de rubi em órbita, luz vermelha |
 | Cajado Astral | lua aberta com uma estrela no meio | três pedras em órbita |
-| Necromante | Coroa: caveira coroada, costelas e manto rasgado | névoa de alma |
+| Necromante | Fera da Cova: crânio de fera com crista de espinhos sobre raízes torcidas | olhos em chama verde, seiva de alma e névoa |
 | Necromante Lanterna | gaiola de costelas com uma alma presa | alma acesa e névoa |
-| Adagas | Presas: lâminas negras curvas com um veio vermelho | fumaça escura e faíscas vermelhas |
+| Adagas | Garra de Brasa: lâmina recortada com fio de prata, guarda de bronze entalhada e chifre azul | brasa nas rachaduras, fumaça escura e faíscas laranja |
 
 Em todas, o núcleo pulsa, um clarão acende ao sacar e um rastro aparece quando a lâmina corre. Nas lâminas a energia escorre do cabo para a ponta; nos cajados, duas fitas de luz giram em volta da cabeça (`ArmasVisual`). Guardada, a arma quase se apaga. Em `ModelosArmas`, a lâmina é desenhada por pontos (distância da mão, altura), e os nomes `Nucleo`, `Halo`, `Pedra`, `Mandibula` e `Alma` são os que os efeitos procuram.
 
@@ -150,6 +150,6 @@ Ideias de visual para as armas e de novos esqueletos: [docs/estilos.md](docs/est
 
 ## Próximos passos
 
-1. Andar e ataque próprios para Arqueiro, Escudeiro, Cão e Explosivo (o visual novo está pronto; ver a tabela em docs/esboco-skills.md).
+1. Refazer o resto do visual por referência (lista em docs/CONTINUAR.md).
 2. Esqueletos com vida, para o boneco poder atacá-los também.
 3. Skills acertando outros jogadores, e não só alvos com a tag `Alvo`.

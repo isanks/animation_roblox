@@ -7,7 +7,7 @@ local Armas = require(ReplicatedStorage:WaitForChild("Armas") :: ModuleScript) :
 local Mira = require(ReplicatedStorage:WaitForChild("Mira") :: ModuleScript) :: any
 
 local player = Players.LocalPlayer
-local COLORS: { [string]: Color3 } = { Cajado = Color3.fromRGB(120, 220, 255), Necromante = Color3.fromRGB(90, 255, 150) }
+local COLORS: { [string]: Color3 } = { Cajado = Color3.fromRGB(255, 110, 100), Necromante = Color3.fromRGB(90, 255, 150) }
 
 local gui = Instance.new("BillboardGui")
 gui.Name, gui.ResetOnSpawn, gui.StudsOffset = "Mira", false, Vector3.new(0, 0, 2.5) -- na frente do corpo

@@ -1,3 +1,4 @@
+--!native
 -- Desenho liso: tubos, bolas, laminas e panos curvos viram MeshParts, uma por cor e material. Destino: ServerStorage
 -- Uso: local d = Malhas.novo(); d:tubo(...); d:bola(...); d:montar(membro, "Osso").
 -- Toda medida e em studs no espaco do membro; `d.giro` move e gira o que for desenhado depois.
@@ -172,7 +173,70 @@ function Desenho:lamina(ink, thick, cuts, opts)
 			local dent = groove * math.exp(-((v - 0.5) * 7) ^ 2)
 			local t = thick / 2 * (body - dent) * math.min(1, w / widest * 1.7)
 			return V(side * t, lo[k] + w * v, -f[k]), opts.tom and opts.tom(j / (#f - 1), v)
-		end, side < 0)
+		end, side > 0)
+	end
+end
+
+-- Lamina recortada, com chanfro: `hi` e `lo` sao contornos { f, y, canto }; canto = true quebra a curva ali (dentes, farpas).
+-- opts: chanfro (largura do fio), passos, tom = fn(f 0 a 1, v 0 a 1)
+local function outline(list)
+	local line, run = {}, {}
+	for i, q in list do
+		table.insert(run, V(q[1], q[2], 0))
+		if q[3] or i == #list then
+			for k, at in if #run > 1 then spline(run, 8) else run do
+				if k > 1 or #line == 0 then
+					table.insert(line, at)
+				end
+			end
+			run = { V(q[1], q[2], 0) }
+		end
+	end
+	return line
+end
+local function height(line, f)
+	for i = 2, #line do
+		local a, b = line[i - 1], line[i]
+		if f <= b.X or i == #line then
+			return a.Y + (b.Y - a.Y) * math.clamp((f - a.X) / math.max(b.X - a.X, 1e-4), 0, 1)
+		end
+	end
+	return line[1].Y
+end
+function Desenho:folha(ink, thick, hi, lo, opts)
+	opts = opts or {}
+	local from, to = math.max(hi[1][1], lo[1][1]), math.min(hi[#hi][1], lo[#lo][1])
+	local cuts = {}
+	local steps = opts.passos or 60
+	for i = 0, steps do
+		cuts[i + 1] = from + (to - from) * i / steps
+	end
+	for _, list in { hi, lo } do
+		for _, q in list do
+			if q[3] then
+				table.insert(cuts, math.clamp(q[1], from, to))
+			end
+		end
+	end
+	table.sort(cuts)
+	local top, low, bevel = outline(hi), outline(lo), opts.chanfro or 0.08
+	local rows = {}
+	for i, f in cuts do
+		local a, b = height(low, f), height(top, f)
+		local half = math.max(b - a, 0) / 2
+		local edge = math.min(bevel, half)
+		rows[i] = { f, a, b, edge, thick / 2 * edge / bevel, (f - from) / (to - from) }
+	end
+	for _, side in { -1, 1 } do -- cada faixa tem pontos proprios: a quina do chanfro fica viva
+		for strip = 1, 3 do
+			local across = if strip == 2 then 5 else 2
+			self:grade(ink, across, #rows - 1, false, function(i, j)
+				local r, k = rows[j + 1], i / across
+				local y = if strip == 1 then r[2] + r[4] * k elseif strip == 2 then r[2] + r[4] + (r[3] - r[2] - 2 * r[4]) * k else r[3] - r[4] * (1 - k)
+				local t = if strip == 1 then r[5] * k elseif strip == 2 then r[5] else r[5] * (1 - k)
+				return V(side * t, y, -r[1]), opts.tom and opts.tom(r[6], (y - r[2]) / math.max(r[3] - r[2], 1e-4))
+			end, side > 0)
+		end
 	end
 end
 
@@ -215,6 +279,78 @@ function Desenho:chama(ink, at, high, wide, bend)
 	self:tubo(ink, points, radii, { lados = 8, passo = 2 })
 end
 
+-- Sombra de contato: escurece cada ponto conforme a area de outras superficies que ele enxerga de perto.
+-- As superficies sao somadas em celulas, separadas pela direcao para onde olham.
+local CELL, REACH = 0.12, 2
+local function shade(groups)
+	local cells = {}
+	local function key(x, y, z)
+		return (x + 512) * 1048576 + (y + 512) * 1024 + z + 512
+	end
+	local solid = {}
+	for _, group in groups do
+		if group.ink[2] == Enum.Material.Neon or (group.ink[4] or 0) > 0.2 or group.ink[3] == "Pedra" then
+			continue
+		end
+		local normals = table.create(#group.points, Vector3.zero)
+		for _, f in group.faces do
+			local a, b, c = group.points[f[1]], group.points[f[2]], group.points[f[3]]
+			local area = (b - a):Cross(c - a) / 2
+			normals[f[1]] += area
+			normals[f[2]] += area
+			normals[f[3]] += area
+			local at = (a + b + c) / 3
+			local k = key(at.X // CELL, at.Y // CELL, at.Z // CELL)
+			local big = math.max(math.abs(area.X), math.abs(area.Y), math.abs(area.Z))
+			local way = if big == math.abs(area.X) then (if area.X > 0 then 1 else 2) elseif big == math.abs(area.Y) then (if area.Y > 0 then 3 else 4) elseif area.Z > 0 then 5 else 6
+			local cell = cells[k] or {}
+			cells[k] = cell
+			local sum = cell[way]
+			local size = area.Magnitude
+			if sum then
+				sum[1] += area
+				sum[2] += at * size
+				sum[3] += size
+			else
+				cell[way] = { area, at * size, size }
+			end
+		end
+		table.insert(solid, { group, normals })
+	end
+	local far = CELL * (REACH + 0.5)
+	for _, pair in solid do
+		local group, normals = pair[1], pair[2]
+		for i, at in group.points do
+			local n = normals[i]
+			if n.Magnitude < 1e-9 then
+				continue
+			end
+			n = n.Unit
+			local x, y, z, hidden = at.X // CELL, at.Y // CELL, at.Z // CELL, 0
+			for dx = -REACH, REACH do
+				for dy = -REACH, REACH do
+					for dz = -REACH, REACH do
+						local cell = cells[key(x + dx, y + dy, z + dz)]
+						if cell then
+							for _, sum in cell do
+								local way = sum[2] / sum[3] - at
+								local r = way.Magnitude
+								if r > 0.015 and r < far then
+									local up, facing = n:Dot(way) / r, -sum[1]:Dot(way) / r
+									if up > 0.05 and facing > 0 then
+										hidden += up * facing / (math.pi * r * r + 0.012) * (1 - r / far)
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+			group.tones[i] *= 1 - 0.72 * math.min(1, hidden * 1.6)
+		end
+	end
+end
+
 -- Cria as malhas e as solda em `limb`. `name` = nome das pecas (o nome da tinta vira o atributo Parte, ou o nome se `name` faltar).
 local function content(group)
 	local mesh = AssetService:CreateEditableMesh()
@@ -248,6 +384,7 @@ end
 
 function Desenho:montar(limb, name, key)
 	local triangles = 0
+	shade(self.ordem)
 	for i, group in self.ordem do
 		local ink = group.ink
 		local id = key .. "/" .. i

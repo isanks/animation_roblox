@@ -38,12 +38,12 @@ local STYLES: { Style } = {
 	{ cor = Color3.fromRGB(120, 215, 255), tamanho = 1.6, tremor = 1.5, forte = true, som = "acertoForte" }, -- 14 = lanca forte, Perfurar
 	{ cor = Color3.fromRGB(255, 200, 120), tamanho = 1.3, tremor = 1.2, forte = true, som = "acertoForte" }, -- 15 = machado
 	{ cor = Color3.fromRGB(255, 150, 60), tamanho = 2.1, tremor = 2.4, forte = true, som = "acertoForte" }, -- 16 = machado forte, Terremoto
-	{ cor = Color3.fromRGB(130, 220, 255), tamanho = 0.95, tremor = 0.3, forte = false, som = "acerto" }, -- 17 = orbe do cajado
-	{ cor = Color3.fromRGB(80, 200, 255), tamanho = 1.7, tremor = 1.4, forte = true, som = "acertoForte" }, -- 18 = orbe grande, Meteoro
+	{ cor = Color3.fromRGB(255, 150, 120), tamanho = 0.95, tremor = 0.3, forte = false, som = "acerto" }, -- 17 = orbe do cajado
+	{ cor = Color3.fromRGB(255, 92, 84), tamanho = 1.7, tremor = 1.4, forte = true, som = "acertoForte" }, -- 18 = orbe grande, Meteoro
 	{ cor = Color3.fromRGB(120, 255, 170), tamanho = 0.95, tremor = 0.2, forte = false, som = "acerto" }, -- 19 = alma, invocados
 	{ cor = Color3.fromRGB(90, 255, 150), tamanho = 1.7, tremor = 1.2, forte = true, som = "acertoForte" }, -- 20 = alma forte, colosso
-	{ cor = Color3.fromRGB(255, 120, 132), tamanho = 0.85, tremor = 0.3, forte = false, som = "acerto" }, -- 21 = adagas
-	{ cor = Color3.fromRGB(255, 58, 82), tamanho = 1.7, tremor = 1.6, forte = true, som = "acertoForte" }, -- 22 = adagas forte, Cruz Rubra
+	{ cor = Color3.fromRGB(255, 156, 92), tamanho = 0.85, tremor = 0.3, forte = false, som = "acerto" }, -- 21 = adagas
+	{ cor = Color3.fromRGB(255, 98, 34), tamanho = 1.7, tremor = 1.6, forte = true, som = "acertoForte" }, -- 22 = adagas forte, Cruz Rubra
 }
 
 local player = Players.LocalPlayer

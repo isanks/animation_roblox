@@ -18,12 +18,13 @@ local Ataques = {}
 
 local WHITE = Color3.new(1, 1, 1)
 local COLORS: { [string]: Color3 } = {
-	lamina = Color3.fromRGB(80, 205, 255), selo = Color3.fromRGB(255, 180, 60), ruina = Color3.fromRGB(255, 60, 60),
+	lamina = Color3.fromRGB(80, 205, 255), selo = Color3.fromRGB(255, 180, 60), ruina = Color3.fromRGB(255, 60, 60), brasa = Color3.fromRGB(255, 100, 34),
 	vortice = Color3.fromRGB(170, 110, 255), alma = Color3.fromRGB(90, 255, 150), astral = Color3.fromRGB(255, 205, 100),
 }
--- o cajado Astral troca o azul por dourado
+-- os cajados trocam o azul da lanca pela propria cor: rubi na Lua de Rubi, dourado no Astral
+local STAFF = { Cajado = "ruina", Astral = "astral" }
 local function tone(character: Instance?, palette: string): string
-	return if palette == "lamina" and character and character:GetAttribute("Estilo") == "Astral" then "astral" else palette
+	return if palette == "lamina" and character then STAFF[character:GetAttribute("Estilo") :: string] or palette else palette
 end
 -- a alma sai da gaiola do Lanterna e volta depois de `duration`
 local function freeSoul(character: Instance?, duration: number)

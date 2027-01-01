@@ -19,7 +19,7 @@ local rnd, show, face, fadeTo = util.rnd, util.show, util.face, util.fadeTo
 local Adagas = {}
 
 local FLAT, UP, TAU = Vector3.new(1, 0, 1), Vector3.yAxis, math.pi * 2
-local WHITE, BLACK, RED = Color3.new(1, 1, 1), Color3.new(), Color3.fromRGB(255, 42, 66)
+local WHITE, BLACK, RED = Color3.new(1, 1, 1), Color3.new(), Color3.fromRGB(255, 88, 24)
 local SHADE, STEEL, GRIP = Color3.fromRGB(16, 8, 18), Color3.fromRGB(226, 228, 240), Color3.fromRGB(44, 30, 42)
 local random = Random.new()
 
@@ -87,8 +87,8 @@ end
 
 -- Carga: as duas laminas acendem.
 function Adagas.carga(character: Model, duration: number): () -> ()
-	local right = Ataques.carga("ruina", 1.7)(character, duration)
-	local left = Ataques.carga("ruina", 1.7, "Esquerda")(character, duration)
+	local right = Ataques.carga("brasa", 1.7)(character, duration)
+	local left = Ataques.carga("brasa", 1.7, "Esquerda")(character, duration)
 	return function()
 		right()
 		left()
@@ -127,7 +127,7 @@ function Adagas.cruz(root: BasePart)
 	for i = 1, 4 do
 		dust[i] = Energia.peca(holder, "plano", "anel_fumaca")
 	end
-	local flare, sparks = Energia.peca(holder, "plano", "estrela_ruina"), newSparks(holder, 20, 7)
+	local flare, sparks = Energia.peca(holder, "plano", "estrela_brasa"), newSparks(holder, 20, 7)
 	local light = util.newLight(holder, RED, 20)
 	holder.Parent = workspace
 	animate(CROSS_TIME + 0.55, function(t)
@@ -191,7 +191,7 @@ local function wheel(root: BasePart, from: number, duration: number, opening: bo
 	util.dimArc(arcs[1], BLACK)
 	util.dimArc(arcs[2], RED)
 	util.dimArc(arcs[3], WHITE)
-	local strokes = { Energia.peca(anchor, "arco", "fita_sombra"), Energia.peca(anchor, "arco", "fita_ruina") }
+	local strokes = { Energia.peca(anchor, "arco", "fita_sombra"), Energia.peca(anchor, "arco", "fita_brasa") }
 	local puffs = { Energia.peca(anchor, "plano", "anel_fumaca"), Energia.peca(anchor, "plano", "anel_fumaca") }
 	local light = util.newLight(anchor, RED, 24)
 	anchor.Parent = workspace
@@ -269,7 +269,7 @@ local function throwKnives(root: BasePart, reach: number, speed: number, count: 
 		local side = i - (count + 1) / 2
 		list[i] = { place = newKnife(anchor, 1.3), cut = newCut(anchor), off = frame.RightVector * side * 1.1 + UP * (0.5 - math.abs(side) * 0.6), late = 0.02 * math.abs(side) }
 	end
-	local flare, sparks = Energia.peca(anchor, "plano", "estrela_ruina"), newSparks(anchor, 16, 4.5)
+	local flare, sparks = Energia.peca(anchor, "plano", "estrela_brasa"), newSparks(anchor, 16, 4.5)
 	anchor.Parent = workspace
 	animate(arrive + 0.5, function(t)
 		local goal = if target and target.Parent then target.Position else from + look * (reach - 2)
@@ -413,7 +413,7 @@ function Adagas.danca(root: BasePart)
 		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
 		clones[i] = { draw = newClone(anchor, RED), cut = newCut(anchor), sparks = newSparks(anchor, 7, 4), dir = dir, high = rnd(-1, 1.3), tilt = rnd(-0.25, 0.25), hit = (i - 1) * BEAT, puff = Energia.peca(anchor, "plano", "anel_fumaca") }
 	end
-	local scar, flare = { newCut(anchor), newCut(anchor) }, Energia.peca(anchor, "plano", "estrela_ruina")
+	local scar, flare = { newCut(anchor), newCut(anchor) }, Energia.peca(anchor, "plano", "estrela_brasa")
 	local burst = newSparks(anchor, 24, 8)
 	anchor.Parent = workspace
 	animate(LAST + 0.6, function(t)
@@ -485,7 +485,7 @@ function Adagas.sete(character: Model, _duration: number, victim: BasePart?): ()
 	for i = 1, 3 do
 		smoke[i] = { ring = Energia.peca(anchor, "plano", "anel_fumaca"), dark = Energia.peca(anchor, "plano", "estouro_sombra"), at = ({ VANISH, BACK, 5.72 })[i], where = stage * Vector3.new(0, 3, if i == 1 then 0 else -16) }
 	end
-	local star, burst = Energia.peca(anchor, "plano", "estrela_ruina"), newSparks(anchor, 46, 14)
+	local star, burst = Energia.peca(anchor, "plano", "estrela_brasa"), newSparks(anchor, 46, 14)
 	local tone = Instance.new("ColorCorrectionEffect")
 	if mine then
 		tone.Parent = Lighting
@@ -524,7 +524,7 @@ function Adagas.sete(character: Model, _duration: number, victim: BasePart?): ()
 		-- o mundo fica carmesim ate o clique; os clones aparecem como silhueta contra o ceu
 		local night = if since >= 0 then 0 else smooth((t - NIGHT) / 0.35)
 		tone.Saturation, tone.Contrast, tone.Brightness = -night, 0.3 * night, -0.02 * night
-		tone.TintColor = WHITE:Lerp(Color3.fromRGB(255, 62, 78), night)
+		tone.TintColor = WHITE:Lerp(Color3.fromRGB(255, 96, 52), night)
 		for _, s in shades do
 			local up = easeOut((t - s.rise) / 0.3)
 			local run = t - s.dash -- cruza o alvo em run = 0.07
@@ -550,7 +550,7 @@ function Adagas.sete(character: Model, _duration: number, victim: BasePart?): ()
 	active[character] = function()
 		if not struck then
 			struck = now
-			Ataques.pancada(Vector3.new(hub.X, floor + 0.1, hub.Z), 11, "ruina")
+			Ataques.pancada(Vector3.new(hub.X, floor + 0.1, hub.Z), 11, "brasa")
 			if mine then
 				Eclipse.quadroImpacto()
 			end

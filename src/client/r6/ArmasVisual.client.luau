@@ -22,11 +22,11 @@ local STYLES: { [string]: Style } = {
 	Espada = { cor = rgb(120, 134, 255), paleta = "vortice", halo = 1.5, taxa = 3, tamanho = 0.16, sobe = 0.6, ritmo = 1.6 },
 	Lanca = { cor = rgb(96, 214, 255), paleta = "lamina", halo = 1.5, taxa = 3, tamanho = 0.14, sobe = 0, nevoa = rgb(214, 240, 255), ritmo = 2 },
 	Machado = { cor = rgb(255, 110, 30), paleta = "selo", halo = 1.7, taxa = 5, tamanho = 0.15, sobe = 3.2, nevoa = rgb(70, 62, 66), ritmo = 1.1 },
-	Cajado = { cor = rgb(96, 206, 255), paleta = "lamina", halo = 2.8, taxa = 8, tamanho = 0.16, sobe = 0.8, ritmo = 1.4, giro = 1.5 },
+	Cajado = { cor = rgb(255, 46, 74), paleta = "ruina", halo = 2.8, taxa = 8, tamanho = 0.16, sobe = 0.8, ritmo = 1.4, giro = 1.5 },
 	Astral = { cor = rgb(255, 196, 84), paleta = "astral", halo = 2.9, taxa = 8, tamanho = 0.2, sobe = -0.8, ritmo = 1.2, giro = 1.8 },
-	Necromante = { cor = rgb(90, 255, 150), paleta = "alma", halo = 1.6, taxa = 5, tamanho = 0.15, sobe = 2, nevoa = rgb(70, 190, 120), ritmo = 0.9 },
+	Necromante = { cor = rgb(90, 255, 150), paleta = "alma", halo = 1.4, taxa = 9, tamanho = 0.15, sobe = 2, nevoa = rgb(70, 190, 120), ritmo = 0.9 },
 	Lanterna = { cor = rgb(90, 255, 150), paleta = "alma", halo = 2.4, taxa = 6, tamanho = 0.15, sobe = 2.4, nevoa = rgb(70, 190, 120), ritmo = 1.3 },
-	Adagas = { cor = rgb(255, 44, 68), paleta = "ruina", halo = 0.9, taxa = 3, tamanho = 0.12, sobe = 0.8, nevoa = rgb(34, 16, 26), ritmo = 2.2 },
+	Adagas = { cor = rgb(255, 96, 28), paleta = "brasa", halo = 0.9, taxa = 3, tamanho = 0.12, sobe = 0.8, nevoa = rgb(34, 16, 26), ritmo = 2.2 },
 }
 
 type Blade = {
@@ -83,7 +83,7 @@ local function newFlow(from: Attachment, to: Attachment, style: Style, width: nu
 	return b
 end
 
-local RIBBON = { raio = 0.95, largura = 0.1, tempo = 0.5, calma = 9 } -- calma: acima desta velocidade a fita some, para nao virar risco
+local RIBBON = { raio = 1.35, largura = 0.07, tempo = 0.5, calma = 9 } -- calma: acima desta velocidade a fita some, para nao virar risco
 local function wake(handle: BasePart, style: Style): Blade
 	local center = (handle:GetAttribute("Brilho") :: Vector3?) or Vector3.new(0, 0, -1)
 	local from, to = handle:GetAttribute("FioA") :: Vector3?, handle:GetAttribute("FioB") :: Vector3?
@@ -114,7 +114,7 @@ local function wake(handle: BasePart, style: Style): Blade
 			local a, b = point(handle, "FitaA", center), point(handle, "FitaB", center)
 			local trail = Instance.new("Trail")
 			trail.Attachment0, trail.Attachment1, trail.Lifetime, trail.MinLength = a, b, RIBBON.tempo, 0.02
-			trail.Color, trail.LightEmission, trail.LightInfluence, trail.FaceCamera = ColorSequence.new(style.cor:Lerp(WHITE, 0.6), style.cor), 1, 0, true
+			trail.Color, trail.LightEmission, trail.LightInfluence, trail.FaceCamera = ColorSequence.new(style.cor:Lerp(WHITE, 0.25), style.cor), 1, 0, true
 			trail.Transparency, trail.WidthScale = NumberSequence.new(0.25, 1), NumberSequence.new(1, 0.1)
 			trail.Enabled, trail.Parent = false, handle
 			blade.ribbons[i] = { a = a, b = b, trail = trail }

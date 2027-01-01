@@ -9,7 +9,7 @@ Abra a pasta do repositório animation_roblox (https://github.com/isanks/animati
 docs/CONTINUAR.md, README.md e docs/esboco-skills.md.
 Responda em português. Trabalhe direto na main, sem branches.
 Confira se o Roblox Studio está conectado e se o lugar aberto tem os mesmos scripts do repositório.
-Armas e esqueletos já estão lisos, feitos por código com `Malhas`. O próximo passo ainda não foi escolhido.
+Armas e esqueletos já estão lisos, feitos por código com `Malhas`. Agora tudo está sendo refeito a partir de referências, uma peça por vez e com vídeo de cada uma (lista em "Em aberto").
 Teste no Studio nesta mesma sessão e faça commit e push ao fechar cada arma.
 ```
 
@@ -36,7 +36,15 @@ Estilos prontos: cajado Astral e Necromante Lanterna (apertar 4 ou 5 de novo). E
 
 ## Em aberto
 
-Nada combinado no momento.
+Refazer o visual por referência. Prontos: adagas, cajado do mago (com os planetas das skills) e cajado do necromante. Falta, nesta ordem:
+
+1. machado, inspirado no do Escanor (sol e ouro), sem copiar igual;
+2. espada, lança, Astral e Lanterna, também por armas famosas;
+3. esqueletos: mais medo, magros e curvados, trapos, elmo, escudo quebrado, flechas cravadas, olhos e névoa verdes;
+4. sons novos de golpes, feitiços e acertos;
+5. por último, os ajustes pequenos (cores, volumes, tamanhos).
+
+Cada arma tem a sua cor de efeito: espada roxo-azulado, lança ciano, machado dourado, cajado rubi, Astral azul e ouro, necromante verde, adagas brasa.
 
 Ainda não testado:
 

@@ -32,17 +32,22 @@ if first and Malhas.falta(first) then
 		end
 	end
 end
+-- cada modelo na sua tarefa: quase todo o tempo e espera do Roblox, entao juntos levam metade
 for _, handle in ReplicatedStorage:WaitForChild("ArmasModelos"):GetChildren() do
-	if Malhas.falta(handle) then
-		rearm(handle, handle.Name)
-	end
+	task.spawn(function()
+		if Malhas.falta(handle) then
+			rearm(handle, handle.Name)
+		end
+	end)
 end
 
 for _, model in ReplicatedStorage:WaitForChild("InvocadosModelos"):GetChildren() do
-	if Malhas.falta(model) then
-		local ok, why = pcall(Esqueletos.vestir, model)
-		if not ok then
-			warn("Malhas: nao consegui refazer " .. model.Name .. ": " .. tostring(why))
+	task.spawn(function()
+		if Malhas.falta(model) then
+			local ok, why = pcall(Esqueletos.vestir, model)
+			if not ok then
+				warn("Malhas: nao consegui refazer " .. model.Name .. ": " .. tostring(why))
+			end
 		end
-	end
+	end)
 end
