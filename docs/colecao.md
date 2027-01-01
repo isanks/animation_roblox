@@ -1,0 +1,58 @@
+# A coleção: 10 armaduras e 10 armas
+
+Peças originais, feitas para este jogo. Obras famosas servem de clima (sombra roxa, lava, gelo), nunca de molde: nome, forma e
+cores são nossos, porque o jogo é publicado.
+
+Cada peça entra uma por vez: modelo, poder, efeitos, teste numa partida, vídeo.
+
+## Armaduras
+
+O poder fica na couraça (campo `poder` em `Itens`). O elmo e a capa só somam números. Todas são lendárias e caem dos chefes.
+
+| # | Nome | Cara | Poder | Situação |
+|---|------|------|-------|----------|
+| 1 | Véspera | roxa, lua minguante no ombro, crina acesa | **Vulto**: o dash deixa uma sombra que golpeia quem estiver em volta (18 de dano, raio 9,5, a cada 2,4 s) | pronta |
+| 2 | Forja Viva | ferro negro rachado, lava por dentro | **Fornalha**: a cada quatro golpes levados, explode em volta | poder escrito |
+| 3 | Maré Funda | azul petróleo, escamas e conchas | **Maré**: a cada quatro golpes dados, uma onda corre para a frente | poder escrito |
+| 4 | Espinheiro | madeira, musgo e flores | **Raízes**: quem bate fica preso; fora de perigo, cura devagar | poder escrito |
+| 5 | Tempestade | grafite e amarelo, penas de trovão | **Raio**: salta de um inimigo para outro, a cada 2,5 s | poder escrito |
+| 6 | Ossário | osso e verde | **Costelas**: seguram um golpe inteiro e se partem; voltam em 11 s | poder escrito |
+| 7 | Relojoeiro | latão e turquesa | **Relógio**: com pouca vida, o tempo para em volta por 3 s | poder escrito |
+| 8 | Lua Rubra | carmesim e prata | **Sede**: parte do dano volta como vida | poder escrito |
+| 9 | Cometa | azul-noite e ouro, constelações | **Cometa**: a cada oito golpes, uma estrela cai no alvo | poder escrito |
+| 10 | Porcelana | branca com remendos de ouro | **Remendo**: no golpe que derrubaria, quebra e volta com 45% da vida; a cada 2 min | poder escrito |
+
+"Poder escrito" quer dizer que a regra já está em `Poderes`, mas ainda sem teste, sem modelo e sem efeito na tela.
+
+## Armas
+
+Cada uma é um estilo novo de uma família que já existe, com cor, poder no combo e habilidade final só dela.
+
+| # | Nome | Família | Poder no combo | Final | Situação |
+|---|------|---------|----------------|-------|----------|
+| 1 | Foice da Véspera (violeta) | machado | marca que explode no fim do combo | Noite Cheia | próxima |
+| 2 | Martelo Trovoada (amarelo) | machado | raio em cadeia | Bigorna do Céu | |
+| 3 | Tridente Maré Alta (azul petróleo) | lança | deixa o alvo lento | Redemoinho | |
+| 4 | Espadão de brasa (laranja) | espadão | queimadura | Dia em Chamas | |
+| 5 | Espada de vidro negro | espada | cacos que voam | Mil Reflexos | |
+| 6 | Cajado Raiz-Mestra (verde) | cajado | prende no chão | Floresta Engole | |
+| 7 | Adagas Ponteiros (latão) | adagas | desacelera | Meia-Noite em Ponto | |
+| 8 | Praga (verde-escuro) | necromante | corvos | Revoada | |
+| 9 | Lâmina Carmesim | espada | sangra e cura | Banquete | |
+| 10 | Lança Aurora (prisma) | lança | cada golpe muda de cor | Sétimo Raio | |
+
+## Como os poderes funcionam
+
+- `src/server/r6/Poderes.luau` tem as regras. `Combate` avisa três momentos: `Poderes.dash`, `Poderes.acertou` e `Poderes.levou`
+  (este devolve o dano que sobra, então um poder pode segurar o golpe).
+- Golpe dado por um poder leva `eco = true`: ele não dispara outro poder.
+- O servidor manda o nome e os lugares pelo RemoteEvent `Combate.Poder`. `PoderesVisual` recebe em cada cliente e
+  `VFX/EfeitosPoderes` desenha.
+- Para criar outro: função em `DASH`, `HIT` ou `HURT`, o campo `poder` no item e uma função com o mesmo nome em `EfeitosPoderes`.
+
+## Dois defeitos achados no caminho
+
+- **Textura que sumia.** O motor esquecia a textura de um efeito quando a última peça com ela saía de cena, e do segundo uso em
+  diante nada aparecia. `Energia` agora deixa uma peça invisível de cada textura sempre viva (pasta `workspace.TexturasVivas`).
+- **Mochila sem fim.** Com várias peças pesadas pedidas ao mesmo tempo, `Mochila.vestir` marcava um pedido novo para cada uma, e
+  eles se multiplicavam até acabar a memória. Agora há uma só volta marcada por pessoa.

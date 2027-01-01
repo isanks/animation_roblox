@@ -20,6 +20,7 @@ local FX: { [string]: Fx } = {
 	alvorada = { membro = "Torso", em = Vector3.new(0, 0.4, 0), cor = rgb(255, 206, 110), taxa = 8, tamanho = 0.15, sobe = 1.8, luz = 0.7 },
 	rubra = { membro = "Torso", em = Vector3.new(0, 0, 0), cor = rgb(255, 84, 40), taxa = 7, tamanho = 0.14, sobe = 3, luz = 0.5 },
 	ordem = { membro = "Torso", em = Vector3.new(0, 0.2, 0), cor = rgb(255, 60, 66), taxa = 5, tamanho = 0.14, sobe = 0.9, luz = 0.5 },
+	vespera = { membro = "Torso", em = Vector3.new(0, 0.1, 0), cor = rgb(150, 70, 255), taxa = 9, tamanho = 0.16, sobe = 2.4, luz = 0.5, nevoa = rgb(44, 22, 84) },
 	mantorei = { membro = "Torso", em = Vector3.new(0, 0.64, -0.95), cor = rgb(255, 74, 60), taxa = 1.5, tamanho = 0.12, sobe = 1.5, luz = 0 },
 }
 

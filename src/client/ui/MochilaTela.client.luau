@@ -454,6 +454,9 @@ function refresh()
 		infoName.Text = item.nome
 		local old = inUse(item.onde)
 		local parts = { Itens.descrever(item) }
+		if item.frase then
+			table.insert(parts, '<font color="#' .. tier.cor:ToHex() .. '">' .. item.frase .. "</font>")
+		end
 		if old and old ~= item then -- o que muda ao trocar
 			local changes = {}
 			for _, s in STATS do

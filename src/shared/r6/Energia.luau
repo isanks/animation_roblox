@@ -354,6 +354,23 @@ end
 
 -- Uso ---------------------------------------------------------------------
 
+-- O motor esquece a textura transparente quando a ultima peca que a usa some, e ela nunca mais e desenhada. Uma peca invisivel
+-- de cada textura fica sempre viva, longe de tudo, para isso nao acontecer.
+local vivas: Folder? = nil
+local function manter()
+	local folder = vivas or Instance.new("Folder")
+	vivas, folder.Name = folder, "TexturasVivas"
+	for name, content in texturas do
+		if not folder:FindFirstChild(name) then
+			local part = malhas.plano.part:Clone()
+			part.Name, part.TextureContent = name, content
+			part.Size, part.CFrame = Vector3.one * 0.05, CFrame.new(0, -400, 0)
+			part.Parent = folder
+		end
+	end
+	folder.Parent = workspace
+end
+
 local started = false
 -- Prepara tudo uma vez por partida. Ate terminar (ou se a API estiver desligada), os efeitos saem sem a textura.
 function Energia.preparar()
@@ -375,6 +392,7 @@ function Energia.preparar()
 			texturas["estrela_" .. name] = paint(128, 128, PALETAS[name], estrela)
 		end
 		texturas.anel_fumaca = paint(512, 512, PALETAS.fumaca, anel)
+		manter()
 	end)
 	Energia.pronta = ok
 	if not ok then
@@ -386,6 +404,7 @@ function Energia.preparar()
 		texturas[name] = paint(384, 192, PALETAS[name], fn)
 	end
 	texturas.aneis = paint(256, 32, PALETAS.aneis, aneis)
+	manter()
 end
 
 -- A textura so corre nas malhas que tem alguma peca em cena.

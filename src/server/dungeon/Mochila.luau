@@ -57,6 +57,7 @@ local function hair(character: Model)
 end
 
 -- Veste no personagem o modelo de cada item em uso e tira o que saiu.
+local waiting: { [Player]: boolean } = {} -- uma so volta marcada por pessoa: com tres pecas atrasadas, os pedidos se multiplicavam sem fim
 function Mochila.vestir(player: Player)
 	local character, models = player.Character, ReplicatedStorage:FindFirstChild("ArmadurasModelos")
 	if not character or not models then
@@ -68,7 +69,15 @@ function Mochila.vestir(player: Player)
 		local old, source = character:FindFirstChild(name), item and models:FindFirstChild(item.id)
 		if source and not source:GetAttribute("Pronta") then -- as malhas ainda estao sendo feitas: volta daqui a pouco
 			source:SetAttribute("Pedida", true)
-			task.delay(0.5, Mochila.vestir, player)
+			if not waiting[player] then
+				waiting[player] = true
+				task.delay(0.5, function()
+					waiting[player] = nil
+					if player.Parent then
+						Mochila.vestir(player)
+					end
+				end)
+			end
 			source = nil
 		end
 		if source then

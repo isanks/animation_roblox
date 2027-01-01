@@ -1,6 +1,7 @@
 --!strict
 -- Os itens da dungeon. Cada pessoa usa um por lugar (`onde`); um melhor toma o lugar do anterior.
 -- dano e guarda = fracao (0.1 = 10%); vida = pontos a mais; furto = vida que volta a cada inimigo derrotado.
+-- poder = o que a armadura faz sozinha (modulo Poderes); frase = como a mochila o explica.
 -- fechado = cobre a cabeca toda (esconde cabelo e chapeu). recuo = quanto a arma guardada se afasta das costas. unico = nao sai em sorteio; dica = onde se acha, se nao for no castelo.
 -- Destino: ReplicatedStorage
 
@@ -43,6 +44,10 @@ Itens.LISTA = {
 	{ id = "alvorada", nome = "Coura\u{E7}a da Alvorada", onde = "Couraca", raridade = 4, vida = 70, dano = 0.05 },
 	{ id = "elmoalvorada", nome = "Elmo da Alvorada", onde = "Coroa", raridade = 4, vida = 20, dano = 0.12, fechado = true },
 	{ id = "nevasca", nome = "Coura\u{E7}a da Nevasca", onde = "Couraca", raridade = 4, vida = 60, guarda = 0.06, unico = true, dica = "Est\u{E1} com a arma escondida da Vila da Nevasca." },
+	-- os conjuntos com poder: um so de cada, na couraca; o elmo e a capa somam
+	{ id = "vespera", nome = "Coura\u{E7}a da V\u{E9}spera", onde = "Couraca", raridade = 4, vida = 45, dano = 0.1, poder = "vulto", frase = "Vulto: o dash deixa uma sombra para tr\u{E1}s, que golpeia quem estiver em volta." },
+	{ id = "elmovespera", nome = "Elmo da V\u{E9}spera", onde = "Coroa", raridade = 4, dano = 0.14, vida = 10, fechado = true },
+	{ id = "mantovespera", nome = "Manto da V\u{E9}spera", onde = "Manto", raridade = 4, guarda = 0.12, dano = 0.06, recuo = 0.5 },
 	{ id = "presa", nome = "Presa do Uivo Branco", onde = "Fio", raridade = 4, dano = 0.24, furto = 4, unico = true, dica = "Cai de Skarn, no covil atr\u{E1}s da gruta da Vila da Nevasca." },
 }
 

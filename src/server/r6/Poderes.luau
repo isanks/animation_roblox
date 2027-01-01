@@ -1,0 +1,289 @@
+--!strict
+-- O poder de cada armadura (campo `poder` da couraca, em Itens). Combate avisa o que aconteceu com a pessoa (deu dash, acertou,
+-- levou um golpe) e o poder responde com dano, cura ou protecao. O que aparece na tela e de PoderesVisual, no cliente.
+-- Um golpe de poder leva `eco`: ele nao dispara outro poder.
+-- Destino: ServerScriptService
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Itens = require(ReplicatedStorage:WaitForChild("Itens") :: ModuleScript) :: any
+
+local V, FLAT = Vector3.new, Vector3.new(1, 0, 1)
+local Poderes = {}
+local game_: any -- o que Combate empresta: strike, targetsIn, living, bind, protege
+local remote: RemoteEvent
+
+local byId: { [string]: any } = {}
+for _, item in Itens.LISTA do
+	byId[item.id] = item
+end
+
+type Memory = { ready: { [string]: number }, count: { [string]: number }, hurt: number }
+local memory: { [Player]: Memory } = setmetatable({}, { __mode = "k" }) :: any
+local function of(player: Player): Memory
+	local m = memory[player]
+	if not m then
+		m = { ready = {}, count = {}, hurt = 0 }
+		memory[player] = m
+	end
+	return m
+end
+-- true uma vez a cada `rest` segundos
+local function rested(player: Player, name: string, rest: number): boolean
+	local m, now = of(player), os.clock()
+	if now < (m.ready[name] or 0) then
+		return false
+	end
+	m.ready[name] = now + rest
+	return true
+end
+-- conta ate `goal`; devolve true e zera quando chega la
+local function counted(player: Player, name: string, goal: number): boolean
+	local m = of(player)
+	m.count[name] = (m.count[name] or 0) + 1
+	local full = m.count[name] >= goal
+	if full then
+		m.count[name] = 0
+	end
+	if player.Character then
+		player.Character:SetAttribute("PoderCarga", m.count[name] / goal) -- PoderesVisual acende a armadura
+	end
+	return full
+end
+
+local function using(player: Player): string?
+	local item = byId[(player:GetAttribute("Usa_Couraca") :: string?) or ""]
+	return item and item.poder
+end
+local function show(player: Player, name: string, ...: any)
+	remote:FireAllClients(player.Character, name, ...)
+end
+local function blow(golpe: number, dano: number, empurrao: number, subida: number?, reacao: number?): any
+	return { golpe = golpe, dano = dano, empurrao = empurrao, duracao = 0.24, subida = subida or 0, pausa = 0.05, reacao = reacao or 3, eco = true }
+end
+-- alvos num circulo
+local function around(at: Vector3, radius: number): { any }
+	local list = {}
+	for _, target in game_.targetsIn(CFrame.new(at), V(radius * 2, 14, radius * 2)) do
+		if ((target.root.Position - at) * FLAT).Magnitude <= radius + 1 then
+			table.insert(list, target)
+		end
+	end
+	return list
+end
+-- fere todos no circulo, empurrando para fora
+local function burst(player: Player, at: Vector3, radius: number, hit: any): { any }
+	local list = around(at, radius)
+	for _, target in list do
+		local away = (target.root.Position - at) * FLAT
+		game_.strike(player, if away.Magnitude > 0.3 then away.Unit else V(0, 0, -1), target, hit)
+	end
+	return list
+end
+
+---------------------------------------------------------------- os poderes
+
+local DASH: { [string]: (Player, BasePart) -> () } = {}
+local HIT: { [string]: (Player, BasePart, any, number) -> () } = {}
+local HURT: { [string]: (Player, BasePart, number, Vector3) -> number? } = {} -- devolve o dano que sobra (nil = o mesmo)
+
+-- Vespera: o dash deixa um vulto para tras, que golpeia em volta
+function DASH.vulto(player, root)
+	if not rested(player, "vulto", 2.4) then
+		return
+	end
+	local at = root.CFrame
+	show(player, "vulto", at)
+	task.wait(0.5)
+	burst(player, at.Position, 9.5, blow(5, 18, 26))
+end
+
+-- Fornalha: cada golpe levado esquenta a armadura; no quarto, ela explode
+function HURT.fornalha(player, root)
+	if counted(player, "fornalha", 4) then
+		show(player, "fornalha")
+		task.delay(0.28, function()
+			if root.Parent then
+				burst(player, root.Position, 13, blow(22, 40, 54, 26, 4))
+			end
+		end)
+	end
+	return nil
+end
+
+-- Mare Funda: a cada quatro golpes, uma onda corre para a frente
+function HIT.mare(player, root)
+	if counted(player, "mare", 4) then
+		local look = (root.CFrame.LookVector * FLAT).Unit
+		local from = CFrame.lookAlong(root.Position, look)
+		show(player, "mare", from)
+		local hit: { [any]: boolean } = {}
+		for i = 1, 5 do
+			task.wait(0.08)
+			for _, target in game_.targetsIn(from * CFrame.new(0, 0, -5 * i), V(11, 12, 6)) do
+				if not hit[target] then
+					hit[target] = true
+					game_.strike(player, look, target, blow(13, 20, 60))
+				end
+			end
+		end
+	end
+end
+
+-- Espinheiro: quem bate fica preso em raizes; fora de perigo, a pessoa se cura devagar
+function HURT.raizes(player, root)
+	if rested(player, "raizes", 7) then
+		local near, best = nil, 17
+		for _, target in around(root.Position, 16) do
+			local far = ((target.root.Position - root.Position) * FLAT).Magnitude
+			if far < best and not target.dead and os.clock() >= target.downUntil then
+				near, best = target, far
+			end
+		end
+		if near then
+			show(player, "raizes", near.root.Position)
+			game_.bind(near, 2.2, "Raizes")
+		end
+	end
+	return nil
+end
+
+-- Trovoada: um golpe a cada 2,5 s solta um raio que salta de um inimigo para outro
+function HIT.raio(player, root, target)
+	if not rested(player, "raio", 2.5) then
+		return
+	end
+	local route, used, from = { root.Position, target.root.Position }, { [target] = true }, target
+	local list = { target }
+	for _ = 1, 3 do
+		local near, best = nil, 19
+		for _, other in around(from.root.Position, 18) do
+			local far = (other.root.Position - from.root.Position).Magnitude
+			if not used[other] and not other.dead and far < best then
+				near, best = other, far
+			end
+		end
+		if not near then
+			break
+		end
+		used[near], from = true, near
+		table.insert(route, near.root.Position)
+		table.insert(list, near)
+	end
+	show(player, "raio", route)
+	for i, other in list do
+		task.delay(0.08 * i, function()
+			if other.root.Parent then
+				game_.strike(player, V(0, 0, -1), other, blow(15, 14, 0))
+			end
+		end)
+	end
+end
+
+-- Ossario: as costelas da armadura param um golpe inteiro e se partem para fora; voltam em 11 s
+function HURT.costelas(player, root)
+	if not rested(player, "costelas", 11) then
+		return nil
+	end
+	show(player, "costelas", 11)
+	task.spawn(burst, player, root.Position, 8, blow(19, 16, 30))
+	return 0
+end
+
+-- Relojoeiro: com pouca vida, o tempo para em volta
+function HURT.relogio(player, root, damage)
+	local humanoid = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.Health - damage < humanoid.MaxHealth * 0.4 and rested(player, "relogio", 40) then
+		show(player, "relogio", 3)
+		game_.protege(player, 0.8)
+		for _, target in around(root.Position, 26) do
+			game_.bind(target, 3, "Tempo")
+		end
+		return math.min(damage, math.max(0, humanoid.Health - 1)) -- este golpe nao derruba
+	end
+	return nil
+end
+
+-- Lua Rubra: parte do dano volta como vida
+function HIT.sede(player, root, target, damage)
+	local humanoid = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.Health > 0 and humanoid.Health < humanoid.MaxHealth then
+		humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + math.max(1, damage * 0.08))
+		if rested(player, "sede", 0.25) then
+			show(player, "sede", target.root.Position)
+		end
+	end
+end
+
+-- Cometa: a cada oito golpes, uma estrela cai em quem foi atingido
+function HIT.cometa(player, _, target)
+	if counted(player, "cometa", 8) then
+		local at = target.root.Position
+		show(player, "cometa", at)
+		task.wait(0.6)
+		burst(player, at, 9, blow(18, 42, 30, 34, 4))
+	end
+end
+
+-- Porcelana: o golpe que derrubaria a pessoa quebra a armadura no lugar dela, que se remenda com ouro; uma vez a cada 2 min
+function HURT.remendo(player, root, damage)
+	local humanoid = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
+	if humanoid and damage >= humanoid.Health and rested(player, "remendo", 120) then
+		show(player, "remendo")
+		game_.protege(player, 2.2)
+		humanoid.Health = humanoid.MaxHealth * 0.45
+		task.delay(1.1, function()
+			if root.Parent then
+				burst(player, root.Position, 12, blow(15, 30, 50, 24, 4))
+			end
+		end)
+		return 0
+	end
+	return nil
+end
+
+---------------------------------------------------------------- o que Combate chama
+
+local function ask(list: { [string]: any }, player: Player): (any, BasePart?)
+	local name = using(player)
+	local act, root = name and list[name], game_.living(player)
+	return act, root
+end
+
+function Poderes.dash(player: Player)
+	local act, root = ask(DASH, player)
+	if act and root then
+		task.spawn(act, player, root)
+	end
+end
+
+function Poderes.acertou(player: Player, target: any, damage: number)
+	local act, root = ask(HIT, player)
+	if act and root then
+		task.spawn(act, player, root, target, damage)
+	end
+end
+
+-- Devolve o dano que sobra depois do poder.
+function Poderes.levou(player: Player, damage: number, look: Vector3): number
+	of(player).hurt = os.clock()
+	local act, root = ask(HURT, player)
+	return if act and root then act(player, root, damage, look) or damage else damage
+end
+
+function Poderes.iniciar(lent: any, event: RemoteEvent)
+	game_, remote = lent, event
+	task.spawn(function() -- a cura do Espinheiro
+		while true do
+			task.wait(1)
+			for _, player in Players:GetPlayers() do
+				local _, humanoid = lent.living(player)
+				if humanoid and using(player) == "raizes" and os.clock() - of(player).hurt > 4 and humanoid.Health < humanoid.MaxHealth then
+					humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + humanoid.MaxHealth * 0.02)
+				end
+			end
+		end
+	end)
+end
+
+return Poderes

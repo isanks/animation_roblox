@@ -6,7 +6,7 @@ Passagem para outra sessão ou conta do Claude. Estado em 01/01/2027, depois dos
 
 ```text
 Abra a pasta do repositório animation_roblox (https://github.com/isanks/animation_roblox) e leia, nesta ordem:
-docs/CONTINUAR.md, README.md, docs/dungeons.md, docs/abismo.md e docs/esboco-skills.md.
+docs/CONTINUAR.md, README.md, docs/dungeons.md, docs/abismo.md, docs/colecao.md e docs/esboco-skills.md.
 Responda em português. Trabalhe direto na main, sem branches.
 Confira se o Roblox Studio está conectado e se o lugar aberto tem os mesmos scripts do repositório.
 Armas e esqueletos já estão lisos, feitos por código com `Malhas`. Agora tudo está sendo refeito a partir de referências, uma peça por vez e com vídeo de cada uma (lista em "Em aberto").
@@ -21,7 +21,7 @@ Teste no Studio nesta mesma sessão e faça commit e push ao fechar cada arma.
 
 ## O que já existe
 
-Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash, combo, guardar e sacar, 6 armas, 2 armas escondidas, armaduras que aparecem no corpo (quatro conjuntos completos), boneco que apanha e revida, efeitos e sons. Nos dois andares há dez tipos de inimigo, contando os dois chefes: o Rei Oco e Skarn, o Uivo Branco. Cada chefe tem uma cena de entrada, que dá para pular. São 199 animações, contando as dos inimigos, todas geradas por código. Quem está perto também vê os efeitos.
+Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash, combo, guardar e sacar, 6 armas, 2 armas escondidas, armaduras que aparecem no corpo (cinco conjuntos completos; a Véspera tem poder próprio), boneco que apanha e revida, efeitos e sons. Nos dois andares há dez tipos de inimigo, contando os dois chefes: o Rei Oco e Skarn, o Uivo Branco. Cada chefe tem uma cena de entrada, que dá para pular. São 199 animações, contando as dos inimigos, todas geradas por código. Quem está perto também vê os efeitos.
 
 | Arma | Z | X | C (trava) | V | G (final com cena) | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -36,6 +36,9 @@ Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash,
 Estilos prontos: cajado Astral e Necromante Lanterna (apertar 4 ou 5 de novo). Esqueletos: os seis estão lisos, feitos por código em `ModelosEsqueletos`, com andar e ataque próprios.
 
 ## Em aberto
+
+**Agora:** a coleção de 10 armaduras e 10 armas originais, cada uma com seu poder. Lista e situação em [colecao.md](colecao.md). Pronta a Véspera; a próxima é a foice violeta.
+
 
 Refazer o visual por referência. Prontos: as oito armas, os planetas das skills, os seis esqueletos e os sons (cada arma tem os seus: aço, vento, fogo, magia, almas; volumes medidos com `AudioAnalyzer`). Falta ouvir e dizer quais trocar.
 

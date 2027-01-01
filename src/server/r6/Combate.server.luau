@@ -22,6 +22,7 @@ local Armas = require(ReplicatedStorage:WaitForChild("Armas") :: ModuleScript) :
 local Inimigos = require(ReplicatedStorage:WaitForChild("Inimigos") :: ModuleScript) :: any
 local Masmorra = require(script.Parent:WaitForChild("Masmorra") :: ModuleScript) :: any
 local Mochila = require(script.Parent:WaitForChild("Mochila") :: ModuleScript) :: any
+local Poderes = require(script.Parent:WaitForChild("Poderes") :: ModuleScript) :: any -- o que cada armadura faz
 -- emVolta = a caixa fica centrada no jogador e empurra para fora; sem isso, ela fica a frente dele
 -- raio = abertura que precisa acertar: um raio corre pelo chao e so quem ele pega entra na cena e leva o dano
 -- (cena = segundos do acerto ate o golpe; erro = recarga quando nao pega ninguem). Durante a cena o jogador nao leva dano.
@@ -326,7 +327,7 @@ local function knock(target: Target, direction: Vector3, push: Push)
 	end
 end
 
-local function strike(attacker: Player, direction: Vector3, target: Target, blow: Blow & { giro: boolean?, caido: number? })
+local function strike(attacker: Player, direction: Vector3, target: Target, blow: Blow & { giro: boolean?, caido: number?, eco: boolean? })
 	local now = os.clock()
 	if now < target.downUntil or target.dead or target.model:GetAttribute("Dormindo") then
 		return
@@ -405,6 +406,9 @@ local function strike(attacker: Player, direction: Vector3, target: Target, blow
 			push = { empurrao = push.empurrao * kind.peso, duracao = push.duracao, subida = push.subida * (0.5 + kind.peso / 2) }
 		end
 		task.spawn(knock, target, direction, push)
+	end
+	if not blow.eco then
+		Poderes.acertou(attacker, target, damage)
 	end
 end
 
@@ -896,6 +900,7 @@ dashRemote.OnServerEvent:Connect(function(player: Player, direction: unknown)
 		return
 	end
 	lastDash[player] = now
+	Poderes.dash(player)
 	if now > (dodging[player] or 0) + DODGE_REST - DODGE then
 		dodging[player] = now + DODGE
 	end
@@ -986,7 +991,10 @@ local function wound(player: Player, amount: number, blow: number, heavy: boolea
 		return false
 	end
 	local damage = amount * (1 - math.min(0.6, (player:GetAttribute("BonusGuarda") :: number?) or 0))
-	damage = math.ceil(if Invocados.guardado(player) then damage / 2 else damage)
+	damage = math.ceil(Poderes.levou(player, if Invocados.guardado(player) then damage / 2 else damage, look))
+	if damage <= 0 then -- a armadura segurou
+		return false
+	end
 	humanoid.Health = math.max(0, humanoid.Health - damage)
 	impactRemote:FireAllClients(player.Character, {
 		golpe = blow,
@@ -1004,6 +1012,12 @@ end
 -- Dungeon -----------------------------------------------------------------------
 
 Mochila.iniciar(folder)
+Poderes.iniciar({
+	strike = strike, targetsIn = targetsIn, living = living, bind = bind,
+	protege = function(player: Player, time: number)
+		protected[player] = math.max(protected[player] or 0, os.clock() + time)
+	end,
+}, remote("Poder"))
 Masmorra.iniciar({
 	targets = targets, living = living, bodies = bodies, knock = knock, ferir = wound, attackRemote = attackRemote, evento = remote("Masmorra"),
 	-- derruba de vez, sem ninguem ter batido

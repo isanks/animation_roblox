@@ -168,6 +168,8 @@ local function grade(model: Model, when: (number, () -> ()) -> (), steps: { { an
 	Debris:AddItem(tone, stop)
 end
 
+Chefes.util = { envelope = envelope, emitter = emitter, veil = veil, flow = flow, cracks = cracks, wave = wave, glint = glint } -- EfeitosPoderes tambem usa
+
 ---------------------------------------------------------------- Rei Oco
 
 local function king(model: Model, when: (number, () -> ()) -> ())
