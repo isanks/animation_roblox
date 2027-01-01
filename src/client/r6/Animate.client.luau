@@ -1,0 +1,2 @@
+-- Vazio de proposito: com este nome, o Roblox nao insere o Animate padrao,
+-- que pararia as animacoes do script Movimento.
