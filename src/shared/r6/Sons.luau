@@ -79,6 +79,54 @@ local LISTA: { [string]: { Som } } = {
 		{ id = GLASS, volume = 0.9, tom = { 0.95, 1.05 } },
 		{ id = ICE, volume = 0.8, tom = { 1.4, 1.5 }, some = { 0.3, 0.4 } },
 	},
+	cargaGelo = { -- o ar esfria e estala
+		{ id = SUCK, volume = 0.5, inicio = 0.85, tom = { 1.1, 1.2 }, some = { 0.5, 0.2 } },
+		{ id = TWIRL, volume = 0.35, tom = { 1.3, 1.4 }, some = { 0.5, 0.4 } },
+		{ id = ICE, volume = 0.5, tom = { 1.6, 1.7 }, some = { 0.3, 0.3 } },
+	},
+	sopro = { -- a onda de cristais
+		{ id = BLADE, volume = 0.6, tom = { 0.7, 0.75 } },
+		{ id = GUST, volume = 1, inicio = 0.55, tom = { 0.9, 1 } },
+		{ id = ICE, volume = 1.5, tom = { 0.95, 1.05 }, some = { 0.7, 0.5 } },
+		{ id = GLASS, volume = 0.5, tom = { 0.8, 0.85 }, atraso = 0.12 },
+	},
+	luaBranca = { -- o chao congela de uma vez
+		{ id = DEEP, volume = 0.8, tom = { 1.1, 1.1 } },
+		{ id = ICE, volume = 1.7, tom = { 0.75, 0.8 } },
+		{ id = GLASS, volume = 0.8, tom = { 0.6, 0.65 } },
+		{ id = GLOW, volume = 0.6, tom = { 1.2, 1.2 }, some = { 0.9, 0.9 } },
+	},
+	semente = {
+		{ id = POOF, volume = 0.8, tom = { 1.2, 1.3 } },
+		{ id = ICE, volume = 0.9, tom = { 1.4, 1.5 }, some = { 0.4, 0.4 } },
+	},
+	dragaoNeve = { -- sai do floco rugindo, com a ventania junto
+		{ id = ROAR, volume = 1.1, tom = { 1.15, 1.2 }, some = { 1.2, 0.8 } },
+		{ id = GUST, volume = 1.2, inicio = 0.5, tom = { 0.7, 0.75 } },
+		{ id = ICE, volume = 0.9, tom = { 0.9, 1 }, some = { 0.8, 0.5 } },
+	},
+	rugeDragao = {
+		{ id = ROAR, volume = 1.5, tom = { 0.9, 0.9 } },
+		{ id = SCREECH, volume = 0.5, tom = { 0.55, 0.55 } },
+		{ id = DEEP_LONG, volume = 0.6, tom = { 0.9, 0.9 } },
+	},
+	asas = { -- abrem de uma vez
+		{ id = WINGS, volume = 1.3, inicio = 0.25, tom = { 0.8, 0.8 } },
+		{ id = ICE, volume = 1.2, tom = { 1.2, 1.2 }, some = { 0.7, 0.5 } },
+		{ id = SHING, volume = 0.3, inicio = 0.08, tom = { 0.8, 0.8 } },
+	},
+	fechaAsas = {
+		{ id = WINGS, volume = 0.7, inicio = 0.3, tom = { 1, 1 } },
+		{ id = GLASS, volume = 0.35, tom = { 1.5, 1.5 } },
+	},
+	estilhaca = { -- o cristal inteiro se parte
+		{ id = METAL, volume = 0.4, inicio = 0.05, tom = { 1.2, 1.2 } },
+		{ id = GLASS, volume = 1.6, tom = { 0.7, 0.7 } },
+		{ id = GLASS, volume = 1, tom = { 1.1, 1.1 }, atraso = 0.1 },
+		{ id = ICE, volume = 1.6, tom = { 0.8, 0.8 } },
+		{ id = BLAST, volume = 1.1, tom = { 0.8, 0.8 } },
+		{ id = DEEP, volume = 0.8, tom = { 0.8, 0.8 } },
+	},
 	derrete = {
 		{ id = ICE, volume = 1.4, tom = { 0.75, 0.75 } },
 		{ id = DEEP_LONG, volume = 0.5, tom = { 0.8, 0.8 } },

@@ -25,6 +25,9 @@ local FRAMINGS: { [string]: Framing } = {
 	Moinho = { carga = 1.35, lugar = Vector3.new(-0.6, 2.4, 4.5), giro = 0, inclina = math.rad(-8) },
 	RodaDeFacas = { carga = 0.5, lugar = Vector3.new(-0.8, 3.4, 6), giro = 0, inclina = math.rad(-9) },
 	DancaDasSombras = { carga = 1.35, lugar = Vector3.new(3.4, 2, 3.5), giro = math.rad(16), inclina = math.rad(-6) },
+	SoproBranco = { carga = 0.55, lugar = Vector3.new(1.4, 1.6, 2.4), giro = math.rad(6), inclina = math.rad(-4) },
+	LuaBranca = { carga = 0.6, lugar = Vector3.new(-1.6, 7.5, 11), giro = 0, inclina = math.rad(-13) },
+	DragaoDeNeve = { carga = 2.5, lugar = Vector3.new(8.5, 2.2, 10), giro = math.rad(24), inclina = math.rad(7) },
 	Laminas = { carga = 0.28, lugar = Vector3.new(1.6, 1.8, 2.6), giro = math.rad(8), inclina = math.rad(-5) },
 }
 local NO_FRAMING: Framing = { carga = 0, lugar = Vector3.zero, giro = 0, inclina = 0 } -- skill com cena propria

@@ -20,6 +20,7 @@ local SWING = 42 -- velocidade da ponta, em relacao ao corpo, que liga o rastro
 type Style = { cor: Color3, paleta: string, halo: number, taxa: number, tamanho: number, sobe: number, nevoa: Color3?, ritmo: number, giro: number? }
 local STYLES: { [string]: Style } = {
 	Espada = { cor = rgb(124, 108, 255), paleta = "vortice", halo = 1, taxa = 3, tamanho = 0.16, sobe = 0.6, ritmo = 1.6 },
+	Sentenca = { cor = rgb(255, 52, 58), paleta = "ruina", halo = 1.5, taxa = 7, tamanho = 0.17, sobe = 2.2, nevoa = rgb(48, 12, 18), ritmo = 1.2 },
 	Geada = { cor = rgb(128, 214, 255), paleta = "lamina", halo = 1.2, taxa = 6, tamanho = 0.15, sobe = -1.4, nevoa = rgb(206, 236, 255), ritmo = 1.3 },
 	Lanca = { cor = rgb(96, 214, 255), paleta = "lamina", halo = 1.1, taxa = 3, tamanho = 0.14, sobe = 0, nevoa = rgb(214, 240, 255), ritmo = 2 },
 	Machado = { cor = rgb(255, 176, 48), paleta = "selo", halo = 1.9, taxa = 7, tamanho = 0.16, sobe = 3.2, ritmo = 1.1 },

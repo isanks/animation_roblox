@@ -1,6 +1,6 @@
 # Continuar daqui
 
-Passagem para outra sessão ou conta do Claude. Estado em 01/01/2027, depois da Vila da Nevasca, da mochila e da luz nova.
+Passagem para outra sessão ou conta do Claude. Estado em 01/01/2027, depois da Sentença, das armaduras no corpo e das habilidades da Geada.
 
 ## Mensagem para colar na outra conta
 
@@ -21,11 +21,12 @@ Teste no Studio nesta mesma sessão e faça commit e push ao fechar cada arma.
 
 ## O que já existe
 
-Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash, combo, guardar e sacar, 6 armas, boneco que apanha e revida, efeitos e sons. São 104 animações, todas geradas por código. Quem está perto também vê os efeitos.
+Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash, combo, guardar e sacar, 6 armas, 2 armas escondidas, armaduras que aparecem no corpo, boneco que apanha e revida, efeitos e sons. São 140 animações, contando as dos inimigos, todas geradas por código. Quem está perto também vê os efeitos.
 
 | Arma | Z | X | C (trava) | V | G (final com cena) | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
 | Espada | Eclipse | Vórtice | Selo | Lâminas | Ruína | pronta |
+| Geada (estilo da espada) | Sopro Branco | Lua Branca | Lótus | Dragão de Neve | Asas do Inverno | pronta |
 | Lança | Perfurar | Hélice | Cravar | Mil Agulhas | Queda do Falcão | pronta |
 | Machado | Arranque | Terremoto | Mordaça | Moinho | Juízo da Montanha | pronta |
 | Adagas | Cruz Rubra | Roda de Facas | Alfinetar | Dança das Sombras | Sete Sombras | pronta |
@@ -42,20 +43,21 @@ A seguir:
 
 Andar e correr de mãos livres já são próprios (`freeGait` no gerador): os dois braços balançam, o corpo vira para onde anda e deita na curva. Com a arma na mão, o corpo mira pela câmera.
 
-1. 2º andar, a Vila da Nevasca: a vila, o puzzle e a arma escondida (Geada) estão prontos; faltam as habilidades próprias da Geada, os inimigos e o chefe;
-2. 1º andar: falta a sala secreta com o puzzle das velas e a arma Sentença (ver [abismo.md](abismo.md));
+1. 2º andar, a Vila da Nevasca: a vila, o puzzle e a arma escondida com as habilidades dela (Geada) estão prontos; faltam os inimigos e o chefe;
+2. 1º andar: falta a sala secreta com o puzzle das velas, para onde vai a Sentença (hoje ela sai do baú do rei), e as habilidades próprias dela (ver [abismo.md](abismo.md));
 3. salvar itens e armas de cada pessoa entre uma partida e outra;
 4. comparar com o jogo publicado e melhorar o PvP (pedido para depois dos andares);
 5. testar com duas ou mais pessoas, acertar a dificuldade e levar para o jogo publicado (precisa de acesso à conta).
 
 O estilo de mapas e luz segue as sete camadas do fim de [abismo.md](abismo.md).
 
-Cada arma tem a sua cor de efeito: espada roxo-azulado, lança ciano, machado dourado, cajado rubi, Astral azul e ouro, necromante verde, adagas brasa, Geada azul-gelo.
+Cada arma tem a sua cor de efeito: espada roxo-azulado, lança ciano, machado dourado, cajado rubi, Astral azul e ouro, necromante verde, adagas brasa, Sentença negro e rubro, Geada azul-gelo.
 
 Ainda não testado:
 
 - errar a abertura da final na lança e no cajado (na espada e no necromante funciona, no machado e nas adagas também);
 - as skills novas da lança, do machado, das adagas, do cajado e do necromante com dois jogadores;
+- as skills da Geada com dois jogadores;
 - Cortejo com o estilo Lanterna;
 - controle e celular, também na mochila e na tela de vida;
 - os sons: foram escolhidos pelo nome e por medida, sem ouvir (os vídeos de teste têm som);

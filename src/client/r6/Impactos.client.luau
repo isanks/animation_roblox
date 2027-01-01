@@ -46,6 +46,8 @@ local STYLES: { Style } = {
 	{ cor = Color3.fromRGB(255, 98, 34), tamanho = 1.7, tremor = 1.6, forte = true, som = "acertoForte" }, -- 22 = adagas forte, Cruz Rubra
 	{ cor = Color3.fromRGB(176, 230, 255), tamanho = 1, tremor = 0.5, forte = false, som = "acertoGelo" }, -- 23 = Geada
 	{ cor = Color3.fromRGB(110, 205, 255), tamanho = 1.8, tremor = 1.6, forte = true, som = "acertoGelo" }, -- 24 = Geada forte, congela
+	{ cor = Color3.fromRGB(255, 70, 76), tamanho = 1.2, tremor = 0.8, forte = false, som = "acertoPesado" }, -- 25 = Sentenca
+	{ cor = Color3.fromRGB(255, 32, 48), tamanho = 2.1, tremor = 2.2, forte = true, som = "acertoPesado" }, -- 26 = Sentenca forte, executa
 }
 
 local player = Players.LocalPlayer
@@ -60,6 +62,7 @@ local EfeitosMontanha = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChi
 local EfeitosAdagas = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosAdagas") :: ModuleScript) :: any
 local EfeitosCeu = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosCeu") :: ModuleScript) :: any
 local EfeitosCova = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosCova") :: ModuleScript) :: any
+local EfeitosGeada = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosGeada") :: ModuleScript) :: any
 local EfeitosGelo = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosGelo") :: ModuleScript) :: any
 local EfeitosSelo = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosSelo") :: ModuleScript) :: any
 local random = Random.new()
@@ -262,6 +265,9 @@ local function addView(instance: Instance)
 		if instance:GetAttribute("Travado") == "Gelo" then
 			chained:AdjustSpeed(0) -- duro como gelo
 			EfeitosGelo.prender(instance)
+		elseif instance:GetAttribute("Travado") == "Lotus" then
+			chained:AdjustSpeed(0)
+			EfeitosGeada.lotus(instance)
 		elseif instance:GetAttribute("Travado") == "Maos" then
 			EfeitosCova.maos(instance)
 		elseif instance:GetAttribute("Travado") == "Sombra" then

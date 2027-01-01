@@ -53,17 +53,23 @@ local function chips(at: Vector3, count: number, size: number, speed: number, fl
 	return folder
 end
 
--- poeira de gelo no caminho do corte
-function Gelo.corte(anchor: BasePart)
+-- poeira de gelo no caminho do corte; com `ember`, fagulhas dessa cor que sobem (Sentenca)
+function Gelo.corte(anchor: BasePart, ember: Color3?)
 	for i = -1, 1 do
 		local a = Instance.new("Attachment")
 		a.Position, a.Parent = Vector3.new(i * 3, 3.6 - math.abs(i) * 1.4, 0), anchor
 		puff(a, SPARK, 7, function(e)
 			e.LightEmission, e.Brightness = 0.8, 1.6
 			e.Size, e.Transparency = NumberSequence.new(0.34, 0), NumberSequence.new(0, 0.7)
-			e.Lifetime, e.Speed, e.Drag, e.Acceleration = NumberRange.new(0.3, 0.8), NumberRange.new(3, 9), 3, Vector3.new(0, -9, 0)
+			e.Lifetime, e.Speed, e.Drag, e.Acceleration = NumberRange.new(0.3, 0.8), NumberRange.new(3, 9), 3, Vector3.new(0, if ember then 8 else -9, 0)
+			if ember then
+				e.Color = ColorSequence.new(ember:Lerp(Color3.fromRGB(255, 214, 150), 0.6), ember)
+			end
 		end)
 		puff(a, SMOKE, 3, function(e)
+			if ember then
+				e.Color = ColorSequence.new(ember:Lerp(Color3.new(), 0.45), Color3.fromRGB(24, 8, 12))
+			end
 			e.Size, e.Transparency = NumberSequence.new(0.8, 2.4), NumberSequence.new(0.78, 1)
 			e.Lifetime, e.Speed, e.Drag = NumberRange.new(0.4, 0.7), NumberRange.new(1, 4), 3
 		end)
@@ -139,5 +145,7 @@ function Gelo.prender(model: Model)
 		end
 	end)
 end
+
+Gelo.util = { puff = puff, chips = chips } -- usadas tambem por EfeitosGeada
 
 return Gelo

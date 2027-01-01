@@ -42,6 +42,33 @@ for _, handle in ReplicatedStorage:WaitForChild("ArmasModelos"):GetChildren() do
 	end)
 end
 
+-- as armaduras; enquanto uma nao fica pronta, Mochila espera por ela
+local Armaduras = require(ServerStorage:WaitForChild("ModelosArmaduras") :: ModuleScript) :: any
+for _, model in ReplicatedStorage:WaitForChild("ArmadurasModelos"):GetChildren() do
+	task.spawn(function()
+		if Malhas.falta(model) then
+			local ok, why = pcall(Armaduras.montar, model)
+			if not ok then
+				warn("Malhas: nao consegui refazer " .. model.Name .. ": " .. tostring(why))
+			end
+		end
+		model:SetAttribute("Pronta", true)
+	end)
+end
+
+-- as pecas de gelo das habilidades da Geada
+local Gelos = require(ServerStorage:WaitForChild("ModelosGeada") :: ModuleScript) :: any
+for _, model in ReplicatedStorage:WaitForChild("PecasGeada"):GetChildren() do
+	task.spawn(function()
+		if Malhas.falta(model) then
+			local ok, why = pcall(Gelos.montar, model)
+			if not ok then
+				warn("Malhas: nao consegui refazer " .. model.Name .. ": " .. tostring(why))
+			end
+		end
+	end)
+end
+
 -- as pecas lisas da Vila da Nevasca (neve, pinheiros, pingentes)
 task.spawn(function()
 	local village = workspace:FindFirstChild("Nevasca")

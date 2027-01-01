@@ -546,6 +546,14 @@ function Masmorra.abrirBau(chest: Instance)
 		if chest:GetAttribute("Grande") then
 			give(player, Itens.sortear(random, { 0, 15, 55, 30 }))
 			task.delay(1.2, give, player, Itens.sortear(random, { 0, 60, 40, 0 }))
+			if not player:GetAttribute("Tem_Sentenca") then -- a espada do rei, ate a sala secreta do castelo existir
+				task.delay(3, function()
+					player:SetAttribute("Tem_Sentenca", true)
+					event:FireClient(player, "titulo", "Senten\u{E7}a", "arma escondida do Castelo dos Ocos")
+					player:SetAttribute("PedeArma", "Espada/Sentenca")
+					task.delay(1, player.SetAttribute, player, "PedeArma", nil)
+				end)
+			end
 		else
 			give(player, Itens.sortear(random, { 0, 75, 25, 0 }))
 		end

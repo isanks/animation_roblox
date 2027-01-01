@@ -239,7 +239,7 @@ local STRANDS = {
 }
 
 -- cor do corte das armas escondidas, pelo atributo Estilo de quem ataca; as outras cortam em branco
-local TINTS: { [string]: Color3 } = { Geada = Color3.fromRGB(112, 200, 255) }
+local TINTS: { [string]: Color3 } = { Geada = Color3.fromRGB(112, 200, 255), Sentenca = Color3.fromRGB(255, 34, 52) }
 -- index = numero da tabela acima ou um corte proprio, com `escala` para armas maiores
 function Efeitos.corte(root: BasePart, index: any)
 	local cut: any = if type(index) == "table" then index else CUTS[index]
@@ -264,7 +264,7 @@ function Efeitos.corte(root: BasePart, index: any)
 	end
 	anchor.Parent = workspace
 	if tint then
-		require(script.Parent:WaitForChild("EfeitosGelo") :: ModuleScript).corte(anchor) -- so aqui: ele tambem usa este modulo
+		require(script.Parent:WaitForChild("EfeitosGelo") :: ModuleScript).corte(anchor, tint ~= TINTS.Geada and tint or nil) -- so aqui: ele tambem usa este modulo
 	end
 	local from, to = math.rad(cut.from), math.rad(cut.to)
 	animate(0.62, function(t, x)

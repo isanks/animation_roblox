@@ -42,7 +42,7 @@ Regras para todos: dá para resolver sozinho; errar custa tempo, nunca trava; a 
 
 | Andar | Arma nossa | Inspiração | O que ela é | Habilidades |
 | --- | --- | --- | --- | --- |
-| 1 | Sentença | espada do carrasco, *Jujutsu Kaisen*; espadão do Guts, *Berserk* | espada larga sem ponta, fio de luz branca | corte que executa quem está com pouca vida, martelo de luz, tribunal em área |
+| 1 | **Sentença** | espadão do Diluc (Lápide do Lobo), *Genshin Impact* | espadão negro com rachaduras de brasa, fio claro, cruz vermelha na guarda | corte que executa quem está com pouca vida, martelo de luz, tribunal em área |
 | 2 | **Geada** | Hyorinmaru, *Bleach* | katana de gelo, guarda em floco de neve, corrente com cristal | corte que congela, dragão de neve, chão de gelo, asas |
 | 3 | Tríade | Nuvem Divertida, *Jujutsu Kaisen* | bastão de três partes ligado por argolas | giro, bote longo, três pancadas que crescem |
 | 4 | Badalo | machado e bola de ferro do Gyomei, *Demon Slayer* | machado curto e sino de ferro na mesma corrente | puxar o inimigo, girar o sino, pancada dupla |
@@ -50,7 +50,9 @@ Regras para todos: dá para resolver sozinho; errar custa tempo, nunca trava; a 
 | 6 | Fita | espada-chicote da Mitsuri, *Demon Slayer* | lâmina fina que dobra como fita | cortes longos em curva, teia, giro em volta do corpo |
 | 7 | Corta-Juramento | lâmina mortal, *Sekiro* | espada longa de fio vermelho e fumaça preta | saque em linha, segunda chance ao cair, corte que atravessa tudo |
 
-Já feito na Geada: o modelo, a sala escondida e o último golpe do combo, que congela. As habilidades próprias dela ainda faltam; por enquanto usa as da espada.
+Geada: pronta, com modelo, sala escondida, golpe que congela e cinco habilidades próprias (Sopro Branco, Lua Branca, Lótus, Dragão de Neve e Asas do Inverno).
+
+Sentença: prontos o modelo e o último golpe do combo, que executa. Faltam a sala secreta (por enquanto ela sai do baú do rei) e as habilidades próprias; usa as da espada.
 
 Por que esses: *Jujutsu Kaisen*, *Frieren* e *Witch Hat Atelier* ficaram entre os mais acompanhados de 2026, *Demon Slayer* foi o mais premiado, a parte final de *Bleach* saiu no segundo semestre e *Sekiro* estreia em janeiro de 2027. Solo Leveling já inspirou as adagas e os portais.
 

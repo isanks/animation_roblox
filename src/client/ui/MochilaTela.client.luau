@@ -20,6 +20,7 @@ local inputs = ReplicatedStorage:WaitForChild("Inputs")
 local play, menu = inputs:WaitForChild("PlayContext") :: InputContext, inputs:WaitForChild("MenuContext") :: InputContext
 local remote = ReplicatedStorage:WaitForChild("Combate"):WaitForChild("Mochila") :: RemoteEvent
 local models = ReplicatedStorage:WaitForChild("ArmasModelos")
+local clothes = ReplicatedStorage:WaitForChild("ArmadurasModelos")
 
 local rgb = Color3.fromRGB
 local DARK, CELL, LIGHT, SOFT = rgb(13, 14, 19), rgb(27, 29, 38), rgb(244, 245, 249), rgb(164, 168, 182)
@@ -147,6 +148,29 @@ local function miniature(item: any): Model
 	return model
 end
 
+-- armadura, capa ou coroa de verdade; enquanto as malhas nao ficam prontas, a miniatura. Fios e aneis sao sempre miniatura
+local function wearable(item: any): (Model, CFrame, boolean)
+	local turn = CFrame.Angles(0, math.pi - 0.35, 0) * CFrame.Angles(-0.2, 0, 0)
+	local source = clothes:FindFirstChild(item.id)
+	if not source or item.onde == "Anel" or not source:GetAttribute("Pronta") then
+		return miniature(item), turn, source == nil or item.onde == "Anel"
+	end
+	local copy = Instance.new("Model") -- so as malhas: o bloco invisivel de cada membro tiraria a peca do centro
+	for _, d in source:GetDescendants() do
+		if d:IsA("MeshPart") then
+			local piece = d:Clone()
+			piece:ClearAllChildren()
+			piece.Anchored, piece.Parent = true, copy
+		end
+	end
+	if item.onde == "Manto" then -- a capa se ve de costas
+		turn = CFrame.Angles(0, 0.45, 0) * CFrame.Angles(-0.15, 0, 0)
+	end
+	return copy, turn, true
+end
+-- quanto chegar perto: a caixa das armaduras tem folga nos cantos
+local CLOSE: { [string]: number } = { Couraca = 0.62, Manto = 0.7 }
+
 -- poe `model` na janela, com a camera na distancia certa. `turn` = de que lado se olha
 local function show(v: ViewportFrame, c: Camera, model: Model, turn: CFrame, close: number)
 	model.Parent = v
@@ -203,7 +227,7 @@ local function dress()
 	copy:PivotTo(CFrame.identity)
 	copy.Parent = body
 	figure = copy
-	bodyCamera.CFrame = CFrame.lookAt(Vector3.new(0, 1, -22), Vector3.new(0, 0.1, 0))
+	bodyCamera.CFrame = CFrame.lookAt(Vector3.new(0, 1.4, -25.5), Vector3.new(0, 0.45, 0))
 end
 
 type Slot = { where: any, button: TextButton, edge: UIStroke, view: ViewportFrame, camera: Camera, label: TextLabel, item: any? }
@@ -288,7 +312,6 @@ end
 for i, item in Itens.LISTA do
 	local cell = newCell("Itens", item.id, i)
 	cell.item = item
-	show(cell.view, cell.camera, miniature(item), CFrame.Angles(0, math.pi - 0.35, 0) * CFrame.Angles(-0.2, 0, 0), 0.82)
 end
 local order = 0
 for _, weapon in Armas.ORDEM do
@@ -302,6 +325,16 @@ end
 local function fillWeapons(): boolean
 	local missing = false
 	for _, cell in cells do
+		if cell.item and not cell.button:GetAttribute("Feita") then
+			local model, turn, final = wearable(cell.item)
+			local old = cell.view:FindFirstChildOfClass("Model")
+			if old then
+				old:Destroy()
+			end
+			show(cell.view, cell.camera, model, turn, CLOSE[cell.item.onde] or 0.82)
+			cell.button:SetAttribute("Feita", final or nil)
+			missing = missing or not final
+		end
 		if cell.kind == "Armas" and not cell.view:FindFirstChildOfClass("Model") then
 			local source = models:FindFirstChild(cell.id)
 			if source and source:GetAttribute("Pronta") then
@@ -355,7 +388,7 @@ function refresh()
 			cell.label.Text = if owned then cell.item.nome else "?"
 		elseif cell.weapon then
 			owned, using = Armas.liberada(player, cell.id), style == cell.id
-			color = if Armas.ESCONDIDAS[cell.id] then rgb(150, 220, 255) else LIGHT
+			color = if Armas.ESCONDIDAS[cell.id] then Armas.ESCONDIDAS[cell.id].cor else LIGHT
 			cell.label.Text = if owned then weaponName(cell.id, cell.weapon) else "Arma escondida"
 		end
 		if cell.kind == tab then
@@ -383,7 +416,8 @@ function refresh()
 			if item then
 				local c = Instance.new("Camera")
 				c.FieldOfView, c.Parent, slot.view.CurrentCamera, slot.camera = 26, slot.view, c, c
-				show(slot.view, c, miniature(item), CFrame.Angles(0, math.pi - 0.35, 0) * CFrame.Angles(-0.2, 0, 0), 0.85)
+				local model, turn = wearable(item)
+				show(slot.view, c, model, turn, (CLOSE[item.onde] or 0.85))
 			end
 		end
 		slot.edge.Color, slot.edge.Transparency = if item then Itens.RARIDADES[item.raridade].cor else LIGHT, if item then 0.15 else 0.78
@@ -410,7 +444,7 @@ function refresh()
 		infoEdge.BackgroundColor3, infoKind.TextColor3 = tier.cor, tier.cor
 		infoKind.Text = tier.nome .. "  \u{B7}  " .. where
 		if cell.hidden then
-			infoName.Text, infoText.Text = "Ainda n\u{E3}o encontrado", "Procure nos ba\u{FA}s e nos inimigos do Castelo dos Ocos."
+			infoName.Text, infoText.Text = "Ainda n\u{E3}o encontrado", item.dica or "Procure nos ba\u{FA}s e nos inimigos do Castelo dos Ocos."
 			return
 		end
 		infoName.Text = item.nome
@@ -431,7 +465,7 @@ function refresh()
 	elseif cell.weapon then
 		local weapon = Armas[cell.weapon]
 		local secret = Armas.ESCONDIDAS[cell.id]
-		local color = if secret then rgb(150, 220, 255) else LIGHT
+		local color = if secret then secret.cor else LIGHT
 		infoEdge.BackgroundColor3, infoKind.TextColor3 = color, color
 		infoKind.Text = (if secret then "Arma escondida" else "Arma") .. "  \u{B7}  " .. weapon.nome
 		if cell.hidden then
@@ -440,10 +474,10 @@ function refresh()
 		end
 		infoName.Text = weaponName(cell.id, cell.weapon)
 		local names = {}
-		for _, skill in weapon.skills do
+		for _, skill in Armas.habilidades(weapon, cell.id) do
 			table.insert(names, Armas.NOMES_SKILLS[skill] or skill)
 		end
-		infoText.Text = (if secret and secret.congela then "O \u{FA}ltimo golpe da sequ\u{EA}ncia congela o alvo.\n" else "") .. table.concat(names, ", ")
+		infoText.Text = (if secret then secret.efeito .. "\n" else "") .. table.concat(names, ", ")
 		actText.Text = if style == cell.id then "Em uso" else "Usar"
 	end
 	local busy = actText.Text == "Em uso" or actText.Text == "Tirar"
@@ -560,12 +594,18 @@ player.AttributeChanged:Connect(function(name: string)
 	end
 end)
 local function born(character: Model)
-	character.ChildAdded:Connect(function(child)
-		if child.Name == "Espada" and open then -- trocou de arma: o personagem da tela troca junto
+	-- trocou de arma ou de roupa: o personagem da tela troca junto
+	local waiting = false
+	local function changed(child: Instance)
+		if open and not waiting and (child.Name == "Espada" or string.match(child.Name, "^Veste")) then
+			waiting = true
 			task.wait(0.15)
+			waiting = false
 			dress()
 		end
-	end)
+	end
+	character.ChildAdded:Connect(changed)
+	character.ChildRemoved:Connect(changed)
 	local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
 	if humanoid then
 		humanoid.Died:Connect(function()

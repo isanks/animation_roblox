@@ -11,6 +11,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local TweenService = game:GetService("TweenService")
 local Vento = require(ReplicatedStorage:WaitForChild("Vento") :: ModuleScript) :: any
+local Itens = require(ReplicatedStorage:WaitForChild("Itens") :: ModuleScript) :: any
+local Mochila = require(script.Parent:WaitForChild("Mochila") :: ModuleScript) :: any
 
 local STAYS_LIT = 120 -- segundos que uma lanterna fica acesa
 local STILL, WALK, RUN, DASH = 1 / 45, 1 / 17, 1 / 2.4, 1 / 1.1 -- quanto da chama se perde por segundo em cada passo
@@ -304,6 +306,13 @@ bladePrompt.Triggered:Connect(function(player: Player)
 	event:FireClient(player, "titulo", "Geada", "arma escondida da Vila da Nevasca")
 	player:SetAttribute("PedeArma", "Espada/Geada") -- Movimento troca a arma e apaga o pedido
 	task.delay(1, player.SetAttribute, player, "PedeArma", nil)
+	task.delay(2.5, function() -- a armadura que estava com ela
+		for _, item in Itens.LISTA do
+			if item.id == "nevasca" then
+				event:FireClient(player, "item", item.id, Mochila.dar(player, item))
+			end
+		end
+	end)
 end)
 
 ---------------------------------------------------------------- vento e chama

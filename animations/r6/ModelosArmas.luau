@@ -219,6 +219,200 @@ Armas.Espada = { cor = rgb(40, 42, 62), brilho = p(1.5), fio = { p(1.9), p(5.5) 
 	d:bola(core(moon), p(-1), 0.19, nil, 1)
 end }
 
+-- Sentenca: espadao negro de ponta partida em duas, fio de prata com dentes, petalas e arranhoes rubros, e uma guarda gotica com
+-- medalhao de gema, bracos em flecha e pontas de lanca. Desenhada em unidades proprias: f a partir do medalhao, y do meio da lamina.
+local HUB, LONG, WIDE = 1.28, 0.0078, 0.009
+Armas.Sentenca = { bainha = onBack(3), cor = rgb(24, 22, 26), brilho = p(HUB + 1.5), fio = { p(HUB + 1.3, 0.2), p(HUB + 690 * LONG, -0.3) }, desenho = function(d)
+	-- nada e de metal, fora o ouro: metal espelha o ceu e o miolo negro virava azul
+	local black, silver, shine = { rgb(24, 15, 20) }, { rgb(214, 216, 226) }, { rgb(255, 255, 255) }
+	local iron, dark, light = { rgb(134, 117, 99) }, { rgb(54, 47, 45) }, { rgb(192, 176, 154) }
+	local red, blood, glow = { rgb(204, 24, 42) }, { rgb(140, 12, 28) }, core(rgb(226, 30, 40))
+	local gold = { rgb(222, 182, 112), Metal }
+	local function F(f)
+		return HUB + f * LONG
+	end
+	local function map(list, s) -- contorno nas unidades da arma, espelhado se s = -1
+		local out = {}
+		for i, q in list do
+			out[i] = { F(q[1]), q[2] * WIDE * (s or 1), q[3] }
+		end
+		return out
+	end
+	local function plate(ink, thick, list, s, o)
+		d:placa(ink, thick, map(list, s), o)
+	end
+	local function shard(ink, list, s) -- { f, y, meia largura, meia espessura em studs }
+		local out = {}
+		for i, q in list do
+			out[i] = { F(q[1]), q[2] * WIDE * (s or 1), q[3] * WIDE, q[4] }
+		end
+		d:lasca(ink, out)
+	end
+	-- pincelada rente a lamina, nos dois lados: pontos { f, y } e a largura em cada um
+	local function stroke(ink, list, wide, s, x)
+		for side = -1, 1, 2 do
+			local line = {}
+			for i, q in list do
+				line[i] = p(F(q[1]), q[2] * WIDE * (s or 1), (x or 0.082) * side)
+			end
+			local radii = {}
+			for i in list do
+				radii[i] = (if type(wide) == "table" then wide[i] else wide) * WIDE
+			end
+			d:tubo(ink, line, radii, { lados = 6, passo = 1, chato = 0.35, cima = FLAT })
+		end
+	end
+
+	-- lamina: o miolo negro e uma placa so, com o rasgo que a parte em duas
+	plate(black, 0.15, {
+		{ 10, 36 }, { 150, 37 }, { 236, 42 }, { 262, 37 }, { 428, 37 }, { 441, 42 }, { 456, 36 }, { 508, 34 },
+		{ 566, 7 }, { 548, 5 }, { 527, 10 }, { 510, 3.5 }, { 396, 0 }, { 510, -3.5 }, { 527, -10 }, { 548, -5 }, { 592, -5 },
+		{ 668, -37 }, { 456, -37 }, { 441, -42 }, { 428, -37 }, { 262, -37 }, { 236, -42 }, { 150, -37 }, { 10, -36 },
+	}, 1, { chanfro = 0.012 })
+	-- fio de prata, facetado, com dois pares de dentes. Cada passo: f, y do fio, f e y da linha de dentro
+	for s = -1, 1, 2 do
+		local edge = { { 128, 40, 128, 34 }, { 150, 49, 158, 36 }, { 166, 47, 170, 35 }, { 205, 47, 205, 35 }, { 250, 59, 236, 41 }, { 257, 48, 262, 36 }, { 340, 46, 340, 35 }, { 428, 47, 428, 36 }, { 443, 56, 441, 41 }, { 450, 46, 456, 35 } }
+		if s > 0 then
+			table.insert(edge, { 517, 45, 508, 33 })
+		else
+			table.insert(edge, { 560, 45, 560, 35 })
+			table.insert(edge, { 690, 43, 668, 36 })
+		end
+		local out = {}
+		for i, q in edge do
+			out[i] = { F(q[1]), q[2] * WIDE * s, F(q[3]), q[4] * WIDE * s }
+		end
+		d:gume(silver, 0.15, out)
+		-- faceta clara no pe de cada dente
+		for _, f in { 250, 443 } do
+			local y = if f == 250 then 59 else 56
+			for x = -1, 1, 2 do
+				d:faceta(shine, p(F(f), y * WIDE * s, 0.004 * x), p(F(f + 7), 47 * WIDE * s, 0.03 * x), p(F(f - 2), 37 * WIDE * s, 0.088 * x), p(F(f - 30), 46.5 * WIDE * s, 0.034 * x), V(x, 0, 0))
+			end
+		end
+	end
+	-- as duas pontas, cortadas em diagonal e manchadas de rubro
+	local function tip(list)
+		local out = {}
+		for i, q in list do
+			out[i] = { F(q[1]), q[2] * WIDE, F(q[3]), q[4] * WIDE }
+		end
+		d:gume(red, 0.155, out)
+	end
+	tip({ { 517, 45, 506, 33 }, { 552, 25, 540, 19 }, { 584, 7, 566, 6 } })
+	tip({ { 690, -43, 664, -36 }, { 650, -24, 632, -22 }, { 608, -5, 592, -5 } })
+	plate(red, 0.166, { { 510, 33 }, { 496, 30 }, { 520, 22 }, { 528, 14 }, { 548, 7 }, { 568, 6.5 } }, 1, { chanfro = 0.006 })
+	plate(red, 0.166, { { 668, -36 }, { 610, -33 }, { 628, -28 }, { 590, -24 }, { 612, -19 }, { 566, -13 }, { 592, -5.5 } }, 1, { chanfro = 0.006 })
+	-- borda de ouro do rasgo, com o losango
+	for s = -1, 1, 2 do
+		stroke(gold, { { 394, 0 }, { 510, 4.2 }, { 527, 11 }, { 548, 6 }, { 578, 6 } }, { 0.8, 1.5, 1.7, 1.5, 0.6 }, s, 0.074)
+	end
+
+	-- petalas rubras junto ao fio, saindo da moldura
+	for s = -1, 1, 2 do
+		plate(red, 0.172, { { 104, 24 }, { 128, 20, true }, { 165, 24, true }, { 226, 37 }, { 180, 37.5, true }, { 140, 37 }, { 112, 34 } }, s, { chanfro = 0.02, fundo = 0.012 })
+		stroke(blood, { { 118, 28 }, { 160, 30 }, { 212, 36 } }, { 1.2, 1, 0.2 }, s, 0.088)
+	end
+
+	-- no em trelica, a linha que desce e o ornamento
+	for s = -1, 1, 2 do
+		stroke(glow, { { 30, 2 }, { 46, 14 }, { 66, 11 }, { 92, 0 } }, { 1.2, 1.5, 1.4, 1.2 }, s)
+		stroke(glow, { { 40, 4 }, { 54, -6 }, { 68, 6 }, { 82, 2 } }, 1.1, s)
+		stroke(glow, { { 46, 14 }, { 58, 3 }, { 46, -4 } }, 1, s)
+		stroke(glow, { { 96, 1 }, { 118, 12 }, { 138, 15 } }, { 1, 1.2, 0.2 }, s)
+		stroke(glow, { { 172, 4 }, { 182, 14 }, { 196, 9 }, { 200, 17 }, { 214, 14 } }, { 1, 1.4, 1.3, 1.2, 0.2 }, s)
+		stroke(glow, { { 200, 2 }, { 208, 8 }, { 220, 3 } }, 1.1, s)
+		-- veios paralelos
+		stroke(glow, { { 214, 4 }, { 394, 4.5 }, { 506, 9 } }, { 0.9, 0.9, 0.3 }, s)
+		stroke(glow, { { 222, 9 }, { 400, 9.5 }, { 470, 13 } }, { 0.9, 0.9, 0.2 }, s)
+		stroke(glow, { { 208, 14 }, { 300, 14 }, { 420, 15 } }, { 0.8, 0.8, 0.2 }, s)
+	end
+	stroke(glow, { { 84, 0 }, { 172, 0 }, { 204, 0 } }, { 1.5, 1.2, 1 })
+	stroke(glow, { { 540, -13 }, { 640, -25 } }, { 0.9, 0.2 })
+	stroke(glow, { { 500, -14 }, { 606, -18 } }, { 0.9, 0.2 })
+
+	-- arranhoes: o X no meio e os riscos de baixo
+	local scar = { rgb(206, 48, 30) }
+	stroke(scar, { { 300, -42 }, { 312, -14 }, { 322, 12 }, { 336, 48 } }, { 0.3, 4.6, 3.4, 0.3 }, 1, 0.086)
+	stroke(scar, { { 268, 52 }, { 302, 22 }, { 336, -10 }, { 376, -46 } }, { 0.3, 3, 5, 0.3 }, 1, 0.087)
+	stroke(scar, { { 290, 38 }, { 312, 4 }, { 334, -34 } }, { 0.3, 3, 0.3 }, 1, 0.085)
+	stroke(scar, { { 356, -44 }, { 344, -22 }, { 326, 2 } }, { 0.3, 3.6, 0.3 }, 1, 0.085)
+	stroke(scar, { { 410, 50 }, { 428, 36 }, { 454, 10 } }, { 0.3, 4.4, 0.3 }, 1, 0.086)
+	stroke(scar, { { 420, 16 }, { 430, 30 }, { 428, 48 } }, { 0.3, 2.8, 0.3 }, 1, 0.085)
+	stroke(scar, { { 548, -46 }, { 528, -32 }, { 488, -4 } }, { 0.3, 5, 0.3 }, 1, 0.086)
+	stroke(scar, { { 514, -46 }, { 522, -32 }, { 510, -12 } }, { 0.3, 3.4, 0.3 }, 1, 0.085)
+
+	for s = -1, 1, 2 do
+		-- molduras em degraus que descem pela lamina
+		local frame = { { 4, 34 }, { 16, 50 }, { 44, 46 }, { 52, 54 }, { 84, 53 }, { 90, 61 }, { 104, 60 }, { 110, 55 }, { 132, 55 }, { 138, 60 }, { 160, 47 }, { 146, 41, true }, { 124, 36, true }, { 112, 26 }, { 92, 25 }, { 84, 30 }, { 60, 27 }, { 50, 21 }, { 20, 20 } }
+		plate(dark, 0.24, frame, s, { chanfro = 0.02 })
+		plate(iron, 0.3, frame, s, { encolhe = 0.035, chanfro = 0.03 })
+		plate(light, 0.32, { { 24, 40 }, { 48, 37 }, { 58, 44 }, { 92, 44 }, { 100, 48 }, { 126, 46 }, { 146, 46 }, { 126, 42 }, { 104, 43 }, { 96, 38 }, { 62, 38 }, { 52, 31 }, { 28, 33 } }, s, { chanfro = 0.016 })
+		-- lascas rubras sob os bracos
+		shard(red, { { 22, 56, 5, 0.08 }, { 38, 62, 9, 0.1 }, { 72, 70, 0.1, 0.005 } }, s)
+		-- bracos em flecha
+		local arm = { { -10, 24 }, { -10, 98 }, { -24, 102 }, { -18, 114 }, { 0, 132 }, { 18, 114 }, { 24, 102 }, { 10, 98 }, { 10, 78 }, { 24, 72 }, { 34, 60 }, { 26, 50 }, { 12, 52 }, { 12, 24 } }
+		plate(dark, 0.22, arm, s, { chanfro = 0.02 })
+		plate(iron, 0.29, arm, s, { encolhe = 0.03, chanfro = 0.035 })
+		shard(light, { { 0, 52, 3, 0.15 }, { 0, 100, 4, 0.165 }, { 0, 110, 9, 0.17 }, { 0, 125, 0.2, 0.14 } }, s)
+		-- asas de tras da guarda
+		local wing = { { -8, 26 }, { -14, 62 }, { -4, 78 }, { -22, 88 }, { -28, 66 }, { -40, 66 }, { -36, 40 }, { -26, 24 } }
+		plate(dark, 0.26, wing, s, { chanfro = 0.02 })
+		plate(iron, 0.34, wing, s, { encolhe = 0.035, chanfro = 0.035 })
+		-- pontas de lanca viradas para o cabo
+		shard(dark, { { -24, 50, 5, 0.06 }, { -42, 52, 4, 0.05 }, { -44, 52, 11, 0.12 }, { -48, 52, 11, 0.12 }, { -50, 52, 5, 0.07 }, { -56, 53, 9, 0.1 }, { -84, 55, 0.1, 0.005 } }, s)
+	end
+
+	-- corpo da guarda, estrela e medalhao
+	local body = { { -40, 0 }, { -34, 22 }, { -18, 38 }, { 8, 42 }, { 26, 34 }, { 38, 16 }, { 46, 0 }, { 38, -16 }, { 26, -34 }, { 8, -42 }, { -18, -38 }, { -34, -22 } }
+	plate(dark, 0.34, body, 1, { chanfro = 0.03 })
+	plate(iron, 0.42, body, 1, { encolhe = 0.05, chanfro = 0.05 })
+	for i = 0, 7 do
+		local a = i * TAU / 8
+		local long = if i % 2 == 0 then 0.44 else 0.4
+		local c, k = math.cos(a), math.sin(a)
+		d:lasca(light, { { HUB + c * 0.17, k * 0.17, 0.12, 0.27 }, { HUB + c * long, k * long, 0.002, 0.19 } })
+	end
+	for side = -1, 1, 2 do
+		local face = CFrame.new(0.215 * side, 0, -HUB) * CFrame.Angles(0, PI / 2, 0)
+		d:argola(iron, face * CFrame.new(0, 0, 0.01 * side), 0.228, 0.036, 32, 1.3)
+		d:argola(dark, face * CFrame.new(0, 0, 0.012 * side), 0.186, 0.026, 32)
+		d:bola({ rgb(214, 14, 34), Glass }, CFrame.new(0.2 * side, 0, -HUB), V(0.15, 0.35, 0.35), nil, 2)
+		d:argola(core(rgb(255, 46, 58)), face * CFrame.new(0, 0, 0.022 * side), 0.16, 0.009, 32)
+		-- emblema: garra de quatro pontas
+		for i = 0, 3 do
+			local a = i * TAU / 4
+			local c, k = math.cos(a), math.sin(a)
+			d:lasca(dark, { { HUB + c * 0.006, k * 0.006, 0.01, 0.015, 0.274 * side }, { HUB + c * 0.07, k * 0.07, 0.03, 0.016, 0.266 * side }, { HUB + c * 0.13, k * 0.13, 0.054, 0.016, 0.246 * side }, { HUB + c * 0.15, k * 0.15, 0.002, 0.01, 0.236 * side } })
+		end
+	end
+
+	-- gola que fecha a guarda no cabo
+	disc(d, iron, { { F(-14), 0.12 }, { F(-30), 0.2 }, { F(-46), 0.215 }, { F(-60), 0.16 }, { F(-70), 0.17 }, { F(-76), 0.13 }, { F(-88), 0.15 }, { F(-94), 0.11 } }, 8)
+	for s = -1, 1, 2 do
+		shard(iron, { { -30, 12, 8, 0.2 }, { -52, 22, 8, 0.14 }, { -78, 12, 0.2, 0.06 } }, s)
+	end
+	-- cabo negro de oito faces com o filete de ouro
+	disc(d, { rgb(34, 30, 34) }, { { F(-90), 0.105 }, { F(-92), 0.118 }, { F(-226), 0.108 }, { F(-228), 0.09 } }, 8)
+	for side = -1, 1, 2 do
+		d:lasca(gold, { { F(-92), 0, 0.006, 0.01, 0.105 * side }, { F(-100), 0, 0.026, 0.014, 0.106 * side }, { F(-216), 0, 0.024, 0.014, 0.1 * side }, { F(-226), 0, 0.004, 0.01, 0.098 * side } })
+	end
+	disc(d, dark, { { F(-222), 0.1 }, { F(-226), 0.15 }, { F(-234), 0.16 }, { F(-240), 0.12 }, { F(-246), 0.075 } }, 8)
+	d:bola(gold, p(F(-229)), V(0.36, 0.09, 0.1), nil, 1)
+	-- pomo: cruz rubra de pontas abertas, a de tras em flecha
+	local c = -270
+	local cross = { { c + 28, 5 }, { c + 7, 5 }, { c + 9, 14 }, { c + 15, 22 }, { c + 5, 25 }, { c, 32 }, { c - 5, 25 }, { c - 15, 22 }, { c - 9, 14 }, { c - 6, 5.5 }, { c - 16, 6 }, { c - 20, 14 }, { c - 42, 0 } }
+	local whole = {}
+	for _, q in cross do
+		table.insert(whole, q)
+	end
+	for i = #cross - 1, 1, -1 do
+		table.insert(whole, { cross[i][1], -cross[i][2] })
+	end
+	plate(dark, 0.15, whole, 1, { encolhe = -0.014, chanfro = 0.02 })
+	plate(red, 0.2, whole, 1, { encolhe = 0.02, chanfro = 0.02 })
+end }
+
 -- Geada: katana de aco branco com o gume tomado pelo gelo, guarda em floco de neve, cristais nascendo na base e, no fim
 -- do cabo, uma corrente com uma meia-lua de gelo. Fica escondida na Vila da Nevasca.
 Armas.Geada = { cor = rgb(70, 110, 170), brilho = p(1.6, -0.02), fio = { p(1.9, 0), p(5.9, -0.42) }, desenho = function(d)
@@ -966,7 +1160,7 @@ end }
 
 ---------------------------------------------------------------- montagem
 
-Armas.NOMES = { "Espada", "Geada", "Lanca", "Machado", "Cajado", "Astral", "Necromante", "Lanterna", "Adagas" }
+Armas.NOMES = { "Espada", "Sentenca", "Geada", "Lanca", "Machado", "Cajado", "Astral", "Necromante", "Lanterna", "Adagas" }
 
 -- Tira as pecas antigas de `handle` e solda o desenho da arma `name`. Devolve o numero de triangulos.
 function Armas.montar(handle, name)

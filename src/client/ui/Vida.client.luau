@@ -177,13 +177,25 @@ local function watch(character: Model)
 	humanoid.HealthChanged:Connect(update)
 	humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(marks)
 	marks()
-	for _, late in { 0.6, 4 } do -- a roupa chega um pouco depois do corpo
-		task.delay(late, function()
-			if character.Parent and character:FindFirstChild("Head") then
-				portrait(character)
-			end
-		end)
+	local function again()
+		if character.Parent and character:FindFirstChild("Head") then
+			portrait(character)
+		end
 	end
+	for _, late in { 0.6, 4 } do -- a roupa chega um pouco depois do corpo
+		task.delay(late, again)
+	end
+	local waiting = false
+	local function changed(child: Instance) -- vestiu ou tirou uma armadura
+		if not waiting and string.match(child.Name, "^Veste") then
+			waiting = true
+			task.wait(0.3)
+			waiting = false
+			again()
+		end
+	end
+	character.ChildAdded:Connect(changed)
+	character.ChildRemoved:Connect(changed)
 end
 player.CharacterAdded:Connect(watch)
 if player.Character then

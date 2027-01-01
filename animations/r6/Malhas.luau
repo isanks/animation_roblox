@@ -249,6 +249,266 @@ function Desenho:folha(ink, thick, hi, lo, opts)
 	end
 end
 
+-- Um plano so, com pontos proprios: a quina com o vizinho fica viva. `out` = para onde ele olha.
+function Desenho:faceta(ink, a, b, c, e, out)
+	local normal = (b - a):Cross(c - a)
+	if normal.Magnitude < 1e-7 then
+		normal = (c - a):Cross(e - a)
+	end
+	self:grade(ink, 1, 1, false, function(i, j)
+		return if j == 0 then (if i == 0 then a else b) else (if i == 0 then e else c)
+	end, normal:Dot(out) < 0)
+end
+
+-- Contorno fechado { f, y, curva }: curva = true arredonda a passagem por aquele ponto; sem isso, quina.
+local function closed(list)
+	local first = 1
+	for i, q in list do
+		if not q[3] then
+			first = i
+			break
+		end
+	end
+	local out, run = {}, {}
+	for k = 0, #list do
+		local q = list[(first + k - 1) % #list + 1]
+		table.insert(run, V(q[1], q[2], 0))
+		if k > 0 and (not q[3] or k == #list) then
+			local line = if #run > 2 then spline(run, 6) else run
+			for i = 1, #line - 1 do
+				table.insert(out, line[i])
+			end
+			run = { V(q[1], q[2], 0) }
+		end
+	end
+	local area = 0
+	for i, a in out do
+		local b = out[i % #out + 1]
+		area += a.X * b.Y - b.X * a.Y
+	end
+	if area < 0 then -- sempre no sentido anti-horario
+		local back = {}
+		for i = #out, 1, -1 do
+			table.insert(back, out[i])
+		end
+		out = back
+	end
+	return out
+end
+-- encolhe o contorno em `by`
+local function inset(line, by)
+	local out = table.create(#line)
+	for i, at in line do
+		local a, b = at - line[(i - 2) % #line + 1], line[i % #line + 1] - at
+		a, b = if a.Magnitude > 1e-6 then a.Unit else b.Unit, if b.Magnitude > 1e-6 then b.Unit else a.Unit
+		local n, m = V(-a.Y, a.X, 0), V(-b.Y, b.X, 0)
+		local mid = n + m
+		mid = if mid.Magnitude > 0.2 then mid.Unit else n
+		out[i] = at + mid * by / math.max(mid:Dot(n), 0.35)
+	end
+	return out
+end
+-- corta o contorno em triangulos
+local function ears(line)
+	local left, out = {}, {}
+	for i in line do
+		left[i] = i
+	end
+	local function cross(a, b, c)
+		return (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X)
+	end
+	local guard = 0
+	while #left > 2 and guard < 2000 do
+		local best, score = nil, -1
+		for i = 1, #left do
+			guard += 1
+			local ia, ib, ic = left[(i - 2) % #left + 1], left[i], left[i % #left + 1]
+			local a, b, c = line[ia], line[ib], line[ic]
+			local size = cross(a, b, c)
+			if size > -1e-9 then
+				local clean = true
+				for _, k in left do
+					if k ~= ia and k ~= ib and k ~= ic then
+						local p = line[k]
+						if cross(a, b, p) > 1e-9 and cross(b, c, p) > 1e-9 and cross(c, a, p) > 1e-9 then
+							clean = false
+							break
+						end
+					end
+				end
+				if clean then
+					local long = math.max((a - b).Magnitude, (b - c).Magnitude, (c - a).Magnitude, 1e-5)
+					if size / (long * long) > score then -- o triangulo menos fino
+						best, score = i, size / (long * long)
+					end
+				end
+			end
+		end
+		if not best then
+			break
+		end
+		table.insert(out, { left[(best - 2) % #left + 1], left[best], left[best % #left + 1] })
+		table.remove(left, best)
+	end
+	return out
+end
+-- pontos a mais num contorno, para ele acompanhar uma superficie curva
+local function dense(line, step)
+	local out = {}
+	for i, a in line do
+		local b = line[i % #line + 1]
+		local n = math.max(1, math.ceil((b - a).Magnitude / step))
+		for k = 0, n - 1 do
+			table.insert(out, a:Lerp(b, k / n))
+		end
+	end
+	return out
+end
+-- parte ao meio os triangulos de lado maior que `step`
+local function refine(points, cut, step)
+	local mids = {}
+	for _ = 1, 9 do
+		local new, again = {}, false
+		for _, f in cut do
+			local long, at = 0, 1
+			for k = 1, 3 do
+				local size = (points[f[k]] - points[f[k % 3 + 1]]).Magnitude
+				if size > long then
+					long, at = size, k
+				end
+			end
+			if long <= step then
+				table.insert(new, f)
+			else
+				again = true
+				local a, b, c = f[at], f[at % 3 + 1], f[(at + 1) % 3 + 1]
+				local key = math.min(a, b) * 65536 + math.max(a, b)
+				if not mids[key] then
+					table.insert(points, (points[a] + points[b]) / 2)
+					mids[key] = #points
+				end
+				table.insert(new, { a, mids[key], c })
+				table.insert(new, { mids[key], b, c })
+			end
+		end
+		cut = new
+		if not again then
+			break
+		end
+	end
+	return cut
+end
+-- Placa recortada no plano YZ, com quina chanfrada. contour = { { f, y, curva } }, aceita reentrancias.
+-- opts: chanfro, fundo (quanto o chanfro desce), encolhe (tira da borda), x (afasta do meio).
+-- Com `curva` = fn(u, v, altura) -> ponto, a placa veste uma superficie (armaduras): so o lado de fora, em malha de `passo`.
+function Desenho:placa(ink, thick, contour, opts)
+	opts = opts or {}
+	local line = closed(contour)
+	local bend, step = opts.curva, opts.passo or 0.16
+	if opts.encolhe then
+		line = inset(line, opts.encolhe)
+	end
+	local bevel, x, half = opts.chanfro or 0.02, opts.x or 0, thick / 2
+	local low = half - math.min(opts.fundo or bevel, half)
+	local function put(at, h)
+		return if bend then bend(at.X, at.Y, h + half) else V(x + h, at.Y, -at.X)
+	end
+	if bend then
+		line = dense(line, step)
+	end
+	local top = inset(line, bevel)
+	local cut = ears(top)
+	local rim = #top
+	if bend then
+		cut = refine(top, cut, step)
+	end
+	local group = self:grupo(ink)
+	for side = if bend then 1 else -1, 1, 2 do
+		local base = #group.points
+		for i, at in top do
+			group.points[base + i], group.tones[base + i] = self.giro * put(at, half * side), 1
+		end
+		for _, f in cut do -- no plano (f, y) anti-horario olha para +X
+			group.faces[#group.faces + 1] = if side > 0 then { base + f[1], base + f[2], base + f[3] } else { base + f[1], base + f[3], base + f[2] }
+		end
+	end
+	for i, a in line do
+		local k = i % #line + 1
+		local b = line[k]
+		if (b - a).Magnitude > 1e-5 then
+			local way = (b - a).Unit
+			local out, up = V(0, -way.X, -way.Y), V(0.7, 0, 0) -- para fora do contorno
+			if bend then
+				local mid = (a + b) / 2
+				out = (put(mid + V(way.Y, -way.X, 0) * 0.02, 0) - put(mid, 0)) / 0.02
+				up = (put(mid, 0.02) - put(mid, 0)) / 0.02 * 0.7
+			end
+			for side = if bend then 1 else -1, 1, 2 do
+				self:faceta(ink, put(a, low * side), put(b, low * side), put(top[k], half * side), put(top[i], half * side), out + up * side)
+			end
+			if low > 1e-4 or bend then
+				self:faceta(ink, put(a, if bend then -half else -low), put(b, if bend then -half else -low), put(b, low), put(a, low), out)
+			end
+		end
+	end
+end
+
+-- Tubo de faces planas: cristais e espinhos. points em 3D, um raio por ponto; `turn` gira a secao (em voltas de face).
+function Desenho:prisma(ink, points, radii, sides, turn)
+	local rows = {}
+	local up = V(0.13, 0.31, 0.94)
+	for i, at in points do
+		local way = (points[math.min(#points, i + 1)] - points[math.max(1, i - 1)]).Unit
+		local side = way:Cross(up)
+		side = if side.Magnitude < 0.05 then way:Cross(V(0.9, 0.2, 0.3)).Unit else side.Unit
+		up = side:Cross(way).Unit
+		rows[i] = {}
+		for k = 1, sides do
+			local a = (k + (turn or 0)) / sides * TAU
+			rows[i][k] = at + (side * math.cos(a) + up * math.sin(a)) * math.max(if type(radii) == "table" then radii[i] else radii, 0.0005)
+		end
+	end
+	for i = 1, #rows - 1 do
+		local mid = (points[i] + points[i + 1]) / 2
+		for k = 1, sides do
+			local a, b, c, e = rows[i][k], rows[i][k % sides + 1], rows[i + 1][k % sides + 1], rows[i + 1][k]
+			self:faceta(ink, a, b, c, e, (a + b + c + e) / 4 - mid)
+		end
+	end
+end
+
+-- Gume facetado: lista de { f, y, f2, y2 } (fio vivo, e a linha de dentro onde a lamina tem espessura `thick`).
+function Desenho:gume(ink, thick, pairs)
+	for i = 1, #pairs - 1 do
+		local a, b = pairs[i], pairs[i + 1]
+		local out = V(0, a[2] + b[2] - a[4] - b[4], a[3] + b[3] - a[1] - b[1])
+		out = if out.Magnitude > 1e-6 then out.Unit else V(0, 1, 0)
+		for side = -1, 1, 2 do
+			self:faceta(ink, V(0, a[2], -a[1]), V(0, b[2], -b[1]), V(side * thick / 2, b[4], -b[3]), V(side * thick / 2, a[4], -a[3]), V(side * 2, 0, 0) + out)
+		end
+	end
+end
+
+-- Lasca: corpo de secao em losango que segue { f, y, meia largura, meia espessura, x }, com a nervura no meio.
+function Desenho:lasca(ink, line)
+	local rows = {}
+	for i, q in line do
+		local a, b = line[math.max(1, i - 1)], line[math.min(#line, i + 1)]
+		local way = V(0, b[2] - a[2], a[1] - b[1]).Unit
+		local n = V(0, -way.Z, way.Y)
+		local c = V(q[5] or 0, q[2], -q[1])
+		rows[i] = { c + n * q[3], c + V(q[4], 0, 0), c - n * q[3], c - V(q[4], 0, 0), c }
+	end
+	for i = 1, #rows - 1 do
+		local a, b = rows[i], rows[i + 1]
+		local mid = (a[5] + b[5]) / 2
+		for k = 1, 4 do
+			local m = k % 4 + 1
+			self:faceta(ink, a[k], a[m], b[m], b[k], (a[k] + a[m] + b[m] + b[k]) / 4 - mid)
+		end
+	end
+end
+
 -- Lamina em arco no plano YZ, em volta de `center`. Angulos em graus: 0 = ponta da arma (-Z), 90 = +Y. `inner` e `outer` sao
 -- funcoes de t (0 a 1) que devolvem o raio de dentro e o de fora. opts: chanfro, costas (chanfro de dentro), passos, tom = fn(t, v)
 function Desenho:arco(ink, thick, center, from, to, inner, outer, opts)

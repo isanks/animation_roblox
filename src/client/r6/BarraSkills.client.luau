@@ -120,8 +120,9 @@ end
 local function showWeapon()
 	local weapon = Armas[(player:GetAttribute("Arma") :: string?) or "Espada"]
 	title.Text = Armas.NOMES[(player:GetAttribute("Estilo") :: string?) or ""] or weapon.nome
+	local skills = Armas.habilidades(weapon, player:GetAttribute("Estilo"))
 	for i = 1, SLOTS do
-		local name, row = weapon.skills[i], rows[i]
+		local name, row = skills[i], rows[i]
 		row.button.Visible = name ~= nil
 		row.ready = true
 		if name then

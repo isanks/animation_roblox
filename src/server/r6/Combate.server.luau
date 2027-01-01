@@ -36,8 +36,10 @@ local Mochila = require(script.Parent:WaitForChild("Mochila") :: ModuleScript) :
 -- palco = a cena nao ergue o alvo: ele e puxado para tras e depois levado para essa distancia a frente do jogador.
 type Raio = { alcance: number, velocidade: number, largura: number, cena: number?, erro: number, mira: boolean? }
 type Rota = { { number } } -- caminho do alvo na cena: segundo, altura, studs a frente, velocidade
-type Rajada = { golpes: number, intervalo: number, tempos: { number }?, fim: number, blow: Blow }
-type Skill = Blow & { espera: number, recarga: number, caixa: Vector3, emVolta: boolean?, raio: Raio?, giro: boolean?, caido: number?, trava: number?, rajada: Rajada?, distancia: number?, atraso: number?, invoca: { string }?, almas: number?, mira: number?, invocaEstilo: { [string]: { string } }?, prende: string?, palco: number?, ceu: boolean?, rota: Rota?, noAr: boolean? }
+-- congela = segundos no gelo para quem foi pego. redondo = alcance em circulo, menor que os cantos da caixa. reto = vale a direcao de quando soltou, mesmo se o jogador virar.
+-- corre (na rajada) = a skill avanca a essa velocidade: so fere quem ela ja alcancou.
+type Rajada = { golpes: number, intervalo: number, tempos: { number }?, fim: number, blow: Blow, corre: number? }
+type Skill = Blow & { espera: number, recarga: number, caixa: Vector3, emVolta: boolean?, raio: Raio?, giro: boolean?, caido: number?, trava: number?, rajada: Rajada?, distancia: number?, atraso: number?, invoca: { string }?, almas: number?, mira: number?, invocaEstilo: { [string]: { string } }?, prende: string?, palco: number?, ceu: boolean?, rota: Rota?, noAr: boolean?, congela: number?, reto: boolean?, redondo: number? }
 local SKILLS: { [string]: Skill } = {
 	-- espera = tempo de carga ate o feixe sair, igual ao da animacao
 	Eclipse = { golpe = 5, dano = 45, empurrao = 88, duracao = 0.85, subida = 44, pausa = 0.12, reacao = 4, espera = 0.8, recarga = 8, caixa = Vector3.new(9, 9, 36) },
@@ -81,6 +83,15 @@ local SKILLS: { [string]: Skill } = {
 	QuedaDoFalcao = { golpe = 14, dano = 80, empurrao = 16, duracao = 0.7, subida = 44, pausa = 0.14, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(16, 16, 24), giro = true, caido = 3.9, palco = 12, rota = { { 0.05, 0.6, 12, 34 }, { 0.85, 15, 12, 15 }, { 3.6, 0, 12, 34 } }, raio = { alcance = 38, velocidade = 80, largura = 6, cena = 4.25, erro = 5 } },
 	MaosDaCova = { golpe = 19, dano = 8, empurrao = 0, duracao = 0.1, subida = 0, pausa = 0.06, reacao = 3, espera = 0.35, recarga = 12, caixa = Vector3.zero, trava = 3, prende = "Maos", raio = { alcance = 34, velocidade = 75, largura = 7, erro = 5, mira = true } },
 	Cortejo = { golpe = 20, dano = 80, empurrao = 46, duracao = 0.9, subida = 66, pausa = 0.14, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(16, 16, 24), giro = true, caido = 3.9, palco = 12, raio = { alcance = 34, velocidade = 60, largura = 7, cena = 4.7, erro = 5, mira = true } },
+	-- Geada, a arma escondida da Vila da Nevasca
+	SoproBranco = { golpe = 24, dano = 42, empurrao = 56, duracao = 0.55, subida = 36, pausa = 0.12, reacao = 4, espera = 0.55, recarga = 8, caixa = Vector3.new(11, 9, 35), atraso = 0.08 },
+	LuaBranca = { golpe = 24, dano = 26, empurrao = 0, duracao = 0.1, subida = 0, pausa = 0.1, reacao = 3, espera = 0.6, recarga = 13, caixa = Vector3.new(26, 12, 26), emVolta = true, congela = 2.2, redondo = 14 },
+	Lotus = { golpe = 23, dano = 8, empurrao = 0, duracao = 0.1, subida = 0, pausa = 0.06, reacao = 3, espera = 0.35, recarga = 12, caixa = Vector3.zero, trava = 3, prende = "Lotus", raio = { alcance = 34, velocidade = 88, largura = 6, erro = 5 } },
+	DragaoDeNeve = {
+		golpe = 24, dano = 24, empurrao = 24, duracao = 0.6, subida = 66, pausa = 0.12, reacao = 4, espera = 0.7, recarga = 14, caixa = Vector3.new(10, 12, 38), reto = true,
+		rajada = { golpes = 6, intervalo = 0.12, tempos = { 0.25, 0.41, 0.57, 0.73, 0.89, 1.05 }, fim = 1.18, corre = 44, blow = { golpe = 23, dano = 5, empurrao = 6, duracao = 0.08, subida = 0, pausa = 0.03, reacao = 1 } },
+	},
+	AsasDoInverno = { golpe = 24, dano = 80, empurrao = 30, duracao = 0.8, subida = 56, pausa = 0.14, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(16, 16, 24), giro = true, caido = 3.9, palco = 12, rota = { { 0.1, 0, 12, 30 }, { 4.15, 2.6, 12, 40 } }, raio = { alcance = 38, velocidade = 80, largura = 6, cena = 5.3, erro = 5 } },
 	Ruina = { golpe = 9, dano = 80, empurrao = 70, duracao = 1.1, subida = 56, pausa = 0.14, reacao = 4, espera = 0.32, recarga = 20, caixa = Vector3.new(14, 16, 34), giro = true, caido = 3.9, raio = { alcance = 38, velocidade = 70, largura = 6, cena = 4.4, erro = 5 } },
 }
 -- Cena da Ruina: a descarga chega ao alvo, joga para TOSS_HEIGHT e a energia o segura em HOLD_HEIGHT.
@@ -706,12 +717,16 @@ strikeRemote.OnServerEvent:Connect(function(player: Player, index: unknown)
 		blow = table.clone(blow)
 		blow.golpe = hidden.golpes[index] or blow.golpe
 	end
+	local full = blow.dano
 	local size = blow.caixa or HITBOX_SIZE
 	local offsetBox = if blow.caixa then CFrame.new(0, 0, -size.Z / 2) else HITBOX_OFFSET
 	for _, target in targetsIn(root.CFrame * offsetBox, size) do
 		-- empurra para onde o atacante olha, puxando um pouco para longe dele
 		local offset = flat(target.root.Position - root.Position)
 		local direction = if offset.Magnitude > 0.5 then look + offset.Unit * 0.6 else look
+		if hidden and hidden.executa then -- o ultimo golpe pesa o dobro em quem ja esta quase no fim
+			blow.dano = if index == #blows and target.humanoid.Health < target.humanoid.MaxHealth * hidden.executa then full * 2 else full
+		end
 		strike(player, if direction.Magnitude > 0.1 then direction.Unit else look, target, blow)
 		if hidden and hidden.congela and index == #blows and os.clock() >= target.downUntil then
 			bind(target, hidden.congela, "Gelo")
@@ -767,7 +782,7 @@ end
 skillRemote.OnServerEvent:Connect(function(player: Player, name: unknown)
 	local skill = if type(name) == "string" then SKILLS[name] else nil
 	local root = living(player)
-	if not skill or not root or not table.find(weaponOf(player).skills, name) then
+	if not skill or not root or not table.find(Armas.habilidades(weaponOf(player), (player.Character :: Model):GetAttribute("Estilo")), name) then
 		return
 	end
 	local now = os.clock()
@@ -779,9 +794,15 @@ skillRemote.OnServerEvent:Connect(function(player: Player, name: unknown)
 	local ray = skill.raio
 	ready[name :: string] = now + (if ray then ray.erro else skill.recarga)
 	local offset = if skill.emVolta then CFrame.identity else CFrame.new(0, 0, -(skill.distancia or skill.caixa.Z / 2))
+	local start: CFrame? = nil
 	local function aim(): (CFrame, Vector3)
+		if skill.reto and start then
+			return start, start.LookVector
+		end
 		local look = flat(root.CFrame.LookVector).Unit
-		return CFrame.lookAt(root.Position, root.Position + look), look
+		local now = CFrame.lookAt(root.Position, root.Position + look)
+		start = now
+		return now, look
 	end
 	local function hit()
 		ready[name :: string] = os.clock() + skill.recarga
@@ -825,6 +846,7 @@ skillRemote.OnServerEvent:Connect(function(player: Player, name: unknown)
 	if burst then
 		local start = os.clock()
 		local times = burst.tempos
+		aim()
 		for i = 1, burst.golpes do
 			if times then
 				task.wait(math.max(0, times[i] - (os.clock() - start)))
@@ -832,8 +854,11 @@ skillRemote.OnServerEvent:Connect(function(player: Player, name: unknown)
 			local from, look = aim()
 			local blow = table.clone(burst.blow)
 			blow.reacao = (i - 1) % 2 + 1
+			local reached = if burst.corre then burst.corre * (os.clock() - start) else math.huge
 			for _, target in targetsIn(from * offset, skill.caixa) do
-				strike(player, look, target, blow)
+				if flat(target.root.Position - from.Position).Magnitude < reached then
+					strike(player, look, target, blow)
+				end
 			end
 			task.wait(math.max(0, (if i == burst.golpes then burst.fim elseif times then 0 else i * burst.intervalo) - (os.clock() - start)))
 			if living(player) ~= root then
@@ -849,7 +874,14 @@ skillRemote.OnServerEvent:Connect(function(player: Player, name: unknown)
 	local box = if locked and locked.root.Parent then CFrame.new(locked.root.Position) else from * offset
 	for _, target in targetsIn(box, skill.caixa) do
 		local away = flat(target.root.Position - root.Position)
+		if away.Magnitude > (skill.redondo or math.huge) then
+			continue
+		end
+		local standing = os.clock() >= target.downUntil
 		strike(player, if (skill.emVolta or locked) and away.Magnitude > 0.5 then away.Unit else look, target, skill)
+		if skill.congela and standing and not target.model:GetAttribute("Derrotado") then
+			bind(target, skill.congela, "Gelo")
+		end
 	end
 end)
 
@@ -910,12 +942,14 @@ weaponRemote.OnServerEvent:Connect(function(player: Player, drawn: unknown, want
 		local new = ReplicatedStorage.ArmasModelos[styles[chosen]]:Clone()
 		new.Name = "Espada" -- o nome que as animacoes movem
 		new.Parent = character
-		grip.Part1, sheath.Part1, sheath.C0 = new, new, new:GetAttribute("Bainha")
+		grip.Part1, sheath.Part1 = new, new
+		sheath:SetAttribute("Base", new:GetAttribute("Bainha"))
 		if leftGrip and leftSheath then
 			local second = new:FindFirstChild("Esquerda")
 			leftGrip.Part1, leftSheath.Part1 = second, second
-			leftSheath.C0 = new:GetAttribute("BainhaE") or CFrame.identity
+			leftSheath:SetAttribute("Base", new:GetAttribute("BainhaE") or CFrame.identity)
 		end
+		Mochila.encostar(character)
 		if old then
 			old:Destroy()
 		end

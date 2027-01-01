@@ -6,6 +6,8 @@ Projeto de animação e desenvolvimento no Roblox. Para retomar o trabalho, come
 
 - `animations/r6/GeradorR6.luau`: monta o personagem R6, as seis armas, os esqueletos, o boneco de treino, os controles e todas as animações (versão atual)
 - `animations/r6/ModelosArmas.luau`: o desenho liso das armas, feito com `Malhas`. `ModelosArmasV1.luau` guarda a versão anterior; para voltar a uma arma, copie o bloco dela
+- `animations/r6/ModelosArmaduras.luau`: o desenho liso das armaduras, capas, coroa e anéis, e como cada peça se prende ao corpo
+- `animations/r6/ModelosGeada.luau`: as peças de gelo das skills da Geada (dragão, asas, pétalas, espinhos, floco)
 - `animations/r6/ModelosEsqueletos.luau`: o desenho liso dos seis esqueletos
 - `animations/r6/Malhas.luau`: cria as formas lisas por código (tubos, bolas, lâminas, panos). `src/server/r6/RefazMalhas.server.luau` as refaz quando o lugar é aberto, porque o arquivo `.rbxl` não as guarda
 - `src/client/r6`: scripts do R6: movimento, combo, skills, câmera, cena da Ruína (`Cena`), impacto dos golpes, barra de skills e `Vizinhos`, que mostra o que os outros jogadores fazem
@@ -54,9 +56,9 @@ Para ter mais bonecos, duplique `Workspace.BonecoTreino`. Os valores ficam em `B
 
 ## Remontar o R6 em um lugar novo
 
-1. Copie `GeradorR6.luau`, `Malhas.luau`, `ModelosArmas.luau`, `ModelosEsqueletos.luau` e `ModelosInimigos.luau` para ModuleScripts com os mesmos nomes em `ServerStorage`.
+1. Copie `GeradorR6.luau`, `Malhas.luau`, `ModelosArmas.luau`, `ModelosArmaduras.luau`, `ModelosGeada.luau`, `ModelosEsqueletos.luau` e `ModelosInimigos.luau` para ModuleScripts com os mesmos nomes em `ServerStorage`.
 2. Em `StarterPlayer.StarterCharacterScripts`: `Movimento`, `CameraOmbro` e `Animate` como LocalScript e `Cena` como ModuleScript.
-3. Em `StarterPlayer.StarterPlayerScripts`: `Impactos`, `Vizinhos`, `BarraSkills`, `InvocadosVisual`, `MiraVisual` e `ArmasVisual` como LocalScript. Em `ServerScriptService`: `Combate` como Script e `Invocados` como ModuleScript. Em `ReplicatedStorage`: `Sons`, `Energia`, `Armas` e `Mira` como ModuleScript e uma pasta `VFX` com os módulos de `src/shared/r6/VFX`. O `Combate` também precisa dos módulos da dungeon, e as telas de `src/client/ui` vão em `StarterPlayerScripts`; a tabela está em [docs/dungeons.md](docs/dungeons.md).
+3. Em `StarterPlayer.StarterPlayerScripts`: `Impactos`, `Vizinhos`, `BarraSkills`, `InvocadosVisual`, `MiraVisual`, `ArmasVisual` e `ArmadurasVisual` como LocalScript. Em `ServerScriptService`: `Combate` como Script e `Invocados` como ModuleScript. Em `ReplicatedStorage`: `Sons`, `Energia`, `Armas` e `Mira` como ModuleScript e uma pasta `VFX` com os módulos de `src/shared/r6/VFX`. O `Combate` também precisa dos módulos da dungeon, e as telas de `src/client/ui` vão em `StarterPlayerScripts`; a tabela está em [docs/dungeons.md](docs/dungeons.md).
 4. Na barra de comando do Studio, rode:
 
    ```lua
@@ -69,7 +71,7 @@ Os efeitos das skills usam imagens criadas em tempo real. No jogo publicado, lig
 
 ## Armas
 
-Teclas 1 a 6 (ou ► no controle) trocam de arma; R guarda e saca. Apertar de novo 4 ou 5 troca o estilo: Cajado e Cajado Astral, Necromante e Necromante Lanterna. A espada ganha o estilo Geada, para quem achar essa arma escondida na Vila da Nevasca.
+Teclas 1 a 6 (ou ► no controle) trocam de arma; R guarda e saca. Apertar de novo 4 ou 5 troca o estilo: Cajado e Cajado Astral, Necromante e Necromante Lanterna. A espada ganha dois estilos para quem achar as armas escondidas: Sentença (Castelo dos Ocos) e Geada (Vila da Nevasca). A Sentença usa as skills da espada; a Geada tem as dela, abaixo.
 
 | Tecla | Arma | Combo | Skill no Z | Guardada |
 | --- | --- | --- | --- | --- |
@@ -79,6 +81,16 @@ Teclas 1 a 6 (ou ► no controle) trocam de arma; R guarda e saca. Apertar de no
 | 4 | Cajado | 3 orbes à distância | Meteoro, Órbita (X), Sem Peso (C), Constelação (V) e Fim do Céu (G), abaixo | costas |
 | 5 | Necromante | 3 orbes de alma | Invocar, Colosso (X), Mãos da Cova (C), Almas (V) e Cortejo (G), abaixo | costas |
 | 6 | Adagas | 4 cortes rápidos, alternando as mãos, e um X com as duas | Cruz Rubra, Roda de Facas (X), Alfinetar (C), Dança das Sombras (V) e Sete Sombras (G), abaixo | cruzadas nas costas |
+
+Skills da Geada (efeitos em `EfeitosGeada`; sem mira automática):
+
+- Sopro Branco (Z): um corte de baixo para cima solta uma onda de cristais de 34 studs, 42.
+- Lua Branca (X): crava a espada, o chão em volta vira gelo num círculo de 13 studs e quem está nele congela por 2,2 s, 26.
+- Lótus (C): a geada corre até o alvo (34 studs) e uma flor de gelo se fecha nele por 3 s.
+- Dragão de Neve (V): um floco se abre no ar e o dragão sai dele, atravessa o campo e leva o alvo para o céu, 54 no total. Só fere quem ele já alcançou.
+- Asas do Inverno (G): a final. Se o gelo da abertura acertar, as asas se abrem, o dragão dá a volta no jogador e mergulha, e o alvo se parte dentro do cristal com o jogador de costas (80). Se errar, a recarga é de 5 s.
+
+Combo: C, V, G. Um estilo com skills próprias tem `skills` em `Armas.ESCONDIDAS`; quem pergunta é `Armas.habilidades(arma, estilo)`.
 
 Cajado e necromante têm mira automática: um losango marca o inimigo que será acertado, a até 48 studs e na frente do jogador (a menos de 14, vale até de costas). Orbes, Meteoro e Almas perseguem esse alvo. A escolha fica em `src/shared/r6/Mira.luau`, usada pelo servidor e pelo cliente.
 
@@ -138,6 +150,7 @@ Os esqueletos seguem o dono, atacam alvos a até 65 studs dele e se desfazem no 
 | Arma | Modelo | Efeito na mão |
 | --- | --- | --- |
 | Espada | Lua Partida: lâmina larga com farpas e oito runas roxas, caveira na guarda e chifres em lua | runas que pulsam, faíscas roxas ao longo do fio |
+| Sentença | espadão negro rachado de brasa: fio claro recortado, cruz vermelha no disco da guarda, garras de ferro e cabo longo | brasa nas rachaduras e brilho rubro; o último golpe do combo tira o dobro de quem está com menos de 30% da vida |
 | Geada | katana de gelo: guarda em floco de neve, cristais na base da lâmina e uma corrente com lua e cristal no cabo | névoa fria e flocos que caem; os golpes soltam lascas de gelo |
 | Lança | Asa de Falcão: ponta de cristal ciano, asas de marfim e um disco com espiral de vento | vento ciano na ponta |
 | Machado | Meio-dia: disco de sol, lâmina em crescente com chamas de ouro, dois esporões e guarda de raios | brilho dourado e faíscas de sol |

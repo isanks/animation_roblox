@@ -1,6 +1,7 @@
 --!strict
 -- Os itens da dungeon. Cada pessoa usa um por lugar (`onde`); um melhor toma o lugar do anterior.
 -- dano e guarda = fracao (0.1 = 10%); vida = pontos a mais; furto = vida que volta a cada inimigo derrotado.
+-- unico = nao sai em sorteio; dica = onde se acha, se nao for no castelo.
 -- Destino: ReplicatedStorage
 
 local Itens: { [string]: any } = {}
@@ -30,6 +31,7 @@ Itens.LISTA = {
 	{ id = "mantorei", nome = "Manto do Trono Vazio", onde = "Manto", raridade = 3, guarda = 0.15 },
 	{ id = "coroa", nome = "Coroa Partida", onde = "Coroa", raridade = 4, dano = 0.15, vida = 30 },
 	{ id = "chama", nome = "Chama do Rei Oco", onde = "Anel", raridade = 4, dano = 0.1, furto = 8 },
+	{ id = "nevasca", nome = "Coura\u{E7}a da Nevasca", onde = "Couraca", raridade = 4, vida = 60, guarda = 0.06, unico = true, dica = "Est\u{E1} com a arma escondida da Vila da Nevasca." },
 }
 
 -- Sorteia pelos pesos de cada raridade: { comum, raro, epico, lendario }
@@ -48,7 +50,7 @@ function Itens.sortear(random: Random, weights: { number }): any
 	end
 	local pool = {}
 	for _, item in Itens.LISTA do
-		if item.raridade == tier then
+		if item.raridade == tier and not item.unico then
 			table.insert(pool, item)
 		end
 	end

@@ -12,6 +12,8 @@ local StarterPlayer = game:GetService("StarterPlayer")
 local Modelos = require(game:GetService("ServerStorage").ModelosArmas:Clone())
 local Trajes = require(game:GetService("ServerStorage").ModelosEsqueletos:Clone())
 local Ocos = require(game:GetService("ServerStorage").ModelosInimigos:Clone())
+local Armaduras = require(game:GetService("ServerStorage").ModelosArmaduras:Clone())
+local Gelos = require(game:GetService("ServerStorage").ModelosGeada:Clone())
 
 local FPS = 30
 local GROUND = -3 -- chao em relacao ao centro do HumanoidRootPart
@@ -188,6 +190,41 @@ local function buildWeapons(character)
 	end
 	folder.Parent = ReplicatedStorage
 end
+
+-- Guarda cada armadura, capa, coroa e anel em ReplicatedStorage.ArmadurasModelos; Mochila copia para quem usa.
+local function buildArmors()
+	local old = ReplicatedStorage:FindFirstChild("ArmadurasModelos")
+	if old then
+		old:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "ArmadurasModelos"
+	for _, name in Armaduras.NOMES do
+		local model = Instance.new("Model")
+		model.Name, model.Parent = name, folder
+		Armaduras.montar(model)
+	end
+	folder.Parent = ReplicatedStorage
+end
+M.armaduras = buildArmors
+
+-- As pecas de gelo das habilidades da Geada, em ReplicatedStorage.PecasGeada (EfeitosGeada copia).
+local function buildFrost()
+	local old = ReplicatedStorage:FindFirstChild("PecasGeada")
+	if old then
+		old:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "PecasGeada"
+	for _, name in Gelos.NOMES do
+		local model = Instance.new("Model")
+		model.Name, model.Parent = name, folder
+		Gelos.montar(model)
+		task.wait()
+	end
+	folder.Parent = ReplicatedStorage
+end
+M.gelos = buildFrost
 
 local function addLimbTrails(character)
 	for _, name in { "Left Arm", "Right Arm", "Left Leg", "Right Leg" } do
@@ -1469,6 +1506,73 @@ local function carry(arm, blade)
 	}
 end
 
+-- Geada. Parado, a katana fica baixa ao lado do corpo.
+local COLD = { V(-5, -16, 0), V(0.5, -0.76, -0.3), V(0.3, 0.12, -0.95), V(10, 0, -12), V(14, 5, 0), V(-15, -24, 0) }
+local function calm(t)
+	return { t, table.unpack(COLD) }
+end
+-- Sopro Branco: recolhe atras do corpo e corta de baixo para cima em 0.55 s
+local SOPRO = world({
+	calm(0),
+	{ 0.18, V(-18, -58, 6), V(0.75, -0.5, 0.45), V(0.5, -0.2, 0.84), V(70, 0, -20), V(44, 10, 0), V(-44, -28, 0), V(4, 26, 0), V(0, -0.2, 0) },
+	{ 0.47, V(-26, -74, 8), V(0.7, -0.55, 0.45), V(0.3, -0.3, 0.9), V(86, 0, -20), V(58, 10, 0), V(-54, -28, 0), V(8, 36, 0), V(0, -0.4, 0) },
+	{ 0.55, V(-4, 26, -4), V(0.05, 0, -1), V(-0.2, 0.25, -0.95), V(-30, 0, -50), V(44, 5, 0), V(-48, -20, 0), V(-2, 0, 0), V(0, -0.1, 0) },
+	{ 0.64, V(12, 54, -6), V(-0.35, 0.75, -0.55), V(-0.6, 0.78, 0.15), V(-52, 0, -56), V(34, 5, 0), V(-42, -20, 0), V(4, -14, 0) },
+	{ 0.92, V(10, 50, -6), V(-0.35, 0.72, -0.58), V(-0.6, 0.78, 0.12), V(-46, 0, -52), V(32, 5, 0), V(-40, -20, 0), V(4, -14, 0) },
+	calm(1.25),
+})
+-- Lua Branca: ergue a espada com a ponta para baixo e a crava no chao, de joelho, em 0.6 s
+local LUA = world({
+	calm(0),
+	{ 0.22, V(8, -6, 0), V(0.18, 0.72, -0.66), V(0, -1, -0.12), V(126, 0, 16), V(14, 8, 0), V(-16, -20, 0), V(-4, 0, 0) },
+	{ 0.5, V(13, -4, 0), V(0.18, 0.84, -0.5), V(0, -1, -0.05), V(140, 0, 16), V(-6, 8, 0), V(-24, -20, 0), V(6, 0, 0), V(0, 0.35, 0) },
+	{ 0.6, V(-28, 4, 0), V(0.2, -0.3, -0.94), V(0, -1, -0.1), V(60, 0, 22), V(80, 5, 0), V(-60, -8, 0), V(2, 0, 0), V(0, -0.9, 0) },
+	{ 1.15, V(-25, 4, 0), V(0.2, -0.3, -0.94), V(0, -1, -0.1), V(56, 0, 22), V(78, 5, 0), V(-60, -8, 0), V(14, 0, 0), V(0, -0.88, 0) },
+	calm(1.55),
+})
+-- Lotus: a mao esquerda bate no chao em 0.35 s
+local LOTUS = world({
+	calm(0),
+	{ 0.2, V(6, 20, 4), V(0.72, -0.6, 0.3), V(0.7, 0.15, 0.7), V(156, 0, -18), V(22, 8, 0), V(-26, -20, 0), V(6, -8, 0), V(0, 0.15, 0) },
+	{ 0.35, V(-50, -26, -6), V(0.8, 0.05, 0.6), V(0.55, 0.5, 0.68), V(70, 0, 8), V(82, 5, 0), V(-62, -10, 0), V(36, 12, 0), V(0, -0.95, 0) },
+	{ 0.75, V(-46, -24, -6), V(0.8, 0.02, 0.6), V(0.55, 0.5, 0.68), V(66, 0, 8), V(80, 5, 0), V(-60, -10, 0), V(38, 12, 0), V(0, -0.92, 0) },
+	calm(1.1),
+})
+-- Dragao de Neve: a lamina aponta para o ceu enquanto o floco se abre e, em 0.7 s, para a frente
+local DRAGAO = world({
+	calm(0),
+	{ 0.22, V(6, -18, 3), V(0.3, 0.88, -0.35), V(0.05, 1, 0.05), V(-16, 0, -44), V(18, 12, -6), V(-20, -22, 8), V(12, 8, 0) },
+	{ 0.56, V(13, -28, 4), V(0.34, 0.93, 0.12), V(0.08, 0.95, 0.3), V(-34, 0, -58), V(24, 12, -6), V(-28, -22, 8), V(16, 12, 0) },
+	{ 0.7, V(-26, 28, -3), V(0.05, 0.05, -1), V(0, 0.05, -1), V(-54, 0, -46), V(54, 5, 0), V(-54, -20, 0), V(-6, 0, 0), V(0, -0.2, 0) },
+	{ 0.85, V(-22, 26, -3), V(0.06, 0.1, -1), V(0, 0.08, -1), V(-60, 0, -42), V(50, 5, 0), V(-51, -20, 0), V(-4, 0, 0), V(0, -0.15, 0) },
+	{ 1.5, V(-20, 24, -3), V(0.07, 0.14, -1), V(0, 0.14, -1), V(-52, 0, -38), V(47, 5, 0), V(-48, -20, 0), V(2, 0, 0) },
+	calm(1.9),
+})
+-- Asas do Inverno, a cena: a espada no chao, as asas se abrem (0.95), ele sobe (2.05), chama o dragao (2.7), aponta (3.72),
+-- desce de costas para o alvo (4.5) e toca o chao com a ponta (5.3). O corpo viaja pela animacao.
+local ASAS = world({
+	{ 0, V(-38, 10, 0), V(0.12, -0.62, -0.78), V(0, -0.5, -0.87), V(-46, 0, -42), V(52, 5, 0), V(-52, -18, 0), V(24, 0, 0) },
+	{ 0.5, V(-36, 8, 0), V(0.12, -0.62, -0.78), V(0, -0.5, -0.87), V(-40, 0, -40), V(50, 5, 0), V(-50, -18, 0), V(26, 0, 0) },
+	{ 0.9, V(-32, 0, 0), V(-0.15, -0.45, -0.9), V(-0.25, -0.75, -0.6), V(62, 0, 34), V(44, 5, 0), V(-40, -10, 0), V(-6, 0, 0), V(0, -0.5, 0) },
+	{ 1.25, V(16, 0, 0), V(0.82, -0.5, 0.15), V(0.7, -0.7, -0.2), V(-14, 0, -64), V(14, 12, -8), V(-18, -12, 8), V(20, 0, 0), V(0, 0.1, 0) },
+	{ 1.75, V(13, 0, 0), V(0.8, -0.55, 0.12), V(0.7, -0.7, -0.2), V(-10, 0, -58), V(12, 12, -8), V(-16, -12, 8), V(10, 0, 0) },
+	{ 1.98, V(-26, 0, 0), V(0.7, -0.55, 0.45), V(0.5, -0.8, 0.3), V(-50, 0, -40), V(66, 8, 0), V(-36, -10, 0), V(24, 0, 0), V(0, -0.8, 0) },
+	{ 2.14, V(8, 0, 0), V(0.5, -0.85, 0.1), V(0.3, -0.95, 0), V(-14, 0, -30), V(-8, 4, -3), V(-16, -4, 3), V(16, 0, 0), V(0, 3.5, 0) },
+	{ 2.5, V(6, 0, 0), V(0.66, -0.7, -0.15), V(0.5, -0.8, -0.2), V(4, 0, -48), V(18, 5, -4), V(-34, -5, 4), V(4, 0, 0), V(0, 9, 0) },
+	{ 2.8, V(8, -8, 0), V(0.5, 0.2, -0.85), V(0.1, 0.95, -0.25), V(0, 0, -56), V(22, 5, -4), V(-36, -5, 4), V(8, 0, 0), V(0, 9.3, 0) },
+	{ 3.1, V(13, -12, 2), V(0.28, 0.95, -0.05), V(0.03, 1, 0.08), V(-14, 0, -70), V(24, 5, -4), V(-38, -5, 4), V(16, 4, 0), V(0, 9.5, 0) },
+	{ 3.62, V(14, -18, 3), V(0.3, 0.94, 0.1), V(0.05, 0.95, 0.25), V(-18, 0, -74), V(26, 5, -4), V(-40, -5, 4), V(14, 6, 0), V(0, 9.2, 0) },
+	{ 3.76, V(-34, 24, -3), V(0.02, -0.35, -0.94), V(0, -0.45, -0.9), V(-50, 0, -56), V(36, 5, -2), V(-30, -5, 2), V(10, 0, 0), V(0, 9, 0) },
+	{ 4.1, V(-36, 24, -3), V(0.02, -0.4, -0.92), V(0, -0.5, -0.87), V(-54, 0, -52), V(38, 5, -2), V(-28, -5, 2), V(10, 0, 0), V(0, 8.6, 0) },
+	{ 4.36, V(-10, 110, 0), V(0.1, -0.6, 0.5), V(0.2, -0.3, 0.9), V(-20, 0, -56), V(30, 5, 0), V(-26, -8, 0), V(6, 0, 0), V(0, 2.4, 0) },
+	{ 4.5, V(-24, 180, 0), V(-0.55, -0.66, 0.5), V(-0.5, -0.25, 0.83), V(-24, 0, -46), V(66, 5, 0), V(-48, -8, 0), V(-8, 0, 0), V(0, -0.75, 0) },
+	{ 4.72, V(-14, 180, 0), V(-0.55, -0.7, 0.45), V(-0.5, -0.2, 0.84), V(-12, 0, -30), V(40, 5, 0), V(-30, -8, 0), V(-10, 0, 0), V(0, -0.35, 0) },
+	{ 5.0, V(-2, 184, 0), V(-0.3, -0.35, 0.88), V(0.02, 0.98, 0.1), V(4, 0, -14), V(10, 6, 0), V(-10, -8, 0), V(-12, 0, 0) },
+	{ 5.18, V(-2, 184, 0), V(-0.3, -0.3, 0.9), V(0, -0.98, 0.15), V(4, 0, -14), V(10, 6, 0), V(-10, -8, 0), V(-14, 0, 0) },
+	{ 5.3, V(-6, 184, 0), V(-0.3, -0.62, 0.74), V(0, -1, 0.08), V(4, 0, -14), V(12, 6, 0), V(-12, -8, 0), V(-16, 0, 0) },
+	{ 6.3, V(-4, 186, 0), V(-0.3, -0.62, 0.74), V(0, -1, 0.08), V(4, 0, -12), V(11, 6, 0), V(-11, -8, 0), V(-12, 0, 0) },
+	{ 6.9, V(-5, 344, 0), V(0.5, -0.76, -0.3), V(0.3, 0.12, -0.95), V(10, 0, -12), V(14, 5, 0), V(-15, -24, 0) },
+})
 local LOOSE = { arm = V(0.2, -0.97, -0.08), blade = V(0, -0.1, -1) }
 
 local DEFS = {
@@ -1841,6 +1945,8 @@ function M.definicoes()
 	d.AdagasGolpe5 = action(twin(ADAGA_X), 0.12, 0.27)
 	d.CruzRubra, d.RodaDeFacas, d.DancaDasSombras, d.SeteSombras = action(CRUZ), action(RODA), action(DANCA), action(SETE)
 	d.Alfinetar, d.SombrasAbre = action(throwing(0.6)), action(throwing(1.6))
+	d.SoproBranco, d.LuaBranca, d.Lotus, d.DragaoDeNeve = action(SOPRO), action(LUA), action(LOTUS), action(DRAGAO)
+	d.AsasAbre, d.AsasDoInverno = action(RUINA_RAIO), action(ASAS)
 	local low = { arm = REST.arm, blade = REST.blade }
 	d.SacarAdagas, d.GuardarAdagas = reachBoth(LOOSE, low), reachBoth(low, LOOSE)
 	-- o andar e o correr sao os de sempre; o porte so firma a adaga na mao esquerda
@@ -2007,7 +2113,7 @@ function M.definicoes()
 			}
 		end,
 	}
-	local casts = { Perfurar = true, Helice = true, Cravar = true, FalcaoAbre = true, MilAgulhas = true, QuedaDoFalcao = true, Terremoto = true, CruzRubra = true, RodaDeFacas = true, Alfinetar = true, DancaDasSombras = true, SombrasAbre = true, SeteSombras = true, SacarAdagas = true, GuardarAdagas = true, Arranque = true, Mordaca = true, Moinho = true, MontanhaAbre = true, JuizoDaMontanha = true, Meteoro = true, Invocar = true, Colosso = true, Almas = true, Orbita = true, SemPeso = true, Constelacao = true, FimDoCeu = true, CeuAbre = true, MaosDaCova = true, CortejoAbre = true, Cortejo = true, ColossoCrava = true, ColossoGolpe = true, ArqueiroTiro = true, ExplosivoGolpe = true }
+	local casts = { SoproBranco = true, LuaBranca = true, Lotus = true, DragaoDeNeve = true, AsasAbre = true, AsasDoInverno = true, Perfurar = true, Helice = true, Cravar = true, FalcaoAbre = true, MilAgulhas = true, QuedaDoFalcao = true, Terremoto = true, CruzRubra = true, RodaDeFacas = true, Alfinetar = true, DancaDasSombras = true, SombrasAbre = true, SeteSombras = true, SacarAdagas = true, GuardarAdagas = true, Arranque = true, Mordaca = true, Moinho = true, MontanhaAbre = true, JuizoDaMontanha = true, Meteoro = true, Invocar = true, Colosso = true, Almas = true, Orbita = true, SemPeso = true, Constelacao = true, FimDoCeu = true, CeuAbre = true, MaosDaCova = true, CortejoAbre = true, Cortejo = true, ColossoCrava = true, ColossoGolpe = true, ArqueiroTiro = true, ExplosivoGolpe = true }
 	for name in d do
 		if string.match(name, "^%a+Golpe%d$") or casts[name] then
 			d[name].priority = Enum.AnimationPriority.Action2 -- acima do Porte
@@ -2088,6 +2194,8 @@ function M.gerar()
 	local character = buildCharacter()
 	readJoints(character)
 	buildWeapons(character)
+	buildArmors()
+	buildFrost()
 	buildMinions()
 	buildEnemies()
 	buildDummy()

@@ -19,6 +19,7 @@ local Eclipse, Vortice, Ruina = load("EfeitosEclipse"), load("EfeitosVortice"), 
 local Selo, Laminas = load("EfeitosSelo"), load("EfeitosLaminas")
 local Ataques, Cova, Ceu = load("EfeitosArmas"), load("EfeitosCova"), load("EfeitosCeu")
 local Falcao, Montanha, Adagas = load("EfeitosFalcao"), load("EfeitosMontanha"), load("EfeitosAdagas")
+local Geada = load("EfeitosGeada")
 
 export type Opening = { solta: number, volta: number, somCarga: string, somSolta: string, lancar: (BasePart) -> (() -> ()) }
 export type Mark = { em: number, som: string, noAlvo: boolean?, tremor: number?, quadro: boolean? }
@@ -253,6 +254,47 @@ local Habilidades: { [string]: Skill } = {
 		},
 		carregar = Cova.cortejo,
 		soltar = Cova.cravar,
+	},
+	-- Geada: onda de cristais; o chao vira gelo e congela quem esta nele; flor que prende por 3 s; o dragao; e a final
+	SoproBranco = {
+		carga = 0.55, volta = 0.5, recarga = 8, somCarga = "cargaGelo", somSolta = "sopro", quadro = true, tremor = 1.8,
+		carregar = Geada.carga,
+		soltar = Geada.sopro,
+	},
+	LuaBranca = {
+		carga = 0.6, volta = 0.65, recarga = 13, somCarga = "cargaGelo", somSolta = "luaBranca", quadro = true, tremor = 2.4,
+		carregar = Geada.luaCarga,
+		soltar = Geada.lua,
+	},
+	Lotus = {
+		carga = 0.35, volta = 0.45, recarga = 12, erro = 5, somCarga = "cargaGelo", somSolta = "semente", tremor = 0.5,
+		carregar = Geada.carga,
+		soltar = Geada.semente,
+	},
+	DragaoDeNeve = {
+		carga = 0.7, volta = 1.2, recarga = 14, somCarga = "cargaGelo", somSolta = "dragaoNeve", quadro = true, tremor = 2,
+		carregar = Geada.dragaoCarga,
+		soltar = Geada.dragao,
+		marcas = { { em = 1.72, som = "luaBranca", tremor = 1.8 } },
+	},
+	AsasDoInverno = {
+		carga = 5.3, volta = 1.4, recarga = 20, erro = 5, somCarga = "estocada", somSolta = "estilhaca", tremor = 3.4,
+		abertura = {
+			solta = 0.32, volta = 0.35, somCarga = "cargaGelo", somSolta = "sopro",
+			lancar = Geada.lancar,
+		},
+		marcas = {
+			{ em = 0.95, som = "asas", tremor = 1 },
+			{ em = 2.05, som = "furacao", tremor = 1.4 },
+			{ em = 2.7, som = "cargaGelo" },
+			{ em = 3.1, som = "rugeDragao", tremor = 1.6 },
+			{ em = 3.74, som = "dragaoNeve", tremor = 1 },
+			{ em = 4.15, som = "luaBranca", tremor = 3, quadro = true },
+			{ em = 4.8, som = "fechaAsas" },
+			{ em = 5.18, som = "aviso" },
+		},
+		carregar = Geada.asas,
+		soltar = Geada.estilhacar,
 	},
 	-- a final
 	Ruina = {

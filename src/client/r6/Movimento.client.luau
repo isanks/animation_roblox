@@ -92,7 +92,7 @@ local skillTracks: { [string]: AnimationTrack } = {}
 for name in SKILLS do
 	skillTracks[name] = load(name)
 end
-local openingTracks = { Ruina = load("RuinaRaio"), Cortejo = load("CortejoAbre"), FimDoCeu = load("CeuAbre"), QuedaDoFalcao = load("FalcaoAbre"), JuizoDaMontanha = load("MontanhaAbre"), SeteSombras = load("SombrasAbre") }
+local openingTracks = { Ruina = load("RuinaRaio"), Cortejo = load("CortejoAbre"), FimDoCeu = load("CeuAbre"), QuedaDoFalcao = load("FalcaoAbre"), JuizoDaMontanha = load("MontanhaAbre"), SeteSombras = load("SombrasAbre"), AsasDoInverno = load("AsasAbre") }
 stance.idle:Play(0.2)
 
 -- Estado --------------------------------------------------------------------
@@ -622,8 +622,9 @@ table.insert(connections, action("Dash").Pressed:Connect(dash))
 table.insert(connections, action("Atacar").Pressed:Connect(attack))
 for i = 1, 5 do
 	table.insert(connections, action("Skill" .. i).Pressed:Connect(function()
-		if weapon.skills[i] then
-			cast(weapon.skills[i])
+		local name = Armas.habilidades(weapon, character:GetAttribute("Estilo"))[i]
+		if name then
+			cast(name)
 		end
 	end))
 end
