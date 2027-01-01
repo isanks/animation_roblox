@@ -184,7 +184,7 @@ local function buildWeapons(character)
 		end
 		local outline = character.Espada.Contorno:Clone()
 		outline.Adornee, outline.Parent = handle, handle
-		handle:SetAttribute("Bainha", spec.bainha)
+		handle:SetAttribute("Bainha", spec.bainha or character.Torso.Bainha.C0) -- sem lugar proprio: nas costas, como a espada
 	end
 	folder.Parent = ReplicatedStorage
 end
@@ -2030,13 +2030,16 @@ function M.definicoes()
 end
 
 -- Controles (Input Action System) em ReplicatedStorage.Inputs.PlayContext
+-- PlayContext = luta, desligado enquanto a mochila esta aberta; MenuContext = o que vale sempre
 local function buildInputs()
 	local K = Enum.KeyCode
 	local folder = ReplicatedStorage:FindFirstChild("Inputs") or Instance.new("Folder")
 	folder.Name = "Inputs"
-	local old = folder:FindFirstChild("PlayContext")
-	if old then
-		old:Destroy()
+	for _, name in { "PlayContext", "MenuContext" } do
+		local old = folder:FindFirstChild(name)
+		if old then
+			old:Destroy()
+		end
 	end
 	local context = Instance.new("InputContext")
 	context.Name = "PlayContext"
@@ -2070,6 +2073,11 @@ local function buildInputs()
 	add("Guardar", T.Bool, { { K.R }, { K.DPadDown } })
 	add("SoltarMouse", T.Bool, { { K.LeftAlt } })
 	add("CameraAnalogico", T.Direction2D, { { K.Thumbstick2 } })
+	context.Parent = folder
+	context = Instance.new("InputContext")
+	context.Name = "MenuContext"
+	add("Mochila", T.Bool, { { K.I }, { K.ButtonSelect } })
+	add("Fechar", T.Bool, { { K.ButtonB } })
 	context.Parent = folder
 	folder.Parent = ReplicatedStorage
 end

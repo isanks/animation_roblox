@@ -486,6 +486,8 @@ local function content(group)
 	return opaque, center, #group.faces
 end
 
+Malhas.conteudo = content
+
 -- Se o desenho tem `cor` (fn(ponto, tom, cor da tinta) -> Color3), a cor vai pintada na malha e a peca fica branca.
 function Desenho:colorir()
 	if not self.cor then

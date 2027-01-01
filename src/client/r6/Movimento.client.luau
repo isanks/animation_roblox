@@ -180,11 +180,11 @@ end
 
 -- Guardar e sacar -------------------------------------------------------------
 
-local function sendToServer(name: string, value: any)
+local function sendToServer(name: string, value: any, extra: any?)
 	local combat = ReplicatedStorage:FindFirstChild("Combate")
 	local remote = combat and combat:FindFirstChild(name)
 	if remote and remote:IsA("RemoteEvent") then
-		remote:FireServer(value)
+		remote:FireServer(value, extra)
 	end
 end
 
@@ -251,14 +251,23 @@ local function setDrawn(drawn: boolean, fast: boolean?)
 	end
 end
 
--- Troca de arma: o servidor troca o modelo e avisa pelo atributo Arma.
-local function equip(name: string?)
-	if not name or (Armas[name] == weapon and not Armas[name].estilos) or attacking or casting or dashing or humanoid.Health <= 0 then
+-- ha outro modelo desta arma para mostrar?
+local function another(name: string): boolean
+	local free = 0
+	for _, style in Armas[name].estilos or {} do
+		free += if Armas.liberada(player, style) then 1 else 0
+	end
+	return free > 1
+end
+
+-- Troca de arma: o servidor troca o modelo e avisa pelo atributo Arma. style = um modelo certo dela, pedido pela mochila.
+local function equip(name: string?, style: string?)
+	if not name or not Armas[name] or (Armas[name] == weapon and not style and not another(name)) or attacking or casting or dashing or humanoid.Health <= 0 then
 		return
 	end
 	weapon, comboIndex = Armas[name], 0
 	player:SetAttribute("Arma", name) -- para a barra, e para continuar com ela depois de renascer
-	sendToServer("Arma", name)
+	sendToServer("Arma", name, style)
 	Sons.tocar("saca", root)
 	updateCarry()
 end
@@ -623,6 +632,15 @@ for i in Armas.ORDEM do
 		equip(Armas.ORDEM[i])
 	end))
 end
+-- a mochila e o servidor pedem uma arma por este atributo: "Espada/Geada"
+table.insert(connections, player:GetAttributeChangedSignal("PedeArma"):Connect(function()
+	local asked = player:GetAttribute("PedeArma") :: string?
+	if asked then
+		local parts = string.split(asked, "/")
+		equip(parts[1], parts[2])
+		player:SetAttribute("PedeArma", nil)
+	end
+end))
 table.insert(connections, action("ProximaArma").Pressed:Connect(function()
 	for i, name in Armas.ORDEM do
 		if Armas[name] == weapon then

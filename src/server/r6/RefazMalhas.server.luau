@@ -32,14 +32,27 @@ if first and Malhas.falta(first) then
 		end
 	end
 end
--- cada modelo na sua tarefa: quase todo o tempo e espera do Roblox, entao juntos levam metade
+-- cada modelo na sua tarefa: quase todo o tempo e espera do Roblox, entao juntos levam metade. Pronta = ja se pode copiar
 for _, handle in ReplicatedStorage:WaitForChild("ArmasModelos"):GetChildren() do
 	task.spawn(function()
 		if Malhas.falta(handle) then
 			rearm(handle, handle.Name)
 		end
+		handle:SetAttribute("Pronta", true)
 	end)
 end
+
+-- as pecas lisas da Vila da Nevasca (neve, pinheiros, pingentes)
+task.spawn(function()
+	local village = workspace:FindFirstChild("Nevasca")
+	if village then
+		local Mapa = require(ServerStorage:WaitForChild("ModelosMapa") :: ModuleScript) :: any
+		local ok, why = pcall(Mapa.refazer, village)
+		if not ok then
+			warn("Malhas: nao consegui refazer a vila: " .. tostring(why))
+		end
+	end
+end)
 
 local Ocos = require(ServerStorage:WaitForChild("ModelosInimigos") :: ModuleScript) :: any
 for folder, maker in { InvocadosModelos = Esqueletos, InimigosModelos = Ocos } :: { [string]: any } do

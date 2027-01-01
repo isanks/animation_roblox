@@ -219,6 +219,93 @@ Armas.Espada = { cor = rgb(40, 42, 62), brilho = p(1.5), fio = { p(1.9), p(5.5) 
 	d:bola(core(moon), p(-1), 0.19, nil, 1)
 end }
 
+-- Geada: katana de aco branco com o gume tomado pelo gelo, guarda em floco de neve, cristais nascendo na base e, no fim
+-- do cabo, uma corrente com uma meia-lua de gelo. Fica escondida na Vila da Nevasca.
+Armas.Geada = { cor = rgb(70, 110, 170), brilho = p(1.6, -0.02), fio = { p(1.9, 0), p(5.9, -0.42) }, desenho = function(d)
+	local frost, pale = rgb(120, 214, 255), { rgb(226, 238, 252), Metal }
+	local silver, deep = { rgb(168, 190, 220), Metal }, { rgb(58, 92, 156), Metal }
+	local ice, clear = { rgb(150, 220, 255), Glass, nil, 0.25 }, { rgb(206, 242, 255), Neon, nil, 0.35 }
+	local function bow(f) -- a curva da lamina: o gume fica em +Y
+		return -0.019 * math.max(0, f - 1.2) ^ 2
+	end
+	local function outline(list)
+		for _, q in list do
+			q[2] += bow(q[1])
+		end
+		return list
+	end
+	-- lamina: dorso reto, ponta cortada em diagonal
+	d:folha(pale, 0.13, outline({ { 0.95, 0.17 }, { 2, 0.17 }, { 3.5, 0.16 }, { 5, 0.15 }, { 5.5, 0.14 }, { 5.62, 0.11 }, { 6.15, -0.1 } }), outline({ { 0.95, -0.15 }, { 2, -0.14 }, { 3.5, -0.13 }, { 5, -0.12 }, { 5.6, -0.11 }, { 6.15, -0.1 } }), { chanfro = 0.12, passos = 90, tom = polished })
+	d:folha(deep, 0.15, outline({ { 1, -0.03 }, { 3.5, -0.03 }, { 4.9, -0.04 }, { 5.15, -0.07 } }), outline({ { 1, -0.11 }, { 3.5, -0.1 }, { 4.9, -0.09 }, { 5.15, -0.07 } }), { chanfro = 0.02, passos = 40 })
+	-- gelo que cresceu no gume, em dentes, e a linha de tempera acesa
+	local teeth, root = {}, {}
+	for i = 0, 15 do
+		local f = 1.3 + i * 0.27
+		local k = 1 - 0.45 * i / 15
+		teeth[i * 2 + 1] = { f, 0.17 }
+		teeth[i * 2 + 2] = { f + 0.17, 0.17 + (if i % 3 == 1 then 0.2 elseif i % 2 == 0 then 0.13 else 0.08) * k, true }
+		root[i + 1] = { f, 0.09 }
+	end
+	teeth[33], root[17] = { 5.64, 0.1 }, { 5.64, 0.08 }
+	d:folha(ice, 0.075, outline(teeth), outline(root), { chanfro = 0.05, passos = 120 })
+	for s = -1, 1, 2 do
+		local line = {}
+		for i = 0, 34 do
+			local f = 1.25 + i * 0.128
+			line[i + 1] = p(f, bow(f) + 0.065 + 0.028 * math.sin(i * 1.3) * (if i % 2 == 0 then 1 else 0.3), 0.068 * s)
+		end
+		d:tubo(core(frost), line, 0.014, { lados = 5, passo = 2 })
+	end
+	-- cristais nascendo da guarda
+	local function shard(f, y, x, df, dy, dx, wide)
+		local a, way = p(f, y, x), p(df, dy, dx)
+		d:tubo(ice, { a, a + way * 0.68, a + way * 0.69, a + way }, { wide * 0.7, wide, wide, 0.004 }, { lados = 6, passo = 1 })
+		d:tubo(clear, { a, a + way * 0.66, a + way * 0.9 }, { wide * 0.3, wide * 0.34, 0.003 }, { lados = 5, passo = 1 })
+	end
+	for s = -1, 1, 2 do
+		shard(1, 0.16, 0.05 * s, 0.72, 0.34, 0.05 * s, 0.085)
+		shard(1, -0.14, 0.05 * s, 0.62, -0.3, 0.06 * s, 0.08)
+		shard(0.98, 0.04, 0.1 * s, 0.46, 0.06, 0.13 * s, 0.07)
+		shard(0.98, 0.26, 0.04 * s, 0.34, 0.42, 0.04 * s, 0.06)
+		shard(0.98, -0.24, 0.04 * s, 0.3, -0.4, 0.04 * s, 0.055)
+	end
+	-- guarda: floco de seis bracos
+	turned(d, silver, { { 0.78, 0.13 }, { 0.84, 0.24 }, { 0.92, 0.26 }, { 1, 0.19 }, { 1.06, 0.13 } }, 12)
+	for i = 0, 5 do
+		local a = i * TAU / 6
+		local function q(r, turn, f)
+			local w = a + (turn or 0)
+			return p(f or 0.9, math.sin(w) * r, math.cos(w) * r)
+		end
+		d:tubo(silver, { q(0.18), q(0.46), q(0.66), q(0.78) }, { 0.075, 0.062, 0.06, 0.005 }, { lados = 6, passo = 1 })
+		for s = -1, 1, 2 do
+			d:tubo(silver, { q(0.4), q(0.6, 0.32 * s) }, { 0.045, 0.006 }, { lados = 6, passo = 1 })
+			d:tubo(silver, { q(0.56), q(0.7, 0.2 * s) }, { 0.036, 0.005 }, { lados = 6, passo = 1 })
+		end
+		d:tubo(core(frost), { q(0.24, 0, 0.965), q(0.62, 0, 0.955) }, { 0.022, 0.006 }, { lados = 5, passo = 1 })
+	end
+	-- cabo: pano azul-gelo com losangos brancos
+	wrap(d, { rgb(104, 166, 214), Fabric }, 0.76, -0.84, 0.112, 11)
+	braid(d, { rgb(236, 244, 252), Fabric }, 0.72, -0.8, 0.118, 3, 0.024)
+	for _, f in { 0.76, -0.84 } do
+		ring(d, silver, f, 0.125, 0.036)
+	end
+	turned(d, silver, { { -0.82, 0.12 }, { -0.9, 0.16 }, { -1, 0.15 }, { -1.06, 0.07 } })
+	d:bola(core(frost), p(-1.04), 0.13, nil, 1)
+	-- corrente e meia-lua: pendem e balancam
+	local joint = CFrame.new(0, 0, 1.08)
+	local link, moon = { silver[1], silver[2], nil, nil, joint }, { ice[1], ice[2], nil, 0.12, joint }
+	for i = 0, 5 do
+		d:argola(link, at(-1.15 - i * 0.125) * CFrame.Angles(0, PI / 2, 0) * CFrame.Angles(i % 2 * PI / 2, 0, 0), 0.07, 0.02, 12)
+	end
+	d:arco(moon, 0.1, p(-2.2), 35, 325, function(t)
+		return 0.3 - 0.13 * math.sin(t * PI) ^ 1.3
+	end, function()
+		return 0.32
+	end, { chanfro = 0.05, passos = 40 })
+	d:tubo({ frost, Neon, "Nucleo", nil, joint }, { p(-1.9), p(-2.06), p(-2.2), p(-2.42) }, { 0.01, 0.06, 0.07, 0.004 }, { lados = 6, passo = 1 })
+end }
+
 -- Asa de Falcao: lamina de cristal do ceu entre asas de marfim, disco com espiral de vento e haste de ouro rosado
 Armas.Lanca = { bainha = onBack(-0.4) * FLIP, cor = rgb(150, 92, 74), brilho = p(3.4), fio = { p(4), p(6) }, desenho = function(d)
 	local wind, crystal = rgb(60, 220, 255), { rgb(130, 232, 255), Metal }
@@ -879,7 +966,7 @@ end }
 
 ---------------------------------------------------------------- montagem
 
-Armas.NOMES = { "Espada", "Lanca", "Machado", "Cajado", "Astral", "Necromante", "Lanterna", "Adagas" }
+Armas.NOMES = { "Espada", "Geada", "Lanca", "Machado", "Cajado", "Astral", "Necromante", "Lanterna", "Adagas" }
 
 -- Tira as pecas antigas de `handle` e solda o desenho da arma `name`. Devolve o numero de triangulos.
 function Armas.montar(handle, name)

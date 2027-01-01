@@ -62,7 +62,30 @@ local ROAR, GROWL = "rbxassetid://9113985604", "rbxassetid://9114624345" -- rugi
 local SCREECH, WINGS = "rbxassetid://9125474505", "rbxassetid://9120772394" -- grito de ave / asas grandes: 0.3 s
 local RATTLE, DRAW = "rbxassetid://9120924561", "rbxassetid://9119742466" -- madeira e osso chocalhando / espada saindo
 
+local ICE, GLASS = "rbxassetid://9114858583", "rbxassetid://9116938119" -- gelo rachando / espelho que se parte
+
 local LISTA: { [string]: { Som } } = {
+	acertoGelo = {
+		{ id = FLESH, outros = FLESHES, volume = 2, inicio = 0.07, tom = { 1, 1.15 } },
+		{ id = GLASS, volume = 0.5, tom = { 1.5, 1.7 }, some = { 0.15, 0.2 } },
+		{ id = THWACK, volume = 0.3, inicio = 0.05, tom = { 1.1, 1.3 }, some = { 0.15, 0.12 } },
+	},
+	congela = {
+		{ id = ICE, volume = 1.2, tom = { 1.15, 1.25 }, some = { 0.7, 0.5 } },
+		{ id = GUST, volume = 0.5, inicio = 0.6, tom = { 1.1, 1.2 } },
+		{ id = SUB, volume = 0.5, tom = { 1, 1.1 } },
+	},
+	quebraGelo = {
+		{ id = GLASS, volume = 0.9, tom = { 0.95, 1.05 } },
+		{ id = ICE, volume = 0.8, tom = { 1.4, 1.5 }, some = { 0.3, 0.4 } },
+	},
+	derrete = {
+		{ id = ICE, volume = 1.4, tom = { 0.75, 0.75 } },
+		{ id = DEEP_LONG, volume = 0.5, tom = { 0.8, 0.8 } },
+		{ id = GLASS, volume = 0.7, tom = { 0.7, 0.7 }, atraso = 2.6 },
+	},
+	pegaFogo = { { id = FLAME, volume = 1.2, inicio = 0.42, tom = { 1, 1.1 } } },
+	apagaFogo = { { id = POOF_DRY, volume = 1.3, tom = { 0.9, 1 } }, { id = GUST, volume = 0.5, inicio = 0.6, tom = { 1, 1.1 } } },
 	-- golpes no ar, um jeito para cada arma
 	corte = {
 		{ id = BLADE, volume = 0.65, tom = { 0.9, 1.08 } },

@@ -238,6 +238,8 @@ local STRANDS = {
 	{ 3.6, 0.08, 0.6, 0.045 },
 }
 
+-- cor do corte das armas escondidas, pelo atributo Estilo de quem ataca; as outras cortam em branco
+local TINTS: { [string]: Color3 } = { Geada = Color3.fromRGB(112, 200, 255) }
 -- index = numero da tabela acima ou um corte proprio, com `escala` para armas maiores
 function Efeitos.corte(root: BasePart, index: any)
 	local cut: any = if type(index) == "table" then index else CUTS[index]
@@ -251,7 +253,19 @@ function Efeitos.corte(root: BasePart, index: any)
 		arcs[i] = newArc(anchor, 12, false)
 	end
 	local halo = newArc(anchor, 3, false)
+	local tint = TINTS[(root.Parent and root.Parent:GetAttribute("Estilo") or "") :: string]
+	if tint then
+		for i, arc in arcs do
+			for _, beam in arc.beams do
+				beam.Color = ColorSequence.new(if i <= 2 then tint elseif i == 3 then tint:Lerp(WHITE, 0.45) else WHITE)
+				beam.Brightness = if i <= 2 then 2.4 else 1.4
+			end
+		end
+	end
 	anchor.Parent = workspace
+	if tint then
+		require(script.Parent:WaitForChild("EfeitosGelo") :: ModuleScript).corte(anchor) -- so aqui: ele tambem usa este modulo
+	end
 	local from, to = math.rad(cut.from), math.rad(cut.to)
 	animate(0.62, function(t, x)
 		anchor.CFrame = root.CFrame * plane

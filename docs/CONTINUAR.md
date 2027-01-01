@@ -1,12 +1,12 @@
 # Continuar daqui
 
-Passagem para outra sessão ou conta do Claude. Estado em 01/01/2027, depois da dungeon do castelo.
+Passagem para outra sessão ou conta do Claude. Estado em 01/01/2027, depois da Vila da Nevasca, da mochila e da luz nova.
 
 ## Mensagem para colar na outra conta
 
 ```text
 Abra a pasta do repositório animation_roblox (https://github.com/isanks/animation_roblox) e leia, nesta ordem:
-docs/CONTINUAR.md, README.md, docs/dungeons.md e docs/esboco-skills.md.
+docs/CONTINUAR.md, README.md, docs/dungeons.md, docs/abismo.md e docs/esboco-skills.md.
 Responda em português. Trabalhe direto na main, sem branches.
 Confira se o Roblox Studio está conectado e se o lugar aberto tem os mesmos scripts do repositório.
 Armas e esqueletos já estão lisos, feitos por código com `Malhas`. Agora tudo está sendo refeito a partir de referências, uma peça por vez e com vídeo de cada uma (lista em "Em aberto").
@@ -15,7 +15,7 @@ Teste no Studio nesta mesma sessão e faça commit e push ao fechar cada arma.
 
 ## Antes de trocar de PC ou de conta
 
-- [ ] **Salvar o lugar.** O `Place1` só existe aberto no Studio. Em File > Save to File, salve como `places/r6.rbxl` e envie ao GitHub.
+- [ ] **Salvar o lugar.** Ele está em `placeroblox.rbxl`, na raiz do repositório, e não vai para o GitHub. Copie o arquivo.
 - [ ] Os vídeos dos testes ficam em `blender/renders`, que não vai para o GitHub. Copie a pasta se quiser guardá-los.
 - [ ] As memórias e conversas do Claude não passam de uma conta para outra. O que importa está neste arquivo.
 
@@ -42,18 +42,22 @@ A seguir:
 
 Andar e correr de mãos livres já são próprios (`freeGait` no gerador): os dois braços balançam, o corpo vira para onde anda e deita na curva. Com a arma na mão, o corpo mira pela câmera.
 
-1. testar a dungeon com duas ou mais pessoas. O 1º andar, o Castelo dos Ocos, está pronto e testado no jogo por uma (ver [dungeons.md](dungeons.md));
-2. acertar a dificuldade depois de alguém jogar;
-3. levar para o jogo publicado (precisa de acesso à conta) e desenhar o 2º andar.
+1. 2º andar, a Vila da Nevasca: a vila, o puzzle e a arma escondida (Geada) estão prontos; faltam as habilidades próprias da Geada, os inimigos e o chefe;
+2. 1º andar: falta a sala secreta com o puzzle das velas e a arma Sentença (ver [abismo.md](abismo.md));
+3. salvar itens e armas de cada pessoa entre uma partida e outra;
+4. comparar com o jogo publicado e melhorar o PvP (pedido para depois dos andares);
+5. testar com duas ou mais pessoas, acertar a dificuldade e levar para o jogo publicado (precisa de acesso à conta).
 
-Cada arma tem a sua cor de efeito: espada roxo-azulado, lança ciano, machado dourado, cajado rubi, Astral azul e ouro, necromante verde, adagas brasa.
+O estilo de mapas e luz segue as sete camadas do fim de [abismo.md](abismo.md).
+
+Cada arma tem a sua cor de efeito: espada roxo-azulado, lança ciano, machado dourado, cajado rubi, Astral azul e ouro, necromante verde, adagas brasa, Geada azul-gelo.
 
 Ainda não testado:
 
 - errar a abertura da final na lança e no cajado (na espada e no necromante funciona, no machado e nas adagas também);
 - as skills novas da lança, do machado, das adagas, do cajado e do necromante com dois jogadores;
 - Cortejo com o estilo Lanterna;
-- controle e celular;
+- controle e celular, também na mochila e na tela de vida;
 - os sons: foram escolhidos pelo nome e por medida, sem ouvir (os vídeos de teste têm som);
 - o jogo publicado;
 - remontar tudo do zero, pelo README, em um lugar vazio;

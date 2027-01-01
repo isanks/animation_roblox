@@ -4,6 +4,7 @@
 -- Destino: StarterPlayer.StarterCharacterScripts. Alt esquerdo solta/prende o mouse.
 
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -76,7 +77,8 @@ local function step(dt: number)
 		return
 	end
 	camera.CameraType = Enum.CameraType.Scriptable
-	UserInputService.MouseBehavior = if locked then Enum.MouseBehavior.LockCenter else Enum.MouseBehavior.Default
+	local held = locked and not Players.LocalPlayer:GetAttribute("MenuAberto") -- a mochila precisa do mouse solto
+	UserInputService.MouseBehavior = if held then Enum.MouseBehavior.LockCenter else Enum.MouseBehavior.Default
 
 	local mouse = UserInputService:GetMouseDelta() -- pixels neste quadro
 	local watching = Cena.ativa() -- durante a cena o corpo so encara o alvo
@@ -84,7 +86,7 @@ local function step(dt: number)
 	if heading then
 		yaw += ((heading - yaw + math.pi) % (2 * math.pi) - math.pi) * (1 - math.exp(-14 * dt))
 	end
-	if locked and not watching then
+	if held and not watching then
 		yaw -= mouse.X * MOUSE_SENSITIVITY
 		pitch -= mouse.Y * MOUSE_SENSITIVITY
 	end

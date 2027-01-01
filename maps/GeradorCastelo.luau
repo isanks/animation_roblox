@@ -32,7 +32,7 @@ local FERRUGEM = { rgb(98, 66, 52), Mat.CorrodedMetal }
 local OURO = { rgb(196, 152, 74), Mat.Metal }
 local PANO = { rgb(122, 22, 32), Mat.Fabric }
 local PANO_ESCURO = { rgb(62, 14, 24), Mat.Fabric }
-local FOGO = { rgb(255, 150, 58), Mat.Neon }
+local FOGO = { rgb(214, 98, 42), Mat.Neon } -- escura de proposito: o neon clareia e puxa para o amarelo
 local RUBRO = { rgb(255, 44, 58), Mat.Neon }
 local TERRA = { rgb(58, 52, 50), Mat.Ground }
 local TELHA = { rgb(38, 40, 54), Mat.Slate }
@@ -296,7 +296,7 @@ end
 local function luz(p, range, bright, color, shadows)
 	local l = Instance.new("PointLight")
 	-- menos da metade da forca: as luzes se somam e, cheias, estouravam em branco no corredor e no trono
-	l.Range, l.Brightness, l.Color, l.Shadows, l.Parent = range, bright * 0.42, color or rgb(255, 178, 112), shadows or false, p
+	l.Range, l.Brightness, l.Color, l.Shadows, l.Parent = range, bright * 0.34, color or rgb(255, 178, 112), shadows or false, p
 	return l
 end
 

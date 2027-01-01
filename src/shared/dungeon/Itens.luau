@@ -12,6 +12,11 @@ Itens.RARIDADES = {
 	{ nome = "Lend\u{E1}rio", cor = Color3.fromRGB(255, 188, 72) },
 }
 
+-- na ordem em que a tela mostra
+Itens.LUGARES = {
+	{ id = "Fio", nome = "Fio" }, { id = "Couraca", nome = "Coura\u{E7}a" }, { id = "Manto", nome = "Manto" }, { id = "Anel", nome = "Anel" }, { id = "Coroa", nome = "Coroa" },
+}
+
 Itens.LISTA = {
 	{ id = "lasca", nome = "Lasca de Espada", onde = "Fio", raridade = 1, dano = 0.05 },
 	{ id = "fivela", nome = "Fivela Amassada", onde = "Couraca", raridade = 1, vida = 10 },

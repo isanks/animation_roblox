@@ -13,6 +13,7 @@ local TweenService = game:GetService("TweenService")
 local Cerebro = require(script.Parent:WaitForChild("CerebroInimigos") :: ModuleScript) :: any
 local Inimigos = require(ReplicatedStorage:WaitForChild("Inimigos") :: ModuleScript) :: any
 local Itens = require(ReplicatedStorage:WaitForChild("Itens") :: ModuleScript) :: any
+local Mochila = require(script.Parent:WaitForChild("Mochila") :: ModuleScript) :: any
 
 local Masmorra = {}
 
@@ -245,44 +246,15 @@ end
 
 ---------------------------------------------------------------- itens
 
-local bags: { [Player]: { [string]: any } } = {}
-
-local function applyBag(player: Player)
-	local dano, vida, guarda, furto = 0, 0, 0, 0
-	for _, item in bags[player] or {} do
-		dano += item.dano or 0
-		vida += item.vida or 0
-		guarda += item.guarda or 0
-		furto += item.furto or 0
-	end
-	player:SetAttribute("BonusDano", dano)
-	player:SetAttribute("BonusGuarda", guarda)
-	player:SetAttribute("BonusFurto", furto)
-	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	if humanoid then
-		local extra = math.max(0, 100 + vida - humanoid.MaxHealth)
-		humanoid.MaxHealth = 100 + vida
-		if humanoid.Health > 0 then
-			humanoid.Health += extra
-		end
-	end
-end
-
 local function give(player: Player, item: any)
-	local bag = bags[player] or {}
-	bags[player] = bag
-	local old = bag[item.onde]
-	local better = not old or item.raridade > old.raridade
-	if better then
-		bag[item.onde] = item
-		applyBag(player)
-	else
+	local result = Mochila.dar(player, item)
+	if result == "repetido" then
 		local _, humanoid = api.living(player)
 		if humanoid then
 			humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + 30)
 		end
 	end
-	event:FireClient(player, "item", item.id, better)
+	event:FireClient(player, "item", item.id, result)
 end
 
 local function dropOrb(at: Vector3)
@@ -344,7 +316,7 @@ local function spotOf(index: number): CFrame
 	return points[index].CFrame
 end
 
-local function place(player: Player, at: CFrame)
+local function place(player: Player, at: CFrame, floor: string?) -- floor: nome do andar, quando acabou de entrar
 	local root = api.living(player)
 	if not root then
 		return
@@ -356,6 +328,7 @@ local function place(player: Player, at: CFrame)
 		(player.Character :: Model):PivotTo(at + Vector3.new(random:NextNumber(-3, 3), 0.5, random:NextNumber(-2, 2)))
 	end
 	root.Anchored = false
+	event:FireClient(player, "clareia", floor)
 end
 
 local function setup()
@@ -421,7 +394,7 @@ function Masmorra.entrar(player: Player)
 	inside[player] = true
 	player:SetAttribute("NaMasmorra", true)
 	throne()
-	place(player, spotOf(checkpoint))
+	place(player, spotOf(checkpoint), "castelo")
 	event:FireClient(player, "titulo", "Castelo dos Ocos", "1\u{BA} andar do abismo")
 end
 
@@ -661,7 +634,7 @@ function Masmorra.iniciar(given: any)
 		player.CharacterAdded:Connect(function(character)
 			character:WaitForChild("HumanoidRootPart")
 			task.wait(0.2)
-			applyBag(player)
+			Mochila.aplicar(player)
 			local _, humanoid = api.living(player)
 			if humanoid then
 				humanoid.Health = humanoid.MaxHealth
@@ -676,7 +649,7 @@ function Masmorra.iniciar(given: any)
 		watch(player)
 	end
 	Players.PlayerRemoving:Connect(function(player)
-		bags[player], hitAt[player] = nil, nil
+		hitAt[player] = nil
 		if inside[player] then
 			leave(player)
 		end

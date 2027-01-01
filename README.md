@@ -15,12 +15,13 @@ Projeto de animação e desenvolvimento no Roblox. Para retomar o trabalho, come
 - `src/shared/r6/Sons.luau`: lista de sons do combate e função para tocá-los
 - `src/shared/r6/Energia.luau`: texturas e malhas de energia dos efeitos (raios, pinceladas, estouros), pintadas por código
 - `blender/prototipos`: testes antigos, como R6 x R15
-- `maps/GeradorCastelo.luau`, `src/*/dungeon`, `animations/r6/ModelosInimigos.luau`: a dungeon do castelo, com mapa, inimigos, chefe e itens. Ver [docs/dungeons.md](docs/dungeons.md)
+- `maps`, `src/*/dungeon`, `animations/r6/ModelosInimigos.luau`: os andares do abismo (o castelo e a vila na neve), com mapas, inimigos, chefe, puzzle e itens. Ver [docs/dungeons.md](docs/dungeons.md) e o plano em [docs/abismo.md](docs/abismo.md)
+- `src/client/ui`: as telas de vida e da mochila
 - `places`: lugares do Roblox Studio (`.rbxl`)
 
 ## Controles do R6
 
-WASD anda, Shift corre, Q dá dash na direção do movimento, clique ataca (combo de 4), R guarda ou saca a espada, Alt esquerdo solta ou prende o mouse. O personagem nasce com a espada nas costas; atacar ou usar uma skill já a saca.
+WASD anda, Shift corre, Q dá dash na direção do movimento, clique ataca (combo de 4), R guarda ou saca a espada, I abre a mochila, Alt esquerdo solta ou prende o mouse. O personagem nasce com a espada nas costas; atacar ou usar uma skill já a saca.
 
 | Tecla | Skill | O que faz | Dano | Recarga |
 | --- | --- | --- | --- | --- |
@@ -55,7 +56,7 @@ Para ter mais bonecos, duplique `Workspace.BonecoTreino`. Os valores ficam em `B
 
 1. Copie `GeradorR6.luau`, `Malhas.luau`, `ModelosArmas.luau`, `ModelosEsqueletos.luau` e `ModelosInimigos.luau` para ModuleScripts com os mesmos nomes em `ServerStorage`.
 2. Em `StarterPlayer.StarterCharacterScripts`: `Movimento`, `CameraOmbro` e `Animate` como LocalScript e `Cena` como ModuleScript.
-3. Em `StarterPlayer.StarterPlayerScripts`: `Impactos`, `Vizinhos`, `BarraSkills`, `InvocadosVisual`, `MiraVisual` e `ArmasVisual` como LocalScript. Em `ServerScriptService`: `Combate` como Script e `Invocados` como ModuleScript. Em `ReplicatedStorage`: `Sons`, `Energia`, `Armas` e `Mira` como ModuleScript e uma pasta `VFX` com os módulos de `src/shared/r6/VFX`. O `Combate` também precisa dos módulos da dungeon; a tabela está em [docs/dungeons.md](docs/dungeons.md).
+3. Em `StarterPlayer.StarterPlayerScripts`: `Impactos`, `Vizinhos`, `BarraSkills`, `InvocadosVisual`, `MiraVisual` e `ArmasVisual` como LocalScript. Em `ServerScriptService`: `Combate` como Script e `Invocados` como ModuleScript. Em `ReplicatedStorage`: `Sons`, `Energia`, `Armas` e `Mira` como ModuleScript e uma pasta `VFX` com os módulos de `src/shared/r6/VFX`. O `Combate` também precisa dos módulos da dungeon, e as telas de `src/client/ui` vão em `StarterPlayerScripts`; a tabela está em [docs/dungeons.md](docs/dungeons.md).
 4. Na barra de comando do Studio, rode:
 
    ```lua
@@ -68,7 +69,7 @@ Os efeitos das skills usam imagens criadas em tempo real. No jogo publicado, lig
 
 ## Armas
 
-Teclas 1 a 6 (ou ► no controle) trocam de arma; R guarda e saca. Apertar de novo 4 ou 5 troca o estilo: Cajado e Cajado Astral, Necromante e Necromante Lanterna.
+Teclas 1 a 6 (ou ► no controle) trocam de arma; R guarda e saca. Apertar de novo 4 ou 5 troca o estilo: Cajado e Cajado Astral, Necromante e Necromante Lanterna. A espada ganha o estilo Geada, para quem achar essa arma escondida na Vila da Nevasca.
 
 | Tecla | Arma | Combo | Skill no Z | Guardada |
 | --- | --- | --- | --- | --- |
@@ -137,6 +138,7 @@ Os esqueletos seguem o dono, atacam alvos a até 65 studs dele e se desfazem no 
 | Arma | Modelo | Efeito na mão |
 | --- | --- | --- |
 | Espada | Lua Partida: lâmina larga com farpas e oito runas roxas, caveira na guarda e chifres em lua | runas que pulsam, faíscas roxas ao longo do fio |
+| Geada | katana de gelo: guarda em floco de neve, cristais na base da lâmina e uma corrente com lua e cristal no cabo | névoa fria e flocos que caem; os golpes soltam lascas de gelo |
 | Lança | Asa de Falcão: ponta de cristal ciano, asas de marfim e um disco com espiral de vento | vento ciano na ponta |
 | Machado | Meio-dia: disco de sol, lâmina em crescente com chamas de ouro, dois esporões e guarda de raios | brilho dourado e faíscas de sol |
 | Cajado | Lua de Rubi: haste de laca vinho, lua dourada aberta e um orbe cor de vinho | gotas de rubi em órbita, luz vermelha |

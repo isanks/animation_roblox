@@ -1,8 +1,8 @@
 --!strict
--- Interface do combate: lista de skills na lateral (nome e tecla; a recarga aparece na propria tecla), vida do
--- jogador embaixo e bordas vermelhas ao apanhar. So mostra; quem decide e Movimento e Combate.
+-- Interface do combate: lista de skills na lateral (nome e tecla; a recarga aparece na propria tecla) e bordas
+-- vermelhas ao apanhar. So mostra; quem decide e Movimento e Combate. A vida fica em Vida.
 -- Destino: StarterPlayer.StarterPlayerScripts
--- As skills mostradas sao as da arma atual (modulo Armas); nomes com acento em NOMES.
+-- As skills mostradas sao as da arma atual (modulo Armas); nomes com acento em Armas.NOMES_SKILLS.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -48,7 +48,7 @@ local function cooldownOf(name: string): () -> (number, number)
 end
 
 local Armas = require(ReplicatedStorage:WaitForChild("Armas") :: ModuleScript) :: any
-local NOMES: { [string]: string } = { Vortice = "Vórtice", Laminas = "Lâminas", Ruina = "Ruína", MaosDaCova = "Mãos da Cova", Orbita = "Órbita", SemPeso = "Sem Peso", Constelacao = "Constelação", FimDoCeu = "Fim do Céu", Helice = "Hélice", MilAgulhas = "Mil Agulhas", QuedaDoFalcao = "Queda do Falcão", Mordaca = "Mordaça", JuizoDaMontanha = "Juízo da Montanha", CruzRubra = "Cruz Rubra", RodaDeFacas = "Roda de Facas", DancaDasSombras = "Dança das Sombras", SeteSombras = "Sete Sombras" }
+local NOMES: { [string]: string } = Armas.NOMES_SKILLS
 local SLOTS = 5
 local function empty(): (number, number)
 	return 0, 1
@@ -144,17 +144,7 @@ end
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(updateKeys)
 updateKeys()
 
--- Vida do jogador ---------------------------------------------------------------
-
-local lifeBack = frame(gui, UDim2.new(0.5, 0, 1, -26), UDim2.fromOffset(300, 10), DARK)
-lifeBack.Name, lifeBack.AnchorPoint, lifeBack.BackgroundTransparency = "Vida", Vector2.new(0.5, 1), 0.35
-round(lifeBack, UDim.new(0.5, 0))
-local lifeLate = frame(lifeBack, UDim2.new(), UDim2.fromScale(1, 1), Color3.fromRGB(255, 236, 200))
-round(lifeLate, UDim.new(0.5, 0))
-local lifeFill = frame(lifeBack, UDim2.new(), UDim2.fromScale(1, 1), Color3.fromRGB(86, 204, 120))
-round(lifeFill, UDim.new(0.5, 0))
-local lifeScale = Instance.new("UIScale")
-lifeScale.Parent = lifeBack
+-- Bordas vermelhas ao apanhar ---------------------------------------------------
 
 local edges = {}
 for _, left in { true, false } do
@@ -167,24 +157,12 @@ for _, left in { true, false } do
 end
 
 local function watch(character: Model)
-	local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
-	if not humanoid then
-		return
-	end
-	local function update()
-		local ratio = math.clamp(humanoid.Health / math.max(1, humanoid.MaxHealth), 0, 1)
-		local size = UDim2.fromScale(ratio, 1)
-		TweenService:Create(lifeFill, TweenInfo.new(0.1), { Size = size, BackgroundColor3 = Color3.fromRGB(226, 70, 62):Lerp(Color3.fromRGB(86, 204, 120), math.clamp(ratio * 1.6 - 0.3, 0, 1)) }):Play()
-		TweenService:Create(lifeLate, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.3), { Size = size }):Play()
-	end
-	humanoid.HealthChanged:Connect(update)
 	character:GetAttributeChangedSignal("FeridoEm"):Connect(function()
 		for _, edge in edges do
 			edge.BackgroundTransparency = if character:GetAttribute("FeridoForte") then 0.35 else 0.6
 			TweenService:Create(edge, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
 		end
 	end)
-	update()
 end
 player.CharacterAdded:Connect(watch)
 if player.Character then
@@ -196,9 +174,9 @@ StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
 
 RunService.PreRender:Connect(function()
 	local inScene = player.Character ~= nil and player.Character:GetAttribute("Cena") == true
-	list.Visible, lifeBack.Visible = not inScene, not inScene
+	list.Visible = not inScene and not player:GetAttribute("MenuAberto")
 	local size = math.clamp(gui.AbsoluteSize.Y / 720, 0.65, 1.3)
-	scale.Scale, lifeScale.Scale = size * (if touch then 1.4 else 1), size
+	scale.Scale = size * (if touch then 1.4 else 1)
 	for _, row in rows do
 		local left, total = row.skill.restante()
 		local ratio = math.clamp(left / total, 0, 1)

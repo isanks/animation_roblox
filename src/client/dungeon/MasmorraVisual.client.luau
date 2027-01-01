@@ -4,8 +4,8 @@
 -- Destino: StarterPlayer.StarterPlayerScripts
 
 local CollectionService = game:GetService("CollectionService")
+local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
-local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -86,52 +86,10 @@ local function burst(at: Vector3, count: number, set: (ParticleEmitter) -> ())
 	Debris:AddItem(p, 3)
 end
 
----------------------------------------------------------------- luz: o castelo e de noite; fora dele, a luz do lugar
-
-local sky = Lighting:FindFirstChildOfClass("Atmosphere")
-local INSIDE: { [string]: any } = {
-	Ambient = rgb(112, 106, 136), OutdoorAmbient = rgb(128, 124, 164), Brightness = 2.4, ClockTime = 0.3, ExposureCompensation = 0.3, EnvironmentDiffuseScale = 0.5, EnvironmentSpecularScale = 0.5,
-}
-local MIST: { [string]: any } = { Density = 0.33, Offset = 0.05, Color = rgb(92, 78, 112), Decay = rgb(46, 20, 40), Glare = 0, Haze = 2 }
-local before: { [string]: any } = {}
-for name in INSIDE do
-	before[name] = (Lighting :: any)[name]
-end
-local clear: { [string]: any } = {}
-if sky then
-	for name in MIST do
-		clear[name] = (sky :: any)[name]
-	end
-end
-local grade = Instance.new("ColorCorrectionEffect")
-grade.Name, grade.Enabled, grade.Parent = "LuzMasmorra", false, Lighting
-local bloom = Lighting:FindFirstChildOfClass("BloomEffect")
-local shine = bloom and bloom.Intensity or 0
-local dark = false
-local function setLight(on: boolean)
-	if dark == on then
-		return
-	end
-	dark = on
-	local info = TweenInfo.new(0.35)
-	TweenService:Create(Lighting, info, if on then INSIDE else before):Play()
-	if sky then
-		TweenService:Create(sky, info, if on then MIST else clear):Play()
-	end
-	if bloom then
-		TweenService:Create(bloom, info, { Intensity = if on then math.min(shine, 0.35) else shine }):Play() -- perto das tochas, as roupas claras viravam um clarao
-	end
-	grade.Enabled, grade.Contrast, grade.Saturation, grade.TintColor = on, 0.08, 0.06, rgb(255, 246, 244)
-	local rays = Lighting:FindFirstChildOfClass("SunRaysEffect")
-	if rays then
-		rays.Enabled = not on
-	end
-end
-
 ---------------------------------------------------------------- tela
 
 local gui = Instance.new("ScreenGui")
-gui.Name, gui.ResetOnSpawn, gui.IgnoreGuiInset, gui.DisplayOrder = "Masmorra", false, true, 4
+gui.Name, gui.ResetOnSpawn, gui.IgnoreGuiInset, gui.DisplayOrder, gui.ZIndexBehavior = "Masmorra", false, true, 4, Enum.ZIndexBehavior.Sibling
 gui.Parent = player:WaitForChild("PlayerGui")
 local SERIF, PLAIN = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Bold), Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium)
 
@@ -146,10 +104,47 @@ end
 local black = Instance.new("Frame")
 black.Size, black.BackgroundColor3, black.BackgroundTransparency, black.BorderSizePixel, black.ZIndex, black.Parent = UDim2.fromScale(1, 1), rgb(4, 3, 6), 1, 0, 9, gui
 
+-- A tela preta das viagens: fecha quando o servidor comeca a mover a pessoa e abre quando ela chegou. Ao entrar num andar
+-- espera mais: as luzes e texturas de um lugar novo levam alguns segundos para aparecer.
+local arriving, arrivedAt, trip = false, 0, 0
+local visited: { [string]: boolean } = {}
+local spark = Instance.new("Frame") -- pulsa enquanto carrega
+spark.Size, spark.Position, spark.AnchorPoint, spark.Rotation = UDim2.fromOffset(12, 12), UDim2.fromScale(0.5, 0.86), Vector2.new(0.5, 0.5), 45
+spark.BackgroundColor3, spark.BorderSizePixel, spark.Visible, spark.Parent = RED, 0, false, black
+TweenService:Create(spark, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { BackgroundTransparency = 0.85, Size = UDim2.fromOffset(7, 7) }):Play()
+local function open(token: number)
+	if trip == token and arriving then
+		arriving, arrivedAt, spark.Visible = false, os.clock(), false
+		TweenService:Create(black, TweenInfo.new(0.7), { BackgroundTransparency = 1 }):Play()
+	end
+end
+local function close()
+	trip += 1
+	arriving, black.BackgroundTransparency = true, 0
+	task.delay(14, open, trip) -- se o aviso de chegada se perder
+end
+local function arrive(floor: string?) -- floor: qual andar, so quando se acabou de entrar nele
+	local token, start, calm = trip, os.clock(), 0
+	task.wait(0.5)
+	if floor then
+		spark.Visible = trip == token
+		local least = if visited[floor] then 3.4 else 5
+		visited[floor] = true
+		while trip == token and os.clock() - start < (if least > 4 then 8 else least) do
+			calm = if ContentProvider.RequestQueueSize <= 1 then calm + 0.1 else 0
+			if calm > 0.4 and os.clock() - start > least then
+				break
+			end
+			task.wait(0.1)
+		end
+	end
+	open(token)
+end
+
 -- titulo da sala: nome entre duas linhas finas
 local title = Instance.new("CanvasGroup")
 title.Size, title.Position, title.AnchorPoint = UDim2.fromOffset(620, 96), UDim2.fromScale(0.5, 0.24), Vector2.new(0.5, 0.5)
-title.BackgroundTransparency, title.GroupTransparency, title.Visible, title.Parent = 1, 1, false, gui
+title.BackgroundTransparency, title.GroupTransparency, title.Visible, title.ZIndex, title.Parent = 1, 1, false, 10, gui -- na frente da tela preta
 local titleText = label("", 34, SERIF, BONE, title)
 titleText.Size, titleText.Position = UDim2.new(1, 0, 0, 44), UDim2.fromOffset(0, 14)
 local subText = label("", 15, PLAIN, GOLD, title)
@@ -168,14 +163,26 @@ local function showTitle(text: string, sub: string?)
 	titleToken += 1
 	local token = titleToken
 	titleText.Text, subText.Text = text, sub or ""
-	animate(3.4, function(x)
-		if titleToken == token then
-			local t = x * 3.4
-			title.GroupTransparency = 1 - smooth(t / 0.5) * (1 - smooth((t - 2.7) / 0.7))
-			title.Visible = title.GroupTransparency < 0.99 -- um CanvasGroup transparente continua na tela
-			for _, f in lines do
-				f.Size = UDim2.fromOffset(520 * smooth(t / 0.8), 2)
-			end
+	local start, leaving = os.clock(), nil :: number?
+	local connection: RBXScriptConnection
+	connection = RunService.PreRender:Connect(function()
+		if titleToken ~= token then
+			connection:Disconnect()
+			return
+		end
+		local now = os.clock()
+		local t = now - start
+		if not leaving and t > 2.7 and not arriving and now - arrivedAt > 1.4 then -- fica enquanto a tela esta preta
+			leaving = now
+		end
+		local out = if leaving then smooth((now - leaving) / 0.7) else 0
+		title.GroupTransparency = 1 - smooth(t / 0.5) * (1 - out)
+		title.Visible = title.GroupTransparency < 0.99 -- um CanvasGroup transparente continua na tela
+		for _, f in lines do
+			f.Size = UDim2.fromOffset(520 * smooth(t / 0.8), 2)
+		end
+		if out >= 1 then
+			connection:Disconnect()
 		end
 	end)
 end
@@ -275,7 +282,8 @@ local stack = Instance.new("Frame")
 stack.Size, stack.Position, stack.AnchorPoint, stack.BackgroundTransparency, stack.Parent = UDim2.fromOffset(300, 320), UDim2.new(0, 26, 0.5, 0), Vector2.new(0, 0.5), 1, gui -- a esquerda: a direita fica a lista de skills
 local list = Instance.new("UIListLayout")
 list.Padding, list.VerticalAlignment, list.HorizontalAlignment, list.Parent = UDim.new(0, 10), Enum.VerticalAlignment.Center, Enum.HorizontalAlignment.Left, stack
-local function showItem(id: string, better: boolean)
+local RESULTS: { [string]: string } = { usando = "", novo = "  (guardado na mochila)", repetido = "  (repetido: virou cura)" }
+local function showItem(id: string, result: string)
 	local item
 	for _, other in Itens.LISTA do
 		item = if other.id == id then other else item
@@ -288,7 +296,7 @@ local function showItem(id: string, better: boolean)
 	card.Size, card.BackgroundColor3, card.BackgroundTransparency, card.GroupTransparency, card.BorderSizePixel, card.Parent = UDim2.fromOffset(300, 78), rgb(16, 13, 18), 0.12, 1, 0, stack
 	local edge = Instance.new("Frame")
 	edge.Size, edge.BackgroundColor3, edge.BorderSizePixel, edge.Parent = UDim2.new(0, 4, 1, 0), tier.cor, 0, card
-	for i, row in { { tier.nome .. if better then "" else "  (repetido: virou cura)", 13, PLAIN, tier.cor }, { item.nome, 20, SERIF, BONE }, { Itens.descrever(item), 14, PLAIN, rgb(196, 192, 198) } } :: { any } do
+	for i, row in { { tier.nome .. (RESULTS[result] or ""), 13, PLAIN, tier.cor }, { item.nome, 20, SERIF, BONE }, { Itens.descrever(item), 14, PLAIN, rgb(196, 192, 198) } } :: { any } do
 		local l = label(row[1], row[2], row[3], row[4], card)
 		l.Size, l.Position, l.TextXAlignment, l.TextStrokeTransparency = UDim2.new(1, -28, 0, 22), UDim2.fromOffset(18, 5 + (i - 1) * 23), Enum.TextXAlignment.Left, 1
 	end
@@ -585,12 +593,8 @@ local EVENTS: { [string]: (...any) -> () } = {
 			end)
 		end
 	end,
-	escurece = function()
-		black.BackgroundTransparency = 0
-		task.delay(0.7, function()
-			TweenService:Create(black, TweenInfo.new(0.7), { BackgroundTransparency = 1 }):Play()
-		end)
-	end,
+	escurece = close,
+	clareia = arrive,
 }
 event.OnClientEvent:Connect(function(kind: string, ...)
 	local act = EVENTS[kind]
@@ -605,12 +609,25 @@ end
 
 ---------------------------------------------------------------- objetivo, paredes de energia, alavancas, portal de saida
 
+-- cada andar guarda o seu objetivo; aparece o de onde a pessoa esta
+local village = workspace:FindFirstChild("Nevasca")
 local function showGoal()
-	local text = castle:GetAttribute("Objetivo")
-	goal.Visible = player:GetAttribute("NaMasmorra") == true and text ~= nil
-	goal.Text = text or ""
+	local where = if player:GetAttribute("NaMasmorra") then castle elseif player:GetAttribute("NaNevasca") then village else nil
+	local text = where and where:GetAttribute("Objetivo")
+	if text and where == village and player:GetAttribute("Fogo") then -- com o fogo na mao, o que falta e leva-lo
+		text = string.gsub(text :: string, "^Pegue fogo.*", "Leve o fogo \u{E0}s lanternas de pedra (0/4)")
+	end
+	if goal.Text ~= (text or "") then
+		goal.Text = text or ""
+	end
+	goal.Visible = text ~= nil
 end
 castle:GetAttributeChangedSignal("Objetivo"):Connect(showGoal)
+if village then
+	village:GetAttributeChangedSignal("Objetivo"):Connect(showGoal)
+	player:GetAttributeChangedSignal("NaNevasca"):Connect(showGoal)
+	player:GetAttributeChangedSignal("Fogo"):Connect(showGoal)
+end
 player:GetAttributeChangedSignal("NaMasmorra"):Connect(function()
 	showGoal()
 	if not player:GetAttribute("NaMasmorra") then
@@ -726,8 +743,7 @@ while true do
 	local camera = workspace.CurrentCamera
 	if camera then
 		local at = camera.CFrame.Position
-		local below = at.Y < depth.Y + 95 and at.Z < depth.Z + 120
-		setLight(below)
+		local below = at.Y < depth.Y + 95 and at.Z < depth.Z + 120 and at.X < depth.X + 400
 		showExit()
 		table.clear(nearTraps)
 		if below then

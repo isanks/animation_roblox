@@ -21,6 +21,7 @@ local Mira = require(ReplicatedStorage:WaitForChild("Mira") :: ModuleScript) :: 
 local Armas = require(ReplicatedStorage:WaitForChild("Armas") :: ModuleScript) :: any
 local Inimigos = require(ReplicatedStorage:WaitForChild("Inimigos") :: ModuleScript) :: any
 local Masmorra = require(script.Parent:WaitForChild("Masmorra") :: ModuleScript) :: any
+local Mochila = require(script.Parent:WaitForChild("Mochila") :: ModuleScript) :: any
 -- emVolta = a caixa fica centrada no jogador e empurra para fora; sem isso, ela fica a frente dele
 -- raio = abertura que precisa acertar: um raio corre pelo chao e so quem ele pega entra na cena e leva o dano
 -- (cena = segundos do acerto ate o golpe; erro = recarga quando nao pega ninguem). Durante a cena o jogador nao leva dano.
@@ -700,6 +701,11 @@ strikeRemote.OnServerEvent:Connect(function(player: Player, index: unknown)
 		end
 		return
 	end
+	local hidden = Armas.ESCONDIDAS[(player.Character :: Model):GetAttribute("Estilo") :: string]
+	if hidden then
+		blow = table.clone(blow)
+		blow.golpe = hidden.golpes[index] or blow.golpe
+	end
 	local size = blow.caixa or HITBOX_SIZE
 	local offsetBox = if blow.caixa then CFrame.new(0, 0, -size.Z / 2) else HITBOX_OFFSET
 	for _, target in targetsIn(root.CFrame * offsetBox, size) do
@@ -707,6 +713,9 @@ strikeRemote.OnServerEvent:Connect(function(player: Player, index: unknown)
 		local offset = flat(target.root.Position - root.Position)
 		local direction = if offset.Magnitude > 0.5 then look + offset.Unit * 0.6 else look
 		strike(player, if direction.Magnitude > 0.1 then direction.Unit else look, target, blow)
+		if hidden and hidden.congela and index == #blows and os.clock() >= target.downUntil then
+			bind(target, hidden.congela, "Gelo")
+		end
 	end
 end)
 
@@ -863,8 +872,8 @@ dashRemote.OnServerEvent:Connect(function(player: Player, direction: unknown)
 end)
 
 -- true/false = na mao ou guardada; um nome de Armas = troca de arma (continua como estava).
--- Pedir a arma que ja esta em uso passa para o proximo estilo dela (lista `estilos` em Armas).
-weaponRemote.OnServerEvent:Connect(function(player: Player, drawn: unknown)
+-- Pedir a arma que ja esta em uso passa para o proximo estilo liberado dela (lista `estilos` em Armas); wanted = um estilo certo.
+weaponRemote.OnServerEvent:Connect(function(player: Player, drawn: unknown, wanted: unknown)
 	local character = player.Character
 	local arm, torso = character and character:FindFirstChild("Right Arm"), character and character:FindFirstChild("Torso")
 	local grip, sheath = arm and arm:FindFirstChild("Punho"), torso and torso:FindFirstChild("Bainha")
@@ -880,8 +889,20 @@ weaponRemote.OnServerEvent:Connect(function(player: Player, drawn: unknown)
 		local old = character:FindFirstChild("Espada")
 		local styles = Armas[drawn].estilos or { drawn }
 		local chosen = (player:GetAttribute("Estilo" .. drawn) :: number?) or 1
-		if character:GetAttribute("Arma") == drawn then
+		local asked = if type(wanted) == "string" then table.find(styles, wanted) else nil
+		if asked then
+			chosen = asked
+		elseif character:GetAttribute("Arma") == drawn then
 			chosen = chosen % #styles + 1
+		end
+		for _ = 1, #styles do -- pula as que a pessoa ainda nao achou
+			if Armas.liberada(player, styles[chosen]) then
+				break
+			end
+			chosen = chosen % #styles + 1
+		end
+		if character:GetAttribute("Estilo") == styles[chosen] and old then
+			return
 		end
 		player:SetAttribute("Estilo" .. drawn, chosen)
 		player:SetAttribute("Estilo", styles[chosen])
@@ -933,6 +954,7 @@ end
 
 -- Dungeon -----------------------------------------------------------------------
 
+Mochila.iniciar(folder)
 Masmorra.iniciar({
 	targets = targets, living = living, bodies = bodies, knock = knock, ferir = wound, attackRemote = attackRemote, evento = remote("Masmorra"),
 	-- derruba de vez, sem ninguem ter batido

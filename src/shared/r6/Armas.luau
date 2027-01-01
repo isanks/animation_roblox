@@ -12,7 +12,7 @@ local V = Vector3.new
 local Armas: { [string]: any } = {}
 
 Armas.Espada = {
-	nome = "Espada", skills = { "Eclipse", "Vortice", "Selo", "Laminas", "Ruina" },
+	nome = "Espada", estilos = { "Espada", "Geada" }, skills = { "Eclipse", "Vortice", "Selo", "Laminas", "Ruina" },
 	golpes = {
 		{ anim = "Golpe1", dura = 0.38, avanco = 20, som = "corte", visual = { corte = 1 }, golpe = 1, dano = 8, empurrao = 20, duracao = 0.15, subida = 0, pausa = 0.05, reacao = 1 },
 		{ anim = "Golpe2", dura = 0.38, avanco = 20, som = "corte", visual = { corte = 2 }, golpe = 2, dano = 10, empurrao = 20, duracao = 0.15, subida = 0, pausa = 0.05, reacao = 2 },
@@ -71,7 +71,20 @@ Armas.Adagas = {
 }
 
 -- estilos = modelos da mesma arma; apertar de novo a tecla dela passa para o proximo
-Armas.NOMES = { Astral = "Cajado Astral", Lanterna = "Necromante Lanterna" }
+-- as armas escondidas so aparecem para quem as achou (atributo Tem_<estilo> no jogador)
+-- dica = o que a mochila mostra enquanto isso; golpes = numero do golpe em Impactos, por passo do combo; congela = segundos
+-- que o ultimo golpe do combo prende o alvo no gelo
+Armas.ESCONDIDAS = {
+	Geada = { dica = "Vila da Nevasca: as quatro lanternas", golpes = { 23, 23, 23, 24 }, congela = 1.8 },
+} :: { [string]: any }
+function Armas.liberada(player: Player, style: string): boolean
+	return not Armas.ESCONDIDAS[style] or player:GetAttribute("Tem_" .. style) == true
+end
+
+-- nomes das skills com acento ou espaco; as outras usam o proprio nome
+Armas.NOMES_SKILLS = { Vortice = "Vórtice", Laminas = "Lâminas", Ruina = "Ruína", MaosDaCova = "Mãos da Cova", Orbita = "Órbita", SemPeso = "Sem Peso", Constelacao = "Constelação", FimDoCeu = "Fim do Céu", Helice = "Hélice", MilAgulhas = "Mil Agulhas", QuedaDoFalcao = "Queda do Falcão", Mordaca = "Mordaça", JuizoDaMontanha = "Juízo da Montanha", CruzRubra = "Cruz Rubra", RodaDeFacas = "Roda de Facas", DancaDasSombras = "Dança das Sombras", SeteSombras = "Sete Sombras" }
+
+Armas.NOMES = { Geada = "Geada", Astral = "Cajado Astral", Lanterna = "Necromante Lanterna" }
 
 -- na ordem das teclas 1, 2, 3...
 Armas.ORDEM = { "Espada", "Lanca", "Machado", "Cajado", "Necromante", "Adagas" }
