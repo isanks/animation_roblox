@@ -15,7 +15,8 @@ local Ataques = require(VFX:WaitForChild("EfeitosArmas") :: ModuleScript) :: any
 local Efeitos = require(VFX:WaitForChild("Efeitos") :: ModuleScript) :: any
 local Sons = require(ReplicatedStorage:WaitForChild("Sons") :: ModuleScript) :: any
 
-local ATTACKS: { [string]: { string } } = { Guerreiro = { "Golpe1", "Golpe2" }, Arqueiro = { "InvocadoTiro" }, Colosso = { "BonecoForte" } }
+local ATTACKS: { [string]: { string } } = { Guerreiro = { "Golpe1", "Golpe2" }, Arqueiro = { "InvocadoTiro" }, Colosso = { "BonecoForte" }, Escudeiro = { "EscudoGolpe" }, Explosivo = { "InvocadoSurgir" } }
+local CARRY: { [string]: string } = { Escudeiro = "PorteEscudo" }
 
 local cache: { [string]: Animation } = {}
 local function load(animator: Animator, name: string): AnimationTrack
@@ -29,8 +30,79 @@ local function load(animator: Animator, name: string): AnimationTrack
 	return animator:LoadAnimation(animation)
 end
 
+-- Cao de ossos: trote, galope, respiracao e bote direto nas juntas.
+local function watchHound(model: Model)
+	local root = model:WaitForChild("HumanoidRootPart", 5) :: BasePart?
+	if not root then
+		return
+	end
+	local joints: { [string]: Motor6D } = {}
+	for _, joint in model:GetDescendants() do
+		if joint:IsA("Motor6D") then
+			joints[joint.Name] = joint
+		end
+	end
+	Ataques.surgir(root, 0.9)
+	Sons.tocar("invocar", root)
+	local born, phase, gait, bite = os.clock(), 0, 0, -10
+	local function turn(name: string, pitch: number, yaw: number?)
+		if joints[name] then
+			joints[name].Transform = CFrame.Angles(pitch, yaw or 0, 0)
+		end
+	end
+	local connections: { RBXScriptConnection } = {}
+	table.insert(connections, RunService.PreSimulation:Connect(function(dt)
+		local now = os.clock()
+		local speed = if root.Anchored then 0 else (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
+		gait += (math.clamp(speed / 20, 0, 1) - gait) * math.min(1, dt * 10)
+		phase += dt * (5 + speed * 0.62)
+		local t = now - bite
+		local jump = if t < 0.5 then math.sin(t / 0.5 * math.pi) else 0
+		local swing = 0.75 * gait
+		-- galope: as de tras empurram juntas, as da frente alcancam
+		turn("FrenteE", math.sin(phase) * swing + jump * 1.1)
+		turn("FrenteD", math.sin(phase - 0.5) * swing + jump * 1.1)
+		turn("TrasE", math.sin(phase + 2.7) * swing - jump * 0.9)
+		turn("TrasD", math.sin(phase + 2.2) * swing - jump * 0.9)
+		local breath = math.sin(now * 2.6) * 0.05 * (1 - gait)
+		-- na mordida sacode a cabeca
+		local shake = if t > 0.28 and t < 1 then math.sin(t * 34) * 0.4 * (1 - t) else 0
+		turn("Head", breath + math.sin(phase * 2) * 0.09 * gait + jump * 0.25, shake)
+		turn("Mandibula", -(0.06 + 0.06 * gait + (if t < 0.28 then 0.75 * math.sin(t / 0.28 * math.pi / 2) else 0)))
+		turn("Cauda", 0.25 + math.sin(phase) * 0.15 * gait, math.sin(now * (if now - born < 1.5 then 18 else 5)) * 0.35)
+	end))
+	table.insert(connections, model:GetAttributeChangedSignal("Ataque"):Connect(function()
+		bite = os.clock()
+		task.wait(0.26)
+		if root.Parent and not model:GetAttribute("Fim") then
+			Ataques.estocada(root, 4, 0.8)
+			Sons.tocar("estocada", root)
+		end
+	end))
+	local finished = false
+	local function finish()
+		if finished then
+			return
+		end
+		finished = true
+		for _, connection in connections do
+			connection:Disconnect()
+		end
+		if model.Parent then
+			Ataques.desfazer(model, root.Position, 0.9)
+			Sons.tocar("desfazer", root)
+		end
+	end
+	table.insert(connections, model:GetAttributeChangedSignal("Fim"):Connect(finish))
+	table.insert(connections, model.Destroying:Connect(finish))
+end
+
 local function watch(model: Instance)
 	if not model:IsA("Model") or not model:IsDescendantOf(workspace) then
+		return
+	end
+	if model:GetAttribute("Tipo") == "Cao" then
+		watchHound(model)
 		return
 	end
 	local root = model:WaitForChild("HumanoidRootPart", 5) :: BasePart?
@@ -49,6 +121,9 @@ local function watch(model: Instance)
 	end
 	local pace = ((animations:FindFirstChild("BonecoAndar") :: Instance):GetAttribute("Velocidade") :: number?) or 8
 	idle:Play(0)
+	if CARRY[kind] then
+		load(animator, CARRY[kind]):Play(0.5)
+	end
 	rise:Play(0)
 	Ataques.surgir(root, scale)
 	Sons.tocar("invocar", root)
@@ -77,6 +152,21 @@ local function watch(model: Instance)
 			if root.Parent and not model:GetAttribute("Fim") then
 				Ataques.orbe(root, "alma", 0.6)
 				Sons.tocar("orbe", root)
+			end
+		elseif kind == "Escudeiro" then
+			task.wait(0.2)
+			if root.Parent and not model:GetAttribute("Fim") then
+				Efeitos.onda(root.Position + root.CFrame.LookVector * 3, root.CFrame.LookVector)
+				Sons.tocar("machado", root)
+			end
+		elseif kind == "Explosivo" then
+			Ataques.pavio(root, 0.5)
+			Sons.tocar("cargaLaminas", root)
+			task.wait(0.48)
+			if root.Parent then
+				local at = root.Position - Vector3.new(0, 2.9, 0)
+				Ataques.pancada(at, 11, "alma")
+				Sons.tocar("terremoto", at)
 			end
 		else
 			task.wait(0.58)

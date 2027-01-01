@@ -4,7 +4,7 @@ Projeto de animação e desenvolvimento no Roblox.
 
 ## Pastas
 
-- `animations/r6/GeradorR6.luau`: monta o personagem R6, as cinco armas, os esqueletos, o boneco de treino, os controles e as 60 animações (versão atual)
+- `animations/r6/GeradorR6.luau`: monta o personagem R6, as cinco armas, os esqueletos, o boneco de treino, os controles e as 62 animações (versão atual)
 - `src/client/r6`: scripts do R6: movimento, combo, skills, câmera, cena da Ruína (`Cena`), impacto dos golpes, barra de skills e `Vizinhos`, que mostra o que os outros jogadores fazem
 - `src/shared/r6/VFX`: os efeitos de cada skill e `Habilidades`, a lista das skills com tempos, sons e efeitos
 - `src/client/AndarCorrer.client.luau`, `animations/r15`, `blender/r15`: primeira versão, em R15
@@ -64,7 +64,7 @@ Os efeitos das skills usam imagens criadas em tempo real. No jogo publicado, lig
 
 ## Armas
 
-Teclas 1 a 5 (ou ► no controle) trocam de arma; R guarda e saca.
+Teclas 1 a 5 (ou ► no controle) trocam de arma; R guarda e saca. Apertar de novo 4 ou 5 troca o estilo: Cajado e Cajado Astral, Necromante e Necromante Lanterna.
 
 | Tecla | Arma | Combo | Skill no Z | Guardada |
 | --- | --- | --- | --- | --- |
@@ -79,6 +79,7 @@ Cajado e necromante têm mira automática: um losango marca o inimigo que será 
 Skills do necromante:
 
 - Invocar (Z): dois guerreiros e um arqueiro por 18 s.
+- Invocar com o Lanterna: um Escudeiro (fica na frente, e você leva metade do dano), um Cão de ossos (morde e segura o alvo) e dois Explosivos (26 em área).
 - Colosso (X): um esqueleto gigante por 16 s, com pancada em área de 24.
 - Almas (C): cinco almas perseguem o alvo da mira, 46 no total; a última joga para cima.
 

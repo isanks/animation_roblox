@@ -1,6 +1,6 @@
 # Estilos de armas e esqueletos
 
-Só ideias, nada modelado ainda. Cada estilo traz a silhueta, as cores e o que muda no efeito, para virar modelo depois.
+Já no jogo: cajado Astral, Necromante Lanterna, Escudeiro, Cão de ossos e Explosivo. O resto são só ideias. Cada estilo traz a silhueta, as cores e o que muda no efeito, para virar modelo depois.
 
 ## Armas
 
@@ -64,6 +64,6 @@ Combinações para testar:
 - **Caçada:** dois Cães e um Ladino. Ninguém foge.
 - **Sacrifício:** três Explosivos e um Coveiro, que traz um deles de volta.
 
-## O que fazer primeiro
+## Observação
 
-Cajado Astral, Necromante Lanterna e os esqueletos Escudeiro, Cão de ossos e Explosivo: são os que mais mudam a silhueta e o jeito de jogar. O Cão, o Cavaleiro e a Serpente precisam de esqueleto de animação próprio, porque não são R6.
+O Cavaleiro e a Serpente precisam de juntas próprias, porque não são R6. O Cão (`hound` no gerador, `watchHound` em `InvocadosVisual`) serve de exemplo.

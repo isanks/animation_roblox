@@ -119,7 +119,7 @@ end
 -- troca os nomes e recargas quando a arma muda
 local function showWeapon()
 	local weapon = Armas[(player:GetAttribute("Arma") :: string?) or "Espada"]
-	title.Text = weapon.nome
+	title.Text = Armas.NOMES[(player:GetAttribute("Estilo") :: string?) or ""] or weapon.nome
 	for i = 1, SLOTS do
 		local name, row = weapon.skills[i], rows[i]
 		row.button.Visible = name ~= nil
@@ -130,6 +130,7 @@ local function showWeapon()
 	end
 end
 player:GetAttributeChangedSignal("Arma"):Connect(showWeapon)
+player:GetAttributeChangedSignal("Estilo"):Connect(showWeapon)
 showWeapon()
 
 local touch = false

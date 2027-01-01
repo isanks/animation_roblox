@@ -239,7 +239,7 @@ end
 
 -- Troca de arma: o servidor troca o modelo e avisa pelo atributo Arma.
 local function equip(name: string?)
-	if not name or Armas[name] == weapon or attacking or casting or dashing or humanoid.Health <= 0 then
+	if not name or (Armas[name] == weapon and not Armas[name].estilos) or attacking or casting or dashing or humanoid.Health <= 0 then
 		return
 	end
 	weapon, comboIndex = Armas[name], 0

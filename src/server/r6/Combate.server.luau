@@ -29,7 +29,7 @@ local Armas = require(ReplicatedStorage:WaitForChild("Armas") :: ModuleScript) :
 -- rajada = golpes menores, um a cada intervalo, antes do golpe principal (que sai em `fim`).
 type Raio = { alcance: number, velocidade: number, largura: number, cena: number?, erro: number }
 type Rajada = { golpes: number, intervalo: number, fim: number, blow: Blow }
-type Skill = Blow & { espera: number, recarga: number, caixa: Vector3, emVolta: boolean?, raio: Raio?, giro: boolean?, caido: number?, trava: number?, rajada: Rajada?, distancia: number?, atraso: number?, invoca: { string }?, almas: number?, mira: number? }
+type Skill = Blow & { espera: number, recarga: number, caixa: Vector3, emVolta: boolean?, raio: Raio?, giro: boolean?, caido: number?, trava: number?, rajada: Rajada?, distancia: number?, atraso: number?, invoca: { string }?, almas: number?, mira: number?, invocaEstilo: { [string]: { string } }? }
 local SKILLS: { [string]: Skill } = {
 	-- espera = tempo de carga ate o feixe sair, igual ao da animacao
 	Eclipse = { golpe = 5, dano = 45, empurrao = 88, duracao = 0.85, subida = 44, pausa = 0.12, reacao = 4, espera = 0.8, recarga = 8, caixa = Vector3.new(9, 9, 36) },
@@ -42,7 +42,7 @@ local SKILLS: { [string]: Skill } = {
 	Perfurar = { golpe = 14, dano = 38, empurrao = 70, duracao = 0.5, subida = 30, pausa = 0.12, reacao = 4, espera = 0.48, recarga = 7, caixa = Vector3.new(7, 8, 28) },
 	Terremoto = { golpe = 16, dano = 40, empurrao = 16, duracao = 0.6, subida = 62, pausa = 0.12, reacao = 4, espera = 0.62, recarga = 9, caixa = Vector3.new(28, 10, 28), emVolta = true },
 	Meteoro = { golpe = 18, dano = 42, empurrao = 40, duracao = 0.6, subida = 50, pausa = 0.12, reacao = 4, espera = 0.85, recarga = 9, caixa = Vector3.new(22, 14, 24), distancia = 15, mira = 48, atraso = 0.35 },
-	Invocar = { golpe = 19, dano = 0, empurrao = 0, duracao = 0, subida = 0, pausa = 0, reacao = 1, espera = 0.72, recarga = 14, caixa = Vector3.zero, invoca = { "Guerreiro", "Arqueiro", "Guerreiro" } },
+	Invocar = { golpe = 19, dano = 0, empurrao = 0, duracao = 0, subida = 0, pausa = 0, reacao = 1, espera = 0.72, recarga = 14, caixa = Vector3.zero, invoca = { "Guerreiro", "Arqueiro", "Guerreiro" }, invocaEstilo = { Lanterna = { "Explosivo", "Cao", "Escudeiro", "Explosivo" } } },
 	Colosso = { golpe = 20, dano = 0, empurrao = 0, duracao = 0, subida = 0, pausa = 0, reacao = 1, espera = 0.9, recarga = 22, caixa = Vector3.zero, invoca = { "Colosso" } },
 	Almas = { golpe = 19, dano = 8, empurrao = 6, duracao = 0.1, subida = 0, pausa = 0.03, reacao = 1, espera = 0.5, recarga = 9, caixa = Vector3.zero, almas = 5 },
 	Ruina = { golpe = 9, dano = 80, empurrao = 70, duracao = 1.1, subida = 56, pausa = 0.14, reacao = 4, espera = 0.32, recarga = 20, caixa = Vector3.new(14, 16, 34), giro = true, caido = 3.9, raio = { alcance = 38, velocidade = 70, largura = 6, cena = 4.4, erro = 5 } },
@@ -648,7 +648,8 @@ skillRemote.OnServerEvent:Connect(function(player: Player, name: unknown)
 	end
 	show(player, "solta", name)
 	if skill.invoca then
-		Invocados.invocar(player, skill.invoca)
+		local style = player:GetAttribute("Estilo") :: string?
+		Invocados.invocar(player, skill.invocaEstilo and skill.invocaEstilo[style or ""] or skill.invoca)
 		return
 	end
 	if skill.almas then
@@ -708,7 +709,8 @@ dashRemote.OnServerEvent:Connect(function(player: Player, direction: unknown)
 	end
 end)
 
--- true/false = na mao ou guardada; um nome de Armas = troca de arma (continua como estava)
+-- true/false = na mao ou guardada; um nome de Armas = troca de arma (continua como estava).
+-- Pedir a arma que ja esta em uso passa para o proximo estilo dela (lista `estilos` em Armas).
 weaponRemote.OnServerEvent:Connect(function(player: Player, drawn: unknown)
 	local character = player.Character
 	local arm, torso = character and character:FindFirstChild("Right Arm"), character and character:FindFirstChild("Torso")
@@ -717,7 +719,15 @@ weaponRemote.OnServerEvent:Connect(function(player: Player, drawn: unknown)
 		grip.Enabled, sheath.Enabled = drawn, not drawn
 	elseif type(drawn) == "string" and table.find(Armas.ORDEM, drawn) and character and grip and sheath then
 		local old = character:FindFirstChild("Espada")
-		local new = ReplicatedStorage.ArmasModelos[drawn]:Clone()
+		local styles = Armas[drawn].estilos or { drawn }
+		local chosen = (player:GetAttribute("Estilo" .. drawn) :: number?) or 1
+		if character:GetAttribute("Arma") == drawn then
+			chosen = chosen % #styles + 1
+		end
+		player:SetAttribute("Estilo" .. drawn, chosen)
+		player:SetAttribute("Estilo", styles[chosen])
+		character:SetAttribute("Estilo", styles[chosen])
+		local new = ReplicatedStorage.ArmasModelos[styles[chosen]]:Clone()
 		new.Name = "Espada" -- o nome que as animacoes movem
 		new.Parent = character
 		grip.Part1, sheath.Part1, sheath.C0 = new, new, new:GetAttribute("Bainha")
@@ -760,11 +770,12 @@ local function hurtPlayers(target: Target, attack: Attack)
 		if player and root and humanoid and not seen[player] and os.clock() > (protected[player] or 0) then
 			seen[player] = true
 			local look = flat(target.root.CFrame.LookVector).Unit
-			humanoid.Health = math.max(0, humanoid.Health - attack.dano)
+			local damage = if Invocados.guardado(player) then math.ceil(attack.dano / 2) else attack.dano
+			humanoid.Health = math.max(0, humanoid.Health - damage)
 			impactRemote:FireAllClients(player.Character, {
 				golpe = attack.golpe,
 				reacao = 0,
-				dano = attack.dano,
+				dano = damage,
 				pausa = 0,
 				derrotado = humanoid.Health <= 0,
 				forte = attack.forte,

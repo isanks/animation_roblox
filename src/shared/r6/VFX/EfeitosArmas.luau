@@ -19,8 +19,23 @@ local Ataques = {}
 local WHITE = Color3.new(1, 1, 1)
 local COLORS: { [string]: Color3 } = {
 	lamina = Color3.fromRGB(80, 205, 255), selo = Color3.fromRGB(255, 180, 60), ruina = Color3.fromRGB(255, 60, 60),
-	vortice = Color3.fromRGB(170, 110, 255), alma = Color3.fromRGB(90, 255, 150),
+	vortice = Color3.fromRGB(170, 110, 255), alma = Color3.fromRGB(90, 255, 150), astral = Color3.fromRGB(255, 205, 100),
 }
+-- o cajado Astral troca o azul por dourado
+local function tone(character: Instance?, palette: string): string
+	return if palette == "lamina" and character and character:GetAttribute("Estilo") == "Astral" then "astral" else palette
+end
+-- a alma sai da gaiola do Lanterna e volta depois de `duration`
+local function freeSoul(character: Instance?, duration: number)
+	local weapon = character and character:FindFirstChild("Espada")
+	for _, part in if weapon then weapon:GetChildren() else {} do
+		if part.Name == "Alma" and part:IsA("BasePart") then
+			animate(duration + 0.3, function(t)
+				part.Transparency = 1 - smooth((t - duration) / 0.3)
+			end)
+		end
+	end
+end
 local random = Random.new()
 
 local function ahead(root: BasePart): CFrame
@@ -151,6 +166,10 @@ function Ataques.orbe(root: BasePart, palette: string, size: number)
 	ball.Shape, ball.Size, ball.Color, ball.Material = Enum.PartType.Ball, Vector3.one * 0.9 * size, color:Lerp(WHITE, 0.5), Enum.Material.Neon
 	ball.Anchored, ball.CanCollide, ball.CanQuery, ball.CanTouch, ball.CastShadow = true, false, false, false, false
 	ball.Parent = anchor
+	local stars = {} -- so no Astral: estrelinhas girando em volta
+	for i = 1, if palette == "astral" then 5 else 0 do
+		stars[i] = Energia.peca(anchor, "plano", "estrela_astral")
+	end
 	local sparkle = burst(anchor, math.floor(14 * size), color, 4.5 * size, 0.2)
 	local light = util.newLight(anchor, color, 12 * size)
 	anchor.Parent = workspace
@@ -175,7 +194,12 @@ function Ataques.orbe(root: BasePart, palette: string, size: number)
 		local boom = if since < 0 then 0 else 1 - smooth(since / 0.35)
 		face(dark, at, size * (if since < 0 then 3.2 else 3.5 + 5 * easeOut(since / 0.25)), t * 7, 0.7 * (live + (if body then boom else 0)))
 		face(halo, at, size * (if since < 0 then 2.5 * pulse else 3 + 4 * easeOut(since / 0.25)), -t * 9, live + (if body then boom else 0))
-		face(core, at, size * 2.8 * pulse, t * 4, live + 0.6 * boom)
+		face(core, at, size * (if palette == "astral" then 4.2 else 2.8) * pulse, t * 4, live + 0.6 * boom)
+		for i, star in stars do
+			local a = i / #stars * math.pi * 2 + t * 13
+			local out = size * (1.5 + 5 * (if since > 0 then easeOut(since / 0.35) else 0))
+			face(star, at + frame:VectorToWorldSpace(Vector3.new(math.cos(a), math.sin(a), 0)) * out, size * 1.5, -t * 8, live + boom)
+		end
 		local back = at - path(math.max(0, t - 5 * size / ORB_SPEED))
 		for i, part in tail do
 			local wide = (1.3 + 0.5 * i) * size
@@ -197,7 +221,8 @@ function Ataques.golpe(root: BasePart, visual: any)
 		Ataques.estocada(root, visual.estocada)
 	end
 	if visual.orbe then
-		Ataques.orbe(root, visual.orbe, visual.tamanho)
+		Ataques.orbe(root, tone(root.Parent, visual.orbe), visual.tamanho)
+		freeSoul(root.Parent, 0.2)
 	end
 	if visual.chao then
 		task.delay(0.08, function()
@@ -210,8 +235,9 @@ end
 -- Skills ----------------------------------------------------------------------
 
 -- Carga comum: energia puxada para a ponta da arma. `tip` = distancia da mao ate a ponta.
-function Ataques.carga(palette: string, tip: number): (Model, number) -> (() -> ())
+function Ataques.carga(given: string, tip: number): (Model, number) -> (() -> ())
 	return function(character, duration)
+		local palette = tone(character, given)
 		local weapon = character:FindFirstChild("Espada") :: BasePart
 		local air = newAnchor(CFrame.identity)
 		local color = COLORS[palette]
@@ -287,10 +313,12 @@ function Ataques.meteoro(root: BasePart)
 	end
 	local center = ground()
 	local from = center + Vector3.new(0, 46, 0) - root.CFrame.LookVector * 22
+	local palette = tone(root.Parent, "lamina")
+	local longest = if palette == "astral" then 38 else 20
 	local anchor = newAnchor(CFrame.new(from))
-	local halo, dark, star = Energia.peca(anchor, "plano", "estouro_lamina"), Energia.peca(anchor, "plano", "estouro_sombra"), Energia.peca(anchor, "plano", "estrela_lamina")
-	local tail = { Energia.peca(anchor, "tubo", "tubo_lamina"), Energia.peca(anchor, "tubo", "tubo_lamina"), Energia.peca(anchor, "tubo", "tubo_sombra") }
-	local light = util.newLight(anchor, COLORS.lamina, 40)
+	local halo, dark, star = Energia.peca(anchor, "plano", "estouro_" .. palette), Energia.peca(anchor, "plano", "estouro_sombra"), Energia.peca(anchor, "plano", "estrela_" .. palette)
+	local tail = { Energia.peca(anchor, "tubo", "tubo_" .. palette), Energia.peca(anchor, "tubo", "tubo_" .. palette), Energia.peca(anchor, "tubo", "tubo_sombra") }
+	local light = util.newLight(anchor, COLORS[palette], 40)
 	anchor.Parent = workspace
 	animate(FALL + 0.15, function(t)
 		local u = math.clamp(t / FALL, 0, 1)
@@ -303,7 +331,7 @@ function Ataques.meteoro(root: BasePart)
 		face(dark, p, 13, t * 9, 0.8 * live)
 		face(halo, p, 9, -t * 11, live)
 		face(star, p, 12, t * 5, live)
-		local length = math.max(0.5, math.min((p - from).Magnitude, 20))
+		local length = math.max(0.5, math.min((p - from).Magnitude, longest))
 		local dir = (center - from).Unit
 		for i, part in tail do
 			local wide = 2 + 1.5 * i
@@ -313,7 +341,7 @@ function Ataques.meteoro(root: BasePart)
 	end)
 	Debris:AddItem(anchor, FALL + 0.3)
 	task.delay(FALL, function()
-		Ataques.pancada(center, 12, "lamina")
+		Ataques.pancada(center, 12, palette)
 	end)
 end
 
@@ -354,7 +382,7 @@ function Ataques.desfazer(model: Model, center: Vector3, scale: number)
 			part.Transparency = 1
 		end
 	end
-	local floor = center.Y - 3 * scale + 0.2
+	local floor = center.Y - ((model:GetAttribute("Altura") :: number?) or 3 * scale) + 0.2
 	local dark, glow = Energia.peca(anchor, "plano", "estouro_sombra"), Energia.peca(anchor, "plano", "estouro_alma")
 	local sparkle = burst(anchor, 20, COLORS.alma, 5 * scale, 1.2)
 	anchor.Parent = workspace
@@ -372,9 +400,28 @@ function Ataques.desfazer(model: Model, center: Vector3, scale: number)
 	Debris:AddItem(anchor, 1.5)
 end
 
+-- O Explosivo incha de luz antes de estourar.
+function Ataques.pavio(root: BasePart, duration: number)
+	local anchor = newAnchor(root.CFrame)
+	local dark, glow, star = Energia.peca(anchor, "plano", "estouro_sombra"), Energia.peca(anchor, "plano", "estouro_alma"), Energia.peca(anchor, "plano", "estrela_alma")
+	local light = util.newLight(anchor, COLORS.alma, 18)
+	anchor.Parent = workspace
+	animate(duration, function(t, x)
+		local at = root.Position
+		local blink = 0.65 + 0.35 * math.sin(t * t * 160)
+		anchor.Position = at
+		face(dark, at, 3 + 5 * x, t * 9, 0.7 * x)
+		face(glow, at, 2 + 4 * x, -t * 12, blink)
+		face(star, at, 2 + 7 * x, t * 6, blink * x)
+		light.Brightness = 2 * blink * x
+	end)
+	Debris:AddItem(anchor, duration + 0.05)
+end
+
 -- Almas que giram em volta de quem usa e voam em curva ate o alvo. Os tempos sao os mesmos de Combate.
 local SOULS, SOUL_FIRST, SOUL_STEP, SOUL_REACH = 5, 0.5, 0.12, 48
 function Ataques.almas(root: BasePart)
+	freeSoul(root.Parent, 1.3)
 	local frame = ahead(root)
 	local target: BasePart? = Mira.alvo(root, SOUL_REACH)
 	local lost = frame * Vector3.new(0, 4, -22)
@@ -420,6 +467,7 @@ function Ataques.almas(root: BasePart)
 end
 
 function Ataques.chamado(root: BasePart)
+	freeSoul(root.Parent, 0.9)
 	local at = ahead(root) * Vector3.new(0.8, 0, -2.2)
 	Ataques.pancada(Vector3.new(at.X, util.groundY(root) + 0.1, at.Z), 6, "alma")
 end

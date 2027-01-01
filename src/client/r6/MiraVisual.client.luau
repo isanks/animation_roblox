@@ -27,6 +27,26 @@ end
 gui.Enabled = true
 local playerGui = player:WaitForChild("PlayerGui")
 
+-- as pedras do cajado Astral giram em volta do cabo, em todos os jogadores
+local turns = 0
+game:GetService("RunService").PreRender:Connect(function(dt)
+	turns += dt * 1.8
+	for _, other in Players:GetPlayers() do
+		local character = other.Character
+		local weapon = character and character:GetAttribute("Estilo") == "Astral" and character:FindFirstChild("Espada")
+		if weapon then
+			for _, stone in weapon:GetChildren() do
+				local weld = stone.Name == "Pedra" and stone:FindFirstChildOfClass("Weld")
+				if weld then
+					local base = (stone:GetAttribute("Base") or weld.C0) :: CFrame
+					stone:SetAttribute("Base", base)
+					weld.C0 = CFrame.Angles(0, 0, turns) * base
+				end
+			end
+		end
+	end
+end)
+
 while true do
 	task.wait(0.08)
 	local character = player.Character
