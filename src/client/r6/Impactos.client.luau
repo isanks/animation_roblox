@@ -50,6 +50,7 @@ local animationFolder = ReplicatedStorage:WaitForChild("Animacoes")
 local impactRemote = ReplicatedStorage:WaitForChild("Combate"):WaitForChild("Impacto") :: RemoteEvent
 local attackRemote = ReplicatedStorage:WaitForChild("Combate"):WaitForChild("AtaqueAlvo") :: RemoteEvent
 local Sons = require(ReplicatedStorage:WaitForChild("Sons") :: ModuleScript) :: any
+local EfeitosCeu = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosCeu") :: ModuleScript) :: any
 local EfeitosCova = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosCova") :: ModuleScript) :: any
 local EfeitosSelo = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosSelo") :: ModuleScript) :: any
 local random = Random.new()
@@ -206,6 +207,7 @@ local function addView(instance: Instance)
 	local chainConnection = instance:GetAttributeChangedSignal("Travado"):Connect(function()
 		if not instance:GetAttribute("Travado") then
 			chained:Stop(0.15)
+			held:Stop(0.15)
 			Sons.tocar("destrava", root.Position)
 			return
 		end
@@ -217,6 +219,12 @@ local function addView(instance: Instance)
 			for _, track in list do
 				track:Stop(0.15)
 			end
+		end
+		if instance:GetAttribute("Travado") == "Bolha" then -- boiando, sem apoio
+			held:Play(0.2)
+			held:AdjustSpeed(0.55)
+			EfeitosCeu.bolha(instance)
+			return
 		end
 		chained:Play(0.12)
 		if instance:GetAttribute("Travado") == "Maos" then

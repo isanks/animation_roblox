@@ -48,7 +48,7 @@ local function cooldownOf(name: string): () -> (number, number)
 end
 
 local Armas = require(ReplicatedStorage:WaitForChild("Armas") :: ModuleScript) :: any
-local NOMES: { [string]: string } = { Vortice = "Vórtice", Laminas = "Lâminas", Ruina = "Ruína", MaosDaCova = "Mãos da Cova" }
+local NOMES: { [string]: string } = { Vortice = "Vórtice", Laminas = "Lâminas", Ruina = "Ruína", MaosDaCova = "Mãos da Cova", Orbita = "Órbita", SemPeso = "Sem Peso", Constelacao = "Constelação", FimDoCeu = "Fim do Céu" }
 local SLOTS = 5
 local function empty(): (number, number)
 	return 0, 1

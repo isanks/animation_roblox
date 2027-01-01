@@ -1305,6 +1305,50 @@ local INVOCAR = world({
 	{ 1, V(-30, -8, 0), V(0.35, -0.32, -0.87), V(0, 1, 0), V(-26, 0, -58), V(50, 5, 0), V(-50, -18, 0), V(12, 0, 0) },
 	{ 1.3, V(-6, -14, 0), V(0.5, -0.6, -0.5), V(0, 1, -0.1), V(10, 0, -14), V(14, 5, 0), V(-15, -22, 0) },
 })
+-- Cajado. O mago quase nao anda: flutua um palmo, gira o pulso e rege.
+local STAFF = { V(-6, -14, 0), V(0.5, -0.6, -0.5), V(0, 1, -0.1), V(10, 0, -14), V(14, 5, 0), V(-15, -22, 0) }
+local function rest(t)
+	return { t, table.unpack(STAFF) }
+end
+local ORBITA = world({
+	rest(0),
+	{ 0.3, V(-16, 30, 0), V(0.1, -0.1, -0.95), V(-0.3, 1, 0), V(70, 50, 0), V(24, 10, -4), V(-30, -10, 4), V(14, 0, 0), V(0, 0.4, 0) },
+	{ 0.5, V(-10, 60, 0), V(-0.2, 0.1, -0.9), V(-0.6, 0.8, 0), V(60, 60, 0), V(10, 20, -4), V(-36, -10, 4), V(10, 0, 0), V(0, 0.8, 0) },
+	{ 0.6, V(8, -40, 0), V(0.97, 0.2, -0.1), V(0.5, 0.86, 0), V(88, 0, -86), V(-14, 10, -6), V(-26, -20, 8), V(14, 0, 0), V(0, 1, 0) },
+	{ 0.9, V(6, -52, 0), V(0.97, 0.15, 0), V(0.55, 0.83, 0), V(80, 0, -80), V(-10, 10, -6), V(-24, -20, 8), V(12, 0, 0), V(0, 0.8, 0) },
+	rest(1.25),
+})
+local SEM_PESO = world({
+	rest(0),
+	{ 0.2, V(-14, 24, 0), V(0.6, -0.55, -0.3), V(0.1, 1, 0), V(40, 0, -30), V(20, 8, 0), V(-22, -16, 0), V(6, 0, 0) },
+	{ 0.35, V(-10, -26, 0), V(0.65, -0.5, -0.1), V(0.15, 1, 0), V(88, 24, 0), V(30, 8, 0), V(-30, -20, 0) },
+	{ 0.6, V(-6, -24, 0), V(0.65, -0.5, -0.1), V(0.15, 1, 0), V(84, 22, 0), V(26, 8, 0), V(-28, -20, 0) },
+	{ 1, V(8, -20, 0), V(0.65, -0.5, -0.1), V(0.15, 1, 0), V(142, 14, 0), V(10, 8, 0), V(-18, -20, 0), V(12, 0, 0), V(0, 0.4, 0) },
+	rest(1.35),
+})
+local CONSTELACAO = world({
+	rest(0),
+	{ 0.1, V(0, 30, 0), V(-0.3, 0.2, -0.9), V(-0.4, 0.5, -0.75), V(10, 0, -30), V(10, 8, 0), V(-16, -16, 0) },
+	{ 0.2, V(4, -10, 0), V(0.4, 0.75, -0.5), V(0.2, 0.9, -0.4), V(14, 0, -36), V(12, 8, 0), V(-18, -16, 0), V(8, 0, 0), V(0, 0.3, 0) },
+	{ 0.3, V(-4, -40, 0), V(0.9, 0.1, -0.4), V(0.7, 0.4, -0.6), V(20, 0, -40), V(14, 8, 0), V(-20, -16, 0), ZERO, V(0, 0.5, 0) },
+	{ 0.4, V(-16, 10, 0), V(0.1, 0.1, -1), V(0, 0.4, -0.9), V(50, 0, -40), V(30, 8, 0), V(-32, -18, 0), ZERO, V(0, 0.5, 0) },
+	{ 0.9, V(-12, 14, 0), V(0.1, 0.15, -1), V(0.1, 0.45, -0.9), V(70, 0, -46), V(26, 8, 0), V(-30, -18, 0), ZERO, V(0, 0.6, 0) },
+	{ 1.2, V(-20, 24, 0), V(-0.2, -0.1, -0.95), V(-0.3, 0.3, -0.9), V(20, 0, -50), V(34, 8, 0), V(-36, -18, 0) },
+	rest(1.5),
+})
+local CEU = world({
+	{ 0, V(-22, 10, 0), V(0.14, 0.05, -1), V(0, 0.38, -0.92), V(60, 0, -28), V(44, 5, 0), V(-44, -18, 0) },
+	{ 0.5, V(-2, -10, 0), V(0.45, -0.6, -0.5), V(0, 1, 0), V(14, 0, -10), V(8, 5, 0), V(-10, -16, 0) },
+	{ 0.85, V(-4, -10, 0), V(0.45, -0.6, -0.5), V(0, 1, 0), V(30, 0, -14), V(8, 5, 0), V(-10, -16, 0), V(-10, 0, 0) },
+	{ 1.15, V(10, -6, 0), V(0.7, -0.3, -0.4), V(0.1, 1, 0), V(168, 0, -20), V(-6, 6, -4), V(-16, -12, 4), V(26, 0, 0), V(0, 1, 0) },
+	{ 2.2, V(8, -6, 0), V(0.7, -0.3, -0.4), V(0.1, 1, 0), V(160, 0, -26), V(-10, 6, -4), V(-12, -12, 4), V(24, 0, 0), V(0, 1.3, 0) },
+	{ 2.45, V(-4, -16, 0), V(0.65, -0.4, -0.4), V(0.1, 1, 0), V(96, 12, 0), V(4, 6, -4), V(-14, -12, 4), V(4, 0, 0), V(0, 1.2, 0) },
+	{ 3.3, V(2, 8, 0), V(0.65, -0.4, -0.4), V(0.1, 1, 0), V(84, 34, 0), V(-6, 6, -4), V(-18, -12, 4), V(6, 0, 0), V(0, 1.2, 0) },
+	{ 4.45, V(-4, -14, 0), V(0.65, -0.4, -0.4), V(0.1, 1, 0), V(112, 8, 0), V(2, 6, -4), V(-14, -12, 4), V(2, 0, 0), V(0, 1, 0) },
+	{ 4.68, V(8, -34, 0), V(0.9, 0, -0.3), V(0.3, 0.95, 0), V(84, 0, -74), V(18, 6, -4), V(-22, -12, 4), V(6, 0, 0), V(0, 0.4, 0) },
+	{ 5.5, V(4, -30, 0), V(0.85, -0.1, -0.3), V(0.25, 0.96, 0), V(70, 0, -66), V(18, 6, 0), V(-22, -14, 0) },
+	rest(6),
+})
 -- aponta a mao para o chao e fecha o punho: as maos saem da cova
 local MAOS = world({
 	{ 0, V(-6, -14, 0), V(0.5, -0.6, -0.5), V(0, 1, -0.1), V(10, 0, -14), V(14, 5, 0), V(-15, -22, 0) },
@@ -1605,6 +1649,8 @@ function M.definicoes()
 		{ 0.7, V(10, -6, -3), ZERO, V(26, -12, 0), V(-20, 0, 36), V(-20, 0, 36), BASE_L, BASE_R },
 		{ 0.95, V(-4, 0, 0), ZERO, ZERO, V(8, 0, 12), V(8, 0, 12), BASE_L, BASE_R },
 	})
+	d.Orbita, d.SemPeso, d.Constelacao, d.FimDoCeu = action(ORBITA), action(SEM_PESO), action(CONSTELACAO), action(CEU)
+	d.CeuAbre = action(slower(METEORO, 0.4, 0))
 	d.MaosDaCova, d.CortejoAbre, d.Cortejo = action(MAOS), action(CORTEJO_ABRE), action(CORTEJO)
 	-- Guerreiro: curvado, manca e arrasta a espada; nos golpes o peso dela o leva junto
 	local still, limp = d.ParadoLivre.fn, variant(WALK, { livre = true, cycle = 0.78, amp = 27, lean = -24 })
@@ -1679,7 +1725,7 @@ function M.definicoes()
 		{ 0.46, V(-6, -16, 0), ZERO, V(0, 16, 0), V(96, 0, 2), V(-70, 0, 46), V(26, 0, 0), V(-28, -20, 0) },
 		{ 0.8, V(-4, 0, 0), ZERO, ZERO, V(8, 0, 12), V(8, 0, 12), BASE_L, BASE_R },
 	})
-	local casts = { Perfurar = true, Terremoto = true, Meteoro = true, Invocar = true, Colosso = true, Almas = true, MaosDaCova = true, CortejoAbre = true, Cortejo = true, ColossoCrava = true, ColossoGolpe = true }
+	local casts = { Perfurar = true, Terremoto = true, Meteoro = true, Invocar = true, Colosso = true, Almas = true, Orbita = true, SemPeso = true, Constelacao = true, FimDoCeu = true, CeuAbre = true, MaosDaCova = true, CortejoAbre = true, Cortejo = true, ColossoCrava = true, ColossoGolpe = true }
 	for name in d do
 		if string.match(name, "^%a+Golpe%d$") or casts[name] then
 			d[name].priority = Enum.AnimationPriority.Action2 -- acima do Porte

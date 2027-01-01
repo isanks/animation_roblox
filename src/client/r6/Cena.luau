@@ -15,13 +15,14 @@ local character = script.Parent :: Model
 
 -- segundos desde o comeco da cena; o golpe sai em 4.4, como em Movimento e Combate
 local SURGE, LAUNCH, FACE, BURST, VICTIM, BLADE, SLAM, FALL = 0.08, 0.6, 1.35, 2.2, 3.1, 3.6, 4.2, 5.15
-local ENDS: { [string]: number } = { Ruina = 8, Cortejo = 8.3 } -- quando o alvo termina de se levantar
+local ENDS: { [string]: number } = { Ruina = 8, Cortejo = 8.3, FimDoCeu = 8.3 } -- quando o alvo termina de se levantar
 local BLEND = 0.7 -- volta para a camera normal: corta e assenta
 
 -- spot = onde o alvo estava quando o raio o pegou, no espaco do personagem
 type State = { name: string, start: number, base: CFrame, victim: BasePart?, seen: Vector3, spot: Vector3, last: number, floor: number }
 local state: State? = nil
 
+local FLAT = Vector3.new(1, 0, 1)
 local function smooth(x: number): number
 	x = math.clamp(x, 0, 1)
 	return x * x * (3 - 2 * x)
@@ -187,7 +188,34 @@ local function funeral(t: number, s: State): (Vector3, Vector3, number)
 	local near = smooth(part(5.7, 6.9))
 	return v + Vector3.new(-16 + 8 * near, 1.4 - 1.2 * near, 3.5 - 8 * near), v + Vector3.new(0, -1.9 * near + 1.8 * smooth(part(6.9, 7.9)), 0), 64 - 8 * near
 end
-local SHOTS: { [string]: (number, State) -> (Vector3, Vector3, number) } = { Ruina = shot, Cortejo = funeral }
+-- Fim do Ceu: silencio, queda para cima, a mao que fecha, planetas alinhados, o alvo puxado, o estalo.
+local function heaven(t: number, s: State): (Vector3, Vector3, number)
+	local function part(from: number, to: number): number
+		return math.clamp((t - from) / (to - from), 0, 1)
+	end
+	local v = s.base:PointToObjectSpace(s.seen)
+	if t < 0.9 then
+		return s.spot + Vector3.new(4.6, 0.4, 7.5 - part(0, 0.9)), s.spot + Vector3.new(0, 0.4, 0), 56
+	elseif t < 2.1 then
+		return v * FLAT + Vector3.new(5, -2.2, 9), v, 82
+	elseif t < 2.9 then
+		local u = part(2.1, 2.9)
+		return polar(-26 + 12 * u, 7.4 - 1.2 * u, 0.6), Vector3.new(0.1, 1.5, 0), 52
+	elseif t < 3.9 then
+		local u = part(2.9, 3.9)
+		return Vector3.new(-27 + 4 * u, 4 + 2 * u, -2), Vector3.new(0, 9 - 2 * u, -19 + 3 * u), 72
+	elseif t < 4.35 then
+		return v + Vector3.new(4.5, 0.6, 7.5 - 1.5 * part(3.9, 4.35)), v, 58
+	elseif t < 4.62 then
+		return polar(20, 3.9, 1.5), Vector3.new(0, 1.5, 0), 48
+	elseif t < 5.7 then
+		local out = 1 - (1 - part(4.62, 5.7)) ^ 3
+		return Vector3.new(-22 - 4 * out, 1 + 2 * out, -4 - 3 * out), Vector3.new(0, 6 - 2 * out, -14 - 3 * out), 74
+	end
+	local near = smooth(part(5.7, 6.9))
+	return v + Vector3.new(-16 + 8 * near, 1.4 - 1.2 * near, 3.5 - 8 * near), v + Vector3.new(0, -1.9 * near + 1.8 * smooth(part(6.9, 7.9)), 0), 64 - 8 * near
+end
+local SHOTS: { [string]: (number, State) -> (Vector3, Vector3, number) } = { Ruina = shot, Cortejo = funeral, FimDoCeu = heaven }
 
 -- Recebe o enquadramento normal e devolve o da cena (ou o proprio, fora dela).
 function Cena.enquadrar(normal: CFrame, normalFov: number, shake: CFrame, ignore: { Instance }): (CFrame, number)

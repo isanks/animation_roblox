@@ -4,7 +4,7 @@ Projeto de animação e desenvolvimento no Roblox.
 
 ## Pastas
 
-- `animations/r6/GeradorR6.luau`: monta o personagem R6, as cinco armas, os esqueletos, o boneco de treino, os controles e as 75 animações (versão atual)
+- `animations/r6/GeradorR6.luau`: monta o personagem R6, as cinco armas, os esqueletos, o boneco de treino, os controles e as 80 animações (versão atual)
 - `src/client/r6`: scripts do R6: movimento, combo, skills, câmera, cena da Ruína (`Cena`), impacto dos golpes, barra de skills e `Vizinhos`, que mostra o que os outros jogadores fazem
 - `src/shared/r6/VFX`: os efeitos de cada skill e `Habilidades`, a lista das skills com tempos, sons e efeitos
 - `src/client/AndarCorrer.client.luau`, `animations/r15`, `blender/r15`: primeira versão, em R15
@@ -71,10 +71,18 @@ Teclas 1 a 5 (ou ► no controle) trocam de arma; R guarda e saca. Apertar de no
 | 1 | Espada | 4 cortes | as cinco da tabela de skills | costas |
 | 2 | Lança | 2 estocadas e um giro, com alcance maior | Perfurar: atravessa em linha, 38 | costas |
 | 3 | Machado | 2 golpes pesados e uma pancada no chão | Terremoto: salta e racha o chão em volta, 40 | atrás da cintura |
-| 4 | Cajado | 3 orbes à distância | Meteoro: cai em cima do alvo da mira, 42 | costas |
+| 4 | Cajado | 3 orbes à distância | Meteoro, Órbita (X), Sem Peso (C), Constelação (V) e Fim do Céu (G), abaixo | costas |
 | 5 | Necromante | 3 orbes de alma | Invocar, Colosso (X), Mãos da Cova (C), Almas (V) e Cortejo (G), abaixo | costas |
 
 Cajado e necromante têm mira automática: um losango marca o inimigo que será acertado, a até 48 studs e na frente do jogador (a menos de 14, vale até de costas). Orbes, Meteoro e Almas perseguem esse alvo. A escolha fica em `src/shared/r6/Mira.luau`, usada pelo servidor e pelo cliente.
+
+Skills do cajado (efeitos em `EfeitosCeu`):
+
+- Meteoro (Z): cai em cima do alvo da mira, 42.
+- Órbita (X): três planetas giram em volta do mago e jogam para cima quem estiver perto, 32.
+- Sem Peso (C): uma estrela (36 studs) prende o alvo numa bolha por 3 s, boiando.
+- Constelação (V): seis estrelas cercam o alvo e seis linhas o cortam, 42 no total, sem soltar quem está preso.
+- Fim do Céu (G): a final. Se a estrela da abertura acertar, o alvo cai para cima, os planetas se alinham e tudo é engolido num ponto (80). Se errar, a recarga é de 5 s.
 
 Skills do necromante:
 
@@ -85,7 +93,7 @@ Skills do necromante:
 - Almas (V): cinco almas perseguem o alvo da mira, 46 no total; a última joga para cima, menos quem está preso.
 - Cortejo (G): a final. Se a alma da abertura acertar, um caixão engole o alvo, seis esqueletos o carregam e o Colosso o crava no chão (80). Se errar, não há cena e a recarga é de 5 s. Os efeitos ficam em `EfeitosCova` e os planos de câmera em `Cena`.
 
-Combo: C, V, G. O alvo continua preso durante as almas, e o Cortejo entra antes de ele se soltar.
+Combo nos dois: C, V, G. No necromante, o alvo continua preso durante as almas, e o Cortejo entra antes de ele se soltar.
 
 Os esqueletos seguem o dono, atacam alvos a até 65 studs dele e se desfazem no fim do tempo ou quando ele morre. Invocar de novo troca os antigos. Eles não levam dano. A lógica fica em `Invocados` (servidor, ao lado de `Combate`) e as animações e efeitos em `InvocadosVisual`.
 

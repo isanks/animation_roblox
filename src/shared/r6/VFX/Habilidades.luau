@@ -17,7 +17,7 @@ local function load(name: string): any
 end
 local Eclipse, Vortice, Ruina = load("EfeitosEclipse"), load("EfeitosVortice"), load("EfeitosRuina")
 local Selo, Laminas = load("EfeitosSelo"), load("EfeitosLaminas")
-local Ataques, Cova = load("EfeitosArmas"), load("EfeitosCova")
+local Ataques, Cova, Ceu = load("EfeitosArmas"), load("EfeitosCova"), load("EfeitosCeu")
 
 export type Opening = { solta: number, volta: number, somCarga: string, somSolta: string, lancar: (BasePart) -> (() -> ()) }
 export type Mark = { em: number, som: string, noAlvo: boolean?, tremor: number?, quadro: boolean? }
@@ -84,6 +84,38 @@ local Habilidades: { [string]: Skill } = {
 		carga = 0.5, volta = 0.35, recarga = 9, somCarga = "cargaLaminas", somSolta = "laminas",
 		carregar = Ataques.carga("alma", 2.6),
 		soltar = Ataques.almas,
+	},
+	-- cajado: planetas em volta; bolha que tira o peso do alvo por 3 s; seis linhas que cortam; e a final
+	Orbita = {
+		carga = 0.55, volta = 0.5, recarga = 10, somCarga = "cargaVortice", somSolta = "vortice", quadro = true, tremor = 2.4,
+		carregar = Ataques.carga("lamina", 2.6),
+		soltar = Ceu.orbita,
+	},
+	SemPeso = {
+		carga = 0.35, volta = 0.35, recarga = 12, erro = 5, somCarga = "cargaLaminas", somSolta = "orbe", tremor = 0.4,
+		carregar = Ataques.carga("lamina", 2.6),
+		soltar = Ceu.leve,
+	},
+	Constelacao = {
+		carga = 0.4, volta = 0.4, recarga = 9, somCarga = "cargaLaminas", somSolta = "orbe", tremor = 0.4,
+		carregar = Ataques.carga("lamina", 2.6),
+		soltar = Ceu.constelacao,
+		marcas = { { em = 0.99, som = "laminas" } },
+	},
+	FimDoCeu = {
+		carga = 4.7, volta = 1.2, recarga = 20, erro = 5, somCarga = "aviso", somSolta = "ruina", quadro = true, tremor = 3.4,
+		abertura = {
+			solta = 0.34, volta = 0.35, somCarga = "cargaLaminas", somSolta = "orbe",
+			lancar = Ceu.estrela,
+		},
+		marcas = {
+			{ em = 0.9, som = "vortice", tremor = 1.6 },
+			{ em = 2.3, som = "acende" },
+			{ em = 3.2, som = "laminaCresce", tremor = 1.2 },
+			{ em = 4.45, som = "aviso" },
+		},
+		carregar = Ceu.fim,
+		soltar = Ceu.estalo,
 	},
 	-- maos de osso prendem o alvo por 3 s
 	MaosDaCova = {

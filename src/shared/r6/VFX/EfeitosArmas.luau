@@ -36,7 +36,7 @@ local function freeSoul(character: Instance?, duration: number)
 		end
 	end
 end
-Ataques.soltarAlma = freeSoul
+Ataques.soltarAlma, Ataques.tom = freeSoul, tone
 local random = Random.new()
 
 local function ahead(root: BasePart): CFrame

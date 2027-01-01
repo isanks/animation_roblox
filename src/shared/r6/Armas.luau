@@ -45,7 +45,7 @@ local function orb(anim: string, dura: number, color: string, blow: number, dama
 	return { anim = anim, dura = dura, avanco = 0, som = "orbe", visual = { orbe = color, tamanho = size }, raio = { alcance = 48, velocidade = 75, largura = 3.5, erro = 0 }, golpe = blow, dano = damage, empurrao = 12 * size, duracao = 0.15, subida = 0, pausa = 0.04, reacao = if size > 1 then 3 else 1 }
 end
 Armas.Cajado = {
-	nome = "Cajado", estilos = { "Cajado", "Astral" }, mira = 48, porte = "PorteCajado", skills = { "Meteoro" },
+	nome = "Cajado", estilos = { "Cajado", "Astral" }, mira = 48, porte = "PorteCajado", skills = { "Meteoro", "Orbita", "SemPeso", "Constelacao", "FimDoCeu" },
 	golpes = { orb("CajadoGolpe1", 0.4, "lamina", 17, 8, 1), orb("CajadoGolpe2", 0.4, "lamina", 17, 8, 1), orb("CajadoGolpe3", 0.66, "lamina", 18, 16, 1.7) },
 }
 
