@@ -53,23 +53,23 @@ local Habilidades: { [string]: Skill } = {
 	},
 	-- lanca: atravessa tudo numa linha
 	Perfurar = {
-		carga = 0.48, volta = 0.45, recarga = 7, somCarga = "cargaLaminas", somSolta = "laminasFim", quadro = true, impulso = { 34, 0.14 },
+		carga = 0.48, volta = 0.45, recarga = 7, somCarga = "cargaVento", somSolta = "laminasFim", quadro = true, impulso = { 34, 0.14 },
 		carregar = Ataques.carga("lamina", 4),
 		soltar = Ataques.perfurar,
 	},
 	-- lanca: coluna de vento; prega a sombra por 3 s; oito linhas que acertam juntas; e a final
 	Helice = {
-		carga = 0.5, volta = 0.65, recarga = 10, somCarga = "cargaLaminas", somSolta = "vortice", tremor = 1.2,
+		carga = 0.5, volta = 0.65, recarga = 10, somCarga = "cargaVento", somSolta = "furacao", tremor = 1.2,
 		carregar = Ataques.carga("lamina", 4),
 		soltar = Falcao.helice,
 	},
 	Cravar = {
-		carga = 0.35, volta = 0.35, recarga = 12, erro = 5, somCarga = "cargaLaminas", somSolta = "estocada", tremor = 0.5,
+		carga = 0.35, volta = 0.35, recarga = 12, erro = 5, somCarga = "cargaVento", somSolta = "estocada", tremor = 0.5,
 		carregar = Ataques.carga("lamina", 4),
 		soltar = Falcao.cravar,
 	},
 	MilAgulhas = {
-		carga = 0.95, volta = 0.45, recarga = 9, somCarga = "cargaLaminas", somSolta = "laminas", quadro = true, tremor = 1.4,
+		carga = 0.95, volta = 0.45, recarga = 9, somCarga = "cargaVento", somSolta = "agulhas", quadro = true, tremor = 1.4,
 		carregar = Falcao.agulhasCarga,
 		soltar = Falcao.agulhas,
 		marcas = { { em = 0.2, som = "estocada" }, { em = 0.4, som = "estocada" }, { em = 0.6, som = "estocada" }, { em = 0.8, som = "estocada" }, { em = 1.25, som = "laminasFim" } },
@@ -77,12 +77,13 @@ local Habilidades: { [string]: Skill } = {
 	QuedaDoFalcao = {
 		carga = 4.25, volta = 1.7, recarga = 20, erro = 5, somCarga = "estocada", somSolta = "ruina", quadro = true, tremor = 3.4,
 		abertura = {
-			solta = 0.34, volta = 0.35, somCarga = "cargaLaminas", somSolta = "estocada",
+			solta = 0.34, volta = 0.35, somCarga = "cargaVento", somSolta = "estocada",
 			lancar = Falcao.lancar,
 		},
 		marcas = {
 			{ em = 0.62, som = "dash" },
-			{ em = 0.9, som = "vortice", tremor = 1 },
+			{ em = 0.9, som = "furacao", tremor = 1 },
+			{ em = 1.7, som = "falcao" },
 			{ em = 2.35, som = "cargaLaminas" },
 			{ em = 3.6, som = "laminaCresce" },
 		},
@@ -91,24 +92,24 @@ local Habilidades: { [string]: Skill } = {
 	},
 	-- machado: salta e racha o chao em volta
 	Terremoto = {
-		carga = 0.62, volta = 0.6, recarga = 9, somCarga = "cargaSelo", somSolta = "terremoto", quadro = true, tremor = 3,
+		carga = 0.62, volta = 0.6, recarga = 9, somCarga = "cargaSol", somSolta = "terremoto", quadro = true, tremor = 3,
 		carregar = Ataques.carga("selo", 2.2),
 		soltar = Ataques.terremoto,
 	},
 	-- machado: arranca um bloco e o atira; lajes prendem as pernas por 3 s; cinco giros que esquentam; e a final
 	Arranque = {
-		carga = 0.62, volta = 0.5, recarga = 8, somCarga = "cargaSelo", somSolta = "terremoto", tremor = 1.8,
+		carga = 0.62, volta = 0.5, recarga = 8, somCarga = "cargaSol", somSolta = "terremoto", tremor = 1.8,
 		carregar = Montanha.alavanca,
 		soltar = Montanha.bloco,
 		marcas = { { em = 0.2, som = "batida", tremor = 1.2 } },
 	},
 	Mordaca = {
-		carga = 0.35, volta = 0.35, recarga = 12, erro = 5, somCarga = "cargaSelo", somSolta = "terremoto", tremor = 1.2,
+		carga = 0.35, volta = 0.35, recarga = 12, erro = 5, somCarga = "cargaSol", somSolta = "terremoto", tremor = 1.2,
 		carregar = Ataques.carga("selo", 2.4),
 		soltar = Montanha.pisada,
 	},
 	Moinho = {
-		carga = 0.35, volta = 1.3, recarga = 9, somCarga = "cargaSelo", somSolta = "machado", impulso = { 24, 0.14 }, tremor = 0.5,
+		carga = 0.35, volta = 1.3, recarga = 9, somCarga = "cargaSol", somSolta = "machado", impulso = { 24, 0.14 }, tremor = 0.5,
 		carregar = Ataques.carga("selo", 2.4),
 		soltar = Montanha.moinho,
 		marcas = {
@@ -119,7 +120,7 @@ local Habilidades: { [string]: Skill } = {
 	JuizoDaMontanha = {
 		carga = 5, volta = 1.5, recarga = 20, erro = 5, somCarga = "terremoto", somSolta = "ruina", tremor = 3.4,
 		abertura = {
-			solta = 0.34, volta = 0.35, somCarga = "cargaSelo", somSolta = "terremoto",
+			solta = 0.34, volta = 0.35, somCarga = "cargaSol", somSolta = "terremoto",
 			lancar = Montanha.fenda,
 		},
 		marcas = {
@@ -134,17 +135,17 @@ local Habilidades: { [string]: Skill } = {
 	},
 	-- adagas: X que voa; anel de facas; facas com fios prendem por 3 s; clones cruzam o alvo; e a final
 	CruzRubra = {
-		carga = 0.45, volta = 0.45, recarga = 7, somCarga = "cargaLaminas", somSolta = "laminasFim", quadro = true, tremor = 1.8,
+		carga = 0.45, volta = 0.45, recarga = 7, somCarga = "cargaFaca", somSolta = "laminasFim", quadro = true, tremor = 1.8,
 		carregar = Adagas.carga,
 		soltar = Adagas.cruz,
 	},
 	RodaDeFacas = {
-		carga = 0.5, volta = 0.6, recarga = 10, somCarga = "cargaLaminas", somSolta = "laminas", tremor = 1.8,
+		carga = 0.5, volta = 0.6, recarga = 10, somCarga = "cargaFaca", somSolta = "laminas", tremor = 1.8,
 		carregar = Adagas.erguer,
 		soltar = Adagas.roda,
 	},
 	Alfinetar = {
-		carga = 0.35, volta = 0.35, recarga = 12, erro = 5, somCarga = "cargaLaminas", somSolta = "estocada", tremor = 0.7,
+		carga = 0.35, volta = 0.35, recarga = 12, erro = 5, somCarga = "cargaFaca", somSolta = "corteFacaForte", tremor = 0.7,
 		carregar = Adagas.carga,
 		soltar = Adagas.alfinetar,
 	},
@@ -157,14 +158,14 @@ local Habilidades: { [string]: Skill } = {
 	SeteSombras = {
 		carga = 4.5, volta = 1.7, recarga = 20, erro = 5, somCarga = "estocada", somSolta = "ruina", tremor = 3.2,
 		abertura = {
-			solta = 0.34, volta = 0.35, somCarga = "cargaLaminas", somSolta = "estocada",
+			solta = 0.34, volta = 0.35, somCarga = "cargaFaca", somSolta = "corteFacaForte",
 			lancar = Adagas.lancar,
 		},
 		marcas = {
 			{ em = 0.3, som = "dash" },
 			{ em = 0.9, som = "aviso" }, { em = 1.18, som = "aviso" }, { em = 1.46, som = "aviso" }, { em = 1.74, som = "aviso" },
-			{ em = 2.12, som = "estocada", tremor = 0.5 }, { em = 2.29, som = "estocada", tremor = 0.5 }, { em = 2.46, som = "estocada", tremor = 0.5 },
-			{ em = 2.63, som = "estocada", tremor = 0.5 }, { em = 2.8, som = "estocada", tremor = 0.5 }, { em = 2.97, som = "estocada", tremor = 0.5 }, { em = 3.14, som = "estocada", tremor = 0.7 },
+			{ em = 2.12, som = "corteFaca", tremor = 0.5 }, { em = 2.29, som = "corteFaca", tremor = 0.5 }, { em = 2.46, som = "corteFaca", tremor = 0.5 },
+			{ em = 2.63, som = "corteFaca", tremor = 0.5 }, { em = 2.8, som = "corteFaca", tremor = 0.5 }, { em = 2.97, som = "corteFaca", tremor = 0.5 }, { em = 3.14, som = "corteFacaForte", tremor = 0.7 },
 			{ em = 3.45, som = "dash" },
 			{ em = 4.2, som = "guarda" },
 		},
@@ -173,48 +174,48 @@ local Habilidades: { [string]: Skill } = {
 	},
 	-- cajado: cai a frente, 0.35 s depois de soltar
 	Meteoro = {
-		carga = 0.85, volta = 0.55, recarga = 9, somCarga = "cargaVortice", somSolta = "laminasFim", tremor = 0.4,
+		carga = 0.85, volta = 0.55, recarga = 9, somCarga = "cargaMagia", somSolta = "magia", tremor = 0.4,
 		carregar = Ataques.carga("lamina", 2.6),
 		soltar = Ataques.meteoro,
-		marcas = { { em = 1.2, som = "terremoto", tremor = 2.4, quadro = true } },
+		marcas = { { em = 1.2, som = "meteoro", tremor = 2.4, quadro = true } },
 	},
 	-- necromante: dois guerreiros e um arqueiro; um colosso; cinco almas que perseguem o alvo mais perto
 	Invocar = {
-		carga = 0.72, volta = 0.45, recarga = 14, somCarga = "cargaVortice", somSolta = "terremoto", tremor = 1,
+		carga = 0.72, volta = 0.45, recarga = 14, somCarga = "cargaAlma", somSolta = "erguer", tremor = 1,
 		carregar = Ataques.carga("alma", 2.6),
 		soltar = Ataques.chamado,
 	},
 	Colosso = {
-		carga = 0.9, volta = 0.5, recarga = 22, somCarga = "cargaVortice", somSolta = "terremoto", quadro = true, tremor = 2.4,
+		carga = 0.9, volta = 0.5, recarga = 22, somCarga = "cargaAlma", somSolta = "rugido", quadro = true, tremor = 2.4,
 		carregar = Ataques.carga("alma", 2.6),
 		soltar = Ataques.chamado,
 	},
 	Almas = {
-		carga = 0.5, volta = 0.35, recarga = 9, somCarga = "cargaLaminas", somSolta = "laminas",
+		carga = 0.5, volta = 0.35, recarga = 9, somCarga = "cargaAlma", somSolta = "almas",
 		carregar = Ataques.carga("alma", 2.6),
 		soltar = Ataques.almas,
 	},
 	-- cajado: planetas em volta; bolha que tira o peso do alvo por 3 s; seis linhas que cortam; e a final
 	Orbita = {
-		carga = 0.55, volta = 0.5, recarga = 10, somCarga = "cargaVortice", somSolta = "vortice", quadro = true, tremor = 2.4,
+		carga = 0.55, volta = 0.5, recarga = 10, somCarga = "cargaMagia", somSolta = "magia", quadro = true, tremor = 2.4,
 		carregar = Ataques.carga("lamina", 2.6),
 		soltar = Ceu.orbita,
 	},
 	SemPeso = {
-		carga = 0.35, volta = 0.35, recarga = 12, erro = 5, somCarga = "cargaLaminas", somSolta = "orbe", tremor = 0.4,
+		carga = 0.35, volta = 0.35, recarga = 12, erro = 5, somCarga = "cargaMagia", somSolta = "magiaLeve", tremor = 0.4,
 		carregar = Ataques.carga("lamina", 2.6),
 		soltar = Ceu.leve,
 	},
 	Constelacao = {
-		carga = 0.4, volta = 0.4, recarga = 9, somCarga = "cargaLaminas", somSolta = "orbe", tremor = 0.4,
+		carga = 0.4, volta = 0.4, recarga = 9, somCarga = "cargaMagia", somSolta = "magiaLeve", tremor = 0.4,
 		carregar = Ataques.carga("lamina", 2.6),
 		soltar = Ceu.constelacao,
-		marcas = { { em = 0.99, som = "laminas" } },
+		marcas = { { em = 0.99, som = "estrelas" } },
 	},
 	FimDoCeu = {
 		carga = 4.7, volta = 1.2, recarga = 20, erro = 5, somCarga = "aviso", somSolta = "ruina", quadro = true, tremor = 3.4,
 		abertura = {
-			solta = 0.34, volta = 0.35, somCarga = "cargaLaminas", somSolta = "orbe",
+			solta = 0.34, volta = 0.35, somCarga = "cargaMagia", somSolta = "magiaLeve",
 			lancar = Ceu.estrela,
 		},
 		marcas = {
@@ -228,7 +229,7 @@ local Habilidades: { [string]: Skill } = {
 	},
 	-- maos de osso prendem o alvo por 3 s
 	MaosDaCova = {
-		carga = 0.35, volta = 0.35, recarga = 12, erro = 5, somCarga = "cargaLaminas", somSolta = "invocar", tremor = 0.5,
+		carga = 0.35, volta = 0.35, recarga = 12, erro = 5, somCarga = "cargaAlma", somSolta = "erguer", tremor = 0.5,
 		carregar = Ataques.carga("alma", 2.6),
 		soltar = Cova.rasteiro,
 	},
@@ -236,7 +237,7 @@ local Habilidades: { [string]: Skill } = {
 	Cortejo = {
 		carga = 4.7, volta = 1.2, recarga = 20, erro = 5, somCarga = "terremoto", somSolta = "cortejoFim", quadro = true, tremor = 3.4,
 		abertura = {
-			solta = 0.34, volta = 0.35, somCarga = "cargaLaminas", somSolta = "invocar",
+			solta = 0.34, volta = 0.35, somCarga = "cargaAlma", somSolta = "almas",
 			lancar = Cova.alma,
 		},
 		marcas = {

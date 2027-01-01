@@ -36,10 +36,12 @@ Estilos prontos: cajado Astral e Necromante Lanterna (apertar 4 ou 5 de novo). E
 
 ## Em aberto
 
-Refazer o visual por referência. Prontos: as oito armas, os planetas das skills e os seis esqueletos. Falta, nesta ordem:
+Refazer o visual por referência. Prontos: as oito armas, os planetas das skills, os seis esqueletos e os sons (cada arma tem os seus: aço, vento, fogo, magia, almas; volumes medidos com `AudioAnalyzer`). Falta ouvir e dizer quais trocar.
 
-1. sons novos de golpes, feitiços e acertos;
-2. por último, os ajustes pequenos (cores, volumes, tamanhos).
+A seguir:
+
+1. andar e correr sem arma;
+2. dungeons: o primeiro andar é um castelo com cavaleiros, armadilhas, chefe e recompensa. Depois isso vai para o jogo publicado.
 
 Cada arma tem a sua cor de efeito: espada roxo-azulado, lança ciano, machado dourado, cajado rubi, Astral azul e ouro, necromante verde, adagas brasa.
 
@@ -49,7 +51,7 @@ Ainda não testado:
 - as skills novas da lança, do machado, das adagas, do cajado e do necromante com dois jogadores;
 - Cortejo com o estilo Lanterna;
 - controle e celular;
-- os sons: foram escolhidos sem ouvir, então alguém precisa escutar;
+- os sons: foram escolhidos pelo nome e por medida, sem ouvir (os vídeos de teste têm som);
 - o jogo publicado;
 - remontar tudo do zero, pelo README, em um lugar vazio;
 - o último ajuste da Queda do Falcão, que faz o sol sumir mais cedo na cena.

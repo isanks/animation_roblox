@@ -8,8 +8,10 @@ local Debris = game:GetService("Debris")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
--- inicio = pula o silencio do arquivo; tom = velocidade sorteada entre os dois; some = { quando comeca a sumir, em quanto tempo }; atraso = segundos ate tocar
-type Som = { id: string, volume: number, inicio: number?, tom: { number }, some: { number }?, atraso: number? }
+-- Os tempos de inicio e os volumes foram medidos com um AudioAnalyzer: o pico cai junto do golpe.
+
+-- outros = variacoes { id, inicio }: cada toque sorteia uma; inicio = pula o silencio do arquivo; tom = velocidade sorteada entre os dois; some = { quando comeca a sumir, em quanto tempo }; atraso = segundos ate tocar
+type Som = { id: string, volume: number, inicio: number?, tom: { number }, some: { number }?, atraso: number?, outros: { { any } }? }
 local SWISH = "rbxasset://sounds/swordslash.wav"
 local LUNGE = "rbxasset://sounds/swordlunge.wav"
 local METAL = "rbxasset://sounds/unsheath.wav"
@@ -31,18 +33,110 @@ local CHAIN, CHAIN_HIT = "rbxassetid://9113760351", "rbxassetid://9113764228" --
 local SHACKLE, WINCH = "rbxassetid://9116460113", "rbxassetid://9113766302" -- algema: 0.1 s / corrente sendo puxada: 0 a 0.6 s
 local SHEATH = "rbxassetid://9119747270" -- espada na bainha: 0.15 a 0.6 s
 
+-- laminas no ar
+local BLADE = "rbxassetid://9119749145" -- corte limpo de espada: no inicio
+local AIRCUT = "rbxassetid://9126013644" -- lamina rapida, mais grave: 0.1 s
+local WHIP, WHIPS = "rbxassetid://9119751604", { { "rbxassetid://9119750538", 0.08 }, { "rbxassetid://9119751891", 0.12 } } -- lamina flexivel, longa
+local FLICK, FLICKS = "rbxassetid://9119738811", { { "rbxassetid://9119738017", 0 } } -- faca: seco e curto
+local SHING, ZING = "rbxassetid://9119076600", "rbxassetid://9113450910" -- aco que canta: 0.1 s / fio raspando em fio: 0.1 s
+local GUST, GUST_LOW = "rbxassetid://9113080188", "rbxassetid://9113080102" -- massa de ar que passa: pico em 0.75 s / 0.6 s
+-- acertos
+local FLESH, FLESHES = "rbxassetid://9114485291", { { "rbxassetid://9114483898", 0.08 }, { "rbxassetid://9114483899", 0.28 } } -- corte na carne
+local STAB, STABS = "rbxassetid://9116197520", { { "rbxassetid://9116197517", 0 }, { "rbxassetid://9116197790", 0 } } -- facada
+local BONE, BONES = "rbxassetid://9113509723", { { "rbxassetid://9113510005", 0 }, { "rbxassetid://9113510041", 0 } } -- corpo batendo
+local PUNCH, PUNCHES = "rbxassetid://9117973375", { { "rbxassetid://9117973532", 0.17 }, { "rbxassetid://9117973177", 0.17 } }
+local CRACK, CRACKS = "rbxassetid://9113542363", "rbxassetid://9119560180" -- um osso / muitos ossos
+local SUB = "rbxassetid://9126009571" -- soco grave no peito, 0.4 s
+local STEEL = "rbxassetid://9119746592" -- espada em aco: 0.2 s
+local AXE, AXES = "rbxassetid://9113225476", { { "rbxassetid://9113225486", 0 } } -- machado na pedra
+local BLAST, ROCK = "rbxassetid://9114362396", "rbxassetid://9118613208" -- explosao / rocha
+-- magia, fogo e almas
+local POOF, POOF_DRY = "rbxassetid://9125640290", "rbxassetid://9125639986" -- sopro magico / seco
+local DUST, TWIRL = "rbxassetid://9114369623", "rbxassetid://9125644775" -- poeira de estrela / sininhos girando
+local GLOW, SEAR = "rbxassetid://9116394876", "rbxassetid://9126218691" -- brilho macio / luz que queima
+local BEAM = "rbxassetid://9116226996" -- teletransporte: 0.3 a 1.2 s
+local FLAME, COMET = "rbxassetid://9114447022", "rbxassetid://9125445726" -- labareda: 0.5 s / cometa: 0.8 s
+local WHISPER, WHISPERS = "rbxassetid://9114228524", { { "rbxassetid://9126213993", 0.18 }, { "rbxassetid://9126214321", 0.38 }, { "rbxassetid://9126213992", 0.38 } } -- sussurros de demonio
+local WAIL, BELL = "rbxassetid://9113124233", "rbxassetid://9113803661" -- lamento: 0.3 s em diante / sino de igreja: 0.1 s
+local ROAR, GROWL = "rbxassetid://9113985604", "rbxassetid://9114624345" -- rugido longo / rosnado
+local SCREECH, WINGS = "rbxassetid://9125474505", "rbxassetid://9120772394" -- grito de ave / asas grandes: 0.3 s
+local RATTLE, DRAW = "rbxassetid://9120924561", "rbxassetid://9119742466" -- madeira e osso chocalhando / espada saindo
+
 local LISTA: { [string]: { Som } } = {
-	corte = { { id = SWISH, volume = 0.5, inicio = 0.35, tom = { 0.95, 1.15 } } },
-	corteForte = { { id = LUNGE, volume = 0.4, tom = { 0.9, 1 } } },
-	acerto = { { id = THWACK, volume = 0.5, inicio = 0.05, tom = { 1.05, 1.25 }, some = { 0.22, 0.15 } } },
-	acertoForte = {
-		{ id = THWACK, volume = 0.7, inicio = 0.05, tom = { 0.8, 0.9 }, some = { 0.3, 0.2 } },
-		{ id = BOOM, volume = 0.22, tom = { 0.7, 0.8 }, some = { 0.25, 0.4 } },
+	-- golpes no ar, um jeito para cada arma
+	corte = {
+		{ id = BLADE, volume = 0.65, tom = { 0.9, 1.08 } },
+		{ id = AIRCUT, volume = 0.85, inicio = 0.06, tom = { 0.85, 1 } },
 	},
-	ferido = { { id = THWACK, volume = 0.55, inicio = 0.05, tom = { 0.75, 0.85 }, some = { 0.25, 0.2 } } },
+	corteForte = {
+		{ id = BLADE, volume = 0.5, tom = { 0.7, 0.78 } },
+		{ id = SHING, volume = 0.22, inicio = 0.08, tom = { 0.85, 0.92 }, some = { 0.2, 0.3 } },
+		{ id = GUST, volume = 0.5, inicio = 0.6, tom = { 1.3, 1.4 } },
+	},
+	corteFaca = {
+		{ id = FLICK, outros = FLICKS, volume = 1.3, tom = { 1, 1.25 } },
+		{ id = BLADE, volume = 0.24, tom = { 1.35, 1.55 } },
+	},
+	corteFacaForte = {
+		{ id = FLICK, outros = FLICKS, volume = 1.5, tom = { 0.85, 0.95 } },
+		{ id = BLADE, volume = 0.36, tom = { 1.15, 1.25 } },
+		{ id = FLAME, volume = 0.9, inicio = 0.42, tom = { 1.2, 1.3 }, some = { 0.2, 0.25 } },
+	},
+	-- acertos
+	acerto = {
+		{ id = FLESH, outros = FLESHES, volume = 2.8, inicio = 0.07, tom = { 0.95, 1.12 } },
+		{ id = BONE, outros = BONES, volume = 1.7, tom = { 0.95, 1.1 } },
+		{ id = THWACK, volume = 0.38, inicio = 0.05, tom = { 1.05, 1.25 }, some = { 0.15, 0.12 } },
+	},
+	acertoForte = {
+		{ id = FLESH, outros = FLESHES, volume = 2.8, inicio = 0.07, tom = { 0.75, 0.85 } },
+		{ id = CRACK, volume = 0.8, inicio = 0.06, tom = { 0.8, 0.9 } },
+		{ id = SUB, volume = 0.9, tom = { 0.85, 0.95 } },
+		{ id = THWACK, volume = 0.5, inicio = 0.05, tom = { 0.8, 0.9 }, some = { 0.3, 0.2 } },
+	},
+	acertoFaca = {
+		{ id = STAB, outros = STABS, volume = 2.3, tom = { 1, 1.2 } },
+		{ id = BONE, outros = BONES, volume = 1.3, tom = { 1.2, 1.35 } },
+		{ id = THWACK, volume = 0.25, inicio = 0.05, tom = { 1.3, 1.5 }, some = { 0.12, 0.1 } },
+	},
+	acertoPesado = { -- machado: a pedra, o osso e o chao
+		{ id = AXE, outros = AXES, volume = 0.42, tom = { 0.8, 0.9 }, some = { 0.3, 0.3 } },
+		{ id = SUB, volume = 1.1, tom = { 0.7, 0.78 } },
+		{ id = CRACK, volume = 1, inicio = 0.06, tom = { 0.65, 0.75 } },
+		{ id = FLAME, volume = 0.8, inicio = 0.45, tom = { 0.9, 1 }, some = { 0.3, 0.3 } },
+	},
+	acertoMagia = {
+		{ id = POOF_DRY, volume = 1.6, tom = { 1, 1.15 } },
+		{ id = GLOW, volume = 2.4, inicio = 0.05, tom = { 1.1, 1.3 }, some = { 0.5, 0.4 } },
+		{ id = BONE, outros = BONES, volume = 0.5, tom = { 1, 1.1 } },
+	},
+	acertoMagiaForte = {
+		{ id = POOF_DRY, volume = 1.4, tom = { 0.75, 0.85 } },
+		{ id = BLAST, volume = 1.5, tom = { 1.2, 1.3 }, some = { 0.5, 0.5 } },
+		{ id = SEAR, volume = 1, tom = { 0.95, 1.05 }, some = { 0.6, 0.4 } },
+		{ id = SUB, volume = 0.45, tom = { 0.9, 1 } },
+	},
+	acertoAlma = {
+		{ id = POOF, volume = 1.1, tom = { 0.75, 0.85 } },
+		{ id = CRACK, volume = 0.6, inicio = 0.06, tom = { 1, 1.15 } },
+		{ id = WHISPER, outros = WHISPERS, volume = 0.9, inicio = 0.1, tom = { 1.1, 1.3 }, some = { 0.25, 0.3 } },
+	},
+	acertoAlmaForte = {
+		{ id = POOF, volume = 1.5, tom = { 0.55, 0.62 } },
+		{ id = CRACKS, volume = 2, inicio = 0.3, tom = { 0.85, 0.95 }, some = { 0.5, 0.4 } },
+		{ id = SUB, volume = 0.6, tom = { 0.75, 0.85 } },
+		{ id = WHISPER, outros = WHISPERS, volume = 1.5, inicio = 0.1, tom = { 0.75, 0.85 }, some = { 0.5, 0.5 } },
+	},
+	ferido = {
+		{ id = PUNCH, outros = PUNCHES, volume = 1.8, inicio = 0.2, tom = { 0.9, 1 }, some = { 0.3, 0.25 } },
+		{ id = THWACK, volume = 0.3, inicio = 0.05, tom = { 0.75, 0.85 }, some = { 0.2, 0.15 } },
+	},
 	queda = { { id = THUD, volume = 1, inicio = 0.05, tom = { 0.9, 1 } } },
-	dash = { { id = ZIP, volume = 0.55, inicio = 0.28, tom = { 0.85, 1 } } },
-	soco = { { id = ZIP_SHORT, volume = 0.6, inicio = 0.15, tom = { 0.7, 0.85 } } },
+	dash = {
+		{ id = GUST, volume = 0.5, inicio = 0.55, tom = { 1.5, 1.7 } },
+		{ id = ZIP, volume = 0.3, inicio = 0.28, tom = { 0.85, 1 } },
+	},
+	soco = { { id = AIRCUT, volume = 0.8, inicio = 0.06, tom = { 0.6, 0.7 } } },
 	aviso = { { id = METAL, volume = 0.3, inicio = 0.05, tom = { 0.7, 0.75 } } },
 	carga = {
 		{ id = CHARGE, volume = 0.5, tom = { 1.2, 1.2 } },
@@ -59,16 +153,124 @@ local LISTA: { [string]: { Som } } = {
 		{ id = ZIP, volume = 0.5, inicio = 0.28, tom = { 0.55, 0.55 }, some = { 0.5, 0.7 } },
 		{ id = BOOM, volume = 0.5, tom = { 0.42, 0.42 } },
 	},
-	estocada = { { id = ZIP_SHORT, volume = 0.55, inicio = 0.15, tom = { 1.3, 1.5 } }, { id = SWISH, volume = 0.3, inicio = 0.35, tom = { 1.4, 1.5 } } },
-	machado = { { id = LUNGE, volume = 0.5, tom = { 0.68, 0.76 } } },
-	orbe = { { id = ZAP_DRY, volume = 0.3, tom = { 1.7, 1.9 } }, { id = ZIP_SHORT, volume = 0.35, inicio = 0.15, tom = { 0.9, 1 } } },
+	estocada = { -- lanca: o ar abre na ponta
+		{ id = AIRCUT, volume = 0.65, inicio = 0.07, tom = { 1.25, 1.45 } },
+		{ id = GUST, volume = 0.4, inicio = 0.68, tom = { 1.7, 1.9 } },
+		{ id = ZING, volume = 0.3, inicio = 0.1, tom = { 1.3, 1.5 }, some = { 0.1, 0.15 } },
+	},
+	machado = { -- pesado, com fogo atras da lamina
+		{ id = GUST_LOW, volume = 0.9, inicio = 0.45, tom = { 0.95, 1.05 } },
+		{ id = FLAME, volume = 1.2, inicio = 0.35, tom = { 0.85, 0.95 } },
+		{ id = BLADE, volume = 0.22, tom = { 0.55, 0.6 } },
+	},
+	orbe = {
+		{ id = POOF, volume = 1.3, tom = { 1.15, 1.3 } },
+		{ id = DUST, volume = 1.2, inicio = 0.15, tom = { 1.2, 1.35 }, some = { 0.35, 0.35 } },
+	},
+	orbeAlma = {
+		{ id = POOF, volume = 0.9, tom = { 0.7, 0.8 } },
+		{ id = WHISPER, outros = WHISPERS, volume = 1.3, inicio = 0.12, tom = { 1, 1.2 }, some = { 0.4, 0.35 } },
+	},
 	terremoto = {
+		{ id = BLAST, volume = 1.2, tom = { 0.8, 0.85 }, some = { 0.6, 0.6 } },
+		{ id = ROCK, volume = 0.35, inicio = 0.09, tom = { 0.8, 0.9 }, some = { 0.5, 0.4 } },
 		{ id = DEEP_LONG, volume = 0.5, tom = { 1, 1 } },
 		{ id = ROCKS, volume = 0.6, tom = { 0.9, 0.9 } },
 		{ id = RUBBLE, volume = 0.4, inicio = 0.05, tom = { 1, 1 } },
 	},
-	invocar = { { id = ROCKS, volume = 0.3, tom = { 1.1, 1.3 } }, { id = SUCK, volume = 0.25, tom = { 0.7, 0.8 } } },
-	desfazer = { { id = RUBBLE, volume = 0.35, tom = { 1.3, 1.5 } } },
+	-- cargas: o que se ouve enquanto a skill e preparada
+	cargaFaca = {
+		{ id = ZING, volume = 1, inicio = 0.08, tom = { 1.1, 1.2 } },
+		{ id = FLAME, volume = 0.7, inicio = 0.3, tom = { 1.1, 1.2 }, some = { 0.3, 0.25 } },
+	},
+	cargaVento = {
+		{ id = GUST, volume = 0.45, inicio = 0.3, tom = { 0.9, 1 } },
+		{ id = ZING, volume = 0.6, inicio = 0.08, tom = { 0.9, 1 } },
+	},
+	cargaSol = {
+		{ id = FLAME, volume = 1.3, inicio = 0.3, tom = { 0.7, 0.75 } },
+		{ id = SHING, volume = 0.14, inicio = 0.08, tom = { 0.6, 0.65 }, some = { 0.3, 0.4 } },
+		{ id = SUCK, volume = 0.3, inicio = 0.85, tom = { 1, 1 }, some = { 0.6, 0.15 } },
+	},
+	cargaMagia = {
+		{ id = TWIRL, volume = 1.1, inicio = 0.12, tom = { 0.9, 1 }, some = { 0.7, 0.4 } },
+		{ id = SUCK, volume = 0.35, inicio = 0.85, tom = { 1, 1 }, some = { 0.6, 0.15 } },
+	},
+	cargaAlma = {
+		{ id = WHISPER, outros = WHISPERS, volume = 1.7, inicio = 0.1, tom = { 0.7, 0.8 }, some = { 1, 0.5 } },
+		{ id = SUCK, volume = 0.35, inicio = 0.85, tom = { 0.9, 0.9 }, some = { 0.6, 0.15 } },
+	},
+	-- lanca
+	furacao = {
+		{ id = GUST_LOW, volume = 1.1, inicio = 0.4, tom = { 0.8, 0.8 } },
+		{ id = GUST, volume = 0.8, inicio = 0.5, tom = { 1.1, 1.1 }, atraso = 0.25 },
+		{ id = GUST_LOW, volume = 0.6, inicio = 0.45, tom = { 1.2, 1.2 }, atraso = 0.55 },
+		{ id = DEEP_LONG, volume = 0.4, tom = { 1.1, 1.1 } },
+	},
+	falcao = {
+		{ id = SCREECH, volume = 1.4, tom = { 1.05, 1.1 } },
+		{ id = WINGS, volume = 0.3, inicio = 0.22, tom = { 1.1, 1.1 }, some = { 0.8, 0.3 } },
+	},
+	agulhas = { -- oito pontas de vento, juntas
+		{ id = FLICK, outros = FLICKS, volume = 1.4, tom = { 1.2, 1.3 } },
+		{ id = BEAM, volume = 0.4, inicio = 0.2, tom = { 1.3, 1.3 }, some = { 0.5, 0.3 } },
+		{ id = FLICK, outros = FLICKS, volume = 1.4, tom = { 1.3, 1.4 }, atraso = 0.1 },
+		{ id = FLICK, outros = FLICKS, volume = 1.4, tom = { 1.4, 1.5 }, atraso = 0.2 },
+	},
+	-- cajado
+	magia = {
+		{ id = COMET, volume = 0.75, inicio = 0.55, tom = { 1, 1 }, some = { 0.9, 0.6 } },
+		{ id = DUST, volume = 1, inicio = 0.15, tom = { 0.9, 0.9 }, some = { 0.8, 0.5 } },
+		{ id = DEEP, volume = 0.35, tom = { 1.2, 1.2 } },
+	},
+	magiaLeve = {
+		{ id = BEAM, volume = 0.45, inicio = 0.15, tom = { 0.9, 0.95 }, some = { 0.6, 0.4 } },
+		{ id = DUST, volume = 1.2, inicio = 0.15, tom = { 1, 1.1 }, some = { 0.7, 0.5 } },
+	},
+	estrelas = { -- as linhas acendem uma depois da outra
+		{ id = BEAM, volume = 0.6, inicio = 0.2, tom = { 1.2, 1.2 } },
+		{ id = SEAR, volume = 1.2, tom = { 1.2, 1.2 }, atraso = 0.1 },
+		{ id = GLOW, volume = 2.6, inicio = 0.05, tom = { 1.3, 1.3 }, atraso = 0.2 },
+		{ id = GLOW, volume = 2.6, inicio = 0.05, tom = { 1.6, 1.6 }, atraso = 0.35 },
+	},
+	meteoro = {
+		{ id = BLAST, volume = 2.4, tom = { 0.65, 0.65 } },
+		{ id = ROCK, volume = 0.6, inicio = 0.09, tom = { 0.75, 0.75 } },
+		{ id = SUB, volume = 0.8, tom = { 0.6, 0.6 } },
+		{ id = FLAME, volume = 1.3, inicio = 0.4, tom = { 0.7, 0.7 } },
+		{ id = RUBBLE, volume = 0.4, inicio = 0.05, tom = { 1, 1 }, atraso = 0.35 },
+	},
+	-- necromante e esqueletos
+	almas = {
+		{ id = WHISPER, outros = WHISPERS, volume = 1.8, inicio = 0.12, tom = { 1.1, 1.2 } },
+		{ id = WHISPER, outros = WHISPERS, volume = 1.5, inicio = 0.12, tom = { 0.8, 0.9 }, atraso = 0.18 },
+		{ id = WAIL, volume = 1.3, inicio = 0.35, tom = { 1.2, 1.25 }, some = { 0.9, 0.7 } },
+		{ id = POOF, volume = 1, tom = { 0.6, 0.65 } },
+	},
+	erguer = {
+		{ id = ROCK, volume = 0.45, inicio = 0.09, tom = { 0.7, 0.75 } },
+		{ id = CRACKS, volume = 2.2, inicio = 0.1, tom = { 0.8, 0.9 }, atraso = 0.15 },
+		{ id = WHISPER, outros = WHISPERS, volume = 1.8, inicio = 0.12, tom = { 0.6, 0.65 } },
+		{ id = DEEP_LONG, volume = 0.45, tom = { 0.9, 0.9 } },
+	},
+	rugido = {
+		{ id = ROAR, volume = 2, tom = { 0.62, 0.66 } },
+		{ id = ROCK, volume = 0.5, inicio = 0.09, tom = { 0.65, 0.7 } },
+		{ id = DEEP_LONG, volume = 0.6, tom = { 0.8, 0.8 } },
+	},
+	mordida = {
+		{ id = GROWL, volume = 0.9, inicio = 0.35, tom = { 1.1, 1.3 }, some = { 0.35, 0.25 } },
+		{ id = CRACK, volume = 0.8, inicio = 0.06, tom = { 1, 1.1 }, atraso = 0.05 },
+	},
+	invocar = {
+		{ id = ROCKS, volume = 0.3, tom = { 1.1, 1.3 } },
+		{ id = CRACKS, volume = 1.3, inicio = 0.1, tom = { 0.9, 1.1 }, some = { 0.7, 0.4 } },
+		{ id = WHISPER, outros = WHISPERS, volume = 0.9, inicio = 0.12, tom = { 0.75, 0.95 }, some = { 0.7, 0.5 } },
+	},
+	desfazer = {
+		{ id = RATTLE, volume = 0.8, tom = { 1.1, 1.3 }, some = { 0.5, 0.3 } },
+		{ id = WHISPER, outros = WHISPERS, volume = 0.6, inicio = 0.12, tom = { 1.2, 1.4 }, some = { 0.4, 0.5 } },
+	},
 	cargaSelo = {
 		{ id = CHARGE, volume = 0.3, tom = { 1.9, 1.9 }, some = { 0.3, 0.1 } },
 		{ id = CHAIN, volume = 0.6, tom = { 1.1, 1.1 }, some = { 0.25, 0.15 } },
@@ -87,31 +289,42 @@ local LISTA: { [string]: { Som } } = {
 		{ id = CHAIN_HIT, volume = 0.6, tom = { 1.2, 1.2 }, some = { 0.25, 0.3 } },
 		{ id = ZAP_DRY, volume = 0.5, tom = { 1.3, 1.3 } },
 	},
-	cargaLaminas = { { id = METAL, volume = 0.45, inicio = 0.05, tom = { 1.25, 1.25 } } },
-	laminas = { -- seis cortes, um a cada 0.11 s
-		{ id = SWISH, volume = 0.4, inicio = 0.35, tom = { 1.2, 1.3 } },
-		{ id = ZIP_SHORT, volume = 0.45, inicio = 0.15, tom = { 1.2, 1.3 }, atraso = 0.11 },
-		{ id = SWISH, volume = 0.45, inicio = 0.35, tom = { 1.3, 1.4 }, atraso = 0.22 },
-		{ id = ZIP_SHORT, volume = 0.5, inicio = 0.15, tom = { 1.3, 1.4 }, atraso = 0.33 },
-		{ id = SWISH, volume = 0.5, inicio = 0.35, tom = { 1.4, 1.5 }, atraso = 0.44 },
-		{ id = ZIP_SHORT, volume = 0.5, inicio = 0.15, tom = { 1.4, 1.5 }, atraso = 0.55 },
+	cargaLaminas = {
+		{ id = METAL, volume = 0.3, inicio = 0.05, tom = { 1.25, 1.25 } },
+		{ id = ZING, volume = 0.9, inicio = 0.08, tom = { 0.95, 1.05 } },
+	},
+	laminas = { -- seis cortes, um a cada 0.11 s, cada vez mais agudos
+		{ id = BLADE, volume = 0.34, tom = { 1, 1.05 } },
+		{ id = FLICK, outros = FLICKS, volume = 1.2, tom = { 1, 1.1 }, atraso = 0.11 },
+		{ id = BLADE, volume = 0.36, tom = { 1.15, 1.2 }, atraso = 0.22 },
+		{ id = FLICK, outros = FLICKS, volume = 1.3, tom = { 1.15, 1.25 }, atraso = 0.33 },
+		{ id = BLADE, volume = 0.38, tom = { 1.3, 1.35 }, atraso = 0.44 },
+		{ id = FLICK, outros = FLICKS, volume = 1.4, tom = { 1.3, 1.4 }, atraso = 0.55 },
 	},
 	laminasFim = {
-		{ id = LUNGE, volume = 0.6, tom = { 0.8, 0.8 } },
-		{ id = ZIP, volume = 0.5, inicio = 0.28, tom = { 0.7, 0.7 } },
+		{ id = BLADE, volume = 0.55, tom = { 0.62, 0.62 } },
+		{ id = SHING, volume = 0.35, inicio = 0.08, tom = { 0.9, 0.9 }, some = { 0.25, 0.35 } },
+		{ id = WHIP, outros = WHIPS, volume = 2, inicio = 0.1, tom = { 0.8, 0.85 } },
 		{ id = DEEP, volume = 0.4, tom = { 1.25, 1.25 } },
 	},
 	guarda = { { id = SHEATH, volume = 0.5, inicio = 0.1, tom = { 1, 1 } } },
-	saca = { { id = METAL, volume = 0.5, inicio = 0.05, tom = { 1, 1.05 } } },
+	saca = {
+		{ id = METAL, volume = 0.35, inicio = 0.05, tom = { 1, 1.05 } },
+		{ id = DRAW, volume = 3, tom = { 1, 1.1 } },
+		{ id = ZING, volume = 1, inicio = 0.08, tom = { 1, 1.1 }, atraso = 0.1 },
+	},
 	-- Cortejo
 	caixaoFecha = {
 		{ id = THUD, volume = 1.2, inicio = 0.05, tom = { 0.6, 0.6 } },
 		{ id = SHACKLE, volume = 0.6, tom = { 0.6, 0.6 } },
 		{ id = DEEP, volume = 0.4, tom = { 1.2, 1.2 } },
 	},
-	sino = { { id = METAL, volume = 0.7, inicio = 0.05, tom = { 0.32, 0.32 } }, { id = DEEP, volume = 0.25, tom = { 1.5, 1.5 } } },
-	batida = { { id = THUD, volume = 0.8, inicio = 0.05, tom = { 0.8, 0.9 } } },
+	sino = { { id = BELL, volume = 1, inicio = 0.08, tom = { 0.62, 0.62 } }, { id = DEEP, volume = 0.25, tom = { 1.5, 1.5 } } },
+	batida = { { id = THUD, volume = 0.8, inicio = 0.05, tom = { 0.8, 0.9 } }, { id = PUNCH, outros = PUNCHES, volume = 0.8, inicio = 0.17, tom = { 0.6, 0.7 } } },
 	cortejoFim = {
+		{ id = ROAR, volume = 1.5, tom = { 0.6, 0.6 } },
+		{ id = BLAST, volume = 2, tom = { 0.6, 0.6 } },
+		{ id = BELL, volume = 0.9, inicio = 0.08, tom = { 0.45, 0.45 }, atraso = 0.5 },
 		{ id = DEEP_LONG, volume = 0.9, tom = { 0.8, 0.8 } },
 		{ id = THUD, volume = 1.2, inicio = 0.05, tom = { 0.45, 0.45 } },
 		{ id = ROCKS, volume = 0.6, tom = { 0.75, 0.75 } },
@@ -157,7 +370,8 @@ local LISTA: { [string]: { Som } } = {
 		{ id = ARC, volume = 0.35, inicio = 4, tom = { 0.8, 0.8 } },
 	},
 	ruina = {
-		{ id = LUNGE, volume = 0.5, tom = { 0.5, 0.5 } },
+		{ id = BLADE, volume = 0.5, tom = { 0.5, 0.5 } },
+		{ id = BLAST, volume = 1.8, tom = { 0.6, 0.6 } },
 		{ id = DEEP, volume = 0.95, tom = { 0.8, 0.8 } },
 		{ id = ZAP, volume = 0.9, inicio = 0.1, tom = { 0.6, 0.6 } },
 		{ id = THUNDER, volume = 1.8, inicio = 0.1, tom = { 0.8, 0.8 }, some = { 1.4, 1.5 } },
@@ -191,11 +405,16 @@ function Sons.tocar(name: string, where: BasePart | Vector3)
 		local emitter, sound, wire = Instance.new("AudioEmitter"), Instance.new("AudioPlayer"), Instance.new("Wire")
 		emitter.DistanceAttenuationMode = Enum.DistanceAttenuationMode.InverseTapered
 		emitter.DistanceAttenuationBounds = NumberRange.new(12, 120)
-		sound.Name, sound.Asset, sound.Volume = name, som.id, som.volume
+		local id, start = som.id, som.inicio or 0
+		local pick = if som.outros then random:NextInteger(0, #som.outros) else 0
+		if som.outros and pick > 0 then
+			id, start = som.outros[pick][1], som.outros[pick][2]
+		end
+		sound.Name, sound.Asset, sound.Volume = name, id, som.volume
 		sound.PlaybackSpeed = random:NextNumber(som.tom[1], som.tom[2])
 		wire.SourceInstance, wire.TargetInstance = sound, emitter
 		sound.Parent, wire.Parent, emitter.Parent = emitter, emitter, parent
-		sound.TimePosition = som.inicio or 0
+		sound.TimePosition = start
 		local late = som.atraso or 0
 		if late > 0 then
 			task.delay(late, sound.Play, sound)
@@ -220,14 +439,20 @@ function Sons.preparar()
 	end
 	local folder = Instance.new("Folder")
 	folder.Name, folder.Parent = "SonsCarregados", SoundService
-	local ids, list = {}, {}
+	local ids: { [string]: boolean }, list: { Instance } = {}, {}
+	local function keep(id: string)
+		if not ids[id] then
+			ids[id] = true
+			local sound = Instance.new("AudioPlayer")
+			sound.Asset, sound.Parent = id, folder
+			table.insert(list, sound)
+		end
+	end
 	for _, group in LISTA do
 		for _, som in group do
-			if not ids[som.id] then
-				ids[som.id] = true
-				local sound = Instance.new("AudioPlayer")
-				sound.Asset, sound.Parent = som.id, folder
-				table.insert(list, sound)
+			keep(som.id)
+			for _, other in som.outros or {} do
+				keep(other[1])
 			end
 		end
 	end

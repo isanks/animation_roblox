@@ -34,15 +34,15 @@ local STYLES: { Style } = {
 	{ cor = Color3.fromRGB(255, 200, 80), tamanho = 1.3, tremor = 1, forte = true, som = "trava" }, -- 10 = Selo
 	{ cor = Color3.fromRGB(150, 230, 255), tamanho = 0.9, tremor = 0.45, forte = false, som = "acerto" }, -- 11 = Laminas
 	{ cor = Color3.fromRGB(90, 210, 255), tamanho = 1.8, tremor = 2, forte = true, som = "acertoForte" }, -- 12 = fim das Laminas
-	{ cor = Color3.fromRGB(210, 235, 255), tamanho = 0.95, tremor = 0.45, forte = false, som = "acerto" }, -- 13 = lanca
+	{ cor = Color3.fromRGB(210, 235, 255), tamanho = 0.95, tremor = 0.45, forte = false, som = "acertoFaca" }, -- 13 = lanca
 	{ cor = Color3.fromRGB(120, 215, 255), tamanho = 1.6, tremor = 1.5, forte = true, som = "acertoForte" }, -- 14 = lanca forte, Perfurar
-	{ cor = Color3.fromRGB(255, 200, 120), tamanho = 1.3, tremor = 1.2, forte = true, som = "acertoForte" }, -- 15 = machado
-	{ cor = Color3.fromRGB(255, 150, 60), tamanho = 2.1, tremor = 2.4, forte = true, som = "acertoForte" }, -- 16 = machado forte, Terremoto
-	{ cor = Color3.fromRGB(255, 150, 120), tamanho = 0.95, tremor = 0.3, forte = false, som = "acerto" }, -- 17 = orbe do cajado
-	{ cor = Color3.fromRGB(255, 92, 84), tamanho = 1.7, tremor = 1.4, forte = true, som = "acertoForte" }, -- 18 = orbe grande, Meteoro
-	{ cor = Color3.fromRGB(120, 255, 170), tamanho = 0.95, tremor = 0.2, forte = false, som = "acerto" }, -- 19 = alma, invocados
-	{ cor = Color3.fromRGB(90, 255, 150), tamanho = 1.7, tremor = 1.2, forte = true, som = "acertoForte" }, -- 20 = alma forte, colosso
-	{ cor = Color3.fromRGB(255, 156, 92), tamanho = 0.85, tremor = 0.3, forte = false, som = "acerto" }, -- 21 = adagas
+	{ cor = Color3.fromRGB(255, 200, 120), tamanho = 1.3, tremor = 1.2, forte = true, som = "acertoPesado" }, -- 15 = machado
+	{ cor = Color3.fromRGB(255, 150, 60), tamanho = 2.1, tremor = 2.4, forte = true, som = "acertoPesado" }, -- 16 = machado forte, Terremoto
+	{ cor = Color3.fromRGB(255, 150, 120), tamanho = 0.95, tremor = 0.3, forte = false, som = "acertoMagia" }, -- 17 = orbe do cajado
+	{ cor = Color3.fromRGB(255, 92, 84), tamanho = 1.7, tremor = 1.4, forte = true, som = "acertoMagiaForte" }, -- 18 = orbe grande, Meteoro
+	{ cor = Color3.fromRGB(120, 255, 170), tamanho = 0.95, tremor = 0.2, forte = false, som = "acertoAlma" }, -- 19 = alma, invocados
+	{ cor = Color3.fromRGB(90, 255, 150), tamanho = 1.7, tremor = 1.2, forte = true, som = "acertoAlmaForte" }, -- 20 = alma forte, colosso
+	{ cor = Color3.fromRGB(255, 156, 92), tamanho = 0.85, tremor = 0.3, forte = false, som = "acertoFaca" }, -- 21 = adagas
 	{ cor = Color3.fromRGB(255, 98, 34), tamanho = 1.7, tremor = 1.6, forte = true, som = "acertoForte" }, -- 22 = adagas forte, Cruz Rubra
 }
 

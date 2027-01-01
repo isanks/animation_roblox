@@ -205,7 +205,7 @@ local function watchHound(model: Model)
 		task.wait(0.26)
 		if root.Parent and not model:GetAttribute("Fim") then
 			Ataques.estocada(root, 4, 0.8)
-			Sons.tocar("estocada", root)
+			Sons.tocar("mordida", root)
 		end
 	end))
 	local finished = false
@@ -308,7 +308,7 @@ local function watch(model: Instance)
 			arrow(1)
 			if root.Parent and not model:GetAttribute("Fim") then
 				Ataques.orbe(root, "alma", 0.6)
-				Sons.tocar("orbe", root)
+				Sons.tocar("orbeAlma", root)
 			end
 		elseif kind == "Escudeiro" then
 			task.wait(0.2)
@@ -318,12 +318,12 @@ local function watch(model: Instance)
 			end
 		elseif kind == "Explosivo" then
 			Ataques.pavio(root, 0.5)
-			Sons.tocar("cargaLaminas", root)
+			Sons.tocar("cargaAlma", root)
 			task.wait(0.48)
 			if root.Parent then
 				local at = root.Position - Vector3.new(0, 2.9, 0)
 				Ataques.pancada(at, 11, "alma")
-				Sons.tocar("terremoto", at)
+				Sons.tocar("meteoro", at)
 			end
 		else
 			task.wait(0.58)

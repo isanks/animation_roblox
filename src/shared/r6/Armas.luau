@@ -43,7 +43,7 @@ Armas.Machado = {
 
 -- de longe: cada golpe atira um orbe que persegue o alvo da mira (modulo Mira); mira = alcance dela
 local function orb(anim: string, dura: number, color: string, blow: number, damage: number, size: number): any
-	return { anim = anim, dura = dura, avanco = 0, som = "orbe", visual = { orbe = color, tamanho = size }, raio = { alcance = 48, velocidade = 75, largura = 3.5, erro = 0 }, golpe = blow, dano = damage, empurrao = 12 * size, duracao = 0.15, subida = 0, pausa = 0.04, reacao = if size > 1 then 3 else 1 }
+	return { anim = anim, dura = dura, avanco = 0, som = if color == "alma" then "orbeAlma" else "orbe", visual = { orbe = color, tamanho = size }, raio = { alcance = 48, velocidade = 75, largura = 3.5, erro = 0 }, golpe = blow, dano = damage, empurrao = 12 * size, duracao = 0.15, subida = 0, pausa = 0.04, reacao = if size > 1 then 3 else 1 }
 end
 Armas.Cajado = {
 	nome = "Cajado", estilos = { "Cajado", "Astral" }, mira = 48, porte = "PorteCajado", skills = { "Meteoro", "Orbita", "SemPeso", "Constelacao", "FimDoCeu" },
@@ -57,7 +57,7 @@ Armas.Necromante = {
 
 -- uma em cada mao: rapidas e fracas, alternando os lados; o quinto golpe usa as duas
 local function stab(index: number, cut: any, damage: number): any
-	return { anim = "AdagasGolpe" .. index, dura = 0.28, avanco = 20, som = "corte", visual = { corte = cut }, golpe = 21, dano = damage, empurrao = 12, duracao = 0.1, subida = 0, pausa = 0.03, reacao = (index - 1) % 2 + 1 }
+	return { anim = "AdagasGolpe" .. index, dura = 0.28, avanco = 20, som = "corteFaca", visual = { corte = cut }, golpe = 21, dano = damage, empurrao = 12, duracao = 0.1, subida = 0, pausa = 0.03, reacao = (index - 1) % 2 + 1 }
 end
 Armas.Adagas = {
 	nome = "Adagas", porte = "PorteAdagas", saque = "Adagas", skills = { "CruzRubra", "RodaDeFacas", "Alfinetar", "DancaDasSombras", "SeteSombras" },
@@ -66,7 +66,7 @@ Armas.Adagas = {
 		stab(2, { roll = 8, from = 205, to = -10, escala = 0.74 }, 5),
 		stab(3, { roll = -42, from = -25, to = 190, escala = 0.78 }, 6),
 		stab(4, { roll = 42, from = 205, to = -10, escala = 0.78 }, 6),
-		{ anim = "AdagasGolpe5", dura = 0.5, avanco = 30, som = "corteForte", visual = { corte = { roll = -40, from = -30, to = 205, escala = 0.95 }, corte2 = { roll = 40, from = 210, to = -25, escala = 0.95 } }, golpe = 22, dano = 13, empurrao = 30, duracao = 0.2, subida = 0, pausa = 0.08, reacao = 3 },
+		{ anim = "AdagasGolpe5", dura = 0.5, avanco = 30, som = "corteFacaForte", visual = { corte = { roll = -40, from = -30, to = 205, escala = 0.95 }, corte2 = { roll = 40, from = 210, to = -25, escala = 0.95 } }, golpe = 22, dano = 13, empurrao = 30, duracao = 0.2, subida = 0, pausa = 0.08, reacao = 3 },
 	},
 }
 
