@@ -374,7 +374,7 @@ function Ataques.surgir(root: BasePart, scale: number)
 	Debris:AddItem(anchor, 1.1)
 end
 
--- Os ossos se soltam e somem; a alma escapa para cima.
+-- A luz apaga primeiro e sobe; depois os ossos se soltam, caem e somem.
 function Ataques.desfazer(model: Model, center: Vector3, scale: number)
 	local anchor = newAnchor(CFrame.new(center))
 	local bones = {}
@@ -384,7 +384,7 @@ function Ataques.desfazer(model: Model, center: Vector3, scale: number)
 			copy:ClearAllChildren()
 			copy.Anchored, copy.CanCollide, copy.CanQuery, copy.CanTouch = true, false, false, false
 			copy.CFrame, copy.Parent = part.CFrame, anchor
-			table.insert(bones, { part = copy, from = part.CFrame, speed = (part.Position - center) * 2.2 + random:NextUnitVector() * 4 + Vector3.yAxis * rnd(4, 11), spin = random:NextUnitVector() * 7 })
+			table.insert(bones, { part = copy, from = part.CFrame, base = part.Transparency, soul = part.Material == Enum.Material.Neon, speed = (part.Position - center) * 2.2 + random:NextUnitVector() * 4 + Vector3.yAxis * rnd(4, 11), spin = random:NextUnitVector() * 7 })
 			part.Transparency = 1
 		end
 	end
@@ -392,18 +392,25 @@ function Ataques.desfazer(model: Model, center: Vector3, scale: number)
 	local dark, glow = Energia.peca(anchor, "plano", "estouro_sombra"), Energia.peca(anchor, "plano", "estouro_alma")
 	local sparkle = burst(anchor, 20, COLORS.alma, 5 * scale, 1.2)
 	anchor.Parent = workspace
-	animate(1.3, function(t)
+	animate(1.5, function(now)
+		local t = math.max(0, now - 0.2)
 		for _, b in bones do
+			if b.soul then
+				local x = now / 0.45
+				b.part.CFrame = b.from + Vector3.yAxis * 2.6 * x * x * scale
+				b.part.Transparency = 1 - (1 - b.base) * (1 - smooth(x))
+				continue
+			end
 			local p = b.from.Position + b.speed * t - Vector3.yAxis * 40 * t * t
 			b.part.CFrame = CFrame.new(p.X, math.max(p.Y, floor), p.Z) * CFrame.Angles(b.spin.X * t, b.spin.Y * t, b.spin.Z * t) * b.from.Rotation
-			b.part.Transparency = smooth((t - 0.6) / 0.6)
+			b.part.Transparency = 1 - (1 - b.base) * (1 - smooth((t - 0.6) / 0.6))
 		end
 		local pop = 1 - smooth(t / 0.5)
 		face(dark, center, 6 * scale * (0.5 + easeOut(t / 0.4)), t * 2, 0.8 * pop)
 		face(glow, center + Vector3.yAxis * 3 * t, 4.5 * scale * (0.5 + easeOut(t / 0.4)), -t * 3, pop)
 		sparkle(center, t)
 	end)
-	Debris:AddItem(anchor, 1.5)
+	Debris:AddItem(anchor, 1.7)
 end
 
 -- O Explosivo incha de luz antes de estourar.

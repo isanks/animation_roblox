@@ -57,38 +57,14 @@ local function addSword(character)
 	holster.Name, holster.Part1, holster.Parent = "BainhaE", nil, character.Torso
 end
 
-local IRON, BONE, RUST = Color3.fromRGB(120, 126, 146), Color3.fromRGB(226, 219, 196), Color3.fromRGB(104, 96, 92)
-local SOUL, PIT = Color3.fromRGB(90, 255, 150), Color3.fromRGB(22, 20, 28)
-local function turned(x, y, z, rx, ry, rz)
-	return CFrame.new(x, y, z) * CFrame.Angles(math.rad(rx or 0), math.rad(ry or 0), math.rad(rz or 0))
-end
 local blankR6 -- definida mais abaixo
-
--- Solda ossos leves no corpo. Cada linha: { membro, tamanho, posicao, cor, material (true = Neon), nome, classe, transparencia }; nome vira o atributo Parte.
-local function attach(c, list)
-	for _, row in list do
-		local p = Instance.new(if row[7] == "WedgePart" then "WedgePart" else "Part")
-		if row[7] == "Bola" then
-			p.Shape = Enum.PartType.Ball
-		end
-		p.Name, p.Size, p.Color, p.Transparency = "Osso", row[2], row[4], row[8] or 0
-		p.Material = if row[5] == true then Enum.Material.Neon else row[5] or Enum.Material.SmoothPlastic
-		p.CastShadow = p.Material ~= Enum.Material.Neon
-		p.CanCollide, p.CanTouch, p.CanQuery, p.Massless, p.Anchored = false, false, false, true, false
-		local limb = c[row[1]]
-		p.CFrame, p.Parent = limb.CFrame * row[3], c
-		p:SetAttribute("Parte", row[6] or nil)
-		local w = Instance.new("WeldConstraint")
-		w.Part0, w.Part1, w.Parent = limb, p, p
-	end
-end
 
 -- Cao: nao e R6. As juntas tem o nome da peca que movem e InvocadosVisual as anima por codigo.
 local function hound()
 	local c = Instance.new("Model")
 	c.Name = "Cao"
 	local function mover(name, size, parent, at, pivot)
-		local p = part(name, size, BONE, Enum.Material.SmoothPlastic, c)
+		local p = part(name, size, Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, c)
 		p.Transparency, p.Anchored = 1, false
 		if parent then
 			p.CFrame = parent.CFrame * at * pivot:Inverse()
@@ -103,36 +79,12 @@ local function hound()
 	local head = mover("Head", Vector3.new(0.8, 0.7, 0.9), root, CFrame.new(0, 0.5, -1.45), CFrame.new(0, -0.1, 0.45))
 	mover("Mandibula", Vector3.new(0.4, 0.2, 0.9), head, CFrame.new(0, -0.28, -0.2), CFrame.new(0, 0, 0.45))
 	mover("Cauda", Vector3.new(0.2, 0.2, 1.4), root, CFrame.new(0, 0.4, 1.4), CFrame.new(0, 0, -0.7))
-	local list = {
-		{ "Head", Vector3.new(0.85, 0.7, 0.8), turned(0, 0.1, 0), BONE },
-		{ "Head", Vector3.new(0.5, 0.34, 0.75), turned(0, 0.02, -0.72), BONE },
-		{ "Head", Vector3.new(0.3, 0.14, 0.1), turned(0, 0.12, -1.1), PIT },
-		{ "Mandibula", Vector3.new(0.44, 0.14, 0.95), turned(0, 0, -0.1), BONE },
-		{ "HumanoidRootPart", Vector3.new(0.5, 0.5, 0.6), turned(0, 0.42, -1.3, 20, 0, 0), BONE },
-		{ "HumanoidRootPart", Vector3.new(1.1, 0.4, 0.5), turned(0, 0.15, -1.1), BONE },
-		{ "HumanoidRootPart", Vector3.new(0.95, 0.5, 0.6), turned(0, 0.15, 1.15), BONE },
-	}
 	for _, s in { -1, 1 } do
-		table.insert(list, { "Head", Vector3.new(0.08, 0.2, 0.26), turned(s * 0.42, 0.16, -0.16), PIT })
-		table.insert(list, { "Head", Vector3.new(0.1, 0.12, 0.14), turned(s * 0.44, 0.16, -0.18), SOUL, true })
 		for _, front in { true, false } do
-			local name = (if front then "Frente" else "Tras") .. (if s < 0 then "E" else "D")
-			mover(name, Vector3.new(0.3, 1.9, 0.4), root, CFrame.new(s * 0.52, 0, if front then -1.05 else 1.1), CFrame.new(0, 0.9, 0))
-			local bend = if front then -1 else 1
-			table.insert(list, { name, Vector3.new(0.3, 0.95, 0.34), turned(0, 0.5, 0, bend * 20, 0, 0), BONE })
-			table.insert(list, { name, Vector3.new(0.34, 0.3, 0.38), turned(0, 0.05, bend * -0.16), BONE })
-			table.insert(list, { name, Vector3.new(0.22, 0.9, 0.24), turned(0, -0.42, bend * -0.02, bend * -18, 0, 0), BONE })
-			table.insert(list, { name, Vector3.new(0.34, 0.2, 0.55), turned(0, -0.88, -0.05), BONE })
+			mover((if front then "Frente" else "Tras") .. (if s < 0 then "E" else "D"), Vector3.new(0.3, 1.9, 0.4), root, CFrame.new(s * 0.52, 0, if front then -1.05 else 1.1), CFrame.new(0, 0.9, 0))
 		end
 	end
-	for i = 1, 7 do
-		table.insert(list, { "HumanoidRootPart", Vector3.new(0.24, 0.3, 0.26), turned(0, 0.46, -1.35 + i * 0.37), BONE })
-		table.insert(list, { "HumanoidRootPart", Vector3.new(0.1, 0.24, 0.14), turned(0, 0.68, -1.35 + i * 0.37, -20, 0, 0), BONE })
-	end
-	for _, row in Trajes.Cao do
-		table.insert(list, row)
-	end
-	attach(c, list)
+	Trajes.vestir(c)
 	local humanoid = Instance.new("Humanoid")
 	humanoid.RigType, humanoid.HipHeight = Enum.HumanoidRigType.R15, 1.45
 	humanoid.RequiresNeck, humanoid.BreakJointsOnDeath = false, false
@@ -142,10 +94,9 @@ local function hound()
 	return c
 end
 
--- Invocados do necromante: o corpo R6 fica invisivel e os ossos vao soldados em cada membro.
--- thick engrossa os ossos. Cada osso: { membro, tamanho, posicao, cor, neon }.
-local function skeleton(name, thick, color, extra)
-	local c = blankR6(name, color, color)
+-- Invocados do necromante: o corpo R6 fica invisivel e os ossos (ModelosEsqueletos) vao soldados em cada membro.
+local function skeleton(name)
+	local c = blankR6(name, Color3.new(1, 1, 1), Color3.new(1, 1, 1))
 	for _, p in c:GetDescendants() do
 		if p:IsA("BasePart") then
 			p.Transparency = 1
@@ -154,70 +105,7 @@ local function skeleton(name, thick, color, extra)
 	local humanoid = c.Humanoid
 	humanoid.DisplayDistanceType, humanoid.HealthDisplayType = Enum.HumanoidDisplayDistanceType.None, Enum.HumanoidHealthDisplayType.AlwaysOff
 	c.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
-	local function v(x, y, z)
-		return Vector3.new(x * thick, y, z * thick)
-	end
-	local list = {
-		{ "Head", Vector3.new(1.05, 0.85, 1.05), turned(0, 0.08, 0), color },
-		{ "Head", Vector3.new(0.7, 0.2, 0.75), turned(0, -0.56, -0.12, -12, 0, 0), color }, -- mandibula caida
-		{ "Head", Vector3.new(0.56, 0.12, 0.06), turned(0, -0.38, -0.5), PIT },
-		{ "Head", Vector3.new(0.1, 0.16, 0.08), turned(0.18, -0.38, -0.53), color },
-		{ "Head", Vector3.new(0.1, 0.16, 0.08), turned(-0.1, -0.38, -0.53), color },
-		{ "Head", Vector3.new(0.05, 0.42, 0.06), turned(-0.3, 0.34, -0.52, 0, 0, 24), PIT }, -- rachadura
-		{ "Head", Vector3.new(0.3, 0.28, 0.08), turned(0.24, 0.05, -0.52), PIT },
-		{ "Head", Vector3.new(0.3, 0.28, 0.08), turned(-0.24, 0.05, -0.52), PIT },
-		{ "Head", Vector3.new(0.14, 0.14, 0.08), turned(0.24, 0.05, -0.55), SOUL, true },
-		{ "Head", Vector3.new(0.14, 0.14, 0.08), turned(-0.24, 0.05, -0.55), SOUL, true },
-		{ "Head", Vector3.new(0.12, 0.14, 0.06), turned(0, -0.18, -0.52), PIT },
-		{ "Torso", v(0.28, 2, 0.28), turned(0, 0, 0.15), color },
-		{ "Torso", Vector3.new(1.95, 0.22, 0.45 * thick), turned(0, 0.85, 0), color },
-		{ "Torso", Vector3.new(1.3, 0.34, 0.6 * thick), turned(0, -0.84, 0), color },
-		{ "Torso", Vector3.new(0.2, 1, 0.14), turned(0, 0.3, -0.42), color },
-	}
-	-- irregular, mas sempre igual para o mesmo esqueleto
-	local random = Random.new(#name * 31 + string.byte(name))
-	local function off(k)
-		return random:NextNumber(-k, k)
-	end
-	local worn = color:Lerp(RUST, 0.25)
-	for i, wide in { 1.5, 1.7, 1.55, 1.25 } do
-		local y = 0.86 - 0.3 * i
-		for _, s in { -1, 1 } do
-			local tint = if random:NextNumber() < 0.3 then worn else color
-			local h = 0.13 * thick
-			table.insert(list, { "Torso", Vector3.new(wide / 2, h, 0.14), turned(s * wide / 4, y + 0.1, 0.3, 0, 0, s * -8), tint })
-			table.insert(list, { "Torso", Vector3.new(0.14, h, 0.75), turned(s * wide / 2, y + 0.02, -0.05, 10, 0, 0), tint })
-			if not (s == 1 and i == 3) then -- falta a ponta de uma costela
-				table.insert(list, { "Torso", Vector3.new(wide / 2 - 0.14, h, 0.13), turned(s * (wide / 4 + 0.05), y - 0.07, -0.42, 0, 0, s * (9 + off(5))), tint })
-			end
-		end
-	end
-	table.insert(list, { "Torso", v(0.3, 0.3, 0.2), turned(0, 0.35, -0.02), SOUL, true })
-	for _, limb in { "Left Arm", "Right Arm", "Left Leg", "Right Leg" } do
-		local leg = string.find(limb, "Leg") ~= nil
-		-- pontas largas, meio fino e um vao com luz de alma na junta
-		table.insert(list, { limb, v(0.5, 0.26, 0.48), turned(0, 0.84, 0, 0, 20 + off(15), 0), color })
-		table.insert(list, { limb, v(0.23, 0.6, 0.23), turned(0, 0.5, 0, off(5), 0, off(5)), color })
-		table.insert(list, { limb, v(0.26, 0.05, 0.25), turned(0, 0.5 + off(0.15), 0, 0, 0, off(20)), PIT })
-		table.insert(list, { limb, v(0.42, 0.17, 0.4), turned(off(0.03), 0.2, 0, 0, off(20), 0), color })
-		table.insert(list, { limb, v(0.2, 0.14, 0.2), turned(0, 0.07, 0), SOUL, true })
-		table.insert(list, { limb, v(0.4, 0.15, 0.38), turned(off(0.03), -0.06, 0, 0, off(20), 0), worn })
-		table.insert(list, { limb, v(0.14, 0.58, 0.16), turned(0.11 * thick, -0.4, 0, 0, 0, 3), color })
-		table.insert(list, { limb, v(0.11, 0.58, 0.12), turned(-0.11 * thick, -0.4, 0, 0, 0, -4), worn })
-		table.insert(list, { limb, v(0.38, 0.14, 0.34), turned(0, -0.72, 0), color })
-		if leg then
-			table.insert(list, { limb, v(0.46, 0.2, 0.8), turned(0, -0.9, -0.15), color })
-		else
-			table.insert(list, { limb, v(0.42, 0.14, 0.38), turned(0, -0.84, 0), color })
-			for k = -1, 1 do
-				table.insert(list, { limb, v(0.1, 0.24, 0.12), turned(k * 0.15 * thick, -0.96, -0.1 * thick, 18, 0, 0), color })
-			end
-		end
-	end
-	for _, row in extra do
-		table.insert(list, row)
-	end
-	attach(c, list)
+	Trajes.vestir(c)
 	return c
 end
 
@@ -228,71 +116,14 @@ local function buildMinions()
 	end
 	local folder = Instance.new("Folder")
 	folder.Name = "InvocadosModelos"
-	skeleton("Guerreiro", 1, BONE, {
-		-- espada cega, maior que ele
-		{ "Right Arm", Vector3.new(0.22, 0.22, 1.1), turned(0, -0.9, 0.1), PIT, false, "Espada" },
-		{ "Right Arm", Vector3.new(0.3, 1.5, 0.24), turned(0, -0.9, -0.55, 6, 0, 0), RUST, false, "Espada" },
-		{ "Right Arm", Vector3.new(0.14, 0.78, 1.7), turned(0, -0.9, -1.5), RUST, false, "Espada" },
-		{ "Right Arm", Vector3.new(0.14, 0.62, 1.1), turned(0, -0.98, -2.85), RUST, false, "Espada" },
-		{ "Right Arm", Vector3.new(0.14, 0.78, 1.2), turned(0, -0.9, -3.95), RUST, false, "Espada" },
-		{ "Right Arm", Vector3.new(0.12, 0.5, 0.5), turned(0, -1, -4.7, 20, 0, 0), RUST, false, "Espada" },
-		{ "Right Arm", Vector3.new(0.17, 0.14, 3.9), turned(0, -0.9, -2.7), PIT, false, "Espada" },
-		-- um ombro alto e meio elmo
-		{ "Left Arm", Vector3.new(1.25, 0.34, 1.2), turned(-0.1, 1.12, 0, 0, 0, 14), RUST },
-		{ "Left Arm", Vector3.new(1, 0.3, 1.05), turned(-0.3, 0.82, 0, 0, 0, 22), RUST:Lerp(PIT, 0.35) },
-		{ "Left Arm", Vector3.new(0.2, 0.6, 0.2), turned(-0.2, 1.5, 0, 0, 0, 16), BONE },
-		{ "Head", Vector3.new(0.7, 0.34, 1.18), turned(0.26, 0.46, 0, 0, 0, -5), RUST },
-		{ "Head", Vector3.new(0.14, 0.6, 1.1), turned(0.56, 0.16, 0.02), RUST },
-	}).Parent = folder
-	skeleton("Arqueiro", 0.9, BONE, Trajes.Arqueiro).Parent = folder
-	local dark = Color3.fromRGB(188, 182, 168)
-	local brute = skeleton("Colosso", 1.75, dark, {
-		{ "Head", Vector3.new(0.3, 0.3, 0.7), turned(0.62, 0.45, -0.1, 0, -50, 0), PIT },
-		{ "Head", Vector3.new(0.3, 0.3, 0.7), turned(-0.62, 0.45, -0.1, 0, 50, 0), PIT },
-		{ "Head", Vector3.new(0.2, 0.7, 0.2), turned(0.92, 0.8, -0.3, 0, 0, -12), PIT },
-		{ "Head", Vector3.new(0.2, 0.7, 0.2), turned(-0.92, 0.8, -0.3, 0, 0, 12), PIT },
-		{ "Torso", Vector3.new(0.9, 0.9, 0.6), turned(0, 0.25, -0.05, 0, 0, 45), SOUL, true }, -- o nucleo de alma
-		{ "Torso", Vector3.new(2.5, 0.5, 1), turned(0, 1, 0.2), dark }, -- corcunda
-		{ "Torso", Vector3.new(0.3, 1.1, 0.4), turned(0, 1.5, 0.75, 35, 0, 0), BONE },
-		{ "Torso", Vector3.new(0.3, 1, 0.4), turned(0, 0.75, 0.95, 60, 0, 0), BONE },
-		{ "Torso", Vector3.new(0.26, 0.8, 0.34), turned(0, 0.05, 0.9, 70, 0, 0), BONE },
-	})
-	local more = {}
-	for _, s in { -1, 1 } do
-		-- bracos compridos, para andar apoiado nos punhos
-		local arm = if s < 0 then "Left Arm" else "Right Arm"
-		table.insert(more, { arm, Vector3.new(0.42, 1.1, 0.42), turned(s * 0.16, -1.35, 0, 0, 0, s * 3), dark })
-		table.insert(more, { arm, Vector3.new(0.3, 1.1, 0.32), turned(s * -0.22, -1.35, 0, 0, 0, s * -3), BONE })
-		table.insert(more, { arm, Vector3.new(0.5, 0.2, 0.5), turned(0, -1.9, 0), SOUL, true })
-		table.insert(more, { arm, Vector3.new(1.15, 0.75, 1.1), turned(0, -2.25, 0), dark })
-		for k = -1, 1 do
-			table.insert(more, { arm, Vector3.new(0.3, 0.42, 0.35), turned(k * 0.37, -2.35, -0.6), BONE })
+	for _, name in { "Guerreiro", "Arqueiro", "Escudeiro", "Explosivo", "Colosso" } do
+		local c = skeleton(name)
+		if name == "Colosso" then
+			c:ScaleTo(1.7)
 		end
+		c.Parent = folder
 	end
-	-- cranios de outros esqueletos presos no corpo
-	for _, row in { { "Left Arm", turned(-0.35, 0.95, 0, 0, 35, 10) }, { "Right Arm", turned(0.35, 0.95, -0.1, 0, -30, -12) }, { "Torso", turned(0.55, -0.5, -0.5, 0, -15, 20) }, { "Left Leg", turned(-0.25, 0.4, -0.35, 0, 20, -10) } } do
-		local at = row[2]
-		table.insert(more, { row[1], Vector3.new(0.85, 0.72, 0.85), at, BONE })
-		table.insert(more, { row[1], Vector3.new(0.55, 0.26, 0.6), at * CFrame.new(0, -0.46, -0.1), BONE })
-		for _, s in { -1, 1 } do
-			table.insert(more, { row[1], Vector3.new(0.22, 0.24, 0.08), at * CFrame.new(s * 0.2, 0, -0.42), PIT })
-			table.insert(more, { row[1], Vector3.new(0.1, 0.1, 0.08), at * CFrame.new(s * 0.2, 0, -0.45), SOUL, true })
-		end
-	end
-	attach(brute, more)
-	skeleton("Escudeiro", 1.3, BONE, Trajes.Escudeiro).Parent = folder
-	-- sem bracos, com as costelas inchadas de luz
-	local bomb = skeleton("Explosivo", 1, BONE:Lerp(PIT, 0.25), Trajes.Explosivo)
-	for _, p in bomb:GetChildren() do
-		local w = p:FindFirstChildOfClass("WeldConstraint")
-		if w and string.find(w.Part0.Name, "Arm") then
-			p:Destroy()
-		end
-	end
-	bomb.Parent = folder
 	hound().Parent = folder
-	brute:ScaleTo(1.7)
-	brute.Parent = folder
 	folder.Parent = ReplicatedStorage
 end
 
@@ -1760,9 +1591,10 @@ function M.definicoes()
 	}
 	d.EscudoGolpe = react({
 		{ 0, V(-6, 8, 0), ZERO, ZERO, V(74, 0, -12), V(20, 0, 14), BASE_L, BASE_R },
-		{ 0.14, V(4, 42, 0), V(0, -0.15, 0), V(0, -20, 0), V(70, 0, 4), V(44, 0, 20), V(-22, 0, 0), V(24, 0, 0) },
-		{ 0.23, V(-24, -24, 0), V(0, -0.2, 0), ZERO, V(104, 0, -4), V(-40, 0, 26), V(42, 0, 0), V(-42, 0, 0) },
-		{ 0.38, V(-22, -22, 0), V(0, -0.2, 0), ZERO, V(100, 0, -4), V(-34, 0, 24), V(38, 0, 0), V(-38, 0, 0) },
+		-- abre a porta, com o corpo atras, e da com ela na cara
+		{ 0.13, V(2, 54, 4), V(0, -0.25, 0.15), V(0, -44, 0), V(74, 0, 44), V(44, 0, 20), V(-26, 0, 0), V(28, 0, 0) },
+		{ 0.23, V(-28, -34, -4), V(0, -0.25, -0.5), V(14, 24, 0), V(108, 0, -16), V(-50, 0, 30), V(48, 0, 0), V(-46, 0, 0) },
+		{ 0.4, V(-25, -30, -3), V(0, -0.25, -0.45), V(12, 22, 0), V(103, 0, -14), V(-42, 0, 27), V(44, 0, 0), V(-43, 0, 0) },
 		{ 0.66, V(-6, 8, 0), ZERO, ZERO, V(74, 0, -12), V(20, 0, 14), BASE_L, BASE_R },
 	})
 	d.EscudoGolpe.priority = Enum.AnimationPriority.Action2
@@ -1776,7 +1608,7 @@ function M.definicoes()
 	d.CajadoGolpe1, d.CajadoGolpe2, d.CajadoGolpe3 = action(CAJADO_1, 0.15, 0.3), action(CAJADO_2, 0.15, 0.3), action(CAJADO_3, 0.25, 0.45)
 	d.Perfurar, d.Terremoto, d.Meteoro = action(PERFURAR), action(TERREMOTO), action(METEORO)
 	d.Invocar, d.Colosso, d.Almas = action(INVOCAR), action(slower(INVOCAR, 1.25, 0)), action(slower(METEORO, 0.6, 0))
-	-- o esqueleto sai do chao com os bracos para cima; o arqueiro puxa a corda e solta
+	-- o esqueleto sai do chao com os bracos para cima
 	d.InvocadoSurgir = react({
 		{ 0, V(-30, 0, 0), ZERO, V(-20, 0, 0), V(165, 0, 14), V(165, 0, 14), BASE_L, BASE_R },
 		{ 0.45, V(-24, 12, 4), ZERO, V(20, 14, 0), V(140, 0, 30), V(95, 0, 34), BASE_L, BASE_R },
@@ -1821,6 +1653,75 @@ function M.definicoes()
 	d.GuerreiroAndar = limp
 	d.PorteArrasto = carry(V(0.45, -0.6, -0.66), V(0.3, -1, 0.5)) -- a ponta encosta no chao, atras
 	d.GuerreiroGolpe1, d.GuerreiroGolpe2 = action(slower(G1, 1.7, 16)), action(slower(G2, 1.7, 16))
+	-- altera a pose pronta de outra animacao: fn(pose, tempo)
+	local function over(def, change)
+		local copy = table.clone(def)
+		copy.fn = function(t)
+			local P = def.fn(t)
+			change(P, t)
+			return P
+		end
+		return copy
+	end
+	local function snap(x) -- anda aos trancos: para, pula, para
+		local whole = math.floor(x)
+		return whole + math.clamp((x - whole - 0.35) / 0.3, 0, 1)
+	end
+	-- Arqueiro: ave quebrada. Passos longos e altos, a cabeca vai aos trancos
+	d.ArqueiroParado = over(d.ParadoLivre, function(P, t)
+		local beat = math.sin(snap(t) * TAU / 3) -- 6 s = 6 trancos
+		P.torso = ori(-20, 14, -6) * P.torso
+		P.head = ori(16, 34 * beat, 24 * math.sin(snap(t) * TAU / 6 * 2 + 1)) * P.head
+		P.ra = ori(0, 0, 6) * ori(-16, 0, 0) * P.ra
+		P.rl = ori(14, 0, 0) * P.rl
+	end)
+	d.ArqueiroAndar = over(variant(WALK, { livre = true, cycle = 0.8, amp = 52, lift = 0.62, lean = -20, twist = 4, armL = 12, armBase = -16 }), function(P, t)
+		local c, jerk = math.cos(TAU * t / 0.8), snap(2 * t / 0.8) % 1
+		P.torso *= ori(0, 0, 11 * c)
+		P.head *= ori(18 - 22 * jerk, 0, -14 * c)
+	end)
+	-- tira uma costela do peito, poe na corda, puxa e solta em 0.42
+	d.ArqueiroTiro = react({
+		{ 0, V(-16, 6, 0), ZERO, V(12, 0, 0), V(40, 0, 6), V(30, 0, 4), BASE_L, BASE_R },
+		{ 0.09, V(-26, 10, 0), ZERO, V(-20, 0, 0), V(64, 0, 4), V(58, 0, -34), BASE_L, BASE_R },
+		{ 0.15, V(-4, -4, 0), ZERO, V(10, 0, 0), V(84, 0, 2), V(74, 0, 8), V(16, 0, 0), V(-18, -20, 0) },
+		{ 0.24, V(0, -30, 4), ZERO, V(0, 30, 8), V(92, 0, 2), V(86, 0, 2), V(24, 0, 0), V(-26, -20, 0) },
+		{ 0.38, V(6, -46, 6), V(0, -0.1, 0.1), V(0, 46, 12), V(93, 0, 4), V(-42, 0, 52), V(30, 0, 0), V(-32, -20, 0) },
+		{ 0.45, V(-10, -30, -4), V(0, -0.1, 0), V(6, 30, 0), V(98, 0, 2), V(-86, 0, 62), V(30, 0, 0), V(-32, -20, 0) },
+		{ 0.62, V(-12, -22, -2), ZERO, V(4, 22, 0), V(90, 0, 3), V(-60, 0, 44), V(24, 0, 0), V(-26, -20, 0) },
+		{ 0.9, V(-16, 6, 0), ZERO, V(12, 0, 0), V(8, 0, 12), V(8, 0, 12), BASE_L, BASE_R },
+	})
+	-- Escudeiro: encolhido atras da porta, passinhos curtos
+	d.EscudeiroParado = over(d.ParadoLivre, function(P, t)
+		P.torso = ori(-16, 12, 0) * P.torso
+		P.head = ori(10 + 5 * math.sin(TAU * t / 3), -12, 0) * P.head
+		P.ll, P.rl = ori(24, 0, 0) * P.ll, ori(-22, 0, 0) * P.rl
+	end)
+	d.EscudeiroAndar = over(variant(WALK, { livre = true, cycle = 0.44, amp = 19, lift = 0.14, lean = -18, twist = 4, armL = 12 }), function(P, t)
+		local c = math.cos(TAU * t / 0.44)
+		P.torso *= ori(0, 0, 6 * c)
+		P.head *= ori(8, 0, -6 * c)
+	end)
+	-- Explosivo: o peito pesa demais; corre com o corpo para tras e quase cai a cada passo
+	d.ExplosivoParado = over(d.ParadoLivre, function(P, t)
+		local shake = math.noise(t * 9, 2.5) * 5 * math.sin(math.pi * t / 6)
+		P.torso = ori(12 + shake, 0, 7 * math.sin(TAU * t / 3) + shake) * P.torso
+		P.head = ori(-14, 0, -10 * math.sin(TAU * t / 3)) * P.head
+	end)
+	d.ExplosivoAndar = over(variant(WALK, { livre = true, cycle = 0.5, amp = 46, lift = 0.5, lean = 20, twist = 20 }), function(P, t)
+		local a = TAU * t / 0.5
+		P.torso *= ori(6 * math.sin(2 * a), 0, 15 * math.cos(a))
+		P.head *= ori(-16 + 14 * math.sin(2 * a + 1), 0, -24 * math.cos(a - 0.6))
+	end)
+	-- tropeca, se fecha em volta da alma e estoura em 0.5
+	d.ExplosivoGolpe = react({
+		{ 0, V(14, 0, 0), ZERO, V(-10, 0, 0), V(0, 0, 10), V(0, 0, 10), BASE_L, BASE_R },
+		{ 0.12, V(-50, 16, 12), V(0, -0.35, -0.3), V(40, 0, 20), V(0, 0, 10), V(0, 0, 10), V(56, 0, 0), V(-60, 0, 0) },
+		{ 0.3, V(-70, 0, 0), V(0, -0.9, 0), V(-40, 0, 0), V(0, 0, 10), V(0, 0, 10), V(72, 0, -8), V(58, 0, 8) },
+		{ 0.42, V(-76, 0, 0), V(0, -1, 0), V(-46, 0, 0), V(0, 0, 10), V(0, 0, 10), V(76, 0, -8), V(62, 0, 8) },
+		{ 0.52, V(38, 0, 0), V(0, 0.5, 0), V(50, 0, 0), V(0, 0, 10), V(0, 0, 10), V(-24, 0, -30), V(-34, 0, 30) },
+		{ 0.7, V(44, 0, 0), V(0, 0.6, 0), V(54, 0, 0), V(0, 0, 10), V(0, 0, 10), V(-28, 0, -34), V(-38, 0, 34) },
+	})
 	-- Colosso: apoiado nos punhos, como gorila
 	local function knuckles(P, left, right, open)
 		P.la, P.ra = ori(0, 0, -open) * ori(left, 0, 0), ori(0, 0, open) * ori(right, 0, 0)
@@ -1868,14 +1769,7 @@ function M.definicoes()
 			return knuckles({ torso = CFrame.identity, head = CFrame.identity, ll = CFrame.identity, rl = CFrame.identity }, 176, 176, 6)
 		end,
 	}
-	d.InvocadoTiro = react({
-		{ 0, V(-4, 0, 0), ZERO, ZERO, V(60, 0, 6), V(50, 0, 10), BASE_L, BASE_R },
-		{ 0.16, V(0, -14, 0), ZERO, V(0, 14, 0), V(90, 0, 0), V(84, 0, 2), V(20, 0, 0), V(-22, -20, 0) },
-		{ 0.4, V(4, -24, 0), ZERO, V(0, 24, 0), V(92, 0, 2), V(-48, 0, 34), V(24, 0, 0), V(-28, -20, 0) },
-		{ 0.46, V(-6, -16, 0), ZERO, V(0, 16, 0), V(96, 0, 2), V(-70, 0, 46), V(26, 0, 0), V(-28, -20, 0) },
-		{ 0.8, V(-4, 0, 0), ZERO, ZERO, V(8, 0, 12), V(8, 0, 12), BASE_L, BASE_R },
-	})
-	local casts = { Perfurar = true, Helice = true, Cravar = true, FalcaoAbre = true, MilAgulhas = true, QuedaDoFalcao = true, Terremoto = true, CruzRubra = true, RodaDeFacas = true, Alfinetar = true, DancaDasSombras = true, SombrasAbre = true, SeteSombras = true, SacarAdagas = true, GuardarAdagas = true, Arranque = true, Mordaca = true, Moinho = true, MontanhaAbre = true, JuizoDaMontanha = true, Meteoro = true, Invocar = true, Colosso = true, Almas = true, Orbita = true, SemPeso = true, Constelacao = true, FimDoCeu = true, CeuAbre = true, MaosDaCova = true, CortejoAbre = true, Cortejo = true, ColossoCrava = true, ColossoGolpe = true }
+	local casts = { Perfurar = true, Helice = true, Cravar = true, FalcaoAbre = true, MilAgulhas = true, QuedaDoFalcao = true, Terremoto = true, CruzRubra = true, RodaDeFacas = true, Alfinetar = true, DancaDasSombras = true, SombrasAbre = true, SeteSombras = true, SacarAdagas = true, GuardarAdagas = true, Arranque = true, Mordaca = true, Moinho = true, MontanhaAbre = true, JuizoDaMontanha = true, Meteoro = true, Invocar = true, Colosso = true, Almas = true, Orbita = true, SemPeso = true, Constelacao = true, FimDoCeu = true, CeuAbre = true, MaosDaCova = true, CortejoAbre = true, Cortejo = true, ColossoCrava = true, ColossoGolpe = true, ArqueiroTiro = true, ExplosivoGolpe = true }
 	for name in d do
 		if string.match(name, "^%a+Golpe%d$") or casts[name] then
 			d[name].priority = Enum.AnimationPriority.Action2 -- acima do Porte
