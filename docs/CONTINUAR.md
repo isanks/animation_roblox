@@ -40,8 +40,9 @@ Refazer o visual por referência. Prontos: as oito armas, os planetas das skills
 
 A seguir:
 
-1. andar e correr sem arma;
-2. dungeons: o primeiro andar é um castelo com cavaleiros, armadilhas, chefe e recompensa. Depois isso vai para o jogo publicado.
+Andar e correr de mãos livres já são próprios (`freeGait` no gerador): os dois braços balançam, o corpo vira para onde anda e deita na curva. Com a arma na mão, o corpo mira pela câmera.
+
+1. dungeons: o primeiro andar é um castelo com cavaleiros, armadilhas, chefe e recompensa. Depois isso vai para o jogo publicado.
 
 Cada arma tem a sua cor de efeito: espada roxo-azulado, lança ciano, machado dourado, cajado rubi, Astral azul e ouro, necromante verde, adagas brasa.
 
@@ -78,7 +79,7 @@ Recomendação: fechar os esqueletos e então fazer as skills acertarem outros j
 - A cena da final só acontece se a abertura acertar, e precisa fazer sentido com o que houve antes (por exemplo, o alvo já no ar).
 - Golpes comuns não arremessam o boneco; isso é papel das skills.
 - Não mexer em rostos: vêm da skin do jogador.
-- Barra de skills simples. Mesmo andar e correr com ou sem arma.
+- Barra de skills simples. Andar e correr próprios com a arma guardada.
 - Mira automática só no cajado e no necromante.
 - Vídeos servem de referência de ritmo e estilo; nada é copiado.
 

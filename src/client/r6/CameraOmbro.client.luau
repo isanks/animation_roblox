@@ -1,5 +1,5 @@
 --!strict
--- Camera sobre o ombro: mouse travado, corpo virado para a mira, balanco com os passos,
+-- Camera sobre o ombro: mouse travado, corpo virado para a mira (com a arma guardada, para onde anda), balanco com os passos,
 -- inclinacao ao andar de lado e campo de visao maior ao correr e no dash.
 -- Destino: StarterPlayer.StarterCharacterScripts. Alt esquerdo solta/prende o mouse.
 
@@ -28,6 +28,8 @@ local FRAMINGS: { [string]: Framing } = {
 }
 local NO_FRAMING: Framing = { carga = 0, lugar = Vector3.zero, giro = 0, inclina = 0 } -- skill com cena propria
 local SIDE_TILT = math.rad(3)
+local TURN_RATE = 11 -- quao rapido o corpo vira para onde anda, de maos livres
+local BANK, BANK_MAX = 0.02, math.rad(11) -- o corpo deita na curva
 local STEP_NAME = "CameraOmbro"
 
 local character = script.Parent :: Model
@@ -40,6 +42,7 @@ local freeAction = context:WaitForChild("SoltarMouse") :: InputAction
 
 local _, startYaw = root.CFrame:ToOrientation()
 local yaw, pitch = startYaw, math.rad(-20)
+local body, bank = startYaw, 0 -- para onde o corpo olha e quanto deita
 local focus = root.Position
 local fov, tilt, bob, kick = FOV_WALK, 0, 0, 0
 local cinema = 0
@@ -91,7 +94,21 @@ local function step(dt: number)
 		pitch += stick.Y * STICK_SPEED * dt
 	end
 	pitch = math.clamp(pitch, PITCH_MIN, PITCH_MAX)
-	align.CFrame = CFrame.Angles(0, yaw, 0)
+	character:SetAttribute("Rumo", yaw)
+	local turn = 0
+	if character:GetAttribute("MaosLivres") and not watching then
+		local move = humanoid.MoveDirection
+		if move.Magnitude > 0.1 then
+			local gap = (math.atan2(-move.X, -move.Z) - body + math.pi) % (2 * math.pi) - math.pi
+			turn = gap * (1 - math.exp(-TURN_RATE * dt))
+			body += turn
+		end
+	else
+		body = yaw
+	end
+	local speed = (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
+	bank = approach(bank, math.clamp(turn / math.max(dt, 0.001) * speed * BANK, -BANK_MAX, BANK_MAX), 9, dt)
+	align.CFrame = CFrame.Angles(0, body, 0) * CFrame.Angles(0, 0, bank)
 
 	-- segue com um leve atraso
 	focus = focus:Lerp(root.Position, 1 - math.exp(-16 * dt))

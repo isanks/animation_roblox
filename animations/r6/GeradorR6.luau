@@ -466,8 +466,8 @@ local function gait(o)
 	end
 end
 
-local function gaitDef(o)
-	local fn = gait(o)
+local function gaitDef(o, fn)
+	fn = fn or gait(o)
 	-- velocidade em que o pe de apoio nao desliza
 	local dir = ori(0, o.legYaw or 0, 0) * V(0, 0, -1)
 	local function foot(t)
@@ -503,6 +503,85 @@ end
 
 local WALK = { cycle = 0.6, amp = 34, duty = 0.5, lift = 0.28, lean = -7, twist = 9, armL = 34, sword = SIDE_SWORD }
 local RUN = { cycle = 0.7, kick = true, amp = 42, duty = 0.24, lift = 0, lean = -28, twist = 13, armL = 70, armBase = -14, armOut = 20, armFlare = 22, swordSwing = 4, sword = RUN_SWORD, air = 0.4 }
+
+---------------------------------------------------------------- andar e correr de maos livres
+
+-- Curva suave por chaves { u, valor }, com inclinacao dada nas pontas.
+local function curve(keys, u, first, last)
+	local n, i = #keys, 1
+	while i < n - 1 and keys[i + 1][1] < u do
+		i += 1
+	end
+	local function slope(k)
+		if k == 1 then
+			return first
+		elseif k == n then
+			return last
+		end
+		return (keys[k + 1][2] - keys[k - 1][2]) / (keys[k + 1][1] - keys[k - 1][1])
+	end
+	local a, b = keys[i], keys[i + 1]
+	local h = b[1] - a[1]
+	local s = (u - a[1]) / h
+	local s2, s3 = s * s, s * s * s
+	return a[2] * (2 * s3 - 3 * s2 + 1) + slope(i) * h * (s3 - 2 * s2 + s) + b[2] * (3 * s2 - 2 * s3) + slope(i + 1) * h * (s3 - s2)
+end
+
+-- o: cycle, duty, front e back (angulo do pe ao tocar e ao sair do chao), chute e joelho (sobra do balanco atras e na frente),
+-- sobe (quanto a perna recolhe ao passar), cede (o corpo afunda no apoio), lean, twist, roll, peso (desvio para o pe de apoio),
+-- braco e bracoBase (balanco), cruza (mao entra na frente do peito), abre, torsoYaw, legYaw, headYaw, air
+local function freeGait(o)
+	local swingTime = 1 - o.duty
+	local rate = -(o.front + o.back) / o.duty * swingTime -- a perna sai do chao na mesma velocidade em que vinha
+	local function step(ph)
+		ph %= 1
+		if ph < o.duty then
+			local u = ph / o.duty
+			local a, b = math.sin(math.rad(o.front)), -math.sin(math.rad(o.back))
+			return math.deg(math.asin(a + (b - a) * u)), o.cede * math.sin(math.pi * u)
+		end
+		local u = (ph - o.duty) / swingTime
+		local pitch = curve({ { 0, -o.back }, { 0.2, -o.back - o.chute }, { 0.52, 4 }, { 0.8, o.front + o.joelho }, { 1, o.front } }, u, rate * 0.5, rate * 0.35)
+		local lift = curve({ { 0, 0 }, { 0.22, o.sobe * 0.55 }, { 0.5, o.sobe }, { 0.8, o.sobe * 0.4 }, { 1, 0 } }, u, o.sobe * 2, -o.sobe)
+		return pitch, math.max(0, lift)
+	end
+	local legs = ori(0, o.legYaw or 0, 0)
+	return function(t)
+		local p = t / o.cycle
+		local lp, ll = step(p)
+		local rp, rl = step(p + 0.5)
+		local arms = math.cos(TAU * (p - 0.04)) -- positivo: braco direito na frente, junto da perna esquerda
+		local support = math.cos(TAU * (p - o.duty / 2)) -- positivo: peso na perna esquerda
+		local dip = math.cos(2 * TAU * (p - o.duty / 2)) -- afunda no meio de cada apoio
+		local lean = legs * ori(o.lean - 2 * dip, 0, 0) * legs:Inverse()
+		local function arm(side, swing)
+			return ori(0, side * o.cruza, side * (o.abre + 4 * math.max(0, -swing))) * ori(o.bracoBase + o.braco * swing + 3 * dip, 0, 0)
+		end
+		local right = arm(1, arms)
+		return {
+			torso = CFrame.new(legs * V(-o.peso * support, 0, 0)) * lean * ori(0, (o.torsoYaw or 0) + o.twist * arms, o.roll * support),
+			head = lean:Lerp(CFrame.identity, 0.75) * ori(1.5 * dip, (o.headYaw or 0) + o.twist * 0.15 * arms, 0),
+			la = arm(-1, -arms),
+			ra = right,
+			blade = right * V(0, 0, -1),
+			ll = legs * ori(lp, 0, 0),
+			rl = legs * ori(rp, 0, 0),
+			liftL = V(0, ll, 0),
+			liftR = V(0, rl, 0),
+		}
+	end
+end
+
+local FREE_WALK = { cycle = 0.68, duty = 0.44, front = 36, back = 42, chute = 5, joelho = 7, sobe = 0.3, cede = 0.04, lean = -5, twist = 9, roll = 2.5, peso = 0.07, braco = 34, bracoBase = 7, cruza = 12, abre = 5 }
+local FREE_RUN = { cycle = 0.6, duty = 0.23, front = 30, back = 48, chute = 22, joelho = 30, sobe = 0.75, cede = 0.16, lean = -17, twist = 17, roll = 4, peso = 0.05, braco = 72, bracoBase = 20, cruza = 24, abre = 9, air = 0.42 }
+
+local function freeVariant(base, extra)
+	local o = table.clone(base)
+	for k, v in extra do
+		o[k] = v
+	end
+	return gaitDef(o, freeGait(o))
+end
 
 ---------------------------------------------------------------- golpes e dash
 
@@ -1536,6 +1615,13 @@ function M.definicoes()
 	d.Correr = variant(RUN, {})
 	d.CorrerEsq = variant(RUN, { torsoYaw = 55, legYaw = 84, amp = 38, lean = -24, headYaw = 12, twist = 9 })
 	d.CorrerDir = variant(RUN, { torsoYaw = -55, legYaw = -84, amp = 38, lean = -24, headYaw = -12, twist = 9 })
+	-- com a arma guardada, os dois bracos balancam
+	d.AndarLivre = freeVariant(FREE_WALK, {})
+	d.AndarLivreEsq = freeVariant(FREE_WALK, { torsoYaw = 40, legYaw = 80, braco = 24, headYaw = 6 })
+	d.AndarLivreDir = freeVariant(FREE_WALK, { torsoYaw = -40, legYaw = -80, braco = 24, headYaw = -6 })
+	d.CorrerLivre = freeVariant(FREE_RUN, {})
+	d.CorrerLivreEsq = freeVariant(FREE_RUN, { torsoYaw = 55, legYaw = 84, twist = 11, headYaw = 12 })
+	d.CorrerLivreDir = freeVariant(FREE_RUN, { torsoYaw = -55, legYaw = -84, twist = 11, headYaw = -12 })
 	d.Sacar, d.Guardar = reach(LOOSE, REST), reach(REST, LOOSE)
 	-- frente: 1 lanca a perna esquerda com a espada a frente; 2 lanca a direita com a espada atras
 	d.DashFrente = stride("ll", 8, {

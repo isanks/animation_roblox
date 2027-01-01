@@ -63,14 +63,14 @@ local function loadGait(name: string): Gait
 	return gait
 end
 
--- a pose parada muda com a espada guardada; andar e correr sao os mesmos
+-- com a arma guardada, parado, andar e correr sao outros: os dois bracos ficam livres
 type Stance = { idle: AnimationTrack, air: AnimationTrack, walk: Gait, run: Gait }
-local walk, run = loadGait("Andar"), loadGait("Correr")
 local function loadStance(suffix: string): Stance
-	return { idle = load("Parado" .. suffix), air = load("Ar" .. suffix), walk = walk, run = run }
+	return { idle = load("Parado" .. suffix), air = load("Ar" .. suffix), walk = loadGait("Andar" .. suffix), run = loadGait("Correr" .. suffix) }
 end
 local armed, unarmed = loadStance(""), loadStance("Livre")
 local stance = unarmed -- o personagem nasce com a espada nas costas
+character:SetAttribute("MaosLivres", true) -- a camera vira o corpo para onde ele anda
 local draws: { [string]: { AnimationTrack } } = { [""] = { load("Sacar"), load("Guardar") } } -- sacar e guardar; as adagas tem as proprias
 local dashes = { Frente = load("DashFrente"), Frente2 = load("DashFrente2"), Tras = load("DashTras"), Esq = load("DashEsq"), Dir = load("DashDir") }
 local weapon = Armas.Espada -- a arma atual
@@ -157,7 +157,7 @@ local function updateGait(dt: number)
 	setGait(gait)
 
 	local forward, right = -v.Z / speed, v.X / speed
-	local sign = if forward < -0.2 then -1 else 1
+	local sign = if forward < -0.2 and stance == armed then -1 else 1 -- de maos livres o corpo esta so virando
 	right *= sign
 	local target = { math.abs(forward), math.max(0, -right), math.max(0, right) }
 	local total = target[1] + target[2] + target[3]
@@ -228,6 +228,11 @@ local function setDrawn(drawn: boolean, fast: boolean?)
 	stance.idle:Stop(0.25)
 	stance.air:Stop(0.15)
 	stance = new
+	character:SetAttribute("MaosLivres", not drawn)
+	local aim = character:GetAttribute("Rumo") :: number?
+	if drawn and aim and not Cena.ativa() then
+		root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, aim, 0) -- o golpe sai para a mira, nao para onde andava
+	end
 	new.idle:Play(0.25)
 	drawToken += 1
 	local token = drawToken
