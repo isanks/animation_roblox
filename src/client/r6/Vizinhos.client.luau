@@ -10,10 +10,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local VFX = ReplicatedStorage:WaitForChild("VFX")
 local Efeitos = require(VFX:WaitForChild("Efeitos") :: ModuleScript) :: any
 local Habilidades = require(VFX:WaitForChild("Habilidades") :: ModuleScript) :: any
+local Ataques = require(VFX:WaitForChild("EfeitosArmas") :: ModuleScript) :: any
+local Armas = require(ReplicatedStorage:WaitForChild("Armas") :: ModuleScript) :: any
 local Sons = require(ReplicatedStorage:WaitForChild("Sons") :: ModuleScript) :: any
 local remote = ReplicatedStorage:WaitForChild("Combate"):WaitForChild("Efeito") :: RemoteEvent
 
-local COMBO_SIZE, DASH_TIME = 4, 0.3
+local DASH_TIME = 0.3
 local SHAKE_NEAR, SHAKE_FAR = 12, 70 -- a camera de quem esta perto tambem treme, cada vez menos com a distancia
 
 -- por personagem: o que interromper se ele morrer ou sair
@@ -61,9 +63,10 @@ local function tremble(from: BasePart, amount: number)
 end
 
 local HANDLERS: { [string]: (Model, BasePart, any, any) -> () } = {
-	golpe = function(_, root, index)
-		Efeitos.corte(root, index)
-		Sons.tocar(if index == COMBO_SIZE then "corteForte" else "corte", root)
+	golpe = function(character, root, index)
+		local blow = Armas[character:GetAttribute("Arma") or "Espada"].golpes[index]
+		Ataques.golpe(root, blow.visual)
+		Sons.tocar(blow.som, root)
 	end,
 	dash = function(character, root, direction)
 		local trails = Efeitos.rastros(character)

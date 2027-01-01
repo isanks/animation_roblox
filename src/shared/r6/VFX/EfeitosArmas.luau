@@ -1,0 +1,311 @@
+--!strict
+-- VFX da lanca, do machado e dos cajados: estocada, orbe, pancada no chao e as skills Perfurar, Terremoto e Meteoro.
+-- Armas.golpe(root, visual) escolhe o efeito de um golpe do combo (ver `visual` no modulo Armas).
+-- Destino: ReplicatedStorage.VFX
+
+local CollectionService = game:GetService("CollectionService")
+local Debris = game:GetService("Debris")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Energia = require(ReplicatedStorage:WaitForChild("Energia") :: ModuleScript) :: any
+local Efeitos = require(script.Parent:WaitForChild("Efeitos") :: ModuleScript) :: any
+local util = (require(script.Parent:WaitForChild("EfeitosEclipse") :: ModuleScript) :: any).util
+local base = Efeitos.util
+local newAnchor, animate, easeOut, smooth = base.newAnchor, base.animate, base.easeOut, base.smooth
+local rnd, show, face, fadeTo = util.rnd, util.show, util.face, util.fadeTo
+
+local Ataques = {}
+
+local WHITE = Color3.new(1, 1, 1)
+local COLORS: { [string]: Color3 } = {
+	lamina = Color3.fromRGB(80, 205, 255), selo = Color3.fromRGB(255, 180, 60), ruina = Color3.fromRGB(255, 60, 60),
+	vortice = Color3.fromRGB(170, 110, 255), alma = Color3.fromRGB(90, 255, 150),
+}
+local random = Random.new()
+
+local function ahead(root: BasePart): CFrame
+	return CFrame.lookAt(root.Position, root.Position + root.CFrame.LookVector * Vector3.new(1, 0, 1))
+end
+
+-- Faiscas a partir de `center` (mundo). Devolve a funcao que as move.
+local function burst(anchor: Part, count: number, color: Color3, reach: number, up: number)
+	local list = {}
+	for i = 1, count do
+		local dir = (random:NextUnitVector() + Vector3.yAxis * up).Unit
+		list[i] = { s = util.newStreak(anchor, if i % 3 == 0 then WHITE else color, color), dir = dir, reach = rnd(0.4, 1) * reach, width = rnd(0.07, 0.24), life = rnd(0.25, 0.55) }
+	end
+	return function(center: Vector3, t: number)
+		for _, p in list do
+			local u = math.clamp(t / p.life, 0, 1)
+			local out = easeOut(u)
+			p.s.a.WorldPosition, p.s.b.WorldPosition = center + p.dir * p.reach * out * smooth(u) * 0.9, center + p.dir * p.reach * out
+			p.s.beam.Width0, p.s.beam.Width1 = p.width * (1 - u), 0
+			local shown = if t < 0 then 0 else 1 - smooth((u - 0.3) / 0.7)
+			fadeTo(p.s.beam, 0.95 * shown, 0.35 * shown)
+		end
+	end
+end
+
+-- Riscos finos que correm pela linha da lanca e um anel de ar na ponta. power > 1 = Perfurar.
+function Ataques.estocada(root: BasePart, reach: number, power: number?)
+	local size = power or 1
+	local frame = ahead(root) * CFrame.new(0.4, 0.3, 0)
+	local anchor = newAnchor(frame)
+	local lines = {}
+	for i = 1, 12 * size do
+		local angle = rnd(0, math.pi * 2)
+		lines[i] = { s = util.newStreak(anchor, if i % 3 == 0 then WHITE else Color3.fromRGB(190, 225, 255), COLORS.lamina), off = Vector3.new(math.cos(angle), math.sin(angle), 0) * rnd(0, 0.8) * size, from = rnd(0, 4), width = rnd(0.06, 0.24) * size, late = rnd(0, 0.05) }
+	end
+	local cores = { Energia.peca(anchor, "tubo", "tubo_sombra"), Energia.peca(anchor, "tubo", "tubo_lamina"), Energia.peca(anchor, "tubo", "tubo_lamina") }
+	local flare = Energia.peca(anchor, "plano", "estrela_lamina")
+	local rings = { Energia.peca(anchor, "plano", "anel_fumaca"), Energia.peca(anchor, "plano", "anel_fumaca") }
+	local sparkle = burst(anchor, 10 * size, COLORS.lamina, 4 * size, 0)
+	anchor.Parent = workspace
+	local tip = frame * Vector3.new(0, 0, -reach)
+	animate(0.3 + 0.2 * size, function(t, x)
+		local head = reach * easeOut(t / 0.12)
+		local tail = reach * 0.9 * smooth((t - 0.06) / (0.2 + 0.1 * size))
+		local fade = 1 - smooth((x - 0.25) / 0.75)
+		for _, l in lines do
+			local h = math.max(l.from, head - l.late * 40)
+			l.s.a.Position, l.s.b.Position = l.off + Vector3.new(0, 0, -math.min(h, l.from + tail)), l.off * 0.25 + Vector3.new(0, 0, -h)
+			l.s.beam.Width0, l.s.beam.Width1 = 0, l.width * (1 - 0.7 * x)
+			fadeTo(l.s.beam, 0, 0.9 * fade)
+		end
+		local length = math.max(0.1, head - tail)
+		for i, core in cores do
+			local wide = ({ 1.5, 1.1, 0.6 })[i] * size * (1 - 0.5 * x)
+			show(core, frame * CFrame.new(0, 0, -(head + tail) / 2) * CFrame.Angles(0, 0, t * 20 + i), Vector3.new(wide, wide, length), 0.9 * fade)
+		end
+		face(flare, tip, 3.5 * size, t * 6, (if t < 0.07 then 0 else 1) * (1 - smooth((t - 0.1) / 0.18)))
+		for i, ring in rings do
+			local open = math.clamp((t - 0.05 * i) / 0.35, 0, 1)
+			local wide = (1 + 3.2 * easeOut(open)) * size
+			show(ring, frame * CFrame.new(0, 0, -reach * (1.05 - 0.35 * i)), Vector3.new(wide, wide, 0.05), if open <= 0 then 0 else 0.8 * (1 - smooth(open)))
+		end
+		sparkle(tip, t - 0.08)
+	end)
+	Debris:AddItem(anchor, 0.6 + 0.2 * size)
+end
+
+-- Pancada no chao: rachaduras, pedras, poeira e claroes. size = raio aproximado.
+function Ataques.pancada(at: Vector3, size: number, color: string)
+	local anchor = newAnchor(CFrame.new(at))
+	local cracks = {}
+	for i = 1, 9 do
+		local angle = (i + rnd(-0.3, 0.3)) / 9 * math.pi * 2
+		local dir = Vector3.new(math.cos(angle), 0, math.sin(angle))
+		local middle = at + dir * size * rnd(0.4, 0.55) + dir:Cross(Vector3.yAxis) * rnd(-0.8, 0.8)
+		cracks[i] = { a = Energia.raio(anchor, if i % 3 == 0 then "sombra" else color), b = Energia.raio(anchor, color), middle = middle, tip = at + dir * size * rnd(0.8, 1.1) }
+	end
+	local splash, dark = Energia.peca(anchor, "plano", "estouro_" .. color), Energia.peca(anchor, "plano", "estouro_sombra")
+	local rings = { Energia.peca(anchor, "plano", "anel_fumaca"), Energia.peca(anchor, "plano", "anel_fumaca") }
+	local rocks = {}
+	for i = 1, math.floor(8 + size) do
+		local angle = rnd(0, math.pi * 2)
+		local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
+		rocks[i] = { part = util.rock(anchor), from = out * rnd(0.5, size * 0.6), speed = out * rnd(3, 9) + Vector3.yAxis * rnd(14, 26) * (0.6 + size / 24), spin = random:NextUnitVector() * 9 }
+	end
+	local sparkle = burst(anchor, math.floor(14 + size), COLORS[color], size * 0.8, 0.7)
+	local light = util.newLight(anchor, COLORS[color], size * 2)
+	anchor.Parent = workspace
+	animate(1.1, function(t)
+		local grow = easeOut(t / 0.16)
+		local fade = 1 - smooth((t - 0.45) / 0.6)
+		for _, c in cracks do
+			Energia.esticar(c.a, at, at:Lerp(c.middle, grow), 2, fade, Vector3.yAxis)
+			Energia.esticar(c.b, c.middle, c.middle:Lerp(c.tip, easeOut((t - 0.06) / 0.18)), 1.6, if t < 0.06 then 0 else fade, Vector3.yAxis)
+		end
+		local pop = 1 - smooth((t - 0.06) / 0.32)
+		face(dark, at + Vector3.yAxis, size * (0.5 + 0.8 * grow), 0.4, 0.8 * pop)
+		face(splash, at + Vector3.yAxis, size * (0.4 + 0.7 * grow), 1, pop)
+		for i, ring in rings do
+			local open = math.clamp((t - 0.07 * (i - 1)) / 0.8, 0, 1)
+			local wide = size * (0.6 + 1.9 * easeOut(open)) * (1.1 - 0.15 * i)
+			show(ring, CFrame.new(at + Vector3.yAxis * (0.15 + 0.5 * open)) * CFrame.Angles(math.pi / 2, 0, i * 2 + open), Vector3.new(wide, wide, 0.05), 0.85 * (1 - smooth(open)))
+		end
+		for _, r in rocks do
+			local p = r.from + r.speed * t - Vector3.yAxis * 32 * t * t
+			r.part.CFrame = CFrame.new(at + Vector3.new(p.X, math.max(p.Y, 0.1), p.Z)) * CFrame.Angles(r.spin.X * t, r.spin.Y * t, r.spin.Z * t)
+			r.part.Transparency = smooth((t - 0.7) / 0.35)
+		end
+		sparkle(at, t)
+		light.Brightness = 2 * (1 - smooth(t / 0.5))
+	end)
+	Debris:AddItem(anchor, 1.3)
+end
+
+-- Tiro do cajado: sai da ponta, corre como o raio de Combate e estoura no primeiro alvo (ou some no fim).
+local ORB_REACH, ORB_SPEED, ORB_WIDTH = 48, 75, 3.5
+function Ataques.orbe(root: BasePart, palette: string, size: number)
+	local color = COLORS[palette]
+	local texture = if palette == "alma" then "alma" else palette
+	local frame = ahead(root)
+	local weapon = root.Parent and root.Parent:FindFirstChild("Espada")
+	local from = if weapon and weapon:IsA("BasePart") then weapon.CFrame * Vector3.new(0, 0, -3) else frame * Vector3.new(0.5, 1, -2)
+	local anchor = newAnchor(CFrame.new(from))
+	local halo, core = Energia.peca(anchor, "plano", "estouro_" .. texture), Energia.peca(anchor, "plano", "estrela_" .. texture)
+	local dark = Energia.peca(anchor, "plano", "estouro_sombra")
+	local tail = { Energia.peca(anchor, "tubo", "tubo_" .. texture), Energia.peca(anchor, "tubo", "tubo_sombra") }
+	local ball = Instance.new("Part")
+	ball.Shape, ball.Size, ball.Color, ball.Material = Enum.PartType.Ball, Vector3.one * 0.9 * size, color:Lerp(WHITE, 0.5), Enum.Material.Neon
+	ball.Anchored, ball.CanCollide, ball.CanQuery, ball.CanTouch, ball.CastShadow = true, false, false, false, false
+	ball.Parent = anchor
+	local sparkle = burst(anchor, math.floor(14 * size), color, 4.5 * size, 0.2)
+	local light = util.newLight(anchor, color, 12 * size)
+	anchor.Parent = workspace
+	local body: BasePart? = nil
+	local endAt, stop = ORB_REACH / ORB_SPEED, ORB_REACH
+	animate(ORB_REACH / ORB_SPEED + 0.5, function(t)
+		local now = math.min(ORB_SPEED * t, stop)
+		if not body and now < ORB_REACH then
+			for _, model in CollectionService:GetTagged("Alvo") do
+				local part = model:FindFirstChild("HumanoidRootPart")
+				if part and part:IsA("BasePart") and not model:GetAttribute("Derrotado") then
+					local v = frame:PointToObjectSpace(part.Position)
+					if math.abs(v.X) < ORB_WIDTH / 2 + 1 and math.abs(v.Y) < 14 and v.Z < 0 and -v.Z < now + 1.5 then
+						body, stop, endAt = part, now, t
+					end
+				end
+			end
+		end
+		local line = (frame * Vector3.new(0, 0.3, -now))
+		local at = if body then body.Position + Vector3.yAxis * 0.3 else from:Lerp(line, smooth(t / 0.15))
+		local since = t - endAt
+		local live = smooth(t / 0.05) * (if since < 0 then 1 else 0)
+		local pulse = 1 + 0.15 * math.sin(t * 60)
+		anchor.Position, ball.Position = at, at
+		ball.Transparency = if live > 0 then 0 else 1
+		local boom = if since < 0 then 0 else 1 - smooth(since / 0.35)
+		face(dark, at, size * (if since < 0 then 3.2 else 3.5 + 5 * easeOut(since / 0.25)), t * 7, 0.7 * (live + (if body then boom else 0)))
+		face(halo, at, size * (if since < 0 then 2.5 * pulse else 3 + 4 * easeOut(since / 0.25)), -t * 9, live + (if body then boom else 0))
+		face(core, at, size * 2.8 * pulse, t * 4, live + 0.6 * boom)
+		local back = frame.LookVector * math.min(now, 5 * size)
+		for i, part in tail do
+			local wide = (1.3 + 0.5 * i) * size
+			if back.Magnitude > 0.2 then
+				show(part, CFrame.lookAt(at - back / 2, at) * CFrame.Angles(0, 0, t * 16 * (3 - 2 * i)), Vector3.new(wide, wide, back.Magnitude), 0.75 * live)
+			end
+		end
+		sparkle(at, if body then since else -1)
+		light.Brightness = 1.4 * math.max(live, boom)
+	end)
+	Debris:AddItem(anchor, ORB_REACH / ORB_SPEED + 0.6)
+end
+
+function Ataques.golpe(root: BasePart, visual: any)
+	if visual.corte then
+		Efeitos.corte(root, visual.corte)
+	end
+	if visual.estocada then
+		Ataques.estocada(root, visual.estocada)
+	end
+	if visual.orbe then
+		Ataques.orbe(root, visual.orbe, visual.tamanho)
+	end
+	if visual.chao then
+		task.delay(0.08, function()
+			local at = ahead(root) * Vector3.new(0, 0, -5)
+			Ataques.pancada(Vector3.new(at.X, util.groundY(root) + 0.1, at.Z), 5, "selo")
+		end)
+	end
+end
+
+-- Skills ----------------------------------------------------------------------
+
+-- Carga comum: energia puxada para a ponta da arma. `tip` = distancia da mao ate a ponta.
+function Ataques.carga(palette: string, tip: number): (Model, number) -> (() -> ())
+	return function(character, duration)
+		local weapon = character:FindFirstChild("Espada") :: BasePart
+		local air = newAnchor(CFrame.identity)
+		local color = COLORS[palette]
+		local flare, halo = Energia.peca(air, "plano", "estrela_" .. palette), Energia.peca(air, "plano", "estouro_" .. palette)
+		local wrap = { Energia.peca(air, "tubo", "tubo_" .. palette), Energia.peca(air, "tubo", "tubo_sombra") }
+		local pulled = {}
+		for i = 1, 22 do
+			pulled[i] = { s = util.newStreak(air, if i % 3 == 0 then WHITE else color, color), dir = random:NextUnitVector(), phase = rnd(0, 1), reach = rnd(3, 7), width = rnd(0.05, 0.14) }
+		end
+		local light = util.newLight(air, color, 16)
+		air.Parent = workspace
+		local stoppedAt: number? = nil
+		animate(duration + 0.15, function(t)
+			local x = math.min(t / duration, 1)
+			local level = smooth(t / 0.1) * (1 - smooth((t - duration) / 0.14))
+			if stoppedAt then
+				level *= 1 - smooth((t - stoppedAt) / 0.12)
+			elseif not weapon.Parent then
+				stoppedAt = t
+			end
+			local at = weapon.CFrame * Vector3.new(0, 0, -tip)
+			air.Position = at
+			face(halo, at, 1 + 2.6 * x, -t * 8, 0.9 * level)
+			face(flare, at, 1.5 + 4 * x, t * 4, level)
+			for i, part in wrap do
+				local wide = 0.7 + 0.5 * i
+				show(part, weapon.CFrame * CFrame.new(0, 0, -tip * 0.6) * CFrame.Angles(0, 0, t * 12 * (3 - 2 * i)), Vector3.new(wide, wide, tip * 0.9), 0.8 * level * x)
+			end
+			for _, p in pulled do
+				local u = (t * 3 + p.phase) % 1
+				p.s.a.Position, p.s.b.Position = p.dir * p.reach * (1 - easeOut(u)), p.dir * p.reach * (1 - u * 0.6)
+				p.s.beam.Width0, p.s.beam.Width1 = p.width, 0
+				fadeTo(p.s.beam, 0.85 * level * smooth(u / 0.25) * (1 - smooth((u - 0.7) / 0.3)), 0)
+			end
+			light.Brightness = 1.6 * level * x
+		end)
+		Debris:AddItem(air, duration + 0.3)
+		local start = os.clock()
+		return function()
+			stoppedAt = stoppedAt or os.clock() - start
+		end
+	end
+end
+
+function Ataques.perfurar(root: BasePart)
+	Ataques.estocada(root, 28, 2.4)
+	Efeitos.onda(root.Position + root.CFrame.LookVector * 2, root.CFrame.LookVector)
+end
+
+function Ataques.terremoto(root: BasePart)
+	local at = ahead(root) * Vector3.new(0, 0, -3)
+	local center = Vector3.new(at.X, util.groundY(root) + 0.1, at.Z)
+	Ataques.pancada(center, 14, "selo")
+	for i = 1, 6 do
+		task.delay(0.05 + 0.02 * i, function()
+			local angle = i / 6 * math.pi * 2
+			Ataques.pancada(center + Vector3.new(math.cos(angle), 0, math.sin(angle)) * 9, 4, "selo")
+		end)
+	end
+end
+
+-- Bola que desce do ceu em FALL segundos e estoura `METEOR_AT` studs a frente (igual a `distancia` em Combate).
+local METEOR_AT, FALL = 15, 0.35
+function Ataques.meteoro(root: BasePart)
+	local at = ahead(root) * Vector3.new(0, 0, -METEOR_AT)
+	local center = Vector3.new(at.X, util.groundY(root) + 0.1, at.Z)
+	local from = center + Vector3.new(0, 46, 0) - root.CFrame.LookVector * 22
+	local anchor = newAnchor(CFrame.new(from))
+	local halo, dark, star = Energia.peca(anchor, "plano", "estouro_lamina"), Energia.peca(anchor, "plano", "estouro_sombra"), Energia.peca(anchor, "plano", "estrela_lamina")
+	local tail = { Energia.peca(anchor, "tubo", "tubo_lamina"), Energia.peca(anchor, "tubo", "tubo_lamina"), Energia.peca(anchor, "tubo", "tubo_sombra") }
+	local light = util.newLight(anchor, COLORS.lamina, 40)
+	anchor.Parent = workspace
+	animate(FALL + 0.15, function(t)
+		local u = math.clamp(t / FALL, 0, 1)
+		local p = from:Lerp(center, u * u)
+		local live = 1 - smooth((t - FALL) / 0.12)
+		anchor.Position = p
+		face(dark, p, 13, t * 9, 0.8 * live)
+		face(halo, p, 9, -t * 11, live)
+		face(star, p, 12, t * 5, live)
+		local length = math.max(0.5, math.min((p - from).Magnitude, 20))
+		local dir = (center - from).Unit
+		for i, part in tail do
+			local wide = 2 + 1.5 * i
+			show(part, CFrame.lookAt(p - dir * length / 2, p) * CFrame.Angles(0, 0, t * 15 * (2 - i)), Vector3.new(wide, wide, length), 0.9 * live)
+		end
+		light.Brightness = 2 * live
+	end)
+	Debris:AddItem(anchor, FALL + 0.3)
+	task.delay(FALL, Ataques.pancada, center, 12, "lamina")
+end
+
+return Ataques

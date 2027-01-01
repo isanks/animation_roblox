@@ -1,6 +1,6 @@
 --!strict
--- Andar, correr (Shift), dash (Q), combo de espada (clique), guardar e sacar a espada (R) e skills do personagem R6:
--- Eclipse no Z, Vortice no X, Selo no C, Laminas no V e Ruina no G (tempos e efeitos em VFX.Habilidades).
+-- Andar, correr (Shift), dash (Q), combo (clique), trocar de arma (1 a 5), guardar e sacar (R) e skills (Z, X, C, V, G)
+-- do personagem R6. Golpes e skills de cada arma em Armas; tempos e efeitos das skills em VFX.Habilidades.
 -- Destino: StarterPlayer.StarterCharacterScripts
 -- PROTOTIPO: RegisterKeyframeSequence so funciona dentro do Studio. Para publicar, envie as
 -- animacoes ao Roblox e preencha ASSET_IDS. O dano e decidido no servidor (Combate).
@@ -14,13 +14,15 @@ local TweenService = game:GetService("TweenService")
 
 local WALK_SPEED, RUN_SPEED, ATTACK_SPEED, CAST_SPEED = 8, 18, 4, 1.5
 local DASH_SPEED, DASH_TIME, DASH_COOLDOWN = 70, 0.3, 0.45
-local COMBO_SIZE, COMBO_RESET = 4, 0.7
+local COMBO_RESET = 0.7
 local ASSET_IDS: { [string]: string } = {}
 
 local VFX = ReplicatedStorage:WaitForChild("VFX")
 local Efeitos = require(VFX:WaitForChild("Efeitos") :: ModuleScript) :: any
 local EfeitosEclipse = require(VFX:WaitForChild("EfeitosEclipse") :: ModuleScript) :: any
 local SKILLS = require(VFX:WaitForChild("Habilidades") :: ModuleScript) :: any
+local Ataques = require(VFX:WaitForChild("EfeitosArmas") :: ModuleScript) :: any
+local Armas = require(ReplicatedStorage:WaitForChild("Armas") :: ModuleScript) :: any
 local Cena = require(script.Parent:WaitForChild("Cena") :: ModuleScript) :: any
 local Energia = require(ReplicatedStorage:WaitForChild("Energia") :: ModuleScript) :: any
 local Sons = require(ReplicatedStorage:WaitForChild("Sons") :: ModuleScript) :: any
@@ -71,9 +73,16 @@ local armed, unarmed = loadStance(""), loadStance("Livre")
 local stance = unarmed -- o personagem nasce com a espada nas costas
 local drawTrack, sheatheTrack = load("Sacar"), load("Guardar")
 local dashes = { Frente = load("DashFrente"), Frente2 = load("DashFrente2"), Tras = load("DashTras"), Esq = load("DashEsq"), Dir = load("DashDir") }
-local slashes: { AnimationTrack } = {}
-for i = 1, COMBO_SIZE do
-	slashes[i] = load("Golpe" .. i)
+local weapon = Armas.Espada -- a arma atual
+local slashes: { [string]: AnimationTrack } = {} -- golpes de todas as armas
+local carries: { [any]: AnimationTrack } = {} -- como cada arma e carregada
+for _, name in Armas.ORDEM do
+	for _, blow in Armas[name].golpes do
+		slashes[blow.anim] = slashes[blow.anim] or load(blow.anim)
+	end
+	if Armas[name].porte then
+		carries[Armas[name]] = load(Armas[name].porte)
+	end
 end
 local hurts = { load("Dano1"), load("Dano2"), load("Dano3") }
 local skillTracks: { [string]: AnimationTrack } = {}
@@ -181,8 +190,21 @@ local sheath = character:WaitForChild("Torso"):WaitForChild("Bainha") :: Weld
 local HAND_AT = 0.22 -- quando a mao chega ao cabo, nas animacoes Sacar e Guardar
 local drawToken = 0
 
+local function updateCarry()
+	for owner, track in carries do
+		if owner == weapon and grip.Enabled then
+			if not track.IsPlaying then
+				track:Play(0.15)
+			end
+		else
+			track:Stop(0.15)
+		end
+	end
+end
+
 local function holdSword(drawn: boolean)
 	grip.Enabled, sheath.Enabled = drawn, not drawn
+	updateCarry()
 	sendToServer("Arma", drawn)
 end
 
@@ -213,6 +235,18 @@ local function setDrawn(drawn: boolean, fast: boolean?)
 	if drawToken == token then
 		holdSword(drawn)
 	end
+end
+
+-- Troca de arma: o servidor troca o modelo e avisa pelo atributo Arma.
+local function equip(name: string?)
+	if not name or Armas[name] == weapon or attacking or casting or dashing or humanoid.Health <= 0 then
+		return
+	end
+	weapon, comboIndex = Armas[name], 0
+	player:SetAttribute("Arma", name) -- para a barra, e para continuar com ela depois de renascer
+	sendToServer("Arma", name)
+	Sons.tocar("saca", root)
+	updateCarry()
 end
 
 -- Empurrao e efeitos ---------------------------------------------------------
@@ -321,14 +355,15 @@ local function attack()
 		if os.clock() - lastAttack > COMBO_RESET then
 			comboIndex = 0
 		end
-		comboIndex = comboIndex % COMBO_SIZE + 1
+		comboIndex = comboIndex % #weapon.golpes + 1
 		local index = comboIndex
-		local track = slashes[index]
-		local sequence = folder:FindFirstChild("Golpe" .. index) :: KeyframeSequence
+		local blow = weapon.golpes[index]
+		local track = slashes[blow.anim]
+		local sequence = folder:FindFirstChild(blow.anim) :: KeyframeSequence
 		local cutStart = sequence:GetAttribute("CorteInicio") :: number
 		local cutEnd = sequence:GetAttribute("CorteFim") :: number
 		for i, other in slashes do
-			if i ~= index then
+			if i ~= blow.anim then
 				other:Stop(0.06)
 			end
 		end
@@ -337,14 +372,16 @@ local function attack()
 		if interrupted() then
 			break
 		end
-		Efeitos.corte(root, index)
-		Sons.tocar(if index == COMBO_SIZE then "corteForte" else "corte", root)
+		Ataques.golpe(root, blow.visual)
+		Sons.tocar(blow.som, root)
 		task.delay(0.04, sendToServer, "Golpe", index) -- quando a lamina chega na frente do corpo
-		impulse(root.CFrame.LookVector, lungeSpeed(if index == COMBO_SIZE then 34 else 20), LUNGE_TIME)
+		if blow.avanco > 0 then
+			impulse(root.CFrame.LookVector, lungeSpeed(blow.avanco), LUNGE_TIME)
+		end
 		character:SetAttribute("Golpe", index)
 		character:SetAttribute("GolpeEm", os.clock())
 		task.wait(cutEnd - cutStart)
-		task.wait(math.max(0, (if index == COMBO_SIZE then 0.62 else 0.38) - cutEnd))
+		task.wait(math.max(0, blow.dura - cutEnd))
 		lastAttack = os.clock()
 		if not queued then
 			track:Stop(0.18)
@@ -560,11 +597,28 @@ table.insert(connections, action("Correr").Released:Connect(function()
 end))
 table.insert(connections, action("Dash").Pressed:Connect(dash))
 table.insert(connections, action("Atacar").Pressed:Connect(attack))
-for name in SKILLS do
-	table.insert(connections, action(name).Pressed:Connect(function()
-		cast(name)
+for i = 1, 5 do
+	table.insert(connections, action("Skill" .. i).Pressed:Connect(function()
+		if weapon.skills[i] then
+			cast(weapon.skills[i])
+		end
+	end))
+	table.insert(connections, action("Arma" .. i).Pressed:Connect(function()
+		equip(Armas.ORDEM[i])
 	end))
 end
+table.insert(connections, action("ProximaArma").Pressed:Connect(function()
+	for i, name in Armas.ORDEM do
+		if Armas[name] == weapon then
+			equip(Armas.ORDEM[i % #Armas.ORDEM + 1])
+			return
+		end
+	end
+end))
+task.spawn(function()
+	ReplicatedStorage:WaitForChild("Combate"):WaitForChild("Arma")
+	equip(player:GetAttribute("Arma") :: string?)
+end)
 table.insert(connections, action("Guardar").Pressed:Connect(function()
 	if not attacking and not interrupted() then
 		setDrawn(stance == unarmed)

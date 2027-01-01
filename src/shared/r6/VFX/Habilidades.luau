@@ -17,6 +17,7 @@ local function load(name: string): any
 end
 local Eclipse, Vortice, Ruina = load("EfeitosEclipse"), load("EfeitosVortice"), load("EfeitosRuina")
 local Selo, Laminas = load("EfeitosSelo"), load("EfeitosLaminas")
+local Ataques = load("EfeitosArmas")
 
 export type Opening = { solta: number, volta: number, somCarga: string, somSolta: string, lancar: (BasePart) -> (() -> ()) }
 export type Mark = { em: number, som: string, noAlvo: boolean?, tremor: number?, quadro: boolean? }
@@ -48,6 +49,25 @@ local Habilidades: { [string]: Skill } = {
 		carregar = Laminas.carga,
 		soltar = Laminas.rajada,
 		marcas = { { em = 1.02, som = "laminasFim", tremor = 1.8, quadro = true } },
+	},
+	-- lanca: atravessa tudo numa linha
+	Perfurar = {
+		carga = 0.48, volta = 0.45, recarga = 7, somCarga = "cargaLaminas", somSolta = "laminasFim", quadro = true, impulso = { 34, 0.14 },
+		carregar = Ataques.carga("lamina", 4),
+		soltar = Ataques.perfurar,
+	},
+	-- machado: salta e racha o chao em volta
+	Terremoto = {
+		carga = 0.62, volta = 0.6, recarga = 9, somCarga = "cargaSelo", somSolta = "terremoto", quadro = true, tremor = 3,
+		carregar = Ataques.carga("selo", 2.2),
+		soltar = Ataques.terremoto,
+	},
+	-- cajado: cai a frente, 0.35 s depois de soltar
+	Meteoro = {
+		carga = 0.85, volta = 0.55, recarga = 9, somCarga = "cargaVortice", somSolta = "laminasFim", tremor = 0.4,
+		carregar = Ataques.carga("lamina", 2.6),
+		soltar = Ataques.meteoro,
+		marcas = { { em = 1.2, som = "terremoto", tremor = 2.4, quadro = true } },
 	},
 	-- a final
 	Ruina = {

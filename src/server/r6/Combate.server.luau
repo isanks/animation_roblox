@@ -15,21 +15,18 @@ local TweenService = game:GetService("TweenService")
 -- (4 = queda). golpe = numero que escolhe cor e tamanho dos efeitos no cliente.
 type Push = { empurrao: number, duracao: number, subida: number }
 type Blow = Push & { golpe: number, dano: number, pausa: number, reacao: number }
-local BLOWS: { Blow } = {
-	{ golpe = 1, dano = 8, empurrao = 20, duracao = 0.15, subida = 0, pausa = 0.05, reacao = 1 },
-	{ golpe = 2, dano = 10, empurrao = 20, duracao = 0.15, subida = 0, pausa = 0.05, reacao = 2 },
-	{ golpe = 3, dano = 12, empurrao = 22, duracao = 0.16, subida = 0, pausa = 0.06, reacao = 1 },
-	{ golpe = 4, dano = 18, empurrao = 34, duracao = 0.24, subida = 0, pausa = 0.09, reacao = 3 },
-}
+-- os golpes do combo de cada arma ficam no modulo Armas
+local Armas = require(ReplicatedStorage:WaitForChild("Armas") :: ModuleScript) :: any
 -- emVolta = a caixa fica centrada no jogador e empurra para fora; sem isso, ela fica a frente dele
 -- raio = abertura que precisa acertar: um raio corre pelo chao e so quem ele pega entra na cena e leva o dano
 -- (cena = segundos do acerto ate o golpe; erro = recarga quando nao pega ninguem). Durante a cena o jogador nao leva dano.
 -- giro = o alvo da um mortal no comeco do voo; caido = tempo sem levar dano, se for diferente de DOWN_TIME
 -- raio sem cena = so precisa encostar. trava = segundos em que quem foi pego fica acorrentado no chao, levando golpes.
+-- distancia = centro da caixa, em studs a frente; atraso = segundos entre soltar e acertar.
 -- rajada = golpes menores, um a cada intervalo, antes do golpe principal (que sai em `fim`).
 type Raio = { alcance: number, velocidade: number, largura: number, cena: number?, erro: number }
 type Rajada = { golpes: number, intervalo: number, fim: number, blow: Blow }
-type Skill = Blow & { espera: number, recarga: number, caixa: Vector3, emVolta: boolean?, raio: Raio?, giro: boolean?, caido: number?, trava: number?, rajada: Rajada? }
+type Skill = Blow & { espera: number, recarga: number, caixa: Vector3, emVolta: boolean?, raio: Raio?, giro: boolean?, caido: number?, trava: number?, rajada: Rajada?, distancia: number?, atraso: number? }
 local SKILLS: { [string]: Skill } = {
 	-- espera = tempo de carga ate o feixe sair, igual ao da animacao
 	Eclipse = { golpe = 5, dano = 45, empurrao = 88, duracao = 0.85, subida = 44, pausa = 0.12, reacao = 4, espera = 0.8, recarga = 8, caixa = Vector3.new(9, 9, 36) },
@@ -39,6 +36,9 @@ local SKILLS: { [string]: Skill } = {
 		golpe = 12, dano = 14, empurrao = 46, duracao = 0.28, subida = 0, pausa = 0.1, reacao = 3, espera = 0.28, recarga = 9, caixa = Vector3.new(12, 8, 13),
 		rajada = { golpes = 6, intervalo = 0.11, fim = 0.74, blow = { golpe = 11, dano = 5, empurrao = 5, duracao = 0.08, subida = 0, pausa = 0.03, reacao = 1 } },
 	},
+	Perfurar = { golpe = 14, dano = 38, empurrao = 70, duracao = 0.5, subida = 30, pausa = 0.12, reacao = 4, espera = 0.48, recarga = 7, caixa = Vector3.new(7, 8, 28) },
+	Terremoto = { golpe = 16, dano = 40, empurrao = 16, duracao = 0.6, subida = 62, pausa = 0.12, reacao = 4, espera = 0.62, recarga = 9, caixa = Vector3.new(28, 10, 28), emVolta = true },
+	Meteoro = { golpe = 18, dano = 42, empurrao = 40, duracao = 0.6, subida = 50, pausa = 0.12, reacao = 4, espera = 0.85, recarga = 9, caixa = Vector3.new(22, 14, 24), distancia = 15, atraso = 0.35 },
 	Ruina = { golpe = 9, dano = 80, empurrao = 70, duracao = 1.1, subida = 56, pausa = 0.14, reacao = 4, espera = 0.32, recarga = 20, caixa = Vector3.new(14, 16, 34), giro = true, caido = 3.9, raio = { alcance = 38, velocidade = 70, largura = 6, cena = 4.4, erro = 5 } },
 }
 -- Cena da Ruina: a descarga chega ao alvo, joga para TOSS_HEIGHT e a energia o segura em HOLD_HEIGHT.
@@ -480,13 +480,21 @@ local function hold(player: Player, from: CFrame, list: { Target }, duration: nu
 	end
 end
 
+local function weaponOf(player: Player): any
+	local name = player.Character and player.Character:GetAttribute("Arma")
+	return Armas[name or "Espada"]
+end
+
 strikeRemote.OnServerEvent:Connect(function(player: Player, index: unknown)
-	if type(index) ~= "number" or not BLOWS[index] then
+	local blows = weaponOf(player).golpes
+	if type(index) ~= "number" or not blows[index] then
 		return
 	end
+	local blow = blows[index]
 	local now = os.clock()
 	local previous = last[player]
-	if previous and now - previous.time < MIN_INTERVAL then
+	local before = previous and blows[previous.index]
+	if previous and now - previous.time < math.max(MIN_INTERVAL, if before then before.dura * 0.6 else 0) then
 		return
 	end
 	-- o golpe forte so sai no fim de uma sequencia; um dash pode pular um golpe do meio
@@ -501,11 +509,20 @@ strikeRemote.OnServerEvent:Connect(function(player: Player, index: unknown)
 	last[player] = { index = index, time = now }
 	show(player, "golpe", index)
 	local look = flat(root.CFrame.LookVector).Unit
-	for _, target in targetsIn(root.CFrame * HITBOX_OFFSET, HITBOX_SIZE) do
+	if blow.raio then
+		local target = runRay(player, root, blow.raio)
+		if target then
+			strike(player, look, target, blow)
+		end
+		return
+	end
+	local size = blow.caixa or HITBOX_SIZE
+	local offsetBox = if blow.caixa then CFrame.new(0, 0, -size.Z / 2) else HITBOX_OFFSET
+	for _, target in targetsIn(root.CFrame * offsetBox, size) do
 		-- empurra para onde o atacante olha, puxando um pouco para longe dele
 		local offset = flat(target.root.Position - root.Position)
 		local direction = if offset.Magnitude > 0.5 then look + offset.Unit * 0.6 else look
-		strike(player, if direction.Magnitude > 0.1 then direction.Unit else look, target, BLOWS[index])
+		strike(player, if direction.Magnitude > 0.1 then direction.Unit else look, target, blow)
 	end
 end)
 
@@ -557,7 +574,7 @@ end
 skillRemote.OnServerEvent:Connect(function(player: Player, name: unknown)
 	local skill = if type(name) == "string" then SKILLS[name] else nil
 	local root = living(player)
-	if not skill or not root then
+	if not skill or not root or not table.find(weaponOf(player).skills, name) then
 		return
 	end
 	local now = os.clock()
@@ -568,7 +585,7 @@ skillRemote.OnServerEvent:Connect(function(player: Player, name: unknown)
 	end
 	local ray = skill.raio
 	ready[name :: string] = now + (if ray then ray.erro else skill.recarga)
-	local offset = if skill.emVolta then CFrame.identity else CFrame.new(0, 0, -skill.caixa.Z / 2)
+	local offset = if skill.emVolta then CFrame.identity else CFrame.new(0, 0, -(skill.distancia or skill.caixa.Z / 2))
 	local function aim(): (CFrame, Vector3)
 		local look = flat(root.CFrame.LookVector).Unit
 		return CFrame.lookAt(root.Position, root.Position + look), look
@@ -615,6 +632,9 @@ skillRemote.OnServerEvent:Connect(function(player: Player, name: unknown)
 		end
 	end
 	local from, look = aim()
+	if skill.atraso then
+		task.wait(skill.atraso)
+	end
 	for _, target in targetsIn(from * offset, skill.caixa) do
 		local away = flat(target.root.Position - root.Position)
 		strike(player, if skill.emVolta and away.Magnitude > 0.5 then away.Unit else look, target, skill)
@@ -635,12 +655,24 @@ dashRemote.OnServerEvent:Connect(function(player: Player, direction: unknown)
 	end
 end)
 
+-- true/false = na mao ou guardada; um nome de Armas = troca de arma (continua como estava)
 weaponRemote.OnServerEvent:Connect(function(player: Player, drawn: unknown)
 	local character = player.Character
 	local arm, torso = character and character:FindFirstChild("Right Arm"), character and character:FindFirstChild("Torso")
 	local grip, sheath = arm and arm:FindFirstChild("Punho"), torso and torso:FindFirstChild("Bainha")
 	if type(drawn) == "boolean" and grip and grip:IsA("Motor6D") and sheath and sheath:IsA("Weld") then
 		grip.Enabled, sheath.Enabled = drawn, not drawn
+	elseif type(drawn) == "string" and table.find(Armas.ORDEM, drawn) and character and grip and sheath then
+		local old = character:FindFirstChild("Espada")
+		local new = ReplicatedStorage.ArmasModelos[drawn]:Clone()
+		new.Name = "Espada" -- o nome que as animacoes movem
+		new.Parent = character
+		grip.Part1, sheath.Part1, sheath.C0 = new, new, new:GetAttribute("Bainha")
+		if old then
+			old:Destroy()
+		end
+		last[player] = nil
+		character:SetAttribute("Arma", drawn)
 	end
 end)
 

@@ -1,0 +1,55 @@
+--!strict
+-- As armas: golpes do combo e skills de cada uma. Combate le o dano daqui (na copia do servidor); Movimento e
+-- Vizinhos, a animacao e o efeito; BarraSkills, os nomes. Os modelos sao feitos por GeradorR6.
+-- Golpe: anim = animacao (o corte comeca no atributo CorteInicio); dura = segundos ate poder emendar o proximo;
+-- avanco = velocidade do passo a frente; caixa = area de acerto a frente do corpo; raio = em vez da caixa, um tiro.
+-- visual: corte = arco (numero de Efeitos.corte ou {roll, from, to, escala}); estocada = alcance; orbe = cor;
+-- chao = pancada no chao. golpe, pausa e reacao: ver Combate.
+-- Destino: ReplicatedStorage
+
+local V = Vector3.new
+local Armas: { [string]: any } = {}
+
+Armas.Espada = {
+	nome = "Espada", skills = { "Eclipse", "Vortice", "Selo", "Laminas", "Ruina" },
+	golpes = {
+		{ anim = "Golpe1", dura = 0.38, avanco = 20, som = "corte", visual = { corte = 1 }, golpe = 1, dano = 8, empurrao = 20, duracao = 0.15, subida = 0, pausa = 0.05, reacao = 1 },
+		{ anim = "Golpe2", dura = 0.38, avanco = 20, som = "corte", visual = { corte = 2 }, golpe = 2, dano = 10, empurrao = 20, duracao = 0.15, subida = 0, pausa = 0.05, reacao = 2 },
+		{ anim = "Golpe3", dura = 0.38, avanco = 20, som = "corte", visual = { corte = 3 }, golpe = 3, dano = 12, empurrao = 22, duracao = 0.16, subida = 0, pausa = 0.06, reacao = 1 },
+		{ anim = "Golpe4", dura = 0.62, avanco = 34, som = "corteForte", visual = { corte = 4 }, golpe = 4, dano = 18, empurrao = 34, duracao = 0.24, subida = 0, pausa = 0.09, reacao = 3 },
+	},
+}
+
+-- alcance longo e estreito, rapida
+Armas.Lanca = {
+	nome = "Lança", porte = "PorteLanca", skills = { "Perfurar" },
+	golpes = {
+		{ anim = "LancaGolpe1", dura = 0.34, avanco = 16, som = "estocada", visual = { estocada = 11 }, caixa = V(4.5, 6, 12), golpe = 13, dano = 9, empurrao = 14, duracao = 0.12, subida = 0, pausa = 0.04, reacao = 3 },
+		{ anim = "LancaGolpe2", dura = 0.34, avanco = 16, som = "estocada", visual = { estocada = 11 }, caixa = V(4.5, 6, 12), golpe = 13, dano = 9, empurrao = 14, duracao = 0.12, subida = 0, pausa = 0.04, reacao = 3 },
+		{ anim = "LancaGolpe3", dura = 0.6, avanco = 18, som = "corteForte", visual = { corte = { roll = -4, from = -35, to = 215, escala = 1.45 } }, caixa = V(15, 6, 10), golpe = 14, dano = 16, empurrao = 34, duracao = 0.22, subida = 0, pausa = 0.08, reacao = 1 },
+	},
+}
+
+-- lento, pesado, empurra mais
+Armas.Machado = {
+	nome = "Machado", porte = "PorteMachado", skills = { "Terremoto" },
+	golpes = {
+		{ anim = "MachadoGolpe1", dura = 0.58, avanco = 18, som = "machado", visual = { corte = { roll = -14, from = -30, to = 205, escala = 1.1 } }, golpe = 15, dano = 15, empurrao = 30, duracao = 0.2, subida = 0, pausa = 0.09, reacao = 1 },
+		{ anim = "MachadoGolpe2", dura = 0.58, avanco = 18, som = "machado", visual = { corte = { roll = 14, from = 205, to = -30, escala = 1.1 } }, golpe = 15, dano = 17, empurrao = 30, duracao = 0.2, subida = 0, pausa = 0.09, reacao = 2 },
+		{ anim = "MachadoGolpe3", dura = 0.86, avanco = 26, som = "machado", visual = { corte = { roll = 86, from = -45, to = 158, escala = 1.15 }, chao = true }, golpe = 16, dano = 30, empurrao = 44, duracao = 0.3, subida = 0, pausa = 0.14, reacao = 3 },
+	},
+}
+
+-- de longe: cada golpe atira um orbe no primeiro alvo a frente
+local function orb(anim: string, dura: number, color: string, blow: number, damage: number, size: number): any
+	return { anim = anim, dura = dura, avanco = 0, som = "orbe", visual = { orbe = color, tamanho = size }, raio = { alcance = 48, velocidade = 75, largura = 3.5, erro = 0 }, golpe = blow, dano = damage, empurrao = 12 * size, duracao = 0.15, subida = 0, pausa = 0.04, reacao = if size > 1 then 3 else 1 }
+end
+Armas.Cajado = {
+	nome = "Cajado", porte = "PorteCajado", skills = { "Meteoro" },
+	golpes = { orb("CajadoGolpe1", 0.4, "lamina", 17, 8, 1), orb("CajadoGolpe2", 0.4, "lamina", 17, 8, 1), orb("CajadoGolpe3", 0.66, "lamina", 18, 16, 1.7) },
+}
+
+-- na ordem das teclas 1, 2, 3...
+Armas.ORDEM = { "Espada", "Lanca", "Machado", "Cajado" }
+
+return Armas

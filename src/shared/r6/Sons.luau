@@ -59,6 +59,14 @@ local LISTA: { [string]: { Som } } = {
 		{ id = ZIP, volume = 0.5, inicio = 0.28, tom = { 0.55, 0.55 }, some = { 0.5, 0.7 } },
 		{ id = BOOM, volume = 0.5, tom = { 0.42, 0.42 } },
 	},
+	estocada = { { id = ZIP_SHORT, volume = 0.55, inicio = 0.15, tom = { 1.3, 1.5 } }, { id = SWISH, volume = 0.3, inicio = 0.35, tom = { 1.4, 1.5 } } },
+	machado = { { id = LUNGE, volume = 0.5, tom = { 0.68, 0.76 } } },
+	orbe = { { id = ZAP_DRY, volume = 0.3, tom = { 1.7, 1.9 } }, { id = ZIP_SHORT, volume = 0.35, inicio = 0.15, tom = { 0.9, 1 } } },
+	terremoto = {
+		{ id = DEEP_LONG, volume = 0.5, tom = { 1, 1 } },
+		{ id = ROCKS, volume = 0.6, tom = { 0.9, 0.9 } },
+		{ id = RUBBLE, volume = 0.4, inicio = 0.05, tom = { 1, 1 } },
+	},
 	cargaSelo = {
 		{ id = CHARGE, volume = 0.3, tom = { 1.9, 1.9 }, some = { 0.3, 0.1 } },
 		{ id = CHAIN, volume = 0.6, tom = { 1.1, 1.1 }, some = { 0.25, 0.15 } },

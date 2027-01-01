@@ -238,8 +238,10 @@ local STRANDS = {
 	{ 3.6, 0.08, 0.6, 0.045 },
 }
 
-function Efeitos.corte(root: BasePart, index: number)
-	local cut = CUTS[index]
+-- index = numero da tabela acima ou um corte proprio, com `escala` para armas maiores
+function Efeitos.corte(root: BasePart, index: any)
+	local cut: any = if type(index) == "table" then index else CUTS[index]
+	local scale = cut.escala or 1
 	local plane = CFrame.new(0, 0.1, -0.5)
 		* CFrame.Angles(0, 0, math.rad(cut.roll))
 		* CFrame.fromMatrix(Vector3.zero, Vector3.xAxis, -Vector3.zAxis)
@@ -258,7 +260,7 @@ function Efeitos.corte(root: BasePart, index: number)
 		local fade = 1 - smooth((t - 0.12) / 0.48)
 		for i, strand in STRANDS do
 			local tail = from + (head - from) * 0.8 * smooth((t - 0.08 - strand[4]) / 0.5)
-			setArc(arcs[i], strand[1] + 0.5 * x, tail, head, function(f)
+			setArc(arcs[i], (strand[1] + 0.5 * x) * scale, tail, head, function(f)
 				-- lua crescente: zero nas duas pontas, mais cheia perto da frente
 				return strand[2] * math.sin(math.clamp(f, 0, 1) ^ 1.7 * math.pi) * (0.15 + 0.85 * fade)
 			end, function(f)

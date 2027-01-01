@@ -2,7 +2,7 @@
 -- Interface do combate: lista de skills na lateral (nome e tecla; a recarga aparece na propria tecla), vida do
 -- jogador embaixo e bordas vermelhas ao apanhar. So mostra; quem decide e Movimento e Combate.
 -- Destino: StarterPlayer.StarterPlayerScripts
--- Para uma skill nova, acrescente uma linha em SKILLS.
+-- As skills mostradas sao as da arma atual (modulo Armas); nomes com acento em NOMES.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -47,12 +47,18 @@ local function cooldownOf(name: string): () -> (number, number)
 	end
 end
 
+local Armas = require(ReplicatedStorage:WaitForChild("Armas") :: ModuleScript) :: any
+local NOMES: { [string]: string } = { Vortice = "Vórtice", Laminas = "Lâminas", Ruina = "Ruína" }
+local SLOTS = 5
+local function empty(): (number, number)
+	return 0, 1
+end
 local SKILLS: { Skill } = {
-	{ acao = "Eclipse", nome = "Eclipse", tecla = "Z", controle = "Y", restante = cooldownOf("Eclipse") },
-	{ acao = "Vortice", nome = "Vórtice", tecla = "X", controle = "X", restante = cooldownOf("Vortice") },
-	{ acao = "Selo", nome = "Selo", tecla = "C", controle = "RB", restante = cooldownOf("Selo") },
-	{ acao = "Laminas", nome = "Lâminas", tecla = "V", controle = "LB", restante = cooldownOf("Laminas") },
-	{ acao = "Ruina", nome = "Ruína", tecla = "G", controle = "▲", restante = cooldownOf("Ruina") },
+	{ acao = "Skill1", nome = "", tecla = "Z", controle = "Y", restante = empty },
+	{ acao = "Skill2", nome = "", tecla = "X", controle = "X", restante = empty },
+	{ acao = "Skill3", nome = "", tecla = "C", controle = "RB", restante = empty },
+	{ acao = "Skill4", nome = "", tecla = "V", controle = "LB", restante = empty },
+	{ acao = "Skill5", nome = "", tecla = "G", controle = "▲", restante = empty },
 	{
 		acao = "Dash", nome = "Dash", tecla = "Q", controle = "B",
 		restante = function()
@@ -77,7 +83,10 @@ layout.Padding, layout.SortOrder, layout.Parent = UDim.new(0, 8), Enum.SortOrder
 local scale = Instance.new("UIScale")
 scale.Parent = list
 
-type Row = { skill: Skill, name: TextLabel, key: TextLabel, box: Frame, cover: Frame, label: string, ready: boolean }
+local title = text(list, UDim2.new(), UDim2.new(1, 0, 0, 20), "", 14, Enum.TextXAlignment.Right)
+title.TextTransparency, title.LayoutOrder = 0.35, 0
+
+type Row = { button: TextButton, skill: Skill, name: TextLabel, key: TextLabel, box: Frame, cover: Frame, label: string, ready: boolean }
 local rows: { Row } = {}
 
 for i, skill in SKILLS do
@@ -104,8 +113,24 @@ for i, skill in SKILLS do
 	binding.Name, binding.UIButton = "BotaoNaTela", button
 	binding.Parent = context:WaitForChild(skill.acao)
 
-	rows[i] = { skill = skill, name = name, key = key, box = box, cover = cover, label = skill.tecla, ready = true }
+	rows[i] = { button = button, skill = skill, name = name, key = key, box = box, cover = cover, label = skill.tecla, ready = true }
 end
+
+-- troca os nomes e recargas quando a arma muda
+local function showWeapon()
+	local weapon = Armas[(player:GetAttribute("Arma") :: string?) or "Espada"]
+	title.Text = weapon.nome
+	for i = 1, SLOTS do
+		local name, row = weapon.skills[i], rows[i]
+		row.button.Visible = name ~= nil
+		row.ready = true
+		if name then
+			row.name.Text, row.skill.restante = NOMES[name] or name, cooldownOf(name)
+		end
+	end
+end
+player:GetAttributeChangedSignal("Arma"):Connect(showWeapon)
+showWeapon()
 
 local touch = false
 local function updateKeys()

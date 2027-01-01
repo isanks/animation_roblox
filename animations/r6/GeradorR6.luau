@@ -78,6 +78,97 @@ local function addSword(character)
 	joint.Enabled = false -- comeca guardada; Movimento saca
 end
 
+-- As outras armas. A peca principal tambem se chama "Espada": e o nome que as animacoes movem na junta Punho.
+-- Cada linha: { classe, tamanho, posicao, cor, neon }; a arma aponta para -Z e a mao fica na origem.
+-- bainha = lugar guardado, em relacao ao tronco.
+local WOOD, DARK_WOOD, STEEL, IRON = Color3.fromRGB(112, 76, 50), Color3.fromRGB(58, 44, 52), Color3.fromRGB(232, 236, 246), Color3.fromRGB(120, 126, 146)
+local BACK_DOWN = Vector3.new(-0.55, -0.83, 0).Unit
+local function onBack(slide)
+	return CFrame.fromMatrix(Vector3.new(0, 0, 0.68) - BACK_DOWN * slide, Vector3.zAxis, (-BACK_DOWN):Cross(Vector3.zAxis), -BACK_DOWN)
+end
+local function turned(x, y, z, rx, ry, rz)
+	return CFrame.new(x, y, z) * CFrame.Angles(math.rad(rx or 0), math.rad(ry or 0), math.rad(rz or 0))
+end
+local WEAPONS = {
+	Lanca = {
+		bainha = onBack(-0.4) * CFrame.Angles(0, math.pi, 0), -- ponta para cima
+		cabo = { Vector3.new(0.22, 0.22, 7), WOOD },
+		pecas = {
+			{ "Part", Vector3.new(0.3, 0.3, 0.5), turned(0, 0, -3.5), Color3.fromRGB(190, 60, 64) },
+			{ "Part", Vector3.new(0.28, 0.28, 1.1), turned(0, 0, 0), DARK_WOOD },
+			{ "Part", Vector3.new(0.12, 0.42, 1), turned(0, 0, -4.15), STEEL },
+			{ "WedgePart", Vector3.new(0.12, 0.21, 1.1), turned(0, 0.105, -5.2), STEEL },
+			{ "WedgePart", Vector3.new(0.12, 0.21, 1.1), turned(0, -0.105, -5.2, 0, 0, 180), STEEL },
+			{ "WedgePart", Vector3.new(0.1, 0.4, 0.6), turned(0, 0.4, -3.95), STEEL },
+			{ "WedgePart", Vector3.new(0.1, 0.4, 0.6), turned(0, -0.4, -3.95, 0, 0, 180), STEEL },
+			{ "Part", Vector3.new(0.26, 0.26, 0.4), turned(0, 0, 3.5), IRON },
+		},
+	},
+	Machado = {
+		-- atravessado atras da cintura, com a lamina para a direita
+		bainha = CFrame.fromMatrix(Vector3.new(-0.95, -0.95, 0.72), Vector3.zAxis, Vector3.new(-0.97, -0.24, 0).Unit:Cross(Vector3.zAxis), Vector3.new(-0.97, -0.24, 0).Unit),
+		cabo = { Vector3.new(0.24, 0.26, 3.8), WOOD, -0.9 },
+		pecas = {
+			{ "Part", Vector3.new(0.3, 0.32, 1), turned(0, 0, 0.1), DARK_WOOD },
+			{ "Part", Vector3.new(0.34, 0.5, 0.7), turned(0, 0, -2.5), IRON },
+			{ "Part", Vector3.new(0.2, 1.5, 0.75), turned(0, 0, -2.5), STEEL },
+			{ "Part", Vector3.new(0.16, 0.5, 1.2), turned(0, 0.95, -2.5), STEEL },
+			{ "Part", Vector3.new(0.16, 0.5, 1.2), turned(0, -0.95, -2.5), STEEL },
+			{ "Part", Vector3.new(0.12, 0.3, 1.7), turned(0, 1.3, -2.5), STEEL },
+			{ "Part", Vector3.new(0.12, 0.3, 1.7), turned(0, -1.3, -2.5), STEEL },
+			{ "Part", Vector3.new(0.36, 0.3, 0.3), turned(0, 0, -2.5, 45, 0, 0), Color3.fromRGB(255, 150, 60), true },
+		},
+	},
+	Cajado = {
+		bainha = onBack(-0.2) * CFrame.Angles(0, math.pi, 0),
+		cabo = { Vector3.new(0.24, 0.24, 5), WOOD, -0.2 },
+		pecas = {
+			{ "Part", Vector3.new(0.32, 0.32, 0.35), turned(0, 0, -2.6), Color3.fromRGB(214, 176, 92) },
+			{ "Part", Vector3.new(0.18, 0.2, 1), turned(0, 0.3, -3, 28, 0, 0), WOOD },
+			{ "Part", Vector3.new(0.18, 0.2, 1), turned(0, -0.3, -3, -28, 0, 0), WOOD },
+			{ "Part", Vector3.new(0.18, 0.2, 0.8), turned(0, 0.4, -3.75, -22, 0, 0), WOOD },
+			{ "Part", Vector3.new(0.18, 0.2, 0.8), turned(0, -0.4, -3.75, 22, 0, 0), WOOD },
+			{ "Bola", Vector3.one * 0.72, turned(0, 0, -3.35), Color3.fromRGB(110, 215, 255), true },
+			{ "Part", Vector3.new(0.28, 0.28, 0.3), turned(0, 0, 2.3), Color3.fromRGB(214, 176, 92) },
+		},
+	},
+}
+
+-- Guarda um modelo de cada arma em ReplicatedStorage.ArmasModelos; Combate copia para o personagem.
+local function buildWeapons(character)
+	local old = ReplicatedStorage:FindFirstChild("ArmasModelos")
+	if old then
+		old:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "ArmasModelos"
+	local sword = character.Espada:Clone()
+	sword:SetAttribute("Bainha", character.Torso.Bainha.C0)
+	sword.Name, sword.Parent = "Espada", folder
+	for name, spec in WEAPONS do
+		-- o cabo fica centrado na mao; `cabo[3]` empurra a madeira para a frente
+		local handle = part(name, Vector3.new(0.2, 0.2, 0.6), spec.cabo[2], Enum.Material.Wood, folder)
+		local list = table.clone(spec.pecas)
+		table.insert(list, { "Part", spec.cabo[1], turned(0, 0, spec.cabo[3] or 0), spec.cabo[2] })
+		for _, row in list do
+			local p = Instance.new(if row[1] == "Bola" then "Part" else row[1])
+			if row[1] == "Bola" then
+				p.Shape = Enum.PartType.Ball
+			end
+			p.Name, p.Size, p.Color = "Peca", row[2], row[4]
+			p.Material = if row[5] then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = false, false, false, true
+			p.CFrame, p.Parent = handle.CFrame * row[3], handle
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1, w.Parent = handle, p, p
+		end
+		local outline = character.Espada.Contorno:Clone()
+		outline.Adornee, outline.Parent = handle, handle
+		handle:SetAttribute("Bainha", spec.bainha)
+	end
+	folder.Parent = ReplicatedStorage
+end
+
 local function addLimbTrails(character)
 	for _, name in { "Left Arm", "Right Arm", "Left Leg", "Right Leg" } do
 		local limb = character[name]
@@ -775,6 +866,105 @@ local function reach(from, to)
 	def.so = { "Right Arm" }
 	return def
 end
+-- Lanca, machado e cajado. Chave curta: { t, tronco, braco, lamina, bracoE, pernaE, pernaD, cabeca, deslocamento };
+-- braco e lamina em direcoes do mundo.
+local function world(rows)
+	local keys = {}
+	for i, r in rows do
+		local arm, blade = aim(r[2], r[3], r[4])
+		keys[i] = { t = r[1], torso = r[2], arm = arm, blade = blade, la = r[5], ll = r[6], rl = r[7], head = r[8] or ZERO, off = r[9] or ZERO }
+	end
+	return keys
+end
+-- os golpes da espada em outro ritmo, com o corpo indo junto: peso de machado
+local function slower(keys, k, lean)
+	local list = {}
+	for i, key in keys do
+		local copy = table.clone(key)
+		copy.t = key.t * k
+		if i > 2 then
+			copy.torso = key.torso + V(-lean, 0, 0)
+		end
+		list[i] = copy
+	end
+	return list
+end
+local FRONT, BEHIND = V(40, 5, 0), V(-42, -20, 0)
+local LANCA_1 = world({
+	{ 0, V(-6, -36, 2), V(0.7, -0.5, 0.5), V(0, 0.05, -1), V(50, 0, -16), V(18, 8, 0), V(-22, -24, 0) },
+	{ 0.09, V(-4, -60, 4), V(0.6, -0.35, 0.75), V(0, 0.03, -1), V(84, 0, -12), V(26, 8, 0), V(-30, -28, 0) },
+	{ 0.16, V(-22, 30, -3), V(0.05, 0.02, -1), V(0, 0.03, -1), V(-46, 0, -44), V(50, 5, 0), V(-50, -20, 0) },
+	{ 0.27, V(-20, 28, -3), V(0.06, 0.02, -1), V(0, 0.03, -1), V(-44, 0, -40), V(47, 5, 0), V(-47, -20, 0) },
+	{ 0.42, V(-8, -24, 1), V(0.5, -0.55, -0.4), V(0.05, 0.15, -1), V(20, 0, -18), V(20, 8, 0), V(-22, -22, 0) },
+})
+local LANCA_2 = world({
+	{ 0, V(-8, -24, 1), V(0.5, -0.5, 0), V(0.05, 0.1, -1), V(30, 0, -18), V(18, 8, 0), V(-20, -22, 0) },
+	{ 0.09, V(6, -50, 5), V(0.55, 0.65, 0.5), V(0, -0.16, -1), V(96, 0, -12), V(-12, 10, 0), V(14, -14, 0) },
+	{ 0.16, V(-26, 26, -4), V(0.06, 0.16, -1), V(0, -0.2, -1), V(-50, 0, -44), BEHIND, FRONT },
+	{ 0.27, V(-24, 24, -4), V(0.07, 0.14, -1), V(0, -0.2, -1), V(-46, 0, -40), BEHIND, FRONT },
+	{ 0.42, V(-10, 30, -2), V(-0.35, -0.3, -0.85), V(-0.85, 0.05, -0.5), V(-30, 0, -28), V(-22, 14, 0), V(24, -8, 0) },
+})
+local C_END = { 0.5, V(-6, -14, 0), V(0.45, -0.6, -0.6), V(0.05, 1, -0.15), V(10, 0, -14), V(15, 5, 0), V(-16, -22, 0) }
+local CAJADO_1 = world({
+	{ 0, V(-5, -16, 0), V(0.5, -0.6, -0.5), V(0, 1, -0.1), V(10, 0, -14), V(14, 5, 0), V(-15, -23, 0) },
+	{ 0.1, V(5, -42, 4), V(0.75, 0.1, 0.45), V(0.15, 0.9, 0.4), V(66, 0, -14), V(20, 8, 0), V(-24, -26, 0) },
+	{ 0.18, V(-16, 18, -2), V(0.12, 0, -1), V(0, 0.5, -0.87), V(-36, 0, -36), V(38, 5, 0), V(-38, -20, 0) },
+	{ 0.3, V(-14, 16, -2), V(0.14, 0, -1), V(0, 0.55, -0.84), V(-32, 0, -32), V(35, 5, 0), V(-35, -20, 0) },
+	C_END,
+})
+local CAJADO_2 = world({
+	{ 0, V(-8, 12, 0), V(0.1, -0.2, -1), V(0, 0.7, -0.7), V(-20, 0, -24), V(26, 5, 0), V(-28, -20, 0) },
+	{ 0.1, V(-4, 50, -4), V(-0.5, 0, -0.85), V(-0.7, 0.7, 0), V(-40, 0, -34), V(18, 10, 0), V(-20, -18, 0) },
+	{ 0.18, V(-16, -14, 3), V(0.35, 0.05, -0.93), V(0.1, 0.5, -0.86), V(40, 0, -40), BEHIND, FRONT },
+	{ 0.3, V(-14, -16, 3), V(0.4, 0.05, -0.9), V(0.12, 0.55, -0.83), V(36, 0, -36), V(-38, -16, 0), V(36, 5, 0) },
+	C_END,
+})
+local CAJADO_3 = world({
+	{ 0, V(-6, -14, 2), V(0.4, -0.2, -0.8), V(0, 0.8, -0.5), V(30, 0, -20), V(-10, 8, 0), V(12, -20, 0) },
+	{ 0.16, V(14, -14, 3), V(0.3, 0.95, 0.1), V(0, 0.9, 0.44), V(150, 0, -12), V(12, 8, 0), V(-30, -18, 0), V(-8, 0, 0), V(0, 0.35, 0) },
+	{ 0.28, V(-30, 8, 0), V(0.12, -0.1, -1), V(0, 0.3, -0.95), V(-50, 0, -42), V(50, 5, 0), V(-50, -18, 0) },
+	{ 0.46, V(-27, 8, 0), V(0.13, -0.1, -1), V(0, 0.35, -0.93), V(-44, 0, -38), V(47, 5, 0), V(-47, -18, 0) },
+	{ 0.74, V(-6, -14, 0), V(0.45, -0.6, -0.6), V(0.05, 1, -0.15), V(10, 0, -14), V(15, 5, 0), V(-16, -22, 0) },
+})
+local PERFURAR = world({
+	{ 0, V(-6, -24, 0), V(0.5, -0.6, -0.2), V(0, 0.1, -1), V(20, 0, -14), V(16, 5, 0), V(-18, -24, 0) },
+	{ 0.2, V(-18, -66, 6), V(0.5, -0.25, 0.85), V(0, 0.04, -1), V(88, 0, -12), V(48, 10, 0), V(-46, -30, 0), V(-6, 0, 0) },
+	{ 0.42, V(-20, -72, 7), V(0.5, -0.2, 0.9), V(0, 0.04, -1), V(94, 0, -12), V(52, 10, 0), V(-50, -30, 0), V(-6, 0, 0) },
+	{ 0.48, V(-32, 34, -4), V(0.05, 0.02, -1), V(0, 0.02, -1), V(-64, 0, -46), V(60, 5, 0), V(-60, -20, 0), V(-8, 0, 0) },
+	{ 0.85, V(-29, 32, -4), V(0.05, 0.02, -1), V(0, 0.02, -1), V(-58, 0, -42), V(57, 5, 0), V(-57, -20, 0), V(-6, 0, 0) },
+	{ 1.2, V(-6, -18, 0), V(0.5, -0.7, -0.4), V(0.05, 0.4, -0.9), V(10, 0, -14), V(15, 5, 0), V(-16, -24, 0) },
+})
+local TERREMOTO = world({
+	{ 0, V(-6, -14, 0), V(0.5, -0.6, -0.5), V(0.1, 0.7, -0.7), V(10, 0, -14), V(15, 5, 0), V(-16, -22, 0) },
+	{ 0.2, V(-26, -20, 4), V(0.6, -0.6, 0.5), V(0.4, 0.2, 0.9), V(-30, 0, -24), V(56, 6, 0), V(-48, -20, 0) },
+	{ 0.38, V(18, -8, 3), V(0.25, 0.97, 0.1), V(0, 0.6, 0.8), V(160, 0, -10), V(-16, 5, 0), V(-38, -10, 0), V(-8, 0, 0), V(0, 2.2, 0) },
+	{ 0.52, V(14, -4, 2), V(0.2, 0.9, -0.3), V(0, 0.8, 0.5), V(140, 0, -14), V(20, 5, 0), V(-44, -10, 0), V(-8, 0, 0), V(0, 2, 0) },
+	{ 0.62, V(-50, 8, 0), V(0.08, -0.5, -0.86), V(0, -0.35, -0.94), V(-64, 0, -44), V(62, 5, 0), V(-62, -18, 0), V(-4, 0, 0) },
+	{ 1.05, V(-46, 8, 0), V(0.08, -0.5, -0.86), V(0, -0.35, -0.94), V(-56, 0, -40), V(58, 5, 0), V(-58, -18, 0) },
+	{ 1.45, V(-6, -14, 0), V(0.5, -0.6, -0.5), V(0.1, 0.7, -0.7), V(10, 0, -14), V(15, 5, 0), V(-16, -22, 0) },
+})
+local METEORO = world({
+	{ 0, V(-6, -14, 0), V(0.5, -0.6, -0.5), V(0, 1, -0.1), V(10, 0, -14), V(14, 5, 0), V(-15, -22, 0) },
+	{ 0.24, V(10, -10, 2), V(0.28, 0.95, -0.1), V(0, 1, 0), V(164, 0, -16), V(16, 8, 0), V(-22, -20, 0), V(16, 0, 0) },
+	{ 0.76, V(14, -10, 2), V(0.28, 0.95, -0.05), V(0, 1, 0.05), V(172, 0, -18), V(20, 8, 0), V(-26, -20, 0), V(20, 0, 0) },
+	{ 0.86, V(-24, 10, 0), V(0.14, 0.05, -1), V(0, 0.35, -0.94), V(70, 0, -30), V(46, 5, 0), V(-46, -18, 0), V(-4, 0, 0) },
+	{ 1.2, V(-22, 10, 0), V(0.14, 0.02, -1), V(0, 0.38, -0.92), V(60, 0, -28), V(44, 5, 0), V(-44, -18, 0) },
+	{ 1.55, V(-6, -14, 0), V(0.5, -0.6, -0.5), V(0, 1, -0.1), V(10, 0, -14), V(14, 5, 0), V(-15, -22, 0) },
+})
+-- Porte: como cada arma e carregada parado, andando e correndo; so o braco direito, por cima das outras poses.
+local function carry(arm, blade)
+	return {
+		length = 2, loop = true, priority = Enum.AnimationPriority.Action, ground = "clamp", so = { "Right Arm" },
+		fn = function(t)
+			local sway = ori(2 * math.sin(TAU * t / 2), 0, math.sin(TAU * t / 2))
+			return {
+				torso = CFrame.identity, head = CFrame.identity, la = CFrame.identity, ll = CFrame.identity, rl = CFrame.identity,
+				ra = sway * armTo(arm, blade), blade = sway * blade.Unit,
+			}
+		end,
+	}
+end
+
 local LOOSE = { arm = V(0.2, -0.97, -0.08), blade = V(0, -0.1, -1) }
 
 local DEFS = {
@@ -995,6 +1185,20 @@ function M.definicoes()
 	d.Ruina = action(RUINA)
 	d.RuinaRaio = action(RUINA_RAIO)
 	d.Selo, d.Laminas = action(SELO), action(LAMINAS)
+	d.PorteLanca = carry(V(0.5, -0.82, -0.25), V(0.15, 0.62, -0.77))
+	d.PorteMachado = carry(V(0.5, -0.5, -0.7), V(0.2, 0.75, 0.62)) -- apoiado no ombro
+	d.PorteCajado = carry(V(0.5, -0.6, -0.6), V(0.03, 1, -0.06))
+	d.LancaGolpe1, d.LancaGolpe2 = action(LANCA_1, 0.1, 0.26), action(LANCA_2, 0.1, 0.26)
+	d.LancaGolpe3 = action(slower(G1, 1.3, 6), 0.15, 0.4)
+	d.MachadoGolpe1, d.MachadoGolpe2 = action(slower(G1, 1.55, 9), 0.18, 0.42), action(slower(G2, 1.55, 9), 0.14, 0.4)
+	d.MachadoGolpe3 = action(slower(G4, 1.4, 6), 0.26, 0.5)
+	d.CajadoGolpe1, d.CajadoGolpe2, d.CajadoGolpe3 = action(CAJADO_1, 0.15, 0.3), action(CAJADO_2, 0.15, 0.3), action(CAJADO_3, 0.25, 0.45)
+	d.Perfurar, d.Terremoto, d.Meteoro = action(PERFURAR), action(TERREMOTO), action(METEORO)
+	for name in d do
+		if string.match(name, "^%a+Golpe%d$") or name == "Perfurar" or name == "Terremoto" or name == "Meteoro" then
+			d[name].priority = Enum.AnimationPriority.Action2 -- acima do Porte
+		end
+	end
 	d.BonecoGiro = react(FLIP)
 	for _, name in { "Selo", "Laminas", "Sacar", "Guardar", "Eclipse", "Vortice", "Ruina", "RuinaRaio", "BonecoGiro" } do
 		d[name].priority = Enum.AnimationPriority.Action2
@@ -1039,11 +1243,16 @@ local function buildInputs()
 	add("Correr", T.Bool, { { K.LeftShift }, { K.ButtonL3 } })
 	add("Dash", T.Bool, { { K.Q }, { K.ButtonB } })
 	add("Atacar", T.Bool, { { K.MouseLeftButton }, { K.ButtonR2 } })
-	add("Eclipse", T.Bool, { { K.Z }, { K.ButtonY } })
-	add("Vortice", T.Bool, { { K.X }, { K.ButtonX } })
-	add("Selo", T.Bool, { { K.C }, { K.ButtonR1 } })
-	add("Laminas", T.Bool, { { K.V }, { K.ButtonL1 } })
-	add("Ruina", T.Bool, { { K.G }, { K.DPadUp } })
+	-- a skill de cada tecla depende da arma (ver Armas)
+	add("Skill1", T.Bool, { { K.Z }, { K.ButtonY } })
+	add("Skill2", T.Bool, { { K.X }, { K.ButtonX } })
+	add("Skill3", T.Bool, { { K.C }, { K.ButtonR1 } })
+	add("Skill4", T.Bool, { { K.V }, { K.ButtonL1 } })
+	add("Skill5", T.Bool, { { K.G }, { K.DPadUp } })
+	for i, key in { K.One, K.Two, K.Three, K.Four, K.Five } do
+		add("Arma" .. i, T.Bool, { { key } })
+	end
+	add("ProximaArma", T.Bool, { { K.DPadRight } })
 	add("Guardar", T.Bool, { { K.R }, { K.DPadDown } })
 	add("SoltarMouse", T.Bool, { { K.LeftAlt } })
 	add("CameraAnalogico", T.Direction2D, { { K.Thumbstick2 } })
@@ -1056,6 +1265,7 @@ function M.gerar()
 	buildInputs()
 	local character = buildCharacter()
 	readJoints(character)
+	buildWeapons(character)
 	buildDummy()
 	local folder = ReplicatedStorage:FindFirstChild("Animacoes") or Instance.new("Folder")
 	folder.Name = "Animacoes"
