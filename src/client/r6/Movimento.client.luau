@@ -89,7 +89,7 @@ local skillTracks: { [string]: AnimationTrack } = {}
 for name in SKILLS do
 	skillTracks[name] = load(name)
 end
-local openingTracks = { Ruina = load("RuinaRaio") }
+local openingTracks = { Ruina = load("RuinaRaio"), Cortejo = load("CortejoAbre") }
 stance.idle:Play(0.2)
 
 -- Estado --------------------------------------------------------------------
@@ -493,7 +493,7 @@ local function cast(name: string)
 		end
 		now = os.clock()
 		setCooldown(name, skill.recarga)
-		Cena.iniciar(root, victim)
+		Cena.iniciar(root, victim, name)
 		updateSpeed()
 	end
 	local track = skillTracks[name]

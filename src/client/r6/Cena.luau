@@ -1,9 +1,10 @@
 --!strict
--- Cena da skill Ruina, que so comeca se o raio da abertura pegar alguem: os planos de camera (descarga correndo ate
--- o alvo, alvo jogado para cima, carga, explosao, alvo preso no ar, lamina, golpe, queda) e as faixas pretas.
+-- Cenas das skills finais, que so comecam se a abertura pegar alguem: os planos de camera e as faixas pretas.
+-- Ruina: descarga, alvo jogado para cima, carga, explosao, alvo preso, lamina, golpe, queda. Cortejo: ver funeral.
 -- Movimento chama iniciar(); CameraOmbro pergunta o enquadramento a cada quadro.
 -- Destino: StarterPlayer.StarterCharacterScripts
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
@@ -14,11 +15,11 @@ local character = script.Parent :: Model
 
 -- segundos desde o comeco da cena; o golpe sai em 4.4, como em Movimento e Combate
 local SURGE, LAUNCH, FACE, BURST, VICTIM, BLADE, SLAM, FALL = 0.08, 0.6, 1.35, 2.2, 3.1, 3.6, 4.2, 5.15
-local END = 8 -- quando o alvo termina de se levantar
+local ENDS: { [string]: number } = { Ruina = 8, Cortejo = 8.3 } -- quando o alvo termina de se levantar
 local BLEND = 0.7 -- volta para a camera normal: corta e assenta
 
 -- spot = onde o alvo estava quando o raio o pegou, no espaco do personagem
-type State = { start: number, base: CFrame, victim: BasePart?, seen: Vector3, spot: Vector3, last: number, floor: number }
+type State = { name: string, start: number, base: CFrame, victim: BasePart?, seen: Vector3, spot: Vector3, last: number, floor: number }
 local state: State? = nil
 
 local function smooth(x: number): number
@@ -53,8 +54,23 @@ local function bars(shown: boolean)
 	end
 end
 
+-- A tela apaga de uma vez e volta depois de `duration`.
+local function blackout(duration: number)
+	local playerGui = player:FindFirstChildOfClass("PlayerGui")
+	if not playerGui then
+		return
+	end
+	local gui, frame = Instance.new("ScreenGui"), Instance.new("Frame")
+	gui.Name, gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = "Apagao", true, false, 6
+	frame.Size, frame.BackgroundColor3, frame.BorderSizePixel = UDim2.fromScale(1, 1), Color3.new(), 0
+	frame.Parent, gui.Parent = gui, playerGui
+	task.wait(duration)
+	TweenService:Create(frame, TweenInfo.new(0.2), { BackgroundTransparency = 1 }):Play()
+	task.delay(0.25, gui.Destroy, gui)
+end
+
 -- victim = corpo que o raio pegou (nil se ainda nao carregou neste cliente)
-function Cena.iniciar(root: BasePart, victim: BasePart?)
+function Cena.iniciar(root: BasePart, victim: BasePart?, name: string)
 	local look = (root.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit
 	local seen = if victim then victim.Position else root.Position + look * 13
 	local way = (seen - root.Position) * Vector3.new(1, 0, 1)
@@ -63,7 +79,15 @@ function Cena.iniciar(root: BasePart, victim: BasePart?)
 	end
 	local now = os.clock()
 	local base = CFrame.lookAt(root.Position, root.Position + look)
-	state = { start = now, base = base, victim = victim, seen = seen, spot = base:PointToObjectSpace(seen), last = now, floor = root.Position.Y - 3 }
+	local new: State = { name = name, start = now, base = base, victim = victim, seen = seen, spot = base:PointToObjectSpace(seen), last = now, floor = root.Position.Y - 3 }
+	state = new
+	if name == "Cortejo" then
+		task.delay(1.06, function()
+			if state == new then
+				blackout(0.26)
+			end
+		end)
+	end
 	character:SetAttribute("Cena", true)
 	bars(true)
 end
@@ -79,7 +103,7 @@ end
 -- A camera ja voltou a ser do jogador?
 function Cena.ativa(): boolean
 	local s = state
-	return s ~= nil and os.clock() - s.start < END
+	return s ~= nil and os.clock() - s.start < ENDS[s.name]
 end
 
 -- Para onde o personagem olha durante a cena (radianos em Y), ou nil fora dela.
@@ -133,6 +157,38 @@ local function shot(t: number, s: State): (Vector3, Vector3, number)
 	return v + Vector3.new(-16 + 8 * near, 1.4 - 1.2 * near, 3.5 - 8 * near), v + Vector3.new(0, -1.9 * near + 1.8 * smooth(part(6.5, 7.6)), 0), 64 - 8 * near
 end
 
+-- Cortejo: caixao, tampa, marcha rente ao chao, por cima do ombro, Colosso de baixo, cajado, golpe de lado, queda.
+local function funeral(t: number, s: State): (Vector3, Vector3, number)
+	local function part(from: number, to: number): number
+		return math.clamp((t - from) / (to - from), 0, 1)
+	end
+	local v = s.base:PointToObjectSpace(s.seen)
+	local march = -13 * (1 - part(1.3, 3.1))
+	if t < 0.74 then
+		local u = smooth(part(0, 0.74))
+		return s.spot + Vector3.new(6.4 - 1.6 * u, -0.6, 8 - 1.5 * u), s.spot + Vector3.new(0, 0.7, -0.8), 62
+	elseif t < 1.3 then
+		return s.spot + Vector3.new(1.4, 0.2, 7 - 1.6 * part(0.74, 1.05)), s.spot + Vector3.new(0, 0.5, -1.7), 54
+	elseif t < 2.15 then
+		return Vector3.new(-1.5, -2.2, -4.2), Vector3.new(march * 0.75 - 1, 1.6, -12), 72
+	elseif t < 3.1 then
+		local u = part(2.15, 3.1)
+		return Vector3.new(4.6 - 0.8 * u, 2.4 + 0.4 * u, 6.5), Vector3.new(-1.2 + u, 1.6 + 1.4 * u, -10), 62
+	elseif t < 4.3 then
+		local u = smooth(part(3.1, 4.1))
+		return Vector3.new(8.5 - 1.5 * u, -2.2, -1.5 + 1.5 * u), Vector3.new(0, 1.5 + 4 * u, -15), 74
+	elseif t < 4.56 then
+		return Vector3.new(-3.4, -0.8, -4.6), Vector3.new(0.3, 1.2, 0), 54
+	elseif t < 5.7 then
+		local u = part(4.56, 5.7)
+		local out = 1 - (1 - u) ^ 3
+		return Vector3.new(-19 - 4 * out, 1 + 3 * out, -5 - 3 * out), Vector3.new(0, 3 + 2 * out, -12 - 3 * out), 72
+	end
+	local near = smooth(part(5.7, 6.9))
+	return v + Vector3.new(-16 + 8 * near, 1.4 - 1.2 * near, 3.5 - 8 * near), v + Vector3.new(0, -1.9 * near + 1.8 * smooth(part(6.9, 7.9)), 0), 64 - 8 * near
+end
+local SHOTS: { [string]: (number, State) -> (Vector3, Vector3, number) } = { Ruina = shot, Cortejo = funeral }
+
 -- Recebe o enquadramento normal e devolve o da cena (ou o proprio, fora dela).
 function Cena.enquadrar(normal: CFrame, normalFov: number, shake: CFrame, ignore: { Instance }): (CFrame, number)
 	local s = state
@@ -145,7 +201,7 @@ function Cena.enquadrar(normal: CFrame, normalFov: number, shake: CFrame, ignore
 		s.seen = s.seen:Lerp(s.victim.Position, 1 - math.exp(-14 * (now - s.last)))
 	end
 	s.last = now
-	local stop = END
+	local stop = ENDS[s.name]
 	if t > stop + BLEND then
 		state = nil
 		return normal, normalFov
@@ -159,11 +215,17 @@ function Cena.enquadrar(normal: CFrame, normalFov: number, shake: CFrame, ignore
 		return normal * CFrame.new(0.6 * away, 0.8 * away, 3.5 * away), normalFov
 	end
 
-	local place, target, fov = shot(t, s)
+	local place, target, fov = SHOTS[s.name](t, s)
 	local from, to = s.base * target, s.base * place
 	to = Vector3.new(to.X, math.max(to.Y, s.floor + 0.35), to.Z)
 	local params = RaycastParams.new()
 	params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, ignore
+	params:AddToFilter(CollectionService:GetTagged("Alvo"))
+	for _, item in workspace:GetChildren() do
+		if item.Name == "Efeito" and item:IsA("Folder") then -- atores da cena: o Humanoid religa a colisao deles
+			params:AddToFilter(item)
+		end
+	end
 	local hit = workspace:Spherecast(from, 0.3, to - from, params)
 	if hit and hit.Distance > 2 then
 		to = from + (to - from).Unit * hit.Distance

@@ -50,7 +50,7 @@ Armas.Cajado = {
 }
 
 Armas.Necromante = {
-	nome = "Necromante", estilos = { "Necromante", "Lanterna" }, mira = 48, porte = "PorteCajado", skills = { "Invocar", "Colosso", "Almas" },
+	nome = "Necromante", estilos = { "Necromante", "Lanterna" }, mira = 48, porte = "PorteCajado", skills = { "Invocar", "Colosso", "MaosDaCova", "Almas", "Cortejo" },
 	golpes = { orb("CajadoGolpe1", 0.4, "alma", 19, 7, 1), orb("CajadoGolpe2", 0.4, "alma", 19, 7, 1), orb("CajadoGolpe3", 0.66, "alma", 20, 14, 1.7) },
 }
 

@@ -137,7 +137,7 @@ Vale para todos:
 
 ## Ordem para construir
 
-1. Mãos da Cova e Cortejo, já com o Guerreiro e o Colosso novos: testam o padrão inteiro.
+1. **Pronto:** Mãos da Cova e Cortejo, já com o Guerreiro e o Colosso novos.
 2. Sem Peso, Constelação, Órbita e Fim do Céu.
 3. As quatro que faltam na lança.
 4. As quatro que faltam no machado.

@@ -15,7 +15,7 @@ local Invocados = {}
 -- tempo = segundos de vida; acerto = do comeco do ataque ate o dano; raio = pega todos em volta do ponto do golpe;
 -- tiro = velocidade do projetil (igual a do orbe em EfeitosArmas). Os outros campos do golpe: ver Combate.
 local KINDS: { [string]: any } = {
-	Guerreiro = { tempo = 18, velocidade = 17, alcance = 5, acerto = 0.14, intervalo = 1.1, altura = 3, golpe = 19, dano = 7, empurrao = 8, duracao = 0.1, subida = 0, pausa = 0.03, reacao = 1 },
+	Guerreiro = { tempo = 18, velocidade = 15, alcance = 6, acerto = 0.34, intervalo = 1.6, altura = 3, golpe = 19, dano = 10, empurrao = 8, duracao = 0.1, subida = 0, pausa = 0.03, reacao = 1 },
 	Arqueiro = { tempo = 18, velocidade = 14, alcance = 28, acerto = 0.45, intervalo = 1.7, altura = 3, tiro = 75, golpe = 19, dano = 6, empurrao = 8, duracao = 0.1, subida = 0, pausa = 0.03, reacao = 3 },
 	-- guarda = fica entre o dono e o alvo, e o dono leva metade do dano; segura = prende o alvo por esse tempo; explode = some no golpe
 	Escudeiro = { tempo = 20, velocidade = 18, alcance = 6, acerto = 0.22, intervalo = 1.5, altura = 3, guarda = true, golpe = 20, dano = 8, empurrao = 46, duracao = 0.25, subida = 0, pausa = 0.06, reacao = 3 },
@@ -71,7 +71,7 @@ local function findTarget(from: Vector3, owner: Vector3): any
 	local best, nearest = nil, math.huge
 	for _, target in api.targets do
 		local gap = (target.root.Position - from).Magnitude
-		if gap < nearest and (target.root.Position - owner).Magnitude < SIGHT and not target.model:GetAttribute("Derrotado") then
+		if gap < nearest and (target.root.Position - owner).Magnitude < SIGHT and not target.model:GetAttribute("Derrotado") and not target.model:GetAttribute("Preso") then
 			best, nearest = target, gap
 		end
 	end
@@ -114,8 +114,8 @@ local function live(model: Model, player: Player, kind: any, slot: Vector3)
 				if offset.Magnitude > 0.5 then
 					root.CFrame = CFrame.lookAt(root.Position, root.Position + offset)
 				end
-				-- o Explosivo espera quem esta caido levantar
-				if os.clock() >= nextAttack and not (kind.explode and os.clock() < target.downUntil) then
+				-- esperam quem esta caido levantar
+				if os.clock() >= nextAttack and os.clock() >= target.downUntil then
 					nextAttack = os.clock() + kind.intervalo
 					model:SetAttribute("Ataque", (model:GetAttribute("Ataque") or 0) + 1)
 					if kind.segura and offset.Magnitude > 4 then -- bote

@@ -50,6 +50,7 @@ local animationFolder = ReplicatedStorage:WaitForChild("Animacoes")
 local impactRemote = ReplicatedStorage:WaitForChild("Combate"):WaitForChild("Impacto") :: RemoteEvent
 local attackRemote = ReplicatedStorage:WaitForChild("Combate"):WaitForChild("AtaqueAlvo") :: RemoteEvent
 local Sons = require(ReplicatedStorage:WaitForChild("Sons") :: ModuleScript) :: any
+local EfeitosCova = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosCova") :: ModuleScript) :: any
 local EfeitosSelo = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosSelo") :: ModuleScript) :: any
 local random = Random.new()
 task.spawn(Sons.preparar)
@@ -218,7 +219,11 @@ local function addView(instance: Instance)
 			end
 		end
 		chained:Play(0.12)
-		EfeitosSelo.prender(instance)
+		if instance:GetAttribute("Travado") == "Maos" then
+			EfeitosCova.maos(instance)
+		else
+			EfeitosSelo.prender(instance)
+		end
 	end)
 	local cleanBar = healthBar(instance, humanoid, head)
 	views[instance] = {

@@ -27,9 +27,11 @@ local Armas = require(ReplicatedStorage:WaitForChild("Armas") :: ModuleScript) :
 -- invoca = esqueletos que nascem (modulo Invocados); almas = quantas perseguem o alvo mais perto, a ultima joga para cima.
 -- mira = a caixa fica centrada no alvo da mira automatica, ate essa distancia; sem alvo, vale `distancia`.
 -- rajada = golpes menores, um a cada intervalo, antes do golpe principal (que sai em `fim`).
-type Raio = { alcance: number, velocidade: number, largura: number, cena: number?, erro: number }
+-- prende = qual efeito segura o alvo na trava (sem isso, as correntes). raio.mira = o raio sai na direcao do alvo da mira.
+-- palco = a cena nao ergue o alvo: ele e puxado para tras e depois levado para essa distancia a frente do jogador.
+type Raio = { alcance: number, velocidade: number, largura: number, cena: number?, erro: number, mira: boolean? }
 type Rajada = { golpes: number, intervalo: number, fim: number, blow: Blow }
-type Skill = Blow & { espera: number, recarga: number, caixa: Vector3, emVolta: boolean?, raio: Raio?, giro: boolean?, caido: number?, trava: number?, rajada: Rajada?, distancia: number?, atraso: number?, invoca: { string }?, almas: number?, mira: number?, invocaEstilo: { [string]: { string } }? }
+type Skill = Blow & { espera: number, recarga: number, caixa: Vector3, emVolta: boolean?, raio: Raio?, giro: boolean?, caido: number?, trava: number?, rajada: Rajada?, distancia: number?, atraso: number?, invoca: { string }?, almas: number?, mira: number?, invocaEstilo: { [string]: { string } }?, prende: string?, palco: number? }
 local SKILLS: { [string]: Skill } = {
 	-- espera = tempo de carga ate o feixe sair, igual ao da animacao
 	Eclipse = { golpe = 5, dano = 45, empurrao = 88, duracao = 0.85, subida = 44, pausa = 0.12, reacao = 4, espera = 0.8, recarga = 8, caixa = Vector3.new(9, 9, 36) },
@@ -45,6 +47,8 @@ local SKILLS: { [string]: Skill } = {
 	Invocar = { golpe = 19, dano = 0, empurrao = 0, duracao = 0, subida = 0, pausa = 0, reacao = 1, espera = 0.72, recarga = 14, caixa = Vector3.zero, invoca = { "Guerreiro", "Arqueiro", "Guerreiro" }, invocaEstilo = { Lanterna = { "Explosivo", "Cao", "Escudeiro", "Explosivo" } } },
 	Colosso = { golpe = 20, dano = 0, empurrao = 0, duracao = 0, subida = 0, pausa = 0, reacao = 1, espera = 0.9, recarga = 22, caixa = Vector3.zero, invoca = { "Colosso" } },
 	Almas = { golpe = 19, dano = 8, empurrao = 6, duracao = 0.1, subida = 0, pausa = 0.03, reacao = 1, espera = 0.5, recarga = 9, caixa = Vector3.zero, almas = 5 },
+	MaosDaCova = { golpe = 19, dano = 8, empurrao = 0, duracao = 0.1, subida = 0, pausa = 0.06, reacao = 3, espera = 0.35, recarga = 12, caixa = Vector3.zero, trava = 3, prende = "Maos", raio = { alcance = 34, velocidade = 75, largura = 7, erro = 5, mira = true } },
+	Cortejo = { golpe = 20, dano = 80, empurrao = 46, duracao = 0.9, subida = 66, pausa = 0.14, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(16, 16, 24), giro = true, caido = 3.9, palco = 12, raio = { alcance = 34, velocidade = 60, largura = 7, cena = 4.7, erro = 5, mira = true } },
 	Ruina = { golpe = 9, dano = 80, empurrao = 70, duracao = 1.1, subida = 56, pausa = 0.14, reacao = 4, espera = 0.32, recarga = 20, caixa = Vector3.new(14, 16, 34), giro = true, caido = 3.9, raio = { alcance = 38, velocidade = 70, largura = 6, cena = 4.4, erro = 5 } },
 }
 -- Cena da Ruina: a descarga chega ao alvo, joga para TOSS_HEIGHT e a energia o segura em HOLD_HEIGHT.
@@ -377,7 +381,7 @@ local function sendSouls(player: Player, root: BasePart, skill: Skill, count: nu
 		local away = flat(best.root.Position - root.Position)
 		local blow: any = table.clone(skill :: any)
 		blow.reacao = (i - 1) % 2 + 1
-		if i == count then
+		if i == count and not best.release then -- quem esta travado continua preso
 			blow.golpe, blow.dano, blow.subida, blow.empurrao, blow.duracao, blow.reacao = 20, 14, 46, 26, 0.5, 4
 		end
 		strike(player, if away.Magnitude > 0.5 then away.Unit else flat(root.CFrame.LookVector).Unit, best, blow)
@@ -388,6 +392,11 @@ end
 -- Pega tambem quem esta no ar ou caido; so nao pega quem foi derrotado ou ja esta preso.
 local function runRay(player: Player, root: BasePart, ray: Raio): Target?
 	local look = flat(root.CFrame.LookVector).Unit
+	local wanted = if ray.mira then aimed(root, ray.alcance) else nil
+	if wanted then
+		local way = flat(wanted.root.Position - root.Position)
+		look = if way.Magnitude > 0.5 then way.Unit else look
+	end
 	local start = CFrame.lookAt(root.Position, root.Position + look)
 	local params = RaycastParams.new()
 	params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, bodies()
@@ -417,7 +426,7 @@ end
 
 -- Acorrenta o alvo no chao por `duration`. Quem estava no ar e puxado para baixo; quem estava caido fica de pe.
 -- Golpes comuns acertam sem empurrar; um golpe que lanca arrebenta as correntes. Atributo para os clientes: "Travado".
-local function bind(target: Target, duration: number)
+local function bind(target: Target, duration: number, kind: string?)
 	if target.release then
 		target.release()
 	end
@@ -441,7 +450,7 @@ local function bind(target: Target, duration: number)
 	rope.MaxForce, rope.MaxVelocity, rope.Responsiveness = 1e6, 55, 30
 	rope.Position = Vector3.new(at.X, if ground then ground.Position.Y + 3 else at.Y, at.Z)
 	rope.Parent = target.root
-	target.model:SetAttribute("Travado", true)
+	target.model:SetAttribute("Travado", kind or true)
 	local function release()
 		target.release = nil
 		rope:Destroy()
@@ -460,7 +469,7 @@ end
 -- Prende os alvos onde eles estao; em LAUNCH_AT a descarga os joga para cima e a energia os segura no ar.
 -- Atributos para os clientes: "Preso" = quem prendeu, "Erguido" = ja esta fora do chao.
 -- Devolve a funcao que solta todos.
-local function hold(player: Player, from: CFrame, list: { Target }, duration: number): () -> ()
+local function hold(player: Player, from: CFrame, list: { Target }, duration: number, stage: number?): () -> ()
 	local ropes: { AlignPosition } = {}
 	local held = true
 	local params = RaycastParams.new()
@@ -493,6 +502,21 @@ local function hold(player: Player, from: CFrame, list: { Target }, duration: nu
 		local side = if i == 1 then 0 else math.floor(i / 2) * 4.5 * (if i % 2 == 0 then 1 else -1)
 		local away = math.clamp(-from:PointToObjectSpace(at).Z, HOLD_NEAR, HOLD_FAR)
 		local spot = from * CFrame.new(side, 0, -away)
+		if stage then -- Cortejo: puxado para dentro do caixao; com ele fechado, vai para onde sera cravado
+			rope.Position = Vector3.new(at.X, from.Y, at.Z)
+			task.delay(0.25, function()
+				if held then
+					target.model:SetAttribute("Erguido", true)
+					task.wait(0.2)
+					rope.MaxVelocity = 9
+					rope.Position = Vector3.new(at.X, from.Y + 0.3, at.Z) + from.LookVector * 1.6
+					task.wait(0.7)
+					rope.MaxVelocity, rope.Responsiveness = 200, 60
+					rope.Position = (from * CFrame.new(side, 0.3, -stage)).Position
+				end
+			end)
+			continue
+		end
 		task.delay(LAUNCH_AT, function()
 			if held then
 				target.model:SetAttribute("Erguido", true)
@@ -597,7 +621,7 @@ local function castRay(player: Player, root: BasePart, name: string, skill: Skil
 	resultRemote:FireClient(player, name, true, first.model)
 	show(player, "fim", name)
 	show(player, "carga", name, first.model)
-	local release = hold(player, from, held, scene)
+	local release = hold(player, from, held, scene, skill.palco)
 	while os.clock() - start < scene and living(player) == root do
 		task.wait()
 	end
@@ -661,7 +685,7 @@ skillRemote.OnServerEvent:Connect(function(player: Player, name: unknown)
 		resultRemote:FireClient(player, name, target ~= nil)
 		if target then
 			hit()
-			bind(target, skill.trava or 1)
+			bind(target, skill.trava or 1, skill.prende)
 			local away = flat(target.root.Position - root.Position)
 			strike(player, if away.Magnitude > 0.5 then away.Unit else flat(root.CFrame.LookVector).Unit, target, skill)
 		end

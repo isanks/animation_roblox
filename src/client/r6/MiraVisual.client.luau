@@ -56,7 +56,7 @@ while true do
 	local arm = character and character:FindFirstChild("Right Arm")
 	local grip = arm and arm:FindFirstChild("Punho")
 	local target = nil
-	if reach and root and root:IsA("BasePart") and grip and grip:IsA("Motor6D") and grip.Enabled then
+	if reach and root and not (character :: Model):GetAttribute("Cena") and root:IsA("BasePart") and grip and grip:IsA("Motor6D") and grip.Enabled then
 		target = Mira.alvo(root, reach)
 		for _, line in lines do
 			line.BackgroundColor3 = COLORS[name :: string] or Color3.new(1, 1, 1)

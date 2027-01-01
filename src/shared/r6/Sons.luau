@@ -103,6 +103,21 @@ local LISTA: { [string]: { Som } } = {
 	},
 	guarda = { { id = SHEATH, volume = 0.5, inicio = 0.1, tom = { 1, 1 } } },
 	saca = { { id = METAL, volume = 0.5, inicio = 0.05, tom = { 1, 1.05 } } },
+	-- Cortejo
+	caixaoFecha = {
+		{ id = THUD, volume = 1.2, inicio = 0.05, tom = { 0.6, 0.6 } },
+		{ id = SHACKLE, volume = 0.6, tom = { 0.6, 0.6 } },
+		{ id = DEEP, volume = 0.4, tom = { 1.2, 1.2 } },
+	},
+	sino = { { id = METAL, volume = 0.7, inicio = 0.05, tom = { 0.32, 0.32 } }, { id = DEEP, volume = 0.25, tom = { 1.5, 1.5 } } },
+	batida = { { id = THUD, volume = 0.8, inicio = 0.05, tom = { 0.8, 0.9 } } },
+	cortejoFim = {
+		{ id = DEEP_LONG, volume = 0.9, tom = { 0.8, 0.8 } },
+		{ id = THUD, volume = 1.2, inicio = 0.05, tom = { 0.45, 0.45 } },
+		{ id = ROCKS, volume = 0.6, tom = { 0.75, 0.75 } },
+		{ id = THUNDER, volume = 1.2, inicio = 0.1, tom = { 0.8, 0.8 }, some = { 1.2, 1.3 } },
+		{ id = RUBBLE, volume = 0.4, tom = { 0.95, 0.95 }, atraso = 0.9 },
+	},
 	-- Ruina, na ordem em que acontecem
 	raioCarga = {
 		{ id = METAL, volume = 0.3, inicio = 0.05, tom = { 0.8, 0.8 } },

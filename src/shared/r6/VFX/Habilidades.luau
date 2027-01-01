@@ -17,7 +17,7 @@ local function load(name: string): any
 end
 local Eclipse, Vortice, Ruina = load("EfeitosEclipse"), load("EfeitosVortice"), load("EfeitosRuina")
 local Selo, Laminas = load("EfeitosSelo"), load("EfeitosLaminas")
-local Ataques = load("EfeitosArmas")
+local Ataques, Cova = load("EfeitosArmas"), load("EfeitosCova")
 
 export type Opening = { solta: number, volta: number, somCarga: string, somSolta: string, lancar: (BasePart) -> (() -> ()) }
 export type Mark = { em: number, som: string, noAlvo: boolean?, tremor: number?, quadro: boolean? }
@@ -84,6 +84,33 @@ local Habilidades: { [string]: Skill } = {
 		carga = 0.5, volta = 0.35, recarga = 9, somCarga = "cargaLaminas", somSolta = "laminas",
 		carregar = Ataques.carga("alma", 2.6),
 		soltar = Ataques.almas,
+	},
+	-- maos de osso prendem o alvo por 3 s
+	MaosDaCova = {
+		carga = 0.35, volta = 0.35, recarga = 12, erro = 5, somCarga = "cargaLaminas", somSolta = "invocar", tremor = 0.5,
+		carregar = Ataques.carga("alma", 2.6),
+		soltar = Cova.rasteiro,
+	},
+	-- a final do necromante: caixao, marcha, Colosso
+	Cortejo = {
+		carga = 4.7, volta = 1.2, recarga = 20, erro = 5, somCarga = "terremoto", somSolta = "cortejoFim", quadro = true, tremor = 3.4,
+		abertura = {
+			solta = 0.34, volta = 0.35, somCarga = "cargaLaminas", somSolta = "invocar",
+			lancar = Cova.alma,
+		},
+		marcas = {
+			{ em = 0.93, som = "caixaoFecha", noAlvo = true, tremor = 2 },
+			{ em = 1.35, som = "sino" },
+			{ em = 1.62, som = "batida" },
+			{ em = 1.95, som = "sino" },
+			{ em = 2.3, som = "batida" },
+			{ em = 2.5, som = "terremoto", tremor = 1.4 },
+			{ em = 2.55, som = "sino" },
+			{ em = 3.5, som = "batida" },
+			{ em = 3.85, som = "laminaCresce" },
+		},
+		carregar = Cova.cortejo,
+		soltar = Cova.cravar,
 	},
 	-- a final
 	Ruina = {

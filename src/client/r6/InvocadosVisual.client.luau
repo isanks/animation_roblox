@@ -15,8 +15,10 @@ local Ataques = require(VFX:WaitForChild("EfeitosArmas") :: ModuleScript) :: any
 local Efeitos = require(VFX:WaitForChild("Efeitos") :: ModuleScript) :: any
 local Sons = require(ReplicatedStorage:WaitForChild("Sons") :: ModuleScript) :: any
 
-local ATTACKS: { [string]: { string } } = { Guerreiro = { "Golpe1", "Golpe2" }, Arqueiro = { "InvocadoTiro" }, Colosso = { "BonecoForte" }, Escudeiro = { "EscudoGolpe" }, Explosivo = { "InvocadoSurgir" } }
-local CARRY: { [string]: string } = { Escudeiro = "PorteEscudo" }
+local ATTACKS: { [string]: { string } } = { Guerreiro = { "GuerreiroGolpe1", "GuerreiroGolpe2" }, Arqueiro = { "InvocadoTiro" }, Colosso = { "ColossoGolpe" }, Escudeiro = { "EscudoGolpe" }, Explosivo = { "InvocadoSurgir" } }
+local CARRY: { [string]: string } = { Escudeiro = "PorteEscudo", Guerreiro = "PorteArrasto" }
+local IDLE: { [string]: string } = { Guerreiro = "GuerreiroParado", Colosso = "ColossoParado" }
+local WALK: { [string]: string } = { Guerreiro = "GuerreiroAndar", Colosso = "ColossoAndar" }
 
 local cache: { [string]: Animation } = {}
 local function load(animator: Animator, name: string): AnimationTrack
@@ -114,12 +116,12 @@ local function watch(model: Instance)
 	local animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator")
 	animator.Parent = humanoid
 	local scale = model:GetScale()
-	local idle, walk, rise = load(animator, "ParadoLivre"), load(animator, "BonecoAndar"), load(animator, "InvocadoSurgir")
+	local idle, walk, rise = load(animator, IDLE[kind] or "ParadoLivre"), load(animator, WALK[kind] or "BonecoAndar"), load(animator, "InvocadoSurgir")
 	local attacks = {}
 	for i, name in ATTACKS[kind] do
 		attacks[i] = load(animator, name)
 	end
-	local pace = ((animations:FindFirstChild("BonecoAndar") :: Instance):GetAttribute("Velocidade") :: number?) or 8
+	local pace = ((animations:FindFirstChild(WALK[kind] or "BonecoAndar") :: Instance):GetAttribute("Velocidade") :: number?) or 8
 	idle:Play(0)
 	if CARRY[kind] then
 		load(animator, CARRY[kind]):Play(0.5)
@@ -144,7 +146,7 @@ local function watch(model: Instance)
 		local count = model:GetAttribute("Ataque") :: number
 		attacks[count % #attacks + 1]:Play(0.05)
 		if kind == "Guerreiro" then
-			task.wait(0.08)
+			task.wait(0.24)
 			Efeitos.corte(root, count % 2 + 1)
 			Sons.tocar("corte", root)
 		elseif kind == "Arqueiro" then

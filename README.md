@@ -4,7 +4,7 @@ Projeto de animação e desenvolvimento no Roblox.
 
 ## Pastas
 
-- `animations/r6/GeradorR6.luau`: monta o personagem R6, as cinco armas, os esqueletos, o boneco de treino, os controles e as 62 animações (versão atual)
+- `animations/r6/GeradorR6.luau`: monta o personagem R6, as cinco armas, os esqueletos, o boneco de treino, os controles e as 75 animações (versão atual)
 - `src/client/r6`: scripts do R6: movimento, combo, skills, câmera, cena da Ruína (`Cena`), impacto dos golpes, barra de skills e `Vizinhos`, que mostra o que os outros jogadores fazem
 - `src/shared/r6/VFX`: os efeitos de cada skill e `Habilidades`, a lista das skills com tempos, sons e efeitos
 - `src/client/AndarCorrer.client.luau`, `animations/r15`, `blender/r15`: primeira versão, em R15
@@ -72,7 +72,7 @@ Teclas 1 a 5 (ou ► no controle) trocam de arma; R guarda e saca. Apertar de no
 | 2 | Lança | 2 estocadas e um giro, com alcance maior | Perfurar: atravessa em linha, 38 | costas |
 | 3 | Machado | 2 golpes pesados e uma pancada no chão | Terremoto: salta e racha o chão em volta, 40 | atrás da cintura |
 | 4 | Cajado | 3 orbes à distância | Meteoro: cai em cima do alvo da mira, 42 | costas |
-| 5 | Necromante | 3 orbes de alma | Invocar, Colosso (X) e Almas (C), abaixo | costas |
+| 5 | Necromante | 3 orbes de alma | Invocar, Colosso (X), Mãos da Cova (C), Almas (V) e Cortejo (G), abaixo | costas |
 
 Cajado e necromante têm mira automática: um losango marca o inimigo que será acertado, a até 48 studs e na frente do jogador (a menos de 14, vale até de costas). Orbes, Meteoro e Almas perseguem esse alvo. A escolha fica em `src/shared/r6/Mira.luau`, usada pelo servidor e pelo cliente.
 
@@ -81,7 +81,11 @@ Skills do necromante:
 - Invocar (Z): dois guerreiros e um arqueiro por 18 s.
 - Invocar com o Lanterna: um Escudeiro (fica na frente, e você leva metade do dano), um Cão de ossos (morde e segura o alvo) e dois Explosivos (26 em área).
 - Colosso (X): um esqueleto gigante por 16 s, com pancada em área de 24.
-- Almas (C): cinco almas perseguem o alvo da mira, 46 no total; a última joga para cima.
+- Mãos da Cova (C): uma alma rasteja até o alvo da mira (34 studs) e mãos de osso o prendem por 3 s.
+- Almas (V): cinco almas perseguem o alvo da mira, 46 no total; a última joga para cima, menos quem está preso.
+- Cortejo (G): a final. Se a alma da abertura acertar, um caixão engole o alvo, seis esqueletos o carregam e o Colosso o crava no chão (80). Se errar, não há cena e a recarga é de 5 s. Os efeitos ficam em `EfeitosCova` e os planos de câmera em `Cena`.
+
+Combo: C, V, G. O alvo continua preso durante as almas, e o Cortejo entra antes de ele se soltar.
 
 Os esqueletos seguem o dono, atacam alvos a até 65 studs dele e se desfazem no fim do tempo ou quando ele morre. Invocar de novo troca os antigos. Eles não levam dano. A lógica fica em `Invocados` (servidor, ao lado de `Combate`) e as animações e efeitos em `InvocadosVisual`.
 
