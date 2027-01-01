@@ -9,7 +9,7 @@ Abra a pasta do repositório animation_roblox (https://github.com/isanks/animati
 docs/CONTINUAR.md, README.md e docs/esboco-skills.md.
 Responda em português. Trabalhe direto na main, sem branches.
 Confira se o Roblox Studio está conectado e se o lugar aberto tem os mesmos scripts do repositório.
-Depois siga a ordem do esboço: agora é o machado (Arranque, Mordaça, Moinho e Juízo da Montanha).
+Depois siga a ordem do esboço: agora são os quatro esqueletos que faltam.
 Teste no Studio nesta mesma sessão e faça commit e push ao fechar cada arma.
 ```
 
@@ -21,28 +21,25 @@ Teste no Studio nesta mesma sessão e faça commit e push ao fechar cada arma.
 
 ## O que já existe
 
-Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash, combo, guardar e sacar, 5 armas, boneco que apanha e revida, efeitos e sons. São 85 animações, todas geradas por código. Quem está perto também vê os efeitos.
+Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash, combo, guardar e sacar, 5 armas, boneco que apanha e revida, efeitos e sons. São 90 animações, todas geradas por código. Quem está perto também vê os efeitos.
 
 | Arma | Z | X | C (trava) | V | G (final com cena) | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
 | Espada | Eclipse | Vórtice | Selo | Lâminas | Ruína | pronta |
 | Lança | Perfurar | Hélice | Cravar | Mil Agulhas | Queda do Falcão | pronta |
-| Machado | *Arranque* | Terremoto | *Mordaça* | *Moinho* | *Juízo da Montanha* | **só o Terremoto existe** |
+| Machado | Arranque | Terremoto | Mordaça | Moinho | Juízo da Montanha | pronta |
 | Cajado | Meteoro | Órbita | Sem Peso | Constelação | Fim do Céu | pronta |
 | Necromante | Invocar | Colosso | Mãos da Cova | Almas | Cortejo | pronta |
-
-Hoje o Terremoto está no Z do machado. Ele passa para o X quando o Arranque entrar.
 
 Estilos prontos: cajado Astral e Necromante Lanterna (apertar 4 ou 5 de novo). Esqueletos: Guerreiro e Colosso estão no visual novo; Arqueiro, Escudeiro, Cão e Explosivo funcionam, mas com o visual antigo.
 
 ## Em aberto
 
-1. **Machado:** quatro skills, com a final. O desenho está em [esboco-skills.md](esboco-skills.md).
-2. **Quatro esqueletos** no visual novo: Arqueiro, Escudeiro, Cão e Explosivo.
+1. **Quatro esqueletos** no visual novo: Arqueiro, Escudeiro, Cão e Explosivo.
 
 Ainda não testado:
 
-- errar a abertura da final na lança e no cajado (na espada e no necromante funciona);
+- errar a abertura da final na lança e no cajado (na espada e no necromante funciona, e no machado também);
 - as skills novas da lança, do cajado e do necromante com dois jogadores;
 - Cortejo com o estilo Lanterna;
 - controle e celular;
@@ -61,7 +58,7 @@ Ainda não testado:
 | Mais esqueletos | Lanceiro, Ladino, Mago de osso, Coveiro, Cavaleiro e Serpente |
 | Publicar | enviar as animações ao Roblox, preencher `ASSET_IDS` e ligar Allow Mesh / Image APIs |
 
-Recomendação: fechar o machado, depois os esqueletos, e então fazer as skills acertarem outros jogadores.
+Recomendação: fechar os esqueletos e então fazer as skills acertarem outros jogadores.
 
 ## Preferências já combinadas
 

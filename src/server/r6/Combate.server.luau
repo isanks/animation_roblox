@@ -27,12 +27,13 @@ local Armas = require(ReplicatedStorage:WaitForChild("Armas") :: ModuleScript) :
 -- invoca = esqueletos que nascem (modulo Invocados); almas = quantas perseguem o alvo mais perto, a ultima joga para cima.
 -- mira = a caixa fica centrada no alvo da mira automatica, ate essa distancia; sem alvo, vale `distancia`.
 -- rajada = golpes menores, um a cada intervalo, antes do golpe principal (que sai em `fim`).
+-- tempos = em vez de um intervalo fixo, o segundo de cada golpe da rajada. noAr = acerta tambem quem ainda esta voando ou caido.
 -- prende = qual efeito segura o alvo na trava (sem isso, as correntes). raio.mira = o raio sai na direcao do alvo da mira.
 -- palco = a cena nao ergue o alvo: ele e puxado para tras e depois levado para essa distancia a frente do jogador.
 type Raio = { alcance: number, velocidade: number, largura: number, cena: number?, erro: number, mira: boolean? }
 type Rota = { { number } } -- caminho do alvo na cena: segundo, altura, studs a frente, velocidade
-type Rajada = { golpes: number, intervalo: number, fim: number, blow: Blow }
-type Skill = Blow & { espera: number, recarga: number, caixa: Vector3, emVolta: boolean?, raio: Raio?, giro: boolean?, caido: number?, trava: number?, rajada: Rajada?, distancia: number?, atraso: number?, invoca: { string }?, almas: number?, mira: number?, invocaEstilo: { [string]: { string } }?, prende: string?, palco: number?, ceu: boolean?, rota: Rota? }
+type Rajada = { golpes: number, intervalo: number, tempos: { number }?, fim: number, blow: Blow }
+type Skill = Blow & { espera: number, recarga: number, caixa: Vector3, emVolta: boolean?, raio: Raio?, giro: boolean?, caido: number?, trava: number?, rajada: Rajada?, distancia: number?, atraso: number?, invoca: { string }?, almas: number?, mira: number?, invocaEstilo: { [string]: { string } }?, prende: string?, palco: number?, ceu: boolean?, rota: Rota?, noAr: boolean? }
 local SKILLS: { [string]: Skill } = {
 	-- espera = tempo de carga ate o feixe sair, igual ao da animacao
 	Eclipse = { golpe = 5, dano = 45, empurrao = 88, duracao = 0.85, subida = 44, pausa = 0.12, reacao = 4, espera = 0.8, recarga = 8, caixa = Vector3.new(9, 9, 36) },
@@ -44,6 +45,13 @@ local SKILLS: { [string]: Skill } = {
 	},
 	Perfurar = { golpe = 14, dano = 38, empurrao = 70, duracao = 0.5, subida = 30, pausa = 0.12, reacao = 4, espera = 0.48, recarga = 7, caixa = Vector3.new(7, 8, 28) },
 	Terremoto = { golpe = 16, dano = 40, empurrao = 16, duracao = 0.6, subida = 62, pausa = 0.12, reacao = 4, espera = 0.62, recarga = 9, caixa = Vector3.new(28, 10, 28), emVolta = true },
+	Arranque = { golpe = 16, dano = 38, empurrao = 66, duracao = 0.55, subida = 36, pausa = 0.12, reacao = 4, espera = 0.62, recarga = 8, caixa = Vector3.zero, noAr = true, raio = { alcance = 42, velocidade = 70, largura = 7, erro = 8 } },
+	Mordaca = { golpe = 15, dano = 8, empurrao = 0, duracao = 0.1, subida = 0, pausa = 0.08, reacao = 3, espera = 0.35, recarga = 12, caixa = Vector3.zero, trava = 3, prende = "Lajes", raio = { alcance = 30, velocidade = 80, largura = 6, erro = 5 } },
+	Moinho = {
+		golpe = 16, dano = 18, empurrao = 46, duracao = 0.28, subida = 0, pausa = 0.1, reacao = 3, espera = 0.35, recarga = 9, caixa = Vector3.new(15, 8, 15), emVolta = true,
+		rajada = { golpes = 4, intervalo = 0.2, tempos = { 0.12, 0.4, 0.62, 0.79 }, fim = 0.95, blow = { golpe = 15, dano = 6, empurrao = 4, duracao = 0.08, subida = 0, pausa = 0.03, reacao = 1 } },
+	},
+	JuizoDaMontanha = { golpe = 16, dano = 80, empurrao = 50, duracao = 0.9, subida = 58, pausa = 0.14, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(16, 16, 24), giro = true, caido = 3.9, palco = 12, rota = { { 0.1, 2.2, 12, 30 } }, raio = { alcance = 30, velocidade = 70, largura = 6, cena = 5, erro = 5 } },
 	Meteoro = { golpe = 18, dano = 42, empurrao = 40, duracao = 0.6, subida = 50, pausa = 0.12, reacao = 4, espera = 0.85, recarga = 9, caixa = Vector3.new(22, 14, 24), distancia = 15, mira = 48, atraso = 0.35 },
 	Invocar = { golpe = 19, dano = 0, empurrao = 0, duracao = 0, subida = 0, pausa = 0, reacao = 1, espera = 0.72, recarga = 14, caixa = Vector3.zero, invoca = { "Guerreiro", "Arqueiro", "Guerreiro" }, invocaEstilo = { Lanterna = { "Explosivo", "Cao", "Escudeiro", "Explosivo" } } },
 	Colosso = { golpe = 20, dano = 0, empurrao = 0, duracao = 0, subida = 0, pausa = 0, reacao = 1, espera = 0.9, recarga = 22, caixa = Vector3.zero, invoca = { "Colosso" } },
@@ -729,7 +737,11 @@ skillRemote.OnServerEvent:Connect(function(player: Player, name: unknown)
 		resultRemote:FireClient(player, name, target ~= nil)
 		if target then
 			hit()
-			bind(target, skill.trava or 1, skill.prende)
+			if skill.trava then
+				bind(target, skill.trava, skill.prende)
+			elseif skill.noAr then
+				target.downUntil = 0
+			end
 			local away = flat(target.root.Position - root.Position)
 			strike(player, if away.Magnitude > 0.5 then away.Unit else flat(root.CFrame.LookVector).Unit, target, skill)
 		end
@@ -738,14 +750,18 @@ skillRemote.OnServerEvent:Connect(function(player: Player, name: unknown)
 	local burst = skill.rajada
 	if burst then
 		local start = os.clock()
+		local times = burst.tempos
 		for i = 1, burst.golpes do
+			if times then
+				task.wait(math.max(0, times[i] - (os.clock() - start)))
+			end
 			local from, look = aim()
 			local blow = table.clone(burst.blow)
 			blow.reacao = (i - 1) % 2 + 1
 			for _, target in targetsIn(from * offset, skill.caixa) do
 				strike(player, look, target, blow)
 			end
-			task.wait(math.max(0, (if i == burst.golpes then burst.fim else i * burst.intervalo) - (os.clock() - start)))
+			task.wait(math.max(0, (if i == burst.golpes then burst.fim elseif times then 0 else i * burst.intervalo) - (os.clock() - start)))
 			if living(player) ~= root then
 				return
 			end

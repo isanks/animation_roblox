@@ -4,7 +4,7 @@ Projeto de animação e desenvolvimento no Roblox. Para retomar o trabalho, come
 
 ## Pastas
 
-- `animations/r6/GeradorR6.luau`: monta o personagem R6, as cinco armas, os esqueletos, o boneco de treino, os controles e as 85 animações (versão atual)
+- `animations/r6/GeradorR6.luau`: monta o personagem R6, as cinco armas, os esqueletos, o boneco de treino, os controles e as 90 animações (versão atual)
 - `src/client/r6`: scripts do R6: movimento, combo, skills, câmera, cena da Ruína (`Cena`), impacto dos golpes, barra de skills e `Vizinhos`, que mostra o que os outros jogadores fazem
 - `src/shared/r6/VFX`: os efeitos de cada skill e `Habilidades`, a lista das skills com tempos, sons e efeitos
 - `src/client/AndarCorrer.client.luau`, `animations/r15`, `blender/r15`: primeira versão, em R15
@@ -70,7 +70,7 @@ Teclas 1 a 5 (ou ► no controle) trocam de arma; R guarda e saca. Apertar de no
 | --- | --- | --- | --- | --- |
 | 1 | Espada | 4 cortes | as cinco da tabela de skills | costas |
 | 2 | Lança | 2 estocadas e um giro, com alcance maior | Perfurar, Hélice (X), Cravar (C), Mil Agulhas (V) e Queda do Falcão (G), abaixo | costas |
-| 3 | Machado | 2 golpes pesados e uma pancada no chão | Terremoto: salta e racha o chão em volta, 40 | atrás da cintura |
+| 3 | Machado | 2 golpes pesados e uma pancada no chão | Arranque, Terremoto (X), Mordaça (C), Moinho (V) e Juízo da Montanha (G), abaixo | atrás da cintura |
 | 4 | Cajado | 3 orbes à distância | Meteoro, Órbita (X), Sem Peso (C), Constelação (V) e Fim do Céu (G), abaixo | costas |
 | 5 | Necromante | 3 orbes de alma | Invocar, Colosso (X), Mãos da Cova (C), Almas (V) e Cortejo (G), abaixo | costas |
 
@@ -83,6 +83,16 @@ Skills da lança (efeitos em `EfeitosFalcao`; sem mira automática, acertam em l
 - Cravar (C): arremessa a lança na sombra do alvo (34 studs) e o prende por 3 s.
 - Mil Agulhas (V): oito estocadas no ar, sem dano, que acertam todas juntas quando ele vira de costas, 44.
 - Queda do Falcão (G): a final. Se o arremesso acertar, os dois sobem contra o sol, seis lanças de vento abrem como asas e ele mergulha com o alvo (80). Se errar, a recarga é de 5 s.
+
+Skills do machado (efeitos em `EfeitosMontanha`; sem mira automática):
+
+- Arranque (Z): arranca um bloco do chão e o atira a até 42 studs, 38. Acerta também quem está no ar.
+- Terremoto (X): salta e racha o chão em volta, 40.
+- Mordaça (C): uma rachadura corre 30 studs e duas lajes prendem as pernas do alvo por 3 s.
+- Moinho (V): cinco giros, cada um mais rápido, 42 no total, sem soltar quem está preso. O alcance é curto: é preciso estar perto.
+- Juízo da Montanha (G): a final. Se a rachadura acertar, duas mãos de pedra seguram o alvo, um pilar ergue o jogador e um único golpe parte a imagem ao meio (80). Se errar, a recarga é de 5 s.
+
+Combos: C, V, G, ou X, Z.
 
 Skills do cajado (efeitos em `EfeitosCeu`):
 
@@ -111,6 +121,6 @@ Ideias de visual para as armas e de novos esqueletos: [docs/estilos.md](docs/est
 
 ## Próximos passos
 
-1. As quatro skills que faltam no machado e o visual novo de quatro esqueletos.
+1. O visual novo de quatro esqueletos: Arqueiro, Escudeiro, Cão e Explosivo.
 2. Esqueletos com vida, para o boneco poder atacá-los também.
 3. Skills acertando outros jogadores, e não só alvos com a tag `Alvo`.

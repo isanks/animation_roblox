@@ -51,6 +51,7 @@ local impactRemote = ReplicatedStorage:WaitForChild("Combate"):WaitForChild("Imp
 local attackRemote = ReplicatedStorage:WaitForChild("Combate"):WaitForChild("AtaqueAlvo") :: RemoteEvent
 local Sons = require(ReplicatedStorage:WaitForChild("Sons") :: ModuleScript) :: any
 local EfeitosFalcao = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosFalcao") :: ModuleScript) :: any
+local EfeitosMontanha = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosMontanha") :: ModuleScript) :: any
 local EfeitosCeu = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosCeu") :: ModuleScript) :: any
 local EfeitosCova = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosCova") :: ModuleScript) :: any
 local EfeitosSelo = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosSelo") :: ModuleScript) :: any
@@ -232,6 +233,8 @@ local function addView(instance: Instance)
 			EfeitosCova.maos(instance)
 		elseif instance:GetAttribute("Travado") == "Sombra" then
 			EfeitosFalcao.sombra(instance)
+		elseif instance:GetAttribute("Travado") == "Lajes" then
+			EfeitosMontanha.lajes(instance)
 		else
 			EfeitosSelo.prender(instance)
 		end

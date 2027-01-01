@@ -32,7 +32,7 @@ Armas.Lanca = {
 
 -- lento, pesado, empurra mais
 Armas.Machado = {
-	nome = "Machado", porte = "PorteMachado", skills = { "Terremoto" },
+	nome = "Machado", porte = "PorteMachado", skills = { "Arranque", "Terremoto", "Mordaca", "Moinho", "JuizoDaMontanha" },
 	golpes = {
 		{ anim = "MachadoGolpe1", dura = 0.58, avanco = 18, som = "machado", visual = { corte = { roll = -14, from = -30, to = 205, escala = 1.1 } }, golpe = 15, dano = 15, empurrao = 30, duracao = 0.2, subida = 0, pausa = 0.09, reacao = 1 },
 		{ anim = "MachadoGolpe2", dura = 0.58, avanco = 18, som = "machado", visual = { corte = { roll = 14, from = 205, to = -30, escala = 1.1 } }, golpe = 15, dano = 17, empurrao = 30, duracao = 0.2, subida = 0, pausa = 0.09, reacao = 2 },

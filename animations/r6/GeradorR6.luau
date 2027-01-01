@@ -1288,6 +1288,93 @@ local TERREMOTO = world({
 	{ 1.05, V(-46, 8, 0), V(0.08, -0.5, -0.86), V(0, -0.35, -0.94), V(-56, 0, -40), V(58, 5, 0), V(-58, -18, 0) },
 	{ 1.45, V(-6, -14, 0), V(0.5, -0.6, -0.5), V(0.1, 0.7, -0.7), V(10, 0, -14), V(15, 5, 0), V(-16, -22, 0) },
 })
+-- Machado. Todo golpe comeca no quadril e o machado chega atrasado.
+local AXE = { V(-6, -14, 0), V(0.5, -0.6, -0.5), V(0.1, 0.7, -0.7), V(10, 0, -14), V(15, 5, 0), V(-16, -22, 0) }
+local function axe(t)
+	return { t, table.unpack(AXE) }
+end
+-- crava, faz alavanca com o corpo e arranca o bloco em 0.62
+local ARRANQUE = world({
+	axe(0),
+	{ 0.1, V(16, -12, 3), V(0.25, 0.95, 0.15), V(0, 0.5, 0.86), V(150, -20, 0), V(-8, 8, 0), V(-34, -18, 0), V(-6, 0, 0), V(0, 0.4, 0) },
+	{ 0.2, V(-46, 8, 0), V(0.05, -0.5, -0.86), V(0, -0.6, -0.8), V(56, -28, 0), V(60, 5, 0), V(-58, -18, 0) },
+	{ 0.34, V(-54, 12, 0), V(0.05, -0.65, -0.76), V(0, -0.35, -0.94), V(50, -28, 0), V(66, 5, 0), V(-60, -18, 0), V(-14, 0, 0) },
+	{ 0.5, V(-34, 2, 0), V(0.08, -0.5, -0.86), V(0, 0.05, -1), V(58, -28, 0), V(56, 5, 0), V(-52, -18, 0), V(-4, 0, 0) },
+	{ 0.62, V(22, -16, 5), V(0.15, 0.62, -0.77), V(0, 0.9, -0.4), V(112, -18, 0), V(40, 8, 0), V(-26, -20, 0), V(6, 0, 0), V(0, 0.25, 0) },
+	{ 0.78, V(26, -20, 6), V(0.18, 0.8, -0.56), V(0, 0.98, 0.1), V(126, -14, 0), V(34, 8, 0), V(-22, -20, 0), V(10, 0, 0) },
+	{ 0.95, V(12, -16, 3), V(0.3, 0.3, -0.9), V(0, 0.9, -0.4), V(60, 0, -14), V(24, 8, 0), V(-22, -20, 0) },
+	axe(1.25),
+})
+-- ergue o joelho e bate o pe em 0.35
+local MORDACA = world({
+	axe(0),
+	{ 0.2, V(14, -8, 4), V(0.75, -0.1, -0.4), V(0.35, 0.9, -0.1), V(70, 0, -46), V(-10, 5, 0), V(96, -6, 0), V(-4, 0, 0) },
+	{ 0.28, V(12, -8, 4), V(0.75, 0, -0.35), V(0.35, 0.9, 0), V(76, 0, -50), V(-12, 5, 0), V(100, -6, 0), V(-6, 0, 0) },
+	{ 0.35, V(-36, 8, 0), V(0.8, -0.5, 0.15), V(0.5, 0.75, 0.3), V(-26, 0, -64), V(-50, 5, 0), V(50, -8, 0), V(6, 0, 0) },
+	{ 0.6, V(-32, 8, 0), V(0.8, -0.52, 0.12), V(0.5, 0.75, 0.25), V(-20, 0, -58), V(-46, 5, 0), V(46, -8, 0), V(8, 0, 0) },
+	axe(0.95),
+})
+-- cinco giros, cada um mais rapido (Combate acerta no meio de cada um), e quase cai no fim
+local MOINHO
+do
+	local OUT_ARM, OUT_BLADE = V(0.97, -0.12, -0.2), V(0.97, 0.02, -0.24)
+	MOINHO = world({ axe(0), { 0.2, V(-18, -60, 6), V(-0.3, -0.35, 0.9), V(-0.5, 0.1, 0.86), V(70, 0, -20), V(48, 10, 0), V(-46, -26, 0), V(0, 10, 0) } })
+	for k, t in { 0.35, 0.65, 0.89, 1.08, 1.23, 1.38 } do
+		local yaw, step = -76 + 360 * (k - 1), if k % 2 == 0 then -1 else 1
+		table.insert(MOINHO, { t = t, torso = V(-14 - k, yaw, 5), head = V(0, yaw + 30, 0), arm = OUT_ARM, blade = OUT_BLADE, la = V(40, 0, -60 - 3 * k), ll = V(26 * step, yaw + 20, -8), rl = V(-26 * step, yaw + 10, 8) })
+	end
+	for _, row in {
+		{ 1.5, V(-50, 1800 + 34, -8), V(-0.1, -0.75, -0.65), V(-0.3, -0.5, -0.8), V(20, 0, -84), V(64, 1805, 0), V(-40, 1780, 0), V(-20, 1800, 0) },
+		{ 1.66, V(-30, 1800 - 14, 10), V(0.3, -0.85, -0.4), V(0.1, -0.5, -0.86), V(-50, 0, -60), V(-30, 1805, 0), V(40, 1780, 0), V(-6, 1800, 8) },
+		{ 1.82, V(-16, 1800, -4), V(0.45, -0.8, -0.4), V(0.1, 0, -1), V(40, 0, -44), V(26, 1805, 0), V(-22, 1780, 0), V(-4, 1800, 0) },
+		{ 2.05, V(-6, 1786, 0), AXE[2], AXE[3], AXE[4], V(15, 1805, 0), V(-16, 1778, 0), V(0, 1800, 0) },
+	} do
+		table.insert(MOINHO, world({ row })[1])
+	end
+end
+-- Juizo da Montanha: o corpo sobe com o pilar (7 studs), anda ate a borda e salta no alvo. Tempos iguais a EfeitosMontanha.
+local SPLIT = { V(-50, 8, 0), V(0.08, -0.5, -0.86), V(0, -0.35, -0.94), V(40, -24, 0), V(62, 5, 0), V(-62, -18, 0), V(-4, 0, 0) }
+local function splitAt(t, z)
+	local row = { t, table.unpack(SPLIT) }
+	row[9] = V(0, 0, z)
+	return row
+end
+local MONTANHA_ABRE = world({
+	axe(0),
+	{ 0.18, V(18, -12, 3), V(0.22, 0.97, 0.1), V(0, 0.6, 0.8), V(160, -14, 0), V(-10, 5, 0), V(-36, -14, 0), V(-8, 0, 0), V(0, 0.6, 0) },
+	splitAt(0.34, 0),
+	splitAt(1.5, 0),
+	axe(1.9),
+})
+local JUIZO
+do
+	local DRAG_ARM, DRAG_BLADE = V(0.5, -0.78, 0.38), V(0.2, -0.5, 0.85)
+	local rows = { splitAt(0, 0), splitAt(0.5, 0) }
+	for i = 0, 6 do
+		local u = i / 6
+		table.insert(rows, { 0.95 + 0.65 * u, V(-12 + 6 * u, -10, 0), DRAG_ARM, DRAG_BLADE, V(6, 0, -24 + 10 * u), V(18, 8, 0), V(-20, -18, 0), V(-4 - 8 * u, 0, 0), V(0, 7 * u * u * (3 - 2 * u), 0) })
+	end
+	for i = 1, 5 do -- cinco passos pesados
+		local s = if i % 2 == 0 then 1 else -1
+		table.insert(rows, { 1.61 + 0.19 * i, V(-14, 8 * s, 3 * s), DRAG_ARM, DRAG_BLADE, V(-20 * s, 0, -14), V(26 * s, 4, 0), V(-26 * s, -8, 0), V(-14, 0, 0), V(0, 7, -4.6 * i / 5) })
+	end
+	for _, row in {
+		{ 2.85, V(-8, -12, 0), V(0.5, -0.7, 0.1), V(0.15, -0.2, 0.97), V(10, 0, -16), V(18, 6, 0), V(-20, -18, 0), V(-22, 0, 0), V(0, 7, -4.6) },
+		{ 3.35, V(12, -8, 2), V(0.2, 0.97, 0.02), V(0, 0.9, 0.44), V(162, -14, 0), V(18, 8, 0), V(-24, -18, 0), V(-24, 0, 0), V(0, 7, -4.6) },
+		{ 4.1, V(20, -12, 4), V(0.22, 0.95, 0.2), V(0, 0.6, 0.8), V(174, -12, 0), V(24, 8, 0), V(-32, -18, 0), V(-22, 0, 0), V(0, 7, -4.6) },
+		{ 4.22, V(16, -4, 2), V(0.2, 0.96, 0.2), V(0, 0.5, 0.86), V(176, -10, 0), V(64, 5, 0), V(-40, -10, 0), V(-30, 0, 0), V(0, 9.6, -6.4) },
+		{ 4.33, V(-16, 0, 0), V(0.12, 0.5, -0.86), V(0, 0.75, -0.66), V(100, -20, 0), V(66, 5, 0), V(-50, -14, 0), V(-20, 0, 0), V(0, 4.6, -7.9) },
+		splitAt(4.4, -8.2),
+		splitAt(4.44, -8.2),
+		splitAt(5.6, -8.2),
+		{ 5.9, V(4, 0, 0), V(0.4, -0.3, -0.8), V(0.1, 0.5, -0.86), V(60, 0, -40), V(40, 5, 0), V(-10, -10, 0), V(-8, 0, 0), V(0, 3, -4) },
+		{ 6.15, V(-28, -14, 0), V(0.5, -0.5, -0.4), V(0.1, 0.4, -0.9), V(30, 0, -34), V(46, 5, 0), V(-42, -20, 0) },
+		axe(6.5),
+	} do
+		table.insert(rows, row)
+	end
+	JUIZO = world(rows)
+end
 local METEORO = world({
 	{ 0, V(-6, -14, 0), V(0.5, -0.6, -0.5), V(0, 1, -0.1), V(10, 0, -14), V(14, 5, 0), V(-15, -22, 0) },
 	{ 0.24, V(10, -10, 2), V(0.28, 0.95, -0.1), V(0, 1, 0), V(164, 0, -16), V(16, 8, 0), V(-22, -20, 0), V(16, 0, 0) },
@@ -1716,6 +1803,7 @@ function M.definicoes()
 	})
 	d.Helice, d.Cravar, d.FalcaoAbre, d.MilAgulhas, d.QuedaDoFalcao = action(HELICE), action(ARREMESSO), action(ARREMESSO), action(AGULHAS), action(FALCAO)
 	d.Orbita, d.SemPeso, d.Constelacao, d.FimDoCeu = action(ORBITA), action(SEM_PESO), action(CONSTELACAO), action(CEU)
+	d.Arranque, d.Mordaca, d.Moinho, d.MontanhaAbre, d.JuizoDaMontanha = action(ARRANQUE), action(MORDACA), action(MOINHO), action(MONTANHA_ABRE), action(JUIZO)
 	d.CeuAbre = action(slower(METEORO, 0.4, 0))
 	d.MaosDaCova, d.CortejoAbre, d.Cortejo = action(MAOS), action(CORTEJO_ABRE), action(CORTEJO)
 	-- Guerreiro: curvado, manca e arrasta a espada; nos golpes o peso dela o leva junto
@@ -1791,7 +1879,7 @@ function M.definicoes()
 		{ 0.46, V(-6, -16, 0), ZERO, V(0, 16, 0), V(96, 0, 2), V(-70, 0, 46), V(26, 0, 0), V(-28, -20, 0) },
 		{ 0.8, V(-4, 0, 0), ZERO, ZERO, V(8, 0, 12), V(8, 0, 12), BASE_L, BASE_R },
 	})
-	local casts = { Perfurar = true, Helice = true, Cravar = true, FalcaoAbre = true, MilAgulhas = true, QuedaDoFalcao = true, Terremoto = true, Meteoro = true, Invocar = true, Colosso = true, Almas = true, Orbita = true, SemPeso = true, Constelacao = true, FimDoCeu = true, CeuAbre = true, MaosDaCova = true, CortejoAbre = true, Cortejo = true, ColossoCrava = true, ColossoGolpe = true }
+	local casts = { Perfurar = true, Helice = true, Cravar = true, FalcaoAbre = true, MilAgulhas = true, QuedaDoFalcao = true, Terremoto = true, Arranque = true, Mordaca = true, Moinho = true, MontanhaAbre = true, JuizoDaMontanha = true, Meteoro = true, Invocar = true, Colosso = true, Almas = true, Orbita = true, SemPeso = true, Constelacao = true, FimDoCeu = true, CeuAbre = true, MaosDaCova = true, CortejoAbre = true, Cortejo = true, ColossoCrava = true, ColossoGolpe = true }
 	for name in d do
 		if string.match(name, "^%a+Golpe%d$") or casts[name] then
 			d[name].priority = Enum.AnimationPriority.Action2 -- acima do Porte

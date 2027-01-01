@@ -26,7 +26,7 @@ Corpo baixo e esticado, paradas secas entre um golpe e outro. Efeitos finos: ven
 
 | Tecla | Skill | Animação | Efeito |
 | --- | --- | --- | --- |
-| Z | Perfurar (já existe) | recua até quase sentar e dispara | furo de ar em espiral |
+| Z | Perfurar | recua até quase sentar e dispara | furo de ar em espiral |
 | X | Hélice | gira a lança acima da cabeça e sai do chão | penas de vento sobem em coluna |
 | C | Cravar | arremessa a lança na sombra do alvo | a sombra fica presa e o corpo não sai do lugar; o jogador luta com chutes até a lança voltar |
 | V | Mil Agulhas | oito estocadas paradas no ar, sem dano, e vira de costas | as oito linhas acendem e acertam juntas |
@@ -140,5 +140,5 @@ Vale para todos:
 1. **Pronto:** Mãos da Cova e Cortejo, já com o Guerreiro e o Colosso novos.
 2. **Pronto:** Sem Peso, Constelação, Órbita e Fim do Céu.
 3. **Pronto:** as quatro que faltavam na lança. No Cravar, a lança volta para a mão e quem prende a sombra é uma cópia de vento, para dar para usar V e G durante a trava.
-4. As quatro que faltam no machado.
+4. **Pronto:** as quatro que faltavam no machado.
 5. Os outros quatro esqueletos.

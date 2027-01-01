@@ -18,7 +18,7 @@ end
 local Eclipse, Vortice, Ruina = load("EfeitosEclipse"), load("EfeitosVortice"), load("EfeitosRuina")
 local Selo, Laminas = load("EfeitosSelo"), load("EfeitosLaminas")
 local Ataques, Cova, Ceu = load("EfeitosArmas"), load("EfeitosCova"), load("EfeitosCeu")
-local Falcao = load("EfeitosFalcao")
+local Falcao, Montanha = load("EfeitosFalcao"), load("EfeitosMontanha")
 
 export type Opening = { solta: number, volta: number, somCarga: string, somSolta: string, lancar: (BasePart) -> (() -> ()) }
 export type Mark = { em: number, som: string, noAlvo: boolean?, tremor: number?, quadro: boolean? }
@@ -94,6 +94,43 @@ local Habilidades: { [string]: Skill } = {
 		carga = 0.62, volta = 0.6, recarga = 9, somCarga = "cargaSelo", somSolta = "terremoto", quadro = true, tremor = 3,
 		carregar = Ataques.carga("selo", 2.2),
 		soltar = Ataques.terremoto,
+	},
+	-- machado: arranca um bloco e o atira; lajes prendem as pernas por 3 s; cinco giros que esquentam; e a final
+	Arranque = {
+		carga = 0.62, volta = 0.5, recarga = 8, somCarga = "cargaSelo", somSolta = "terremoto", tremor = 1.8,
+		carregar = Montanha.alavanca,
+		soltar = Montanha.bloco,
+		marcas = { { em = 0.2, som = "batida", tremor = 1.2 } },
+	},
+	Mordaca = {
+		carga = 0.35, volta = 0.35, recarga = 12, erro = 5, somCarga = "cargaSelo", somSolta = "terremoto", tremor = 1.2,
+		carregar = Ataques.carga("selo", 2.4),
+		soltar = Montanha.pisada,
+	},
+	Moinho = {
+		carga = 0.35, volta = 1.3, recarga = 9, somCarga = "cargaSelo", somSolta = "machado", impulso = { 24, 0.14 }, tremor = 0.5,
+		carregar = Ataques.carga("selo", 2.4),
+		soltar = Montanha.moinho,
+		marcas = {
+			{ em = 0.72, som = "machado" }, { em = 0.94, som = "machado" }, { em = 1.11, som = "machado" },
+			{ em = 1.3, som = "terremoto", tremor = 2, quadro = true },
+		},
+	},
+	JuizoDaMontanha = {
+		carga = 5, volta = 1.5, recarga = 20, erro = 5, somCarga = "terremoto", somSolta = "ruina", tremor = 3.4,
+		abertura = {
+			solta = 0.34, volta = 0.35, somCarga = "cargaSelo", somSolta = "terremoto",
+			lancar = Montanha.fenda,
+		},
+		marcas = {
+			{ em = 0.48, som = "caixaoFecha", noAlvo = true, tremor = 1.6 },
+			{ em = 0.95, som = "terremoto", tremor = 2 },
+			{ em = 1.8, som = "batida" }, { em = 1.99, som = "aviso" }, { em = 2.18, som = "batida" }, { em = 2.37, som = "aviso" }, { em = 2.56, som = "batida" },
+			{ em = 2.95, som = "acende" },
+			{ em = 4.4, som = "machado", tremor = 1 },
+		},
+		carregar = Montanha.juizo,
+		soltar = Montanha.partir,
 	},
 	-- cajado: cai a frente, 0.35 s depois de soltar
 	Meteoro = {

@@ -143,6 +143,8 @@ local function inLine(root: BasePart, look: Vector3, reach: number): BasePart?
 	return best
 end
 
+Falcao.naLinha = inLine
+
 -- Arremesso. low = mira a sombra, no chao. Devolve a funcao que apaga a lanca.
 local function throw(root: BasePart, reach: number, speed: number, low: boolean): () -> ()
 	local look = (root.CFrame.LookVector * FLAT).Unit
