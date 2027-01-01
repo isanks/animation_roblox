@@ -1,6 +1,6 @@
 # animation_roblox
 
-Projeto de animação e desenvolvimento no Roblox.
+Projeto de animação e desenvolvimento no Roblox. Para retomar o trabalho, comece por [docs/CONTINUAR.md](docs/CONTINUAR.md).
 
 ## Pastas
 
@@ -51,7 +51,7 @@ Para ter mais bonecos, duplique `Workspace.BonecoTreino`. Os valores ficam em `B
 
 1. Copie `GeradorR6.luau` para um ModuleScript `GeradorR6` em `ServerStorage`.
 2. Em `StarterPlayer.StarterCharacterScripts`: `Movimento`, `CameraOmbro` e `Animate` como LocalScript e `Cena` como ModuleScript.
-3. Em `StarterPlayer.StarterPlayerScripts`: `Impactos`, `Vizinhos` e `BarraSkills` como LocalScript. Em `ServerScriptService`: `Combate` como Script. Em `ReplicatedStorage`: `Sons` e `Energia` como ModuleScript e uma pasta `VFX` com os módulos de `src/shared/r6/VFX`.
+3. Em `StarterPlayer.StarterPlayerScripts`: `Impactos`, `Vizinhos`, `BarraSkills`, `InvocadosVisual` e `MiraVisual` como LocalScript. Em `ServerScriptService`: `Combate` como Script e `Invocados` como ModuleScript. Em `ReplicatedStorage`: `Sons`, `Energia`, `Armas` e `Mira` como ModuleScript e uma pasta `VFX` com os módulos de `src/shared/r6/VFX`.
 4. Na barra de comando do Studio, rode:
 
    ```lua
@@ -111,6 +111,6 @@ Ideias de visual para as armas e de novos esqueletos: [docs/estilos.md](docs/est
 
 ## Próximos passos
 
-1. Mais skills para lança, machado e cajado.
+1. As quatro skills que faltam no machado e o visual novo de quatro esqueletos.
 2. Esqueletos com vida, para o boneco poder atacá-los também.
 3. Skills acertando outros jogadores, e não só alvos com a tag `Alvo`.

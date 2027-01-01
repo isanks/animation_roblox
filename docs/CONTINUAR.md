@@ -1,0 +1,129 @@
+# Continuar daqui
+
+Passagem para outra sessão ou conta do Claude. Estado em 01/01/2027, no commit `dc39f51` (mais este documento).
+
+## Mensagem para colar na outra conta
+
+```text
+Abra a pasta do repositório animation_roblox (https://github.com/isanks/animation_roblox) e leia, nesta ordem:
+docs/CONTINUAR.md, README.md e docs/esboco-skills.md.
+Responda em português. Trabalhe direto na main, sem branches.
+Confira se o Roblox Studio está conectado e se o lugar aberto tem os mesmos scripts do repositório.
+Depois siga a ordem do esboço: agora é o machado (Arranque, Mordaça, Moinho e Juízo da Montanha).
+Teste no Studio nesta mesma sessão e faça commit e push ao fechar cada arma.
+```
+
+## Antes de trocar de PC ou de conta
+
+- [ ] **Salvar o lugar.** O `Place1` só existe aberto no Studio. Em File > Save to File, salve como `places/r6.rbxl` e envie ao GitHub.
+- [ ] Os vídeos dos testes ficam em `blender/renders`, que não vai para o GitHub. Copie a pasta se quiser guardá-los.
+- [ ] As memórias e conversas do Claude não passam de uma conta para outra. O que importa está neste arquivo.
+
+## O que já existe
+
+Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash, combo, guardar e sacar, 5 armas, boneco que apanha e revida, efeitos e sons. São 85 animações, todas geradas por código. Quem está perto também vê os efeitos.
+
+| Arma | Z | X | C (trava) | V | G (final com cena) | Estado |
+| --- | --- | --- | --- | --- | --- | --- |
+| Espada | Eclipse | Vórtice | Selo | Lâminas | Ruína | pronta |
+| Lança | Perfurar | Hélice | Cravar | Mil Agulhas | Queda do Falcão | pronta |
+| Machado | *Arranque* | Terremoto | *Mordaça* | *Moinho* | *Juízo da Montanha* | **só o Terremoto existe** |
+| Cajado | Meteoro | Órbita | Sem Peso | Constelação | Fim do Céu | pronta |
+| Necromante | Invocar | Colosso | Mãos da Cova | Almas | Cortejo | pronta |
+
+Hoje o Terremoto está no Z do machado. Ele passa para o X quando o Arranque entrar.
+
+Estilos prontos: cajado Astral e Necromante Lanterna (apertar 4 ou 5 de novo). Esqueletos: Guerreiro e Colosso estão no visual novo; Arqueiro, Escudeiro, Cão e Explosivo funcionam, mas com o visual antigo.
+
+## Em aberto
+
+1. **Machado:** quatro skills, com a final. O desenho está em [esboco-skills.md](esboco-skills.md).
+2. **Quatro esqueletos** no visual novo: Arqueiro, Escudeiro, Cão e Explosivo.
+
+Ainda não testado:
+
+- errar a abertura da final na lança e no cajado (na espada e no necromante funciona);
+- as skills novas da lança, do cajado e do necromante com dois jogadores;
+- Cortejo com o estilo Lanterna;
+- controle e celular;
+- os sons: foram escolhidos sem ouvir, então alguém precisa escutar;
+- o jogo publicado;
+- remontar tudo do zero, pelo README, em um lugar vazio;
+- o último ajuste da Queda do Falcão, que faz o sol sumir mais cedo na cena.
+
+## Opções depois disso
+
+| Opção | O que é |
+| --- | --- |
+| Skills em outros jogadores | hoje só acertam modelos com a tag `Alvo`, ou seja, o boneco |
+| Esqueletos com vida | levam dano, perdem um braço e se desfazem; o boneco pode atacá-los |
+| Mais estilos de armas | as ideias estão em [estilos.md](estilos.md), por exemplo Lua Partida e Rocha Viva |
+| Mais esqueletos | Lanceiro, Ladino, Mago de osso, Coveiro, Cavaleiro e Serpente |
+| Publicar | enviar as animações ao Roblox, preencher `ASSET_IDS` e ligar Allow Mesh / Image APIs |
+
+Recomendação: fechar o machado, depois os esqueletos, e então fazer as skills acertarem outros jogadores.
+
+## Preferências já combinadas
+
+- Direto na `main`, separado por pastas, sem branches. Testar no Studio na mesma sessão.
+- Subir para o GitHub ao fechar cada etapa e sempre que o limite de uso estiver perto do fim.
+- Efeitos com textura e detalhe, que somem aos poucos. Nada que pareça acabar do nada.
+- Manter o quadro de impacto em preto e branco.
+- Quem apanha sempre reage, cai e se levanta. Nunca fica duro.
+- A cena da final só acontece se a abertura acertar, e precisa fazer sentido com o que houve antes (por exemplo, o alvo já no ar).
+- Golpes comuns não arremessam o boneco; isso é papel das skills.
+- Não mexer em rostos: vêm da skin do jogador.
+- Barra de skills simples. Mesmo andar e correr com ou sem arma.
+- Mira automática só no cajado e no necromante.
+- Vídeos servem de referência de ritmo e estilo; nada é copiado.
+
+## Padrão das skills
+
+- C trava por 3 s. V cabe dentro da trava e não solta o alvo. A abertura do G pega o alvo ainda preso. Combo: **C, V, G**.
+- Final: 80 de dano, cena de 4 a 5 s, recarga de 20 s, ou 5 s se errar.
+
+O que mexer para criar uma final, usando a Queda do Falcão como modelo:
+
+| Arquivo | O que entra |
+| --- | --- |
+| `animations/r6/GeradorR6.luau` | animação da abertura e da final, e o nome das duas em `casts` |
+| `src/shared/r6/VFX/Efeitos….luau` | módulo novo: `lancar` (abertura), função da cena (devolve como encerrar) e função do golpe |
+| `src/shared/r6/VFX/Habilidades.luau` | entrada com `abertura`, `marcas` (sons), `carregar` e `soltar` |
+| `src/server/r6/Combate.server.luau` | entrada em `SKILLS`: `raio.cena` é o segundo do golpe, `palco` a distância do alvo, `rota` o caminho dele na cena |
+| `src/client/r6/Cena.luau` | planos de câmera em `SHOTS` e duração em `ENDS` |
+| `src/client/r6/Movimento.client.luau` | animação da abertura em `openingTracks` |
+| `src/client/r6/Impactos.client.luau` | trava nova: um valor de `prende` com o efeito dela |
+| `src/shared/r6/Armas.luau` e `BarraSkills` | ordem das teclas e nome com acento |
+
+Os tempos da cena se repetem em Combate, Cena, efeitos e animação, e precisam ser iguais.
+
+## Como trabalhar e testar
+
+Ferramentas: Roblox Studio com o MCP ligado, Blender 5.3 e Git. A configuração está em [SETUP.md](SETUP.md) e `.mcp.json`.
+
+- O Studio e o repositório não se sincronizam sozinhos. Toda mudança feita em um precisa ir para o outro antes do commit. Até aqui, um script temporário fazia isso lendo a conversa; na conta nova, edite o arquivo do repositório e copie para o Studio, ou configure o Rojo.
+- Onde cada script fica no Studio: seção "Remontar o R6 em um lugar novo" do README.
+- Mudou o gerador? Rode no Studio, em modo de edição:
+
+  ```lua
+  print(require(game.ServerStorage.GeradorR6:Clone()).gerar())
+  ```
+
+- Para testar sem teclado, com o jogo rodando, no cliente (`Arma1` a `Arma5`, `Skill1` a `Skill5`, `Atacar`, `Dash`, `Guardar`):
+
+  ```lua
+  local P = game.ReplicatedStorage.Inputs.PlayContext
+  P.Skill3:Fire(true) task.wait(0.06) P.Skill3:Fire(false)
+  ```
+
+- Espere uns 13 s depois de dar play. O boneco nasce perto de (0, 3, -18). O personagem olha para onde a câmera aponta, então para testar um erro é preciso virar a câmera.
+- Em cada teste, conferir: dano recebido, console limpo, fps, nenhum objeto `Efeito` sobrando em `workspace` e os quadros do vídeo.
+
+Aprendizados que economizam tempo:
+
+- Madeira e cores escuras somem nas cenas escurecidas. Use tons claros e neon.
+- A câmera da cena desvia do que tem colisão; os atores ficam numa pasta `Efeito` para serem ignorados.
+- No gerador, `off` move o corpo inteiro pela animação. Foi assim que o personagem subiu 15 studs sem sair do lugar no servidor.
+- Silhueta: `Highlight` escuro nos dois personagens, contra uma esfera de neon.
+
+O repositório é público: não colocar e-mail, senhas nem chaves.
