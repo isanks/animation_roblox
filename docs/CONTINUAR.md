@@ -41,7 +41,7 @@ Estilos prontos: cajado Astral e Necromante Lanterna (apertar 4 ou 5 de novo). E
 
 ## Em aberto
 
-**Foco pedido em 02/01/2027:** melhorar o que já existe antes de criar peças novas. Feito: pedras e lajes de malha no lugar dos blocos (`Pedras`, `ModelosPedras`) e a final do cajado, com os planetas indo um a um até o alvo (`EfeitosPlanetas`). Na ordem: fênix na final da Sentença, sol na final do machado, sons e música de fundo, habilidades próprias das lendárias que ainda usam as da família.
+**Foco pedido em 02/01/2027:** melhorar o que já existe antes de criar peças novas. Feito: pedras e lajes de malha no lugar dos blocos (`Pedras`, `ModelosPedras`) e a final do cajado, com os planetas indo um a um até o alvo (`EfeitosPlanetas`); final própria da Sentença, o Voo da Fênix (`EfeitosFenix`). Na ordem: sol na final do machado, sons e música de fundo, habilidades próprias das lendárias que ainda usam as da família.
 
 **Agora:** a coleção de 10 armaduras e 10 armas originais, cada uma com seu poder. Lista e situação em [colecao.md](colecao.md). Prontas as armaduras Véspera, Forja Viva, Maré Funda e Espinheiro, a foice Minguante, o martelo Trovoada, o tridente Maré Alta e a tesoura Átropos (extra). Faltam seis armaduras e sete armas. Antes de cada arma, procurar modelos e ataques daquela mesma arma.
 
@@ -53,7 +53,7 @@ A seguir:
 
 Andar e correr de mãos livres foram refeitos pelas poses de referência (`strideGait` no gerador, explicado em [referencia-andar-correr.md](referencia-andar-correr.md)): os dois braços balançam, o corpo vira para onde anda e deita na curva. As passadas com arma (`freeGait`) são outras, já aprovadas: não mexer nelas. Com a arma na mão, o corpo mira pela câmera.
 
-1. 1º andar: falta a sala secreta com o puzzle das velas, para onde vai a Sentença (hoje ela sai do baú do rei), e as habilidades próprias dela (ver [abismo.md](abismo.md));
+1. 1º andar: falta a sala secreta com o puzzle das velas, para onde vai a Sentença (hoje ela sai do baú do rei), e as quatro habilidades próprias dela (a final já é; ver [abismo.md](abismo.md));
 2. salvar itens e armas de cada pessoa entre uma partida e outra;
 3. comparar com o jogo publicado e melhorar o PvP (pedido para depois dos andares);
 4. testar com duas ou mais pessoas, acertar a dificuldade e levar para o jogo publicado (precisa de acesso à conta).

@@ -18,7 +18,7 @@ end
 local Eclipse, Vortice, Ruina = load("EfeitosEclipse"), load("EfeitosVortice"), load("EfeitosRuina")
 local Selo, Laminas = load("EfeitosSelo"), load("EfeitosLaminas")
 local Ataques, Cova, Ceu, Planetas = load("EfeitosArmas"), load("EfeitosCova"), load("EfeitosCeu"), load("EfeitosPlanetas")
-local Falcao, Montanha, Adagas = load("EfeitosFalcao"), load("EfeitosMontanha"), load("EfeitosAdagas")
+local Falcao, Montanha, Adagas, Fenix = load("EfeitosFalcao"), load("EfeitosMontanha"), load("EfeitosAdagas"), load("EfeitosFenix")
 local Geada, Foice, Tesoura, Trovao, Tridente = load("EfeitosGeada"), load("EfeitosFoice"), load("EfeitosTesoura"), load("EfeitosTrovao"), load("EfeitosTridente")
 -- uma habilidade da lanca que o tridente faz com agua
 local function wet(dry: (BasePart) -> (), own: (BasePart) -> ()): (BasePart) -> ()
@@ -393,6 +393,26 @@ local Habilidades: { [string]: Skill } = {
 		soltar = Geada.estilhacar,
 	},
 	-- a final
+	-- Sentenca, o espadao: a final
+	VooDaFenix = {
+		carga = 7.3, volta = 1.4, recarga = 20, erro = 5, somCarga = "espadao", somSolta = "fenixExplode", quadro = true, tremor = 4.2,
+		abertura = {
+			solta = 0.32, volta = 0.35, somCarga = "cargaSol", somSolta = "corteFogo",
+			lancar = Fenix.lancar,
+		},
+		marcas = {
+			{ em = 0.68, som = "corteFogo" }, { em = 0.9, som = "acertoPesado", noAlvo = true, tremor = 1.4 },
+			{ em = 1.18, som = "corteFogo" }, { em = 1.4, som = "acertoPesado", noAlvo = true, tremor = 1.6 },
+			{ em = 1.82, som = "corteFogo" }, { em = 2.04, som = "acertoPesado", noAlvo = true, tremor = 2.4, quadro = true },
+			{ em = 2.4, som = "fogoJunta" },
+			{ em = 3.55, som = "fenixGrita", tremor = 1.6 },
+			{ em = 4.64, som = "fenixSai", tremor = 2.2 },
+			{ em = 5.3, som = "fenixBate" }, { em = 5.9, som = "fenixBate" },
+			{ em = 6.55, som = "fenixMergulha", tremor = 1 },
+		},
+		carregar = Fenix.voo,
+		soltar = Fenix.golpe,
+	},
 	Ruina = {
 		carga = 4.4, volta = 1.3, recarga = 20, erro = 5, somCarga = "descarga", somSolta = "ruina", quadro = true,
 		abertura = {

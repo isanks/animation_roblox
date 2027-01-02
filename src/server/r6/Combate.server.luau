@@ -97,6 +97,7 @@ local SKILLS: { [string]: Skill } = {
 		rajada = { golpes = 6, intervalo = 0.12, tempos = { 0.25, 0.41, 0.57, 0.73, 0.89, 1.05 }, fim = 1.18, corre = 44, blow = { golpe = 23, dano = 5, empurrao = 6, duracao = 0.08, subida = 0, pausa = 0.03, reacao = 1 } },
 	},
 	AsasDoInverno = { golpe = 24, dano = 80, empurrao = 30, duracao = 0.8, subida = 56, pausa = 0.14, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(16, 16, 24), giro = true, caido = 3.9, palco = 12, rota = { { 0.1, 0, 12, 30 }, { 4.15, 2.6, 12, 40 } }, raio = { alcance = 38, velocidade = 80, largura = 6, cena = 5.3, erro = 5 } },
+	VooDaFenix = { golpe = 26, dano = 86, empurrao = 40, duracao = 0.9, subida = 62, pausa = 0.16, reacao = 4, espera = 0.32, recarga = 20, caixa = Vector3.new(18, 18, 28), giro = true, caido = 3.9, palco = 14, rota = { { 0.1, 1.2, 13, 30 }, { 0.9, 2.6, 14, 60, 1 }, { 1.4, 2.4, 14.6, 60, 2 }, { 2.04, 9, 14.6, 44, 3 }, { 2.45, 6.8, 14, 7 }, { 6.6, 4.4, 14, 5 } }, raio = { alcance = 38, velocidade = 75, largura = 6, cena = 7.3, erro = 5 } },
 	Ruina = { golpe = 9, dano = 80, empurrao = 70, duracao = 1.1, subida = 56, pausa = 0.14, reacao = 4, espera = 0.32, recarga = 20, caixa = Vector3.new(14, 16, 34), giro = true, caido = 3.9, raio = { alcance = 38, velocidade = 70, largura = 6, cena = 4.4, erro = 5 } },
 }
 -- Cena da Ruina: a descarga chega ao alvo, joga para TOSS_HEIGHT e a energia o segura em HOLD_HEIGHT.

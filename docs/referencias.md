@@ -122,9 +122,13 @@ O que foi aproveitado, com os números, está em [referencia-andar-correr.md](re
 
 - [Ataque em área de um chefe, quadro a quadro](https://zenn.dev/kurie/articles/62049e2d3808b4). Não achei uma quebra de ataque com planetas: a ordem, os planos e as batidas são nossos.
 
-### Fênix da Sentença e sol do machado (pesquisa feita, peças a seguir)
+### Voo da Fênix (espadão Sentença)
 
 - Fênix do Diluc: [KQM](https://keqingmains.com/diluc/), [biblioteca do KQM](https://library.keqingmains.com/characters/pyro/diluc), [Icy Veins](https://www.icy-veins.com/genshin-impact/diluc-profile-talents-constellations)
+- O caminho dela no céu, a pose empinada, as penas e os planos de câmera são nossos; asa, corpo e escamas são malhas e texturas feitas em `Energia`.
+
+### Sol do machado (pesquisa feita, peça a seguir)
+
 - Sol do Escanor: [Cruel Sun](https://7dsgc.fandom.com/wiki/Blue_%22The_One%22_Escanor?oldid=7419), [Sunshine](https://all-worlds-alliance.fandom.com/wiki/Sunshine_(Seven_Deadly_Sins)?oldid=6143)
 
 ## Inimigos e chefes

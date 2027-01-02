@@ -118,7 +118,7 @@ local skillTracks: { [string]: AnimationTrack } = {}
 for name in SKILLS do
 	skillTracks[name] = load(name)
 end
-local openingTracks = { Ruina = load("RuinaRaio"), Cortejo = load("CortejoAbre"), FimDoCeu = load("CeuAbre"), QuedaDoFalcao = load("FalcaoAbre"), JuizoDaMontanha = load("MontanhaAbre"), SeteSombras = load("SombrasAbre"), AsasDoInverno = load("AsasAbre"), NoiteCheia = load("NoiteAbre"), UltimoFio = load("FioAbre"), BigornaDoCeu = load("BigornaAbre"), Redemoinho = load("RedemoinhoAbre") }
+local openingTracks = { Ruina = load("RuinaRaio"), VooDaFenix = load("FenixAbre"), Cortejo = load("CortejoAbre"), FimDoCeu = load("CeuAbre"), QuedaDoFalcao = load("FalcaoAbre"), JuizoDaMontanha = load("MontanhaAbre"), SeteSombras = load("SombrasAbre"), AsasDoInverno = load("AsasAbre"), NoiteCheia = load("NoiteAbre"), UltimoFio = load("FioAbre"), BigornaDoCeu = load("BigornaAbre"), Redemoinho = load("RedemoinhoAbre") }
 -- as skills refeitas para a pegada de cada postura: o nome de sempre com a postura no fim
 local postured: { [AnimationTrack]: { [string]: AnimationTrack } } = {}
 for _, list in { skillTracks, openingTracks } :: { { [string]: AnimationTrack } } do

@@ -12,13 +12,14 @@ local TweenService = game:GetService("TweenService")
 local Cena = {}
 
 local Planetas = require(game:GetService("ReplicatedStorage"):WaitForChild("VFX"):WaitForChild("EfeitosPlanetas") :: ModuleScript) :: any
+local Fenix = require(game:GetService("ReplicatedStorage"):WaitForChild("VFX"):WaitForChild("EfeitosFenix") :: ModuleScript) :: any
 
 local player = Players.LocalPlayer
 local character = script.Parent :: Model
 
 -- segundos desde o comeco da cena; o golpe sai em 4.4, como em Movimento e Combate
 local SURGE, LAUNCH, FACE, BURST, VICTIM, BLADE, SLAM, FALL = 0.08, 0.6, 1.35, 2.2, 3.1, 3.6, 4.2, 5.15
-local ENDS: { [string]: number } = { Ruina = 8, Cortejo = 8.3, FimDoCeu = 11.8, QuedaDoFalcao = 7.9, JuizoDaMontanha = 8.6, SeteSombras = 8.1, AsasDoInverno = 8.9, NoiteCheia = 6.9, UltimoFio = 7, BigornaDoCeu = 7, Redemoinho = 7, ReiOco = 9.3, Uivo = 10.4 } -- quando o alvo termina de se levantar
+local ENDS: { [string]: number } = { Ruina = 8, VooDaFenix = 10.9, Cortejo = 8.3, FimDoCeu = 11.8, QuedaDoFalcao = 7.9, JuizoDaMontanha = 8.6, SeteSombras = 8.1, AsasDoInverno = 8.9, NoiteCheia = 6.9, UltimoFio = 7, BigornaDoCeu = 7, Redemoinho = 7, ReiOco = 9.3, Uivo = 10.4 } -- quando o alvo termina de se levantar
 local BLEND = 0.7 -- volta para a camera normal: corta e assenta
 
 -- spot = onde o alvo estava quando o raio o pegou, no espaco do personagem. Na entrada de um chefe, base e o chefe, victim a cabeca
@@ -260,6 +261,48 @@ local function heaven(t: number, s: State): (Vector3, Vector3, number)
 	end
 	local near = smooth(part(9.3, 10.4))
 	return v + Vector3.new(-16 + 8 * near, 6 - 5.8 * near, 3.5 - 8 * near), v + Vector3.new(0, -1.9 * near + 1.8 * smooth(part(10.4, 11.4)), 0), 64 - 8 * near
+end
+-- Voo da Fenix: os tres cortes, a espada erguida, a ave abrindo as asas atras de quem usa; a camera acompanha a volta dela no ceu,
+-- a passagem por cima, o mergulho, e recua para o amanhecer.
+local function phoenix(t: number, s: State): (Vector3, Vector3, number)
+	local function part(from: number, to: number): number
+		return math.clamp((t - from) / (to - from), 0, 1)
+	end
+	local v = s.base:PointToObjectSpace(s.seen)
+	local function bird(at: number?): Vector3
+		return Fenix.lugar(at or t, v + FOOT) - FOOT
+	end
+	if t < 1.1 then
+		local u = part(0, 1.1)
+		return Vector3.new(9 - 0.8 * u, 0.4, -3.6 - 1.4 * u), Vector3.new(0, 0.7, -6.6), 64
+	elseif t < 1.76 then -- das costas do alvo
+		return v + Vector3.new(-3.2, 1.2, -6.2 + 0.8 * part(1.1, 1.76)), Vector3.new(0.4, 0.6, -3), 62
+	elseif t < 2.45 then
+		return Vector3.new(-8.4, -2.2, -9.5), Vector3.new(0, 1 + 3.2 * smooth(part(1.95, 2.3)), -8.5), 74
+	elseif t < 3.1 then -- o rosto e a lamina acesa
+		local u = smooth(part(2.45, 3.1))
+		return polar(42, 8.6 - 1.2 * u, 1.4), Vector3.new(0, 1.9, -0.4), 56
+	elseif t < 4.6 then -- de baixo: ela cresce atras
+		local u = smooth(part(3.1, 4.3))
+		return Vector3.new(-3 - 3.4 * u, -2.4, -7.4 - 3.4 * u), Vector3.new(0.4 * u, 2 + 3.4 * u, 2), 66 + 11 * u
+	elseif t < 5.12 then
+		return Vector3.new(8.6, -1.6, -6.5), Vector3.new(0, 1, 0):Lerp(bird(), 0.6), 78
+	elseif t < 6 then -- debaixo do alvo, que a ve dar a volta
+		return v + Vector3.new(6, -5, 10), v:Lerp(bird(), 0.5), 80
+	elseif t < 6.72 then -- voando ao lado
+		local at, before = bird(), bird(t - 0.22)
+		local back = (before - at).Unit
+		return at + back * 13 + Vector3.new(0, 4.5, 0) + Vector3.new(-back.Z, 0, back.X) * 4, at:Lerp(v, 0.15), 74
+	elseif t < 7.14 then -- passa por cima de quem usa
+		return Vector3.new(-3.4, -2.4, -9), Vector3.new(0.5, 1.5, 2):Lerp(bird(), 0.55), 86
+	elseif t < 7.31 then -- de frente, atras do alvo
+		return v + Vector3.new(-2.2, 0.8, -8), v:Lerp(bird(), 0.4), 74
+	elseif t < 8.9 then
+		local out = 1 - (1 - part(7.31, 8.9)) ^ 3
+		return Vector3.new(-29 - 8 * out, 1 + 3 * out, -7 - 4 * out), Vector3.new(0, 7 + 2.5 * out, -14), 76
+	end
+	local near = smooth(part(8.9, 9.9))
+	return v + Vector3.new(-15 + 7 * near, 5 - 4.8 * near, 3.5 - 7.5 * near), v + Vector3.new(0, -1.9 * near + 1.8 * smooth(part(9.5, 10.5)), 0), 64 - 8 * near
 end
 -- Queda do Falcao: arrasto, o dono reaparece, subida contra o sol, asas no alto, mergulho, impacto, queda.
 local function falcon(t: number, s: State): (Vector3, Vector3, number)
@@ -549,7 +592,7 @@ local function howler(t: number, s: State): (Vector3, Vector3, number)
 	local out = 1 - (1 - part(8.35, 10.4)) ^ 3
 	return Vector3.new(-3 - 1.4 * out, -2.6 + 0.4 * out, -7.2 - 3.6 * out) * k, Vector3.new(0, 1.9 + 0.3 * out, 0) * k, 62
 end
-local SHOTS: { [string]: (number, State) -> (Vector3, Vector3, number) } = { ReiOco = king, Uivo = howler, Ruina = shot, Cortejo = funeral, FimDoCeu = heaven, QuedaDoFalcao = falcon, JuizoDaMontanha = judgment, SeteSombras = shadows, AsasDoInverno = winter, NoiteCheia = moonlight, UltimoFio = fate, BigornaDoCeu = thunder, Redemoinho = tide }
+local SHOTS: { [string]: (number, State) -> (Vector3, Vector3, number) } = { VooDaFenix = phoenix, ReiOco = king, Uivo = howler, Ruina = shot, Cortejo = funeral, FimDoCeu = heaven, QuedaDoFalcao = falcon, JuizoDaMontanha = judgment, SeteSombras = shadows, AsasDoInverno = winter, NoiteCheia = moonlight, UltimoFio = fate, BigornaDoCeu = thunder, Redemoinho = tide }
 
 -- Recebe o enquadramento normal e devolve o da cena (ou o proprio, fora dela).
 function Cena.enquadrar(normal: CFrame, normalFov: number, shake: CFrame, ignore: { Instance }): (CFrame, number)

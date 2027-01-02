@@ -21,6 +21,7 @@ local PALETAS: { [string]: { Color3 } } = {
 	vortice = { Color3.fromRGB(84, 34, 190), Color3.fromRGB(176, 112, 255), Color3.fromRGB(252, 246, 255) },
 	ruina = { Color3.fromRGB(120, 0, 34), Color3.fromRGB(255, 42, 62), Color3.fromRGB(255, 246, 240) },
 	brasa = { Color3.fromRGB(118, 16, 0), Color3.fromRGB(255, 92, 24), Color3.fromRGB(255, 240, 214) },
+	fenix = { Color3.fromRGB(86, 4, 8), Color3.fromRGB(206, 30, 8), Color3.fromRGB(255, 112, 18), Color3.fromRGB(255, 204, 70), Color3.fromRGB(255, 251, 220) },
 	selo = { Color3.fromRGB(150, 70, 0), Color3.fromRGB(255, 184, 40), Color3.fromRGB(255, 252, 226) },
 	lamina = { Color3.fromRGB(0, 70, 140), Color3.fromRGB(70, 205, 255), Color3.fromRGB(244, 254, 255) },
 	trovao = { Color3.fromRGB(182, 94, 0), Color3.fromRGB(255, 220, 34), Color3.fromRGB(255, 255, 230) },
@@ -234,6 +235,48 @@ local function labareda(u: number, v: number): (number, number)
 	local licks = noise(x * 13, up * 4.5 + 2, 3.1) + 0.5 * noise(x * 27, up * 8, 8.4)
 	local top = 1 - smooth((up - 0.5 - licks * 0.55) / 0.3)
 	return near ^ 0.9 * (1.15 - up) + licks * 0.25, clamp(smooth(near / 0.45) * top * (0.85 + licks * 0.5), 0, 1) * smooth(v / 0.04) * smooth(up / 0.05)
+end
+-- Asa da fenix: u do ombro a ponta, v da borda da frente ate as pontas das penas. Cada pena nasce na borda e se deita para fora, as da
+-- ponta mais; por cima vem uma segunda fileira, curta e mais clara
+local TIP = 0.72 -- onde nasce a ultima pena
+local function plumas(u: number, down: number, count: number, short: number): (number, number)
+	local at = u - down * (0.05 + 0.95 * u ^ 1.5)
+	if at > TIP or at < -0.02 then
+		return 0, 0
+	end
+	local k = math.floor(at * count)
+	local x = math.abs((at * count) % 1 - 0.5)
+	local long = (0.64 - 0.3 * smooth((at - 0.42) / 0.3) - 0.16 * smooth((0.14 - at) / 0.14)) * short * (0.9 + 0.2 * noise(k * 3.7, 1.3))
+	local far = down / math.max(long, 0.01)
+	if far > 1 then
+		return 0, 0
+	end
+	local half = 0.53 * math.sqrt(1 - clamp((far - 0.35) / 0.65, 0, 1) ^ 2.2)
+	local shaft = math.exp(-(x / 0.07) ^ 2) * (1 - far)
+	local edge = smooth((half - x) / 0.16)
+	return 0.34 + 0.5 * (1 - far) ^ 1.6 + 0.3 * shaft - 0.3 * (1 - edge) + 0.14 * noise(u * 16, down * 9 + k), edge
+end
+local function asaFenix(u: number, v: number): (number, number)
+	local front = 0.3 - 0.24 * math.sin(math.min(1, u / TIP) * math.pi / 2)
+	local down = v - front
+	if down < 0 then
+		return 0, 0
+	end
+	local heat, alpha = plumas(u, down, 19, 1)
+	local over, cover = plumas(u, down, 27, 0.46)
+	if cover > 0 then
+		heat, alpha = heat + (over + 0.2 - heat) * cover, math.max(alpha, cover)
+	end
+	local bone = math.exp(-(down / 0.035) ^ 2) -- a borda da frente, quase branca
+	return math.max(heat, 0.95 * bone), alpha * smooth(down / 0.012)
+end
+-- o corpo dela: penas em escama, claras na raiz; v vai da cauda ao bico
+local function peitoFenix(u: number, v: number): (number, number)
+	local row = v * 17
+	local f = 1 - row % 1
+	local x = (u * 12 + (math.floor(row) % 2) * 0.5) % 1 - 0.5
+	local d = math.sqrt(x * x * 1.9 + (f - 0.15) ^ 2)
+	return clamp(0.9 - d * 0.75 + 0.25 * smooth((v - 0.7) / 0.2) + 0.15 * noise(u * 9, v * 14), 0.12, 1), 1
 end
 -- Trovao, para o martelo. Pele de tambor: um redemoinho de tres gotas dentro de um aro; acesa, ela brilha e as gotas ficam brancas
 local function pele(lit: boolean): Pintura
@@ -694,6 +737,25 @@ local function buildAll()
 			return { at = roll(f, g), uv = Vector2.new(f, g) * repeats, alpha = smooth(math.min(f, 1 - f) / 0.08) * smooth(g / 0.1) }
 		end)
 	end
+	-- asas da fenix, cada uma em duas partes que dobram no meio; E e D sao espelhadas. A da ponta se curva para cima
+	for _, side in { "E", "D" } do
+		local s = if side == "D" then 1 else -1
+		for half = 1, 2 do
+			build("asa" .. half .. side, 10, 8, Vector2.zero, function(f, g)
+				local arch = (1.5 * g * (1 - g) - 0.16 - 0.2 * g) * (if half == 1 then 1 else 1 - 0.5 * f)
+				return { at = Vector3.new((f - 0.5) * s, arch + (if half == 1 then 0 else 0.34 * f * f), g - 0.5), uv = Vector2.new((half - 1 + f) / 2, g), alpha = 1 }
+			end)
+		end
+	end
+	-- corpo da fenix, da cauda ao bico: { z, altura, meia largura, meia altura }
+	local BIRD = { { 0.5, 0.02, 0.004, 0.004 }, { 0.4, 0.01, 0.05, 0.035 }, { 0.2, -0.02, 0.1, 0.085 }, { 0.02, -0.02, 0.125, 0.115 }, { -0.12, 0.02, 0.1, 0.1 }, { -0.22, 0.09, 0.06, 0.07 }, { -0.3, 0.155, 0.045, 0.055 }, { -0.36, 0.19, 0.05, 0.055 }, { -0.405, 0.19, 0.046, 0.048 }, { -0.435, 0.18, 0.026, 0.03 }, { -0.475, 0.16, 0.014, 0.018 }, { -0.5, 0.128, 0.002, 0.003 } }
+	build("ave", 16, (#BIRD - 1) * 2, Vector2.zero, function(f, g)
+		local at = g * (#BIRD - 1)
+		local i = math.min(math.floor(at), #BIRD - 2)
+		local a, b, t = BIRD[i + 1], BIRD[i + 2], at - i
+		local c, s = math.cos(f * TAU), math.sin(f * TAU)
+		return { at = Vector3.new(c * (a[3] + (b[3] - a[3]) * t), a[2] + (b[2] - a[2]) * t + s * (a[4] + (b[4] - a[4]) * t), a[1] + (b[1] - a[1]) * t), uv = Vector2.new(f, g), alpha = 1 }
+	end)
 	-- floco de nuvem: uma bola coberta de gomos
 	build("nuvem", 34, 20, Vector2.zero, function(f, g)
 		local x, y, z = esfera(f, g)
@@ -795,6 +857,7 @@ function Energia.preparar()
 	texturas.aneis = paint(256, 32, PALETAS.aneis, aneis)
 	texturas.ferro = paint(256, 128, PALETAS.ferro, ferro)
 	texturas.nuvem, texturas.nuvem_acesa = paint(256, 128, PALETAS.tormenta, tormenta(false)), paint(256, 128, PALETAS.tormenta_acesa, tormenta(true))
+	texturas.asa_fenix, texturas.peito_fenix = paint(512, 320, PALETAS.fenix, asaFenix), paint(192, 256, PALETAS.fenix, peitoFenix)
 	manter()
 end
 

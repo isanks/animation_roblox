@@ -52,7 +52,7 @@ Regras para todos: dá para resolver sozinho; errar custa tempo, nunca trava; a 
 
 Geada: pronta, com modelo, sala escondida, golpe que congela e cinco habilidades próprias (Sopro Branco, Lua Branca, Lótus, Dragão de Neve e Asas do Inverno).
 
-Sentença: prontos o modelo e o último golpe do combo, que executa. Faltam a sala secreta (por enquanto ela sai do baú do rei) e as habilidades próprias; usa as da espada.
+Sentença: prontos o modelo, o último golpe do combo, que executa, e a final, o Voo da Fênix. Faltam a sala secreta (por enquanto ela sai do baú do rei) e as outras quatro habilidades; usa as da espada.
 
 Por que esses: *Jujutsu Kaisen*, *Frieren* e *Witch Hat Atelier* ficaram entre os mais acompanhados de 2026, *Demon Slayer* foi o mais premiado, a parte final de *Bleach* saiu no segundo semestre e *Sekiro* estreia em janeiro de 2027. Solo Leveling já inspirou as adagas e os portais.
 
