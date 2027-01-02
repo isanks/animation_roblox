@@ -20,7 +20,7 @@ local Eclipse, Vortice, Ruina = load("EfeitosEclipse"), load("EfeitosVortice"), 
 local Selo, Laminas = load("EfeitosSelo"), load("EfeitosLaminas")
 local Ataques, Cova, Ceu, Planetas = load("EfeitosArmas"), load("EfeitosCova"), load("EfeitosCeu"), load("EfeitosPlanetas")
 local Falcao, Montanha, Adagas, Fenix = load("EfeitosFalcao"), load("EfeitosMontanha"), load("EfeitosAdagas"), load("EfeitosFenix")
-local Sentenca, Costura = load("EfeitosSentenca"), load("EfeitosCostura")
+local Sentenca, Costura, Lua = load("EfeitosSentenca"), load("EfeitosCostura"), load("EfeitosLua")
 local Geada, Foice, Tesoura, Trovao, Tridente = load("EfeitosGeada"), load("EfeitosFoice"), load("EfeitosTesoura"), load("EfeitosTrovao"), load("EfeitosTridente")
 -- uma habilidade da lanca que o tridente faz com agua
 local function wet(dry: (BasePart) -> (), own: (BasePart) -> ()): (BasePart) -> ()
@@ -238,6 +238,36 @@ local Habilidades: { [string]: Skill } = {
 		soltar = Tridente.fechar,
 	},
 	-- Minguante, a foice: a final
+	-- as outras: a foice arremessada que volta trazendo o alvo; a noite no chao e a volta inteira; a lua que prende por 3 s; tres ceifas
+	-- que crescem e a lamina enorme que cai
+	Crescente = {
+		carga = 0.5, volta = 1.1, recarga = 8, somCarga = "foiceArrasta", somSolta = "crescente", tremor = 1.4,
+		carregar = Lua.junta,
+		soltar = Lua.crescente,
+		marcas = { { em = 1.08, som = "foice", tremor = 1.6, quadro = true }, { em = 1.3, som = "crescentePega", tremor = 0.8 } },
+	},
+	LuaNova = {
+		carga = 0.6, volta = 0.9, recarga = 12, somCarga = "luaNovaCarga", somSolta = "luaNova", quadro = true, tremor = 3,
+		carregar = Lua.novaCarga,
+		soltar = Lua.nova,
+	},
+	Luar = {
+		carga = 0.35, volta = 0.4, recarga = 12, erro = 5, somCarga = "foiceArrasta", somSolta = "foice", tremor = 0.6,
+		carregar = Lua.junta,
+		soltar = Lua.busca,
+	},
+	QuatroFases = {
+		carga = 0.3, volta = 1.4, recarga = 10, somCarga = "foiceArrasta", somSolta = "foice", impulso = { 18, 0.13 }, tremor = 0.8,
+		carregar = Lua.junta,
+		soltar = Lua.fases,
+		marcas = {
+			{ em = 0.34, som = "lua1" },
+			{ em = 0.58, som = "foice", tremor = 1, avanca = { 20, 0.13 } }, { em = 0.62, som = "lua2" },
+			{ em = 0.84, som = "foiceVolta", tremor = 1.2, avanca = { 20, 0.13 } }, { em = 0.88, som = "lua3" },
+			{ em = 1.14, som = "foice", avanca = { 22, 0.2 } },
+			{ em = 1.36, som = "fasesFim", tremor = 3.2, quadro = true },
+		},
+	},
 	NoiteCheia = {
 		carga = 5, volta = 1.5, recarga = 20, erro = 5, somCarga = "trava", somSolta = "luaParte", tremor = 3.6,
 		abertura = {

@@ -481,4 +481,7 @@ function Foice.partir(root: BasePart)
 	end
 end
 
+-- pecas usadas tambem por EfeitosLua, as outras quatro habilidades
+Foice.util = { dust = dust, veilOf = veilOf, blade = blade, flat = flat, wave = wave }
+
 return Foice

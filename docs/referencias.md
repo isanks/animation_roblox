@@ -148,6 +148,13 @@ Tudo gratuito da loja do Roblox, de duas contas oficiais: APM Music (músicas) e
 - Espada que cai do céu e camadas de fogo: [efeito sagrado, 80.lv](https://80.lv/articles/a-detailed-tutorial-on-how-to-create-enhanced-holy-vfx-effect-in-ue5), [CrocoWarrior, 80.lv](https://80.lv/articles/004adk-crocowarrior-vfx-breakdown), [combo inspirado em Elden Ring, 80.lv](https://80.lv/articles/vfx-artist-reveals-an-elden-ring-inspired-combo-attack-created-in-ue5/)
 - A fenda em linha, a estrela de sete pontas no chão, a grade de lâminas cruzadas e as poses são nossas (`EfeitosSentenca`); os espadões que caem são o nosso próprio modelo, maior.
 
+### Crescente, Lua Nova, Luar e Quatro Fases (foice Minguante)
+
+- Foice que gira inteira e empurra quem está em volta: [Scythe Spin, Guild Wars 2](https://wiki.guildwars2.com/wiki/Scythe_Spin)
+- Ceifas largas que terminam num golpe de força: Souleater, [Lost Ark](https://www.playlostark.com/pt-br/news/articles/souleater-academy)
+- Como um corte nasce, cresce e se desfaz: [combo inspirado em Elden Ring, 80 Level](https://80.lv/articles/vfx-artist-reveals-an-elden-ring-inspired-combo-attack-created-in-ue5/)
+- A foice que volta trazendo o alvo, a noite no chão com as quatro fases e a lua que prende num feixe são nossas (`EfeitosLua`).
+
 ### Linha de Corte, Ponto Cruz, Casulo e Retalhos (tesoura Átropos)
 
 - Tesouradas em leque que terminam numa mais forte, e agulhas com linha: habilidades da Gwen, [Dot Esports](https://dotesports.com/?p=377816) e [Mobalytics](https://mobalytics.gg/blog/lol-how-to-play-gwen/)

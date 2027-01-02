@@ -101,6 +101,14 @@ Skills da Átropos (efeitos em `EfeitosCostura`; sem mira automática):
 - Retalhos (V): quatro tesouradas avançando e um salto com a tesoura gigante, 4 × 6 + 20. Não solta quem está preso.
 - Último Fio (G): a final.
 
+Skills da Minguante (efeitos em `EfeitosLua`; sem mira automática):
+
+- Crescente (Z): a foice voa 30 studs girando, fere 18 na ida e 24 na volta, e traz o alvo para perto.
+- Lua Nova (X): a noite se abre no chão, 15 studs, com as quatro fases; uma volta inteira estoura todas, 30.
+- Luar (C): a meia-lua rasteira acerta e a lua prende o alvo num feixe de luz por 3 s.
+- Quatro Fases (V): três ceifas que crescem e a lâmina enorme que cai, 3 × 8 + 22. Não solta quem está preso.
+- Noite Cheia (G): a final.
+
 Skills da Geada (efeitos em `EfeitosGeada`; sem mira automática):
 
 - Sopro Branco (Z): um corte de baixo para cima solta uma onda de cristais de 34 studs, 42.
