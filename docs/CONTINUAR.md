@@ -49,7 +49,7 @@ Refazer o visual por referência. Prontos: as oito armas, os planetas das skills
 
 A seguir:
 
-Andar e correr de mãos livres foram refeitos pelas poses de referência (`strideGait` no gerador, explicado em [referencia-andar-correr.md](referencia-andar-correr.md)): os dois braços balançam, o corpo vira para onde anda e deita na curva. As passadas com arma (`freeGait`) ainda têm o balanço antigo. Com a arma na mão, o corpo mira pela câmera.
+Andar e correr, com arma e sem, foram refeitos pelas poses de referência (`strideGait` no gerador, explicado em [referencia-andar-correr.md](referencia-andar-correr.md)): o corpo vira para onde anda e deita na curva. Sem arma, os dois braços ficam livres; com arma, as pernas e o corpo são os mesmos e `wield` põe a arma na mão do jeito de cada uma. Com a arma na mão, o corpo mira pela câmera.
 
 1. 1º andar: falta a sala secreta com o puzzle das velas, para onde vai a Sentença (hoje ela sai do baú do rei), e as habilidades próprias dela (ver [abismo.md](abismo.md));
 2. salvar itens e armas de cada pessoa entre uma partida e outra;

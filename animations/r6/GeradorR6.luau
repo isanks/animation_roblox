@@ -447,39 +447,7 @@ local function newPose(name, cf, weight, parent)
 	return p
 end
 
--- Altura do corpo nas passadas: em vez de seguir o pe quadro a quadro, que da trancos na troca de perna, segue uma onda
--- com os mesmos altos e baixos (dois por ciclo). Devolve a altura de cada quadro.
-local function wave(want, n)
-	local a0, terms = 0, {}
-	for i = 0, n - 1 do
-		a0 += want[i] / n
-	end
-	for _, k in { 2, 4 } do
-		local a, b = 0, 0
-		for i = 0, n - 1 do
-			a += want[i] * math.cos(2 * math.pi * k * i / n) * 2 / n
-			b += want[i] * math.sin(2 * math.pi * k * i / n) * 2 / n
-		end
-		terms[k] = { a, b }
-	end
-	local out, over = {}, 0
-	for i = 0, n do
-		local y = a0
-		for k, c in terms do
-			local x = 2 * math.pi * k * i / n
-			y += (c[1] * math.cos(x) + c[2] * math.sin(x)) * (if k == 4 then 0.5 else 1)
-		end
-		out[i] = y
-		over = math.max(over, y - want[i])
-	end
-	for i = 0, n do
-		out[i] -= over * 0.85 -- o pe de apoio fica no chao; a perna recolhe a diferenca
-	end
-	return out
-end
-
--- def: length, loop, priority, fn(t) -> P, ground ("follow" | "clamp" | "dado": fn ja poe os pes no chao), air(t), attrs, so (partes que ela move),
--- liso (passada com altura em onda), fps
+-- def: length, loop, priority, fn(t) -> P, ground ("follow" | "clamp" | "dado": fn ja poe os pes no chao), air(t), attrs, so (partes que ela move), fps
 local function bake(name, def)
 	local FPS = def.fps or FPS
 	local n = math.floor(def.length * FPS + 0.5)
@@ -498,26 +466,14 @@ local function bake(name, def)
 		end
 		smooth[i] = math.max(at(i), (at(i - 1) + at(i) + at(i + 1)) / 3)
 	end
-	if def.liso then
-		for i = 0, n do
-			smooth[i] = shift[i] + (if def.air then def.air((i / n) % 1) else 0)
-		end
-		smooth = wave(smooth, n)
-	end
 	local ks = Instance.new("KeyframeSequence")
 	ks.Name, ks.Loop, ks.Priority, ks.AuthoredHipHeight = name, def.loop, def.priority, 0
 	local report = { low = math.huge, high = -math.huge }
 	for i = 0, n do
 		local P = poses[i]
-		local air = if def.air and not def.liso then def.air((i / n) % 1) else 0
+		local air = if def.air then def.air((i / n) % 1) else 0
 		P.torso = CFrame.new(0, smooth[i] + air, 0) * P.torso
 		local s = solve(P)
-		if def.liso then
-			-- a perna que passaria do chao recolhe para dentro do quadril
-			P.liftL = (P.liftL or Vector3.zero) + Vector3.new(0, math.max(0, GROUND - lowest(s.left)), 0)
-			P.liftR = (P.liftR or Vector3.zero) + Vector3.new(0, math.max(0, GROUND - lowest(s.right)), 0)
-			s = solve(P)
-		end
 		report.low, report.high = math.min(report.low, s.low - GROUND), math.max(report.high, s.low - GROUND)
 		local kf = Instance.new("Keyframe")
 		kf.Time = i / FPS
@@ -767,87 +723,33 @@ local function scythe(P, center, blade, tip, slide, spread)
 	return haft(P, center + blade.Unit * spread / 2, blade, -tip, { mao = V(0, 0, -slide), outra = V(0, 0, spread - slide), corpo = { -3, 1.8 } })
 end
 
-local function freeGait(o)
-	local swingTime = 1 - o.duty
-	local rate = -(o.front + o.back) / o.duty * swingTime -- a perna sai do chao na mesma velocidade em que vinha
-	local function step(ph)
-		ph %= 1
-		if ph < o.duty then
-			local u = ph / o.duty
-			local a, b = math.sin(math.rad(o.front)), -math.sin(math.rad(o.back))
-			return math.deg(math.asin(a + (b - a) * u)), o.cede * math.sin(math.pi * u)
-		end
-		local u = (ph - o.duty) / swingTime
-		local pitch = curve({ { 0, -o.back }, { 0.2, -o.back - o.chute }, { 0.52, 4 }, { 0.8, o.front + o.joelho }, { 1, o.front } }, u, rate * 0.5, rate * 0.35)
-		local lift = curve({ { 0, 0 }, { 0.22, o.sobe * 0.55 }, { 0.5, o.sobe }, { 0.8, o.sobe * 0.4 }, { 1, 0 } }, u, o.sobe * 2, -o.sobe)
-		return pitch, math.max(0, lift)
+-- Poe a arma na mao em cada instante da passada. sink = 1 quando ela afunda, um pouco depois do corpo; side balanca de um lado para o outro;
+-- arms = 1 com o braco direito na frente. Sem longa, cabo ou espada, os dois bracos ficam livres.
+local function wield(o, P, sink, side, arms)
+	if o.longa then -- postura propria da arma
+		return o.longa(P, sink, side, arms)
+	elseif o.cabo then
+		local blade = tip(o.cabo.blade, -(o.sobe2 or 5) * sink, (o.giro or 7) * side)
+		local k = o.solto or 1
+		return hands(P, o.cabo.grip + V(0.09 * side, -0.1 * sink, 0.07 * side) * k, P.torso:VectorToObjectSpace(blade), P.torso:VectorToObjectSpace(ori(0, 0, 6 * side) * Vector3.yAxis))
+	elseif o.espada then
+		-- de lado o tronco gira, mas a espada continua apontando para a direita
+		local yaw = o.torsoYaw or 0
+		local swing = ori((o.balanco or 9) * arms - 3 * sink, 0, 2 * sink)
+		P.ra = swing * armTo(ori(0, -yaw * 0.4, 0) * o.espada.arm, ori(0, -yaw * 0.85, 0) * o.espada.blade)
+		P.blade = swing * tip(ori(0, -yaw * 0.85, 0) * o.espada.blade, -(o.sobe2 or 5) * sink, (o.giro or 5) * side)
 	end
-	local legs = ori(0, o.legYaw or 0, 0)
-	return function(t)
-		local p = t / o.cycle
-		local lp, ll = step(p)
-		local rp, rl = step(p + 0.5)
-		local late = o.atraso or 0.07
-		local trunk = math.cos(TAU * (p - 0.02)) -- o tronco gira primeiro
-		local arms = hang(math.cos(TAU * (p - late))) -- positivo: braco direito na frente, junto da perna esquerda
-		local support = math.cos(TAU * (p - o.duty / 2)) -- positivo: peso na perna esquerda
-		local dip = math.cos(2 * TAU * (p - o.duty / 2 - 0.03)) -- afunda no meio de cada apoio
-		local lean = legs * ori(o.lean - (o.aceno or 2.5) * dip, 0, 0) * legs:Inverse()
-		local function arm(side, swing)
-			return ori(0, side * o.cruza, side * (o.abre + 4 * math.max(0, -swing))) * ori(o.bracoBase + o.braco * swing + 3 * dip, 0, 0)
-		end
-		local right = arm(1, arms)
-		local P = {
-			torso = CFrame.new(legs * V(-o.peso * support, 0, 0)) * lean * ori(0, (o.torsoYaw or 0) + o.twist * trunk, o.roll * support),
-			head = lean:Lerp(CFrame.identity, 0.75) * ori(2 * math.cos(2 * TAU * (p - o.duty / 2 - 0.1)), (o.headYaw or 0) + o.twist * 0.15 * arms, -o.roll * 0.3 * support),
-			la = arm(-1, -arms),
-			ra = right,
-			blade = right * V(0, 0, -1),
-			ll = legs * ori(lp, 0, 0),
-			rl = legs * ori(rp, 0, 0),
-			liftL = V(0, ll, 0),
-			liftR = V(0, rl, 0),
-		}
-		local sink = math.cos(2 * TAU * (p - o.duty / 2 - 0.13)) -- a arma afunda depois do corpo
-		local side = math.cos(TAU * (p - 0.12))
-		if o.longa then -- postura propria da arma
-			return o.longa(P, sink, side, arms)
-		elseif o.cabo then
-			local blade = tip(o.cabo.blade, -(o.sobe2 or 5) * sink, (o.giro or 7) * side)
-			local k = o.solto or 1
-			return hands(P, o.cabo.grip + V(0.09 * side, -0.1 * sink, 0.07 * side) * k, P.torso:VectorToObjectSpace(blade), P.torso:VectorToObjectSpace(ori(0, 0, 6 * side) * Vector3.yAxis))
-		elseif o.espada then
-			-- de lado o tronco gira, mas a espada continua apontando para a direita
-			local yaw = o.torsoYaw or 0
-			local swing = ori((o.balanco or 9) * arms - 3 * sink, 0, 2 * sink)
-			P.ra = swing * armTo(ori(0, -yaw * 0.4, 0) * o.espada.arm, ori(0, -yaw * 0.85, 0) * o.espada.blade)
-			P.blade = swing * tip(ori(0, -yaw * 0.85, 0) * o.espada.blade, -(o.sobe2 or 5) * sink, (o.giro or 5) * side)
-		end
-		return P
-	end
+	return P
 end
 
-local FREE_WALK = { cycle = 0.68, duty = 0.44, front = 36, back = 42, chute = 6, joelho = 8, sobe = 0.32, cede = 0.04, lean = -5, twist = 13, roll = 3.5, peso = 0.11, braco = 36, bracoBase = 7, cruza = 15, abre = 6 }
-local FREE_RUN = { cycle = 0.6, duty = 0.23, front = 30, back = 48, chute = 22, joelho = 30, sobe = 0.75, cede = 0.16, lean = -17, aceno = 4, twist = 20, roll = 5, peso = 0.08, braco = 74, bracoBase = 20, cruza = 26, abre = 10, atraso = 0.06, air = 0.42 }
-
-local function freeVariant(base, extra)
-	local o = table.clone(base)
-	for k, v in extra do
-		o[k] = v
-	end
-	local def = gaitDef(o, freeGait(o))
-	def.liso = true
-	return def
-end
-
--- Passada de maos livres, pelas poses de Richard Williams (fontes em docs/referencias.md): pisa, afunda logo depois, cruza as pernas,
+-- Passada de todas as posturas, com arma ou sem, pelas poses de Richard Williams (fontes em docs/referencias.md): pisa, afunda logo depois, cruza as pernas,
 -- sobe, e pisa de novo. Aqui a altura do corpo e escolhida e a perna se ajusta a ela, encolhendo para dentro do quadril no lugar do
 -- joelho que o R6 nao tem; por isso o pe de apoio fica parado no chao.
 -- o: cycle, duty (parte do ciclo com o pe no chao), pisa e larga (distancia do pe a frente e atras do quadril),
 -- vai e alto (chaves do pe no ar: distancia e altura), coxa (o topo da perna avanca ao cruzar), encolhe (limite), junta (pes para o meio),
 -- base, onda e fundo (altura do corpo, quanto balanca, e quando fica mais baixo), lean, aceno, twist, roll, peso, frente (corpo adiante),
 -- bracoFrente, bracoTras, bracoBase, atraso, cruza, abre, ombro (o braco recolhe no lugar do cotovelo), torsoYaw, legYaw, headYaw,
--- folga (o ciclo pode ser este tanto mais lento que o chao)
+-- folga (o ciclo pode ser este tanto mais lento que o chao); com arma: longa, cabo ou espada (ver wield)
 local function strideGait(o)
 	local swingTime = 1 - o.duty
 	local rate = -(o.pisa + o.larga) / o.duty * swingTime -- o pe sai do chao na velocidade em que vinha
@@ -893,7 +795,7 @@ local function strideGait(o)
 		local ll, liftL = limb(torso, -1, p)
 		local rl, liftR = limb(torso, 1, p + 0.5)
 		local right = arm(1, arms)
-		return {
+		local P = {
 			torso = torso,
 			-- o olhar fica firme: a cabeca desfaz quase tudo e acena um pouco depois do corpo
 			head = lean:Lerp(CFrame.identity, 0.72) * ori(-1.6 * math.cos(2 * TAU * (p - o.fundo - 0.07)), (o.headYaw or 0) + o.twist * 0.12 * trunk, 0),
@@ -905,6 +807,7 @@ local function strideGait(o)
 			liftL = liftL,
 			liftR = liftR,
 		}
+		return wield(o, P, math.cos(2 * TAU * (p - o.fundo - 0.1)), math.cos(TAU * (p - 0.12)), arms)
 	end
 end
 
@@ -3067,12 +2970,12 @@ end
 function M.definicoes()
 	local d = table.clone(DEFS)
 	-- os mesmos com a espada na mao ou guardada
-	d.Andar = freeVariant(FREE_WALK, { espada = SIDE_SWORD, lean = -7, twist = 9 })
-	d.AndarEsq = freeVariant(FREE_WALK, { espada = SIDE_SWORD, torsoYaw = 42, legYaw = 80, braco = 24, twist = 7, headYaw = 6 })
-	d.AndarDir = freeVariant(FREE_WALK, { espada = SIDE_SWORD, torsoYaw = -42, legYaw = -80, braco = 24, twist = 7, headYaw = -6 })
-	d.Correr = freeVariant(FREE_RUN, { espada = RUN_SWORD, lean = -22, twist = 13, balanco = 12 })
-	d.CorrerEsq = freeVariant(FREE_RUN, { espada = RUN_SWORD, torsoYaw = 55, legYaw = 84, lean = -20, twist = 9, headYaw = 12 })
-	d.CorrerDir = freeVariant(FREE_RUN, { espada = RUN_SWORD, torsoYaw = -55, legYaw = -84, lean = -20, twist = 9, headYaw = -12 })
+	d.Andar = strideVariant(STRIDE_WALK, { espada = SIDE_SWORD, lean = -7, twist = 9 })
+	d.AndarEsq = strideVariant(STRIDE_WALK, { espada = SIDE_SWORD, torsoYaw = 42, legYaw = 80, bracoFrente = 20, bracoTras = 20, twist = 7, headYaw = 6 })
+	d.AndarDir = strideVariant(STRIDE_WALK, { espada = SIDE_SWORD, torsoYaw = -42, legYaw = -80, bracoFrente = 20, bracoTras = 20, twist = 7, headYaw = -6 })
+	d.Correr = strideVariant(STRIDE_RUN, { espada = RUN_SWORD, lean = -22, twist = 13, balanco = 12 })
+	d.CorrerEsq = strideVariant(STRIDE_RUN, { espada = RUN_SWORD, torsoYaw = 55, legYaw = 84, lean = -20, twist = 9, headYaw = 12 })
+	d.CorrerDir = strideVariant(STRIDE_RUN, { espada = RUN_SWORD, torsoYaw = -55, legYaw = -84, lean = -20, twist = 9, headYaw = -12 })
 	-- com a arma guardada, os dois bracos balancam
 	d.AndarLivre = strideVariant(STRIDE_WALK, {})
 	d.AndarLivreEsq = strideVariant(STRIDE_WALK, { torsoYaw = 40, legYaw = 80, bracoFrente = 20, bracoTras = 20, headYaw = 6 })
@@ -3476,16 +3379,16 @@ function M.definicoes()
 	local function held(angle, y)
 		return { grip = LOW.grip, blade = round(angle, y) }
 	end
-	d.AndarDuas = freeVariant(FREE_WALK, { torsoYaw = 12, twist = 10, lean = -9, cabo = held(50, -0.12) })
-	d.AndarDuasEsq = freeVariant(FREE_WALK, { torsoYaw = 42, legYaw = 80, lean = -6, twist = 8, headYaw = 6, cabo = held(22, -0.1) })
-	d.AndarDuasDir = freeVariant(FREE_WALK, { torsoYaw = -42, legYaw = -80, lean = -6, twist = 8, headYaw = -6, cabo = held(108, -0.1) })
+	d.AndarDuas = strideVariant(STRIDE_WALK, { torsoYaw = 12, twist = 10, lean = -9, cabo = held(50, -0.12) })
+	d.AndarDuasEsq = strideVariant(STRIDE_WALK, { torsoYaw = 42, legYaw = 80, lean = -6, twist = 8, headYaw = 6, cabo = held(22, -0.1) })
+	d.AndarDuasDir = strideVariant(STRIDE_WALK, { torsoYaw = -42, legYaw = -80, lean = -6, twist = 8, headYaw = -6, cabo = held(108, -0.1) })
 	-- correndo, a lamina vai para tras, rente ao chao
 	local function trail(angle)
 		return { grip = V(0.62, -0.72, -1), blade = round(angle, -0.06) }
 	end
-	d.CorrerDuas = freeVariant(FREE_RUN, { torsoYaw = -20, twist = 13, lean = -25, sobe2 = 6, giro = 10, solto = 1.2, cabo = trail(138) })
-	d.CorrerDuasEsq = freeVariant(FREE_RUN, { torsoYaw = 50, legYaw = 84, lean = -20, headYaw = 12, twist = 10, sobe2 = 6, giro = 9, cabo = trail(62) })
-	d.CorrerDuasDir = freeVariant(FREE_RUN, { torsoYaw = -55, legYaw = -84, lean = -20, headYaw = -12, twist = 10, sobe2 = 6, giro = 9, cabo = trail(164) })
+	d.CorrerDuas = strideVariant(STRIDE_RUN, { torsoYaw = -20, twist = 13, lean = -25, sobe2 = 6, giro = 10, solto = 1.2, cabo = trail(138) })
+	d.CorrerDuasEsq = strideVariant(STRIDE_RUN, { torsoYaw = 50, legYaw = 84, lean = -20, headYaw = 12, twist = 10, sobe2 = 6, giro = 9, cabo = trail(62) })
+	d.CorrerDuasDir = strideVariant(STRIDE_RUN, { torsoYaw = -55, legYaw = -84, lean = -20, headYaw = -12, twist = 10, sobe2 = 6, giro = 9, cabo = trail(164) })
 	-- Posturas proprias (campo `postura` em Armas): o nome da animacao de sempre com a postura no fim.
 	-- Foice: parado e andando, as duas maos na haste; correndo, a mao direita a arrasta atras, com a lamina rente ao chao
 	d.ParadoFoice = {
@@ -3513,9 +3416,9 @@ function M.definicoes()
 		local r = ori(2 * sink, 0, 3 * side)
 		return scythe(P, WATCH.center + V(0.05 * side, -0.07 * sink, 0), r * WATCH.blade, r * WATCH.tip)
 	end
-	d.AndarFoice = freeVariant(FREE_WALK, { torsoYaw = -8, twist = 9, lean = -7, longa = reaping })
-	d.AndarFoiceEsq = freeVariant(FREE_WALK, { torsoYaw = 36, legYaw = 80, lean = -6, twist = 7, headYaw = 4, longa = reaping })
-	d.AndarFoiceDir = freeVariant(FREE_WALK, { torsoYaw = -40, legYaw = -80, lean = -6, twist = 7, headYaw = -6, longa = reaping })
+	d.AndarFoice = strideVariant(STRIDE_WALK, { torsoYaw = -8, twist = 9, lean = -7, longa = reaping })
+	d.AndarFoiceEsq = strideVariant(STRIDE_WALK, { torsoYaw = 36, legYaw = 80, lean = -6, twist = 7, headYaw = 4, longa = reaping })
+	d.AndarFoiceDir = strideVariant(STRIDE_WALK, { torsoYaw = -40, legYaw = -80, lean = -6, twist = 7, headYaw = -6, longa = reaping })
 	local function dragged(yaw)
 		return function(P, sink, side, arms)
 			-- perto da ponta do cabo; a lamina vem atras, deitada, com a ponta quase no chao
@@ -3524,9 +3427,9 @@ function M.definicoes()
 			return haft(P, V(1.5, -0.72 + 0.05 * sink, 0.62 + 0.12 * arms), P.torso:VectorToObjectSpace(blade), P.torso:VectorToObjectSpace(-tipTo), { mao = V(0, 0, 0.7), outra = V(0, 0, 0.7), solta = 1 })
 		end
 	end
-	d.CorrerFoice = freeVariant(FREE_RUN, { torsoYaw = -14, twist = 14, lean = -24, longa = dragged(0) })
-	d.CorrerFoiceEsq = freeVariant(FREE_RUN, { torsoYaw = 50, legYaw = 84, lean = -20, headYaw = 12, twist = 10, longa = dragged(50) })
-	d.CorrerFoiceDir = freeVariant(FREE_RUN, { torsoYaw = -55, legYaw = -84, lean = -20, headYaw = -12, twist = 10, longa = dragged(-30) })
+	d.CorrerFoice = strideVariant(STRIDE_RUN, { torsoYaw = -14, twist = 14, lean = -24, longa = dragged(0) })
+	d.CorrerFoiceEsq = strideVariant(STRIDE_RUN, { torsoYaw = 50, legYaw = 84, lean = -20, headYaw = 12, twist = 10, longa = dragged(50) })
+	d.CorrerFoiceDir = strideVariant(STRIDE_RUN, { torsoYaw = -55, legYaw = -84, lean = -20, headYaw = -12, twist = 10, longa = dragged(-30) })
 	-- Tesoura: uma mao, atras do corpo; correndo, ela aponta para tras e abre um pouco a cada passo
 	local function behind(P, palm, blade, edge, open)
 		return haft(P, palm, blade, edge, { mao = SHEARS.pescoco, outra = SHEARS.negra, abre = open, solta = 1 })
@@ -3559,16 +3462,16 @@ function M.definicoes()
 		local r = ori(3 * sink, 4 * side, 3 * side)
 		return behind(P, BEHIND.palm + V(0, -0.05 * sink, 0.06 * side), r * BEHIND.blade, BEHIND.edge, 4 + 3 * sink)
 	end
-	d.AndarTesoura = freeVariant(FREE_WALK, { torsoYaw = 8, twist = 9, lean = -6, longa = strolling })
-	d.AndarTesouraEsq = freeVariant(FREE_WALK, { torsoYaw = 42, legYaw = 80, lean = -6, twist = 7, headYaw = 4, longa = strolling })
-	d.AndarTesouraDir = freeVariant(FREE_WALK, { torsoYaw = -36, legYaw = -80, lean = -6, twist = 7, headYaw = -6, longa = strolling })
+	d.AndarTesoura = strideVariant(STRIDE_WALK, { torsoYaw = 8, twist = 9, lean = -6, longa = strolling })
+	d.AndarTesouraEsq = strideVariant(STRIDE_WALK, { torsoYaw = 42, legYaw = 80, lean = -6, twist = 7, headYaw = 4, longa = strolling })
+	d.AndarTesouraDir = strideVariant(STRIDE_WALK, { torsoYaw = -36, legYaw = -80, lean = -6, twist = 7, headYaw = -6, longa = strolling })
 	local function streaming(P, sink, side, arms)
 		local r = ori(-4 * sink, 6 * side, 0)
 		return behind(P, V(1.55, -0.55 + 0.05 * sink, 0.72 + 0.1 * arms), r * V(-0.36, 0.06, 0.93), V(-0.66, 0.75, 0), 16 + 12 * sink)
 	end
-	d.CorrerTesoura = freeVariant(FREE_RUN, { torsoYaw = -10, twist = 14, lean = -24, longa = streaming })
-	d.CorrerTesouraEsq = freeVariant(FREE_RUN, { torsoYaw = 50, legYaw = 84, lean = -20, headYaw = 12, twist = 10, longa = streaming })
-	d.CorrerTesouraDir = freeVariant(FREE_RUN, { torsoYaw = -55, legYaw = -84, lean = -20, headYaw = -12, twist = 10, longa = streaming })
+	d.CorrerTesoura = strideVariant(STRIDE_RUN, { torsoYaw = -10, twist = 14, lean = -24, longa = streaming })
+	d.CorrerTesouraEsq = strideVariant(STRIDE_RUN, { torsoYaw = 50, legYaw = 84, lean = -20, headYaw = 12, twist = 10, longa = streaming })
+	d.CorrerTesouraDir = strideVariant(STRIDE_RUN, { torsoYaw = -55, legYaw = -84, lean = -20, headYaw = -12, twist = 10, longa = streaming })
 	d.TesouraGolpe1, d.TesouraGolpe2 = action(TESOURA[1], 0.15, 0.36), action(TESOURA[2], 0.21, 0.36)
 	d.TesouraGolpe3, d.TesouraGolpe4 = action(TESOURA[3], 0.17, 0.38), action(TESOURA[4], 0.41, 0.6)
 	for i = 1, 4 do
@@ -3636,12 +3539,15 @@ function M.definicoes()
 	local function shouldered(P, sink, side)
 		return H.leva(P, -0.06 * sink, ori(-2.5 * sink, 0, 2 * side))
 	end
-	d.AndarMartelo = freeVariant(FREE_WALK, { torsoYaw = 6, twist = 9, lean = -6, peso = 0.15, longa = shouldered })
-	d.AndarMarteloEsq = freeVariant(FREE_WALK, { torsoYaw = 40, legYaw = 80, lean = -6, twist = 7, headYaw = 4, longa = shouldered })
-	d.AndarMarteloDir = freeVariant(FREE_WALK, { torsoYaw = -36, legYaw = -80, lean = -6, twist = 7, headYaw = -6, longa = shouldered })
-	d.CorrerMartelo = freeVariant(FREE_RUN, { torsoYaw = 4, twist = 12, lean = -22, braco = 60, longa = shouldered })
-	d.CorrerMarteloEsq = freeVariant(FREE_RUN, { torsoYaw = 50, legYaw = 84, lean = -18, headYaw = 12, twist = 10, longa = shouldered })
-	d.CorrerMarteloDir = freeVariant(FREE_RUN, { torsoYaw = -55, legYaw = -84, lean = -18, headYaw = -12, twist = 10, longa = shouldered })
+	local function charging(P, sink, side) -- correndo o corpo deita: o cabo deita junto, para o pe dele nao raspar no chao
+		return H.leva(P, 0.14 - 0.06 * sink, ori(21 - 2.5 * sink, 0, 2 * side))
+	end
+	d.AndarMartelo = strideVariant(STRIDE_WALK, { torsoYaw = 6, twist = 9, lean = -6, peso = 0.15, longa = shouldered })
+	d.AndarMarteloEsq = strideVariant(STRIDE_WALK, { torsoYaw = 40, legYaw = 80, lean = -6, twist = 7, headYaw = 4, longa = shouldered })
+	d.AndarMarteloDir = strideVariant(STRIDE_WALK, { torsoYaw = -36, legYaw = -80, lean = -6, twist = 7, headYaw = -6, longa = shouldered })
+	d.CorrerMartelo = strideVariant(STRIDE_RUN, { torsoYaw = 4, twist = 12, lean = -22, longa = charging })
+	d.CorrerMarteloEsq = strideVariant(STRIDE_RUN, { torsoYaw = 50, legYaw = 84, lean = -18, headYaw = 12, twist = 10, longa = charging })
+	d.CorrerMarteloDir = strideVariant(STRIDE_RUN, { torsoYaw = -55, legYaw = -84, lean = -18, headYaw = -12, twist = 10, longa = charging })
 	for i, cut in { { 0.16, 0.42 }, { 0.16, 0.42 }, { 0.16, 0.3 }, { 0.4, 0.56 } } do
 		local def = action(H.golpes[i], cut[1], cut[2])
 		def.priority, def.fps, def.attrs.Volta = Enum.AnimationPriority.Action2, 60, true
@@ -3681,16 +3587,16 @@ function M.definicoes()
 	local function marching(P, sink, side)
 		return T.planta(P, T.guarda.palm + V(0, 0, 0.1 * side), V(0.06, 1, -0.2 - 0.05 * sink), 0.5 - 0.09 * sink)
 	end
-	d.AndarTridente = freeVariant(FREE_WALK, { torsoYaw = -6, twist = 9, lean = -6, longa = marching })
-	d.AndarTridenteEsq = freeVariant(FREE_WALK, { torsoYaw = 38, legYaw = 80, lean = -6, twist = 7, headYaw = 4, longa = marching })
-	d.AndarTridenteDir = freeVariant(FREE_WALK, { torsoYaw = -38, legYaw = -80, lean = -6, twist = 7, headYaw = -6, longa = marching })
+	d.AndarTridente = strideVariant(STRIDE_WALK, { torsoYaw = -6, twist = 9, lean = -6, longa = marching })
+	d.AndarTridenteEsq = strideVariant(STRIDE_WALK, { torsoYaw = 38, legYaw = 80, lean = -6, twist = 7, headYaw = 4, longa = marching })
+	d.AndarTridenteDir = strideVariant(STRIDE_WALK, { torsoYaw = -38, legYaw = -80, lean = -6, twist = 7, headYaw = -6, longa = marching })
 	local function leveled(P, sink, side, arms)
 		local blade = ori(-2.5 * sink, 3 * side, 0) * V(0.1, 0.16, -0.98)
 		return T.leva(P, V(1.5, -0.62 + 0.05 * sink, -0.25 - 0.16 * arms), P.torso:VectorToObjectSpace(blade), P.torso:VectorToObjectSpace(ori(0, 0, -28) * V(-1, 0, 0)))
 	end
-	d.CorrerTridente = freeVariant(FREE_RUN, { torsoYaw = -12, twist = 14, lean = -24, longa = leveled })
-	d.CorrerTridenteEsq = freeVariant(FREE_RUN, { torsoYaw = 50, legYaw = 84, lean = -20, headYaw = 12, twist = 10, longa = leveled })
-	d.CorrerTridenteDir = freeVariant(FREE_RUN, { torsoYaw = -55, legYaw = -84, lean = -20, headYaw = -12, twist = 10, longa = leveled })
+	d.CorrerTridente = strideVariant(STRIDE_RUN, { torsoYaw = -12, twist = 14, lean = -24, longa = leveled })
+	d.CorrerTridenteEsq = strideVariant(STRIDE_RUN, { torsoYaw = 50, legYaw = 84, lean = -20, headYaw = 12, twist = 10, longa = leveled })
+	d.CorrerTridenteDir = strideVariant(STRIDE_RUN, { torsoYaw = -55, legYaw = -84, lean = -20, headYaw = -12, twist = 10, longa = leveled })
 	for i, cut in { { 0.18, 0.32 }, { 0.15, 0.4 }, { 0.17, 0.54 }, { 0.4, 0.56 } } do
 		local def = action(T.golpes[i], cut[1], cut[2])
 		def.priority, def.fps, def.attrs.Volta = Enum.AnimationPriority.Action2, 60, true
