@@ -74,7 +74,7 @@ Os efeitos das skills usam imagens criadas em tempo real. No jogo publicado, lig
 
 ## Armas
 
-Teclas 1 a 6 (ou ► no controle) trocam de arma; R guarda e saca. Apertar de novo 4 ou 5 troca o estilo: Cajado e Cajado Astral, Necromante e Necromante Lanterna. A espada ganha dois estilos para quem achar as armas escondidas: Sentença (Castelo dos Ocos) e Geada (Vila da Nevasca). A Sentença usa as skills da espada, mas é segurada com as duas mãos e tem combo, pose e golpes próprios; a Geada tem as skills dela, abaixo.
+Teclas 1 a 6 (ou ► no controle) trocam de arma; R guarda e saca. Apertar de novo 4 ou 5 troca o estilo: Cajado e Cajado Astral, Necromante e Necromante Lanterna. A espada ganha dois estilos para quem achar as armas escondidas: Sentença (Castelo dos Ocos) e Geada (Vila da Nevasca). A Sentença é segurada com as duas mãos e tem combo, pose e skills próprias; a Geada também tem as skills dela, abaixo.
 
 | Tecla | Arma | Combo | Skill no Z | Guardada |
 | --- | --- | --- | --- | --- |
@@ -84,6 +84,14 @@ Teclas 1 a 6 (ou ► no controle) trocam de arma; R guarda e saca. Apertar de no
 | 4 | Cajado | 3 orbes à distância | Meteoro, Órbita (X), Sem Peso (C), Constelação (V) e Fim do Céu (G), abaixo | costas |
 | 5 | Necromante | 3 orbes de alma | Invocar, Colosso (X), Mãos da Cova (C), Almas (V) e Cortejo (G), abaixo | costas |
 | 6 | Adagas | 4 cortes rápidos, alternando as mãos, e um X com as duas | Cruz Rubra, Roda de Facas (X), Alfinetar (C), Dança das Sombras (V) e Sete Sombras (G), abaixo | cruzadas nas costas |
+
+Skills da Sentença (efeitos em `EfeitosSentenca`; sem mira automática):
+
+- Veredito (Z): a lâmina vira fogo, desce com as duas mãos e racha 34 studs de chão em linha, 42; o dobro em quem está com menos de 30% da vida.
+- Tribunal (X): crava a espada e sete espadões caem em volta, 14 studs, 30 e joga para o alto.
+- Cárcere (C): lâminas correm pelo chão e prendem o alvo numa grade por 3 s.
+- Pena Tripla (V): três cortes que crescem, com um passo em cada, 11 + 11 + 22. Não solta quem está preso: Cárcere, Pena Tripla e a final se encaixam.
+- Voo da Fênix (G): a final.
 
 Skills da Geada (efeitos em `EfeitosGeada`; sem mira automática):
 

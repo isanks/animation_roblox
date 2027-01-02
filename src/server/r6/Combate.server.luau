@@ -38,9 +38,9 @@ local Poderes = require(script.Parent:WaitForChild("Poderes") :: ModuleScript) :
 type Raio = { alcance: number, velocidade: number, largura: number, cena: number?, erro: number, mira: boolean? }
 type Rota = { { number } } -- caminho do alvo na cena: segundo, altura, studs a frente, velocidade e, se levou uma pancada ali, a reacao
 -- congela = segundos no gelo para quem foi pego. redondo = alcance em circulo, menor que os cantos da caixa. reto = vale a direcao de quando soltou, mesmo se o jogador virar.
--- corre (na rajada) = a skill avanca a essa velocidade: so fere quem ela ja alcancou.
+-- corre (na rajada) = a skill avanca a essa velocidade: so fere quem ela ja alcancou. executa = abaixo dessa fracao de vida, fere em dobro.
 type Rajada = { golpes: number, intervalo: number, tempos: { number }?, fim: number, blow: Blow, corre: number? }
-type Skill = Blow & { espera: number, recarga: number, caixa: Vector3, emVolta: boolean?, raio: Raio?, giro: boolean?, caido: number?, trava: number?, rajada: Rajada?, distancia: number?, atraso: number?, invoca: { string }?, almas: number?, mira: number?, invocaEstilo: { [string]: { string } }?, prende: string?, palco: number?, rota: Rota?, noAr: boolean?, congela: number?, reto: boolean?, redondo: number? }
+type Skill = Blow & { espera: number, recarga: number, caixa: Vector3, emVolta: boolean?, raio: Raio?, giro: boolean?, caido: number?, trava: number?, rajada: Rajada?, distancia: number?, atraso: number?, invoca: { string }?, almas: number?, mira: number?, invocaEstilo: { [string]: { string } }?, prende: string?, palco: number?, rota: Rota?, noAr: boolean?, congela: number?, reto: boolean?, redondo: number?, executa: number? }
 local SKILLS: { [string]: Skill } = {
 	-- espera = tempo de carga ate o feixe sair, igual ao da animacao
 	Eclipse = { golpe = 5, dano = 45, empurrao = 88, duracao = 0.85, subida = 44, pausa = 0.12, reacao = 4, espera = 0.8, recarga = 8, caixa = Vector3.new(9, 9, 36) },
@@ -97,6 +97,14 @@ local SKILLS: { [string]: Skill } = {
 		rajada = { golpes = 6, intervalo = 0.12, tempos = { 0.25, 0.41, 0.57, 0.73, 0.89, 1.05 }, fim = 1.18, corre = 44, blow = { golpe = 23, dano = 5, empurrao = 6, duracao = 0.08, subida = 0, pausa = 0.03, reacao = 1 } },
 	},
 	AsasDoInverno = { golpe = 24, dano = 80, empurrao = 30, duracao = 0.8, subida = 56, pausa = 0.14, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(16, 16, 24), giro = true, caido = 3.9, palco = 12, rota = { { 0.1, 0, 12, 30 }, { 4.15, 2.6, 12, 40 } }, raio = { alcance = 38, velocidade = 80, largura = 6, cena = 5.3, erro = 5 } },
+	-- Sentenca, o espadao
+	Veredito = { golpe = 26, dano = 42, empurrao = 60, duracao = 0.6, subida = 40, pausa = 0.14, reacao = 4, espera = 0.62, recarga = 8, caixa = Vector3.new(9, 11, 36), atraso = 0.06, executa = 0.3 },
+	Tribunal = { golpe = 26, dano = 30, empurrao = 12, duracao = 0.65, subida = 76, pausa = 0.12, reacao = 4, espera = 0.6, recarga = 12, caixa = Vector3.new(27, 12, 27), emVolta = true, redondo = 14 },
+	Carcere = { golpe = 25, dano = 8, empurrao = 0, duracao = 0.1, subida = 0, pausa = 0.06, reacao = 3, espera = 0.35, recarga = 12, caixa = Vector3.zero, trava = 3, prende = "Carcere", raio = { alcance = 34, velocidade = 80, largura = 6, erro = 5 } },
+	PenaTripla = {
+		golpe = 26, dano = 22, empurrao = 46, duracao = 0.28, subida = 0, pausa = 0.12, reacao = 3, espera = 0.3, recarga = 10, caixa = Vector3.new(15, 10, 18),
+		rajada = { golpes = 2, intervalo = 0.42, tempos = { 0.08, 0.5 }, fim = 1.06, blow = { golpe = 25, dano = 11, empurrao = 8, duracao = 0.08, subida = 0, pausa = 0.05, reacao = 1 } },
+	},
 	VooDaFenix = { golpe = 26, dano = 86, empurrao = 40, duracao = 0.9, subida = 62, pausa = 0.16, reacao = 4, espera = 0.32, recarga = 20, caixa = Vector3.new(18, 18, 28), giro = true, caido = 3.9, palco = 14, rota = { { 0.1, 1.2, 13, 30 }, { 0.9, 2.6, 14, 60, 1 }, { 1.4, 2.4, 14.6, 60, 2 }, { 2.04, 9, 14.6, 44, 3 }, { 2.45, 6.8, 14, 7 }, { 6.6, 4.4, 14, 5 } }, raio = { alcance = 38, velocidade = 75, largura = 6, cena = 7.3, erro = 5 } },
 	Ruina = { golpe = 9, dano = 80, empurrao = 70, duracao = 1.1, subida = 56, pausa = 0.14, reacao = 4, espera = 0.32, recarga = 20, caixa = Vector3.new(14, 16, 34), giro = true, caido = 3.9, raio = { alcance = 38, velocidade = 70, largura = 6, cena = 4.4, erro = 5 } },
 }
@@ -889,7 +897,12 @@ skillRemote.OnServerEvent:Connect(function(player: Player, name: unknown)
 			continue
 		end
 		local standing = os.clock() >= target.downUntil
-		strike(player, if (skill.emVolta or locked) and away.Magnitude > 0.5 then away.Unit else look, target, skill)
+		local blow: Blow = skill
+		if skill.executa and target.humanoid.Health < target.humanoid.MaxHealth * skill.executa then
+			blow = table.clone(skill) :: any
+			blow.dano *= 2
+		end
+		strike(player, if (skill.emVolta or locked) and away.Magnitude > 0.5 then away.Unit else look, target, blow)
 		if skill.congela and standing and not target.model:GetAttribute("Derrotado") then
 			bind(target, skill.congela, "Gelo")
 		end

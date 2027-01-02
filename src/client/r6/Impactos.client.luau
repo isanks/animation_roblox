@@ -78,6 +78,7 @@ local EfeitosAdagas = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild
 local EfeitosCeu = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosCeu") :: ModuleScript) :: any
 local EfeitosCova = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosCova") :: ModuleScript) :: any
 local EfeitosGeada = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosGeada") :: ModuleScript) :: any
+local EfeitosSentenca = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosSentenca") :: ModuleScript) :: any
 local EfeitosGelo = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosGelo") :: ModuleScript) :: any
 local Armas = require(ReplicatedStorage:WaitForChild("Armas") :: ModuleScript) :: any
 local EfeitosCorte = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosCorte") :: ModuleScript) :: any
@@ -319,6 +320,8 @@ local function addView(instance: Instance)
 		elseif instance:GetAttribute("Travado") == "Lotus" then
 			chained:AdjustSpeed(0)
 			EfeitosGeada.lotus(instance)
+		elseif instance:GetAttribute("Travado") == "Carcere" then
+			EfeitosSentenca.carcere(instance)
 		elseif instance:GetAttribute("Travado") == "Maos" then
 			EfeitosCova.maos(instance)
 		elseif instance:GetAttribute("Travado") == "Sombra" then

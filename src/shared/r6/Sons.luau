@@ -797,6 +797,51 @@ local LISTA: { [string]: { Som } } = {
 		{ id = FLAME, volume = 1.5, inicio = 0.4, tom = { 0.9, 1.05 }, some = { 0.45, 0.4 } },
 		{ id = GUST, volume = 0.5, inicio = 0.6, tom = { 1, 1.1 }, some = { 0.3, 0.3 } },
 	},
+	-- Sentenca: o sino do julgamento, aco gigante cravando na pedra e fogo
+	vereditoCarga = {
+		{ id = FLAME, volume = 1.5, inicio = 0.3, tom = { 0.58, 0.62 }, some = { 0.5, 0.3 } },
+		{ id = RINGING, volume = 0.3, inicio = 0.15, tom = { 0.72, 0.76 }, some = { 0.4, 0.3 } },
+		{ id = SUCK, volume = 0.45, inicio = 0.85, tom = { 1, 1 }, some = { 0.58, 0.1 } },
+	},
+	veredito = {
+		{ id = AIRCUT, volume = 1.3, inicio = 0.1, tom = { 0.46, 0.5 } },
+		{ id = BLAST, volume = 1.7, tom = { 0.7, 0.75 }, some = { 0.6, 0.6 } },
+		{ id = FLAME, volume = 1.9, inicio = 0.42, tom = { 0.66, 0.7 }, some = { 0.8, 0.6 } },
+		{ id = ROCK, volume = 0.5, inicio = 0.09, tom = { 0.75, 0.8 }, some = { 0.5, 0.4 } },
+		{ id = BELL, volume = 0.5, inicio = 0.1, tom = { 0.74, 0.74 }, some = { 0.5, 1.3 } },
+		{ id = RUBBLE, volume = 0.4, inicio = 0.05, tom = { 0.95, 1 }, atraso = 0.25 },
+	},
+	tribunalCarga = {
+		{ id = COMET, volume = 1.1, inicio = 0.25, tom = { 0.95, 1 }, some = { 0.5, 0.15 } },
+		{ id = FLAME, volume = 1.1, inicio = 0.3, tom = { 0.7, 0.75 } },
+		{ id = RINGING, volume = 0.25, inicio = 0.15, tom = { 0.9, 1 }, some = { 0.4, 0.3 } },
+	},
+	tribunal = {
+		{ id = SLEDGE, outros = SLEDGES, volume = 0.5, tom = { 0.62, 0.7 } },
+		{ id = SLEDGE, outros = SLEDGES, volume = 0.4, tom = { 0.78, 0.86 }, atraso = 0.04 },
+		{ id = SLEDGE, outros = SLEDGES, volume = 0.35, tom = { 0.7, 0.9 }, atraso = 0.09 },
+		{ id = BLAST, volume = 1.5, tom = { 0.76, 0.8 }, some = { 0.5, 0.6 } },
+		{ id = DEEP_LONG, volume = 0.6, tom = { 0.9, 0.9 } },
+		{ id = BELL, volume = 0.7, inicio = 0.1, tom = { 0.58, 0.58 }, some = { 0.9, 1.8 } },
+		{ id = FLAME, volume = 1.4, inicio = 0.42, tom = { 0.7, 0.75 }, atraso = 0.06, some = { 0.9, 0.6 } },
+	},
+	carcere = {
+		{ id = DRAW, volume = 0.6, tom = { 0.75, 0.8 } },
+		{ id = FLAME, volume = 1.3, inicio = 0.42, tom = { 0.95, 1.05 }, some = { 0.4, 0.3 } },
+		{ id = ROCKS, volume = 0.5, tom = { 1.1, 1.2 }, some = { 0.4, 0.3 } },
+	},
+	carcereFecha = {
+		{ id = SLEDGE, outros = SLEDGES, volume = 0.45, tom = { 0.95, 1.05 } },
+		{ id = CHAIN_HIT, volume = 0.6, tom = { 0.72, 0.76 }, some = { 0.5, 0.5 } },
+		{ id = SHING, volume = 0.3, inicio = 0.08, tom = { 0.7, 0.75 }, some = { 0.4, 0.6 } },
+	},
+	pena = {
+		{ id = BLAST, volume = 1.9, tom = { 0.62, 0.66 }, some = { 0.6, 0.7 } },
+		{ id = FLAME, volume = 1.9, inicio = 0.42, tom = { 0.62, 0.66 }, some = { 0.8, 0.6 } },
+		{ id = SUB, volume = 1, tom = { 0.6, 0.64 } },
+		{ id = SLEDGE, outros = SLEDGES, volume = 0.35, tom = { 0.55, 0.6 } },
+		{ id = ROCK, volume = 0.5, inicio = 0.09, tom = { 0.72, 0.76 }, some = { 0.5, 0.4 } },
+	},
 	fogoJunta = {
 		{ id = SUCK_BIG, volume = 0.8, inicio = 0.3, tom = { 1, 1 }, some = { 1.9, 0.3 } },
 		{ id = FLAME, volume = 1.3, inicio = 0.2, tom = { 0.5, 0.5 }, some = { 1.5, 0.6 } },

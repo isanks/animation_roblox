@@ -5,7 +5,8 @@
 -- erro = recarga quando a skill precisa acertar e nao pega ninguem (quem diz se pegou e o servidor).
 -- abertura = golpe que precisa acertar: so se pegar alguem vem o resto, como cena (a camera sai do jogador e ele fica
 -- parado ate ela acabar). solta = quando o raio sai.
--- marcas = o que acontece no caminho: instante desde o comeco, som, se sai do alvo, se treme e se pisca em preto e branco.
+-- marcas = o que acontece no caminho: instante desde o comeco, som, se sai do alvo, se treme, se pisca em preto e branco e se quem usa
+-- da um passo a frente (avanca = velocidade e duracao).
 -- impulso = velocidade e duracao do empurrao ao soltar (positivo = para a frente). quadro = escurece e pisca ao soltar.
 -- Destino: ReplicatedStorage.VFX
 
@@ -19,6 +20,7 @@ local Eclipse, Vortice, Ruina = load("EfeitosEclipse"), load("EfeitosVortice"), 
 local Selo, Laminas = load("EfeitosSelo"), load("EfeitosLaminas")
 local Ataques, Cova, Ceu, Planetas = load("EfeitosArmas"), load("EfeitosCova"), load("EfeitosCeu"), load("EfeitosPlanetas")
 local Falcao, Montanha, Adagas, Fenix = load("EfeitosFalcao"), load("EfeitosMontanha"), load("EfeitosAdagas"), load("EfeitosFenix")
+local Sentenca = load("EfeitosSentenca")
 local Geada, Foice, Tesoura, Trovao, Tridente = load("EfeitosGeada"), load("EfeitosFoice"), load("EfeitosTesoura"), load("EfeitosTrovao"), load("EfeitosTridente")
 -- uma habilidade da lanca que o tridente faz com agua
 local function wet(dry: (BasePart) -> (), own: (BasePart) -> ()): (BasePart) -> ()
@@ -30,7 +32,7 @@ local function wet(dry: (BasePart) -> (), own: (BasePart) -> ()): (BasePart) -> 
 end
 
 export type Opening = { solta: number, volta: number, somCarga: string, somSolta: string, lancar: (BasePart) -> (() -> ()) }
-export type Mark = { em: number, som: string, noAlvo: boolean?, tremor: number?, quadro: boolean? }
+export type Mark = { em: number, som: string, noAlvo: boolean?, tremor: number?, quadro: boolean?, avanca: { number }? }
 export type Skill = {
 	carga: number, volta: number, recarga: number, erro: number?, somCarga: string, somSolta: string,
 	carregar: (Model, number, BasePart?) -> (() -> ()), soltar: (BasePart) -> (),
@@ -394,8 +396,33 @@ local Habilidades: { [string]: Skill } = {
 		carregar = Geada.asas,
 		soltar = Geada.estilhacar,
 	},
-	-- a final
-	-- Sentenca, o espadao: a final
+	-- Sentenca, o espadao: a lamina de fogo em linha, que pesa o dobro em quem esta quase no fim; os sete espadoes que caem em volta; a jaula
+	-- de laminas que prende por 3 s; tres cortes que crescem, avancando; e a final
+	Veredito = {
+		carga = 0.62, volta = 0.65, recarga = 8, somCarga = "vereditoCarga", somSolta = "veredito", quadro = true, tremor = 3.2,
+		carregar = Sentenca.vereditoCarga,
+		soltar = Sentenca.veredito,
+	},
+	Tribunal = {
+		carga = 0.6, volta = 0.7, recarga = 12, somCarga = "tribunalCarga", somSolta = "tribunal", quadro = true, tremor = 3.4,
+		carregar = Sentenca.tribunalCarga,
+		soltar = Sentenca.tribunal,
+	},
+	Carcere = {
+		carga = 0.35, volta = 0.4, recarga = 12, erro = 5, somCarga = "cargaSol", somSolta = "carcere", tremor = 0.9,
+		carregar = Sentenca.carcereCarga,
+		soltar = Sentenca.semente,
+	},
+	PenaTripla = {
+		carga = 0.3, volta = 1.35, recarga = 10, somCarga = "cargaSol", somSolta = "corteFogo", impulso = { 22, 0.14 }, tremor = 1,
+		carregar = Sentenca.penaCarga,
+		soltar = Sentenca.pena,
+		marcas = {
+			{ em = 0.72, som = "corteFogo", tremor = 1.3, avanca = { 24, 0.14 } },
+			{ em = 1.12, som = "espadao", avanca = { 26, 0.2 } },
+			{ em = 1.36, som = "pena", tremor = 3, quadro = true },
+		},
+	},
 	VooDaFenix = {
 		carga = 7.3, volta = 1.4, recarga = 20, erro = 5, somCarga = "espadao", somSolta = "fenixExplode", quadro = true, tremor = 4.2,
 		abertura = {

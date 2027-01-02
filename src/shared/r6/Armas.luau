@@ -150,12 +150,12 @@ Armas.ESCONDIDAS = {
 		snip(3, 0.48, 12, { corte = { roll = 78, from = -25, to = 168, escala = 1.3 } }),
 		snip(4, 0.84, 20, { corte = { roll = 0, from = -50, to = 86, escala = 1.5, tempo = 0.1 }, corte2 = { roll = 0, from = 230, to = 94, escala = 1.5, tempo = 0.1 }, mordida = 8.5, chao = "fio" }),
 	}, cor = Color3.fromRGB(255, 120, 184), efeito = "Cada acerto passa uma linha em volta do alvo e guarda todo o dano que ele sofrer, de quem for. O \u{FA}ltimo golpe corta a linha: parte volta de uma vez." },
-	Sentenca = { dica = "Castelo dos Ocos: o tesouro do rei", golpes = { 25, 25, 25, 26 }, executa = 0.3, postura = "Duas", skills = { "Eclipse", "Vortice", "Selo", "Laminas", "VooDaFenix" }, combo = {
+	Sentenca = { dica = "Castelo dos Ocos: o tesouro do rei", golpes = { 25, 25, 25, 26 }, executa = 0.3, postura = "Duas", skills = { "Veredito", "Tribunal", "Carcere", "PenaTripla", "VooDaFenix" }, combo = {
 		swing(1, 0.54, 14, { roll = -5, from = -40, to = 222, escala = 1.5 }),
 		swing(2, 0.54, 15, { roll = 5, from = 222, to = -40, escala = 1.5 }),
 		swing(3, 0.6, 18, { roll = -62, from = -50, to = 175, escala = 1.5 }),
 		swing(4, 0.98, 30, { roll = 86, from = 175, to = -8, escala = 1.5 }, true),
-	}, cor = Color3.fromRGB(255, 92, 92), efeito = "O \u{FA}ltimo golpe da sequ\u{EA}ncia fere em dobro quem est\u{E1} com pouca vida." },
+	}, cor = Color3.fromRGB(255, 92, 92), efeito = "O \u{FA}ltimo golpe da sequ\u{EA}ncia e o Veredito ferem em dobro quem est\u{E1} com pouca vida." },
 	Geada = { dica = "Vila da Nevasca: as quatro lanternas", golpes = { 23, 23, 23, 24 }, congela = 1.8, skills = { "SoproBranco", "LuaBranca", "Lotus", "DragaoDeNeve", "AsasDoInverno" }, cor = Color3.fromRGB(150, 220, 255), efeito = "O \u{FA}ltimo golpe da sequ\u{EA}ncia congela o alvo." },
 } :: { [string]: any }
 function Armas.liberada(player: Player, style: string): boolean
@@ -190,7 +190,7 @@ function Armas.combo(weapon: any, style: string?): { any }
 end
 
 -- nomes das skills com acento ou espaco; as outras usam o proprio nome
-Armas.NOMES_SKILLS = { VooDaFenix = "Voo da F\u{EA}nix", BigornaDoCeu = "Bigorna do C\u{E9}u", UltimoFio = "\u{DA}ltimo Fio", NoiteCheia = "Noite Cheia", SoproBranco = "Sopro Branco", LuaBranca = "Lua Branca", Lotus = "L\u{F3}tus", DragaoDeNeve = "Drag\u{E3}o de Neve", AsasDoInverno = "Asas do Inverno", Vortice = "Vórtice", Laminas = "Lâminas", Ruina = "Ruína", MaosDaCova = "Mãos da Cova", Orbita = "Órbita", SemPeso = "Sem Peso", Constelacao = "Constelação", FimDoCeu = "Fim do Céu", Helice = "Hélice", MilAgulhas = "Mil Agulhas", QuedaDoFalcao = "Queda do Falcão", Mordaca = "Mordaça", JuizoDaMontanha = "Juízo da Montanha", CruzRubra = "Cruz Rubra", RodaDeFacas = "Roda de Facas", DancaDasSombras = "Dança das Sombras", SeteSombras = "Sete Sombras" }
+Armas.NOMES_SKILLS = { Carcere = "C\u{E1}rcere", PenaTripla = "Pena Tripla", VooDaFenix = "Voo da F\u{EA}nix", BigornaDoCeu = "Bigorna do C\u{E9}u", UltimoFio = "\u{DA}ltimo Fio", NoiteCheia = "Noite Cheia", SoproBranco = "Sopro Branco", LuaBranca = "Lua Branca", Lotus = "L\u{F3}tus", DragaoDeNeve = "Drag\u{E3}o de Neve", AsasDoInverno = "Asas do Inverno", Vortice = "Vórtice", Laminas = "Lâminas", Ruina = "Ruína", MaosDaCova = "Mãos da Cova", Orbita = "Órbita", SemPeso = "Sem Peso", Constelacao = "Constelação", FimDoCeu = "Fim do Céu", Helice = "Hélice", MilAgulhas = "Mil Agulhas", QuedaDoFalcao = "Queda do Falcão", Mordaca = "Mordaça", JuizoDaMontanha = "Juízo da Montanha", CruzRubra = "Cruz Rubra", RodaDeFacas = "Roda de Facas", DancaDasSombras = "Dança das Sombras", SeteSombras = "Sete Sombras" }
 
 Armas.NOMES = { MareAlta = "Mar\u{E9} Alta", Trovoada = "Trovoada", Minguante = "Minguante", Atropos = "\u{C1}tropos", Sentenca = "Senten\u{E7}a", Geada = "Geada", Astral = "Cajado Astral", Lanterna = "Necromante Lanterna" }
 

@@ -625,6 +625,9 @@ local function cast(name: string)
 			if marca.tremor then
 				tremble(marca.tremor)
 			end
+			if marca.avanca then
+				impulse(root.CFrame.LookVector, lungeSpeed(marca.avanca[1]), marca.avanca[2])
+			end
 		end)
 	end
 	while os.clock() - now < skill.carga and humanoid.Health > 0 do

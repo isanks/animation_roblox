@@ -141,6 +141,13 @@ Tudo gratuito da loja do Roblox, de duas contas oficiais: APM Music (músicas) e
 - Fênix do Diluc: [KQM](https://keqingmains.com/diluc/), [biblioteca do KQM](https://library.keqingmains.com/characters/pyro/diluc), [Icy Veins](https://www.icy-veins.com/genshin-impact/diluc-profile-talents-constellations)
 - O caminho dela no céu, a pose empinada, as penas e os planos de câmera são nossos; asa, corpo e escamas são malhas e texturas feitas em `Energia`.
 
+### Veredito, Tribunal, Cárcere e Pena Tripla (espadão Sentença)
+
+- Três cortes seguidos que crescem, do Diluc: [biblioteca do KQM](https://library.keqingmains.com/characters/pyro/diluc), [Icy Veins](https://www.icy-veins.com/genshin-impact/diluc-guide-best-builds)
+- Espada cravada que chama outras em volta, e o golpe de julgamento: [Executor's Sword](https://invenglobal.com/lostark/skill/3616001/executors-sword), [Execution of Justice](https://www.invenglobal.com/lostark/skill/3618001/execution-of-justice) e [Judgment](https://labs.invenglobal.com/lostark/skill/2306001/judgment), do Lost Ark
+- Espada que cai do céu e camadas de fogo: [efeito sagrado, 80.lv](https://80.lv/articles/a-detailed-tutorial-on-how-to-create-enhanced-holy-vfx-effect-in-ue5), [CrocoWarrior, 80.lv](https://80.lv/articles/004adk-crocowarrior-vfx-breakdown), [combo inspirado em Elden Ring, 80.lv](https://80.lv/articles/vfx-artist-reveals-an-elden-ring-inspired-combo-attack-created-in-ue5/)
+- A fenda em linha, a estrela de sete pontas no chão, a grade de lâminas cruzadas e as poses são nossas (`EfeitosSentenca`); os espadões que caem são o nosso próprio modelo, maior.
+
 ### Juízo da Montanha com o sol (machado)
 
 - Sol do Escanor: [Cruel Sun](https://7dsgc.fandom.com/wiki/Blue_%22The_One%22_Escanor?oldid=7419), [Sunshine](https://all-worlds-alliance.fandom.com/wiki/Sunshine_(Seven_Deadly_Sins)?oldid=6143)
