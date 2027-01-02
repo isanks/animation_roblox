@@ -46,6 +46,13 @@ andando, correndo, no dash e em cada golpe (campo `postura` em `Armas.ESCONDIDAS
 | 10 | Lança Aurora (prisma) | lança | cada golpe muda de cor | Sétimo Raio | |
 | extra | Átropos, a tesoura (rosa e preto) | espada | **Fio**: cada acerto enrola uma volta de linha no alvo (até três), que guarda o dano que ele sofrer de qualquer pessoa; o último golpe corta a linha e devolve 40% (de 8 a 70). Sai do baú de um chefe | Último Fio | pronta |
 
+## Próxima: espadão de brasa (proposta)
+
+- **Cara**: lâmina larga de ferro negro, rachada por dentro, com a brasa aparecendo nas frestas. Laranja, para não se confundir com a Sentença, que é vermelha.
+- **Pegada**: parado, a ponta fincada no chão e as duas mãos no cabo; andando, deitado no ombro; correndo, a ponta risca o chão atrás e solta fagulhas.
+- **Poder**: cada acerto esquenta a própria lâmina (preta, laranja, branca) e põe fogo no alvo. Quente, o corte de fogo vai mais longe; sem acertar, ela esfria. Se o alvo cai queimando, o fogo passa para quem estiver perto.
+- **Final, Dia em Chamas**: a espada entra no chão, um círculo de fogo fecha em volta do alvo e um corte só parte o círculo ao meio.
+
 ## Pegadas
 
 | Arma | Parada e andando | Correndo | Golpe |

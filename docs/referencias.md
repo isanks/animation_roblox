@@ -79,6 +79,13 @@ O que foi aproveitado, com os números, está em [referencia-andar-correr.md](re
 - [Hyorinmaru](https://fandomwire.com/bleach-thousand-year-blood-war-the-calamity-toshiro-hitsugaya-complete-bankai-explained/)
 - Gelo: [espinhos](https://80.lv/articles/ice-spikes-vfx-production-tips-and-tricks), [rachaduras](https://80.lv/articles/check-out-this-simple-trick-for-deep-ice-cracks-in-3d), [feitiço de inverno](https://forums.unrealengine.com/t/odd-jelly-games-winter-light-frost-spell-vfx/2875294.md), [habilidade de geada](https://www.ui-skills.com/skills/mengto/ice-frost-skill-vfx), [pacote de efeitos](https://www.fab.com/listings/4e5b6aea-948d-4f7e-ba14-99c43204f3f3)
 
+### Espadão de brasa (pesquisa feita, peça ainda por fazer)
+
+- Buscas de imagens: [espadões de lava](https://duckduckgo.com/?q=molten+lava+greatsword+fantasy+weapon+concept+art+broken+blade+ember&iax=images&ia=images), [como se carrega um espadão](https://duckduckgo.com/?q=character+carrying+greatsword+on+shoulder+pose+reference+fantasy+concept+art&iax=images&ia=images), [cortes de fogo](https://duckduckgo.com/?q=anime+fire+sword+slash+vfx+flame+arc+stylized+game+effect&iax=images&ia=images)
+- Modelo: [Inferno Rift](https://forums.unrealengine.com/t/mmyc-inferno-rift-greatsword/2703622), [Emberrune](https://forums.unrealengine.com/t/dark-flame-emberrune-skull-greatsword/2841776), [Fire Great Sword](https://www.cgtrader.com/3d-models/military/melee/fire-great-sword)
+- Pegada e golpes: [montante](https://wikipedia.com/wiki/Montante), [como usar uma zweihander](https://www.historicaleuropeanmartialarts.com/?p=15797), [meia-espada](https://www.wikipedia.org/wiki/Halfsword)
+- Fogo: [Fire Magic VFX](https://forums.unrealengine.com/t/mythforge-games-fire-magic-vfx/2855802.md), [Ignis Flare](https://sprwtv.artstation.com/projects/L4Bv85), [rastro e impacto](https://80.lv/articles/trail-impact-vfx-production)
+
 ### Armas de anime pesquisadas para as portas secretas
 
 - [Nuvem Divertida](https://sportskeeda.com/anime/jujutsu-kaisen-what-playful-cloud-the-famous-cursed-tool-explained), [arma do Gyomei](https://www.koimoi.com/television/demon-slayer-everything-to-know-about-gyomei-himejimas-stone-breathing-style-his-unique-nichirin-sword/)
