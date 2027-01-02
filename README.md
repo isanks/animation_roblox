@@ -93,6 +93,14 @@ Skills da Sentença (efeitos em `EfeitosSentenca`; sem mira automática):
 - Pena Tripla (V): três cortes que crescem, com um passo em cada, 11 + 11 + 22. Não solta quem está preso: Cárcere, Pena Tripla e a final se encaixam.
 - Voo da Fênix (G): a final.
 
+Skills da Átropos (efeitos em `EfeitosCostura`; sem mira automática):
+
+- Linha de Corte (Z): risca um pontilhado de 34 studs no chão e uma tesoura gigante corre por ele cortando, 42.
+- Ponto Cruz (X): oito agulhas tecem uma teia em volta, 14 studs; o corte a recolhe, puxa todos para perto e joga para o alto, 30.
+- Casulo (C): a agulha leva a linha até o alvo, que fica enrolado por 3 s.
+- Retalhos (V): quatro tesouradas avançando e um salto com a tesoura gigante, 4 × 6 + 20. Não solta quem está preso.
+- Último Fio (G): a final.
+
 Skills da Geada (efeitos em `EfeitosGeada`; sem mira automática):
 
 - Sopro Branco (Z): um corte de baixo para cima solta uma onda de cristais de 34 studs, 42.

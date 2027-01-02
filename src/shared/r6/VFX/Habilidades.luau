@@ -20,7 +20,7 @@ local Eclipse, Vortice, Ruina = load("EfeitosEclipse"), load("EfeitosVortice"), 
 local Selo, Laminas = load("EfeitosSelo"), load("EfeitosLaminas")
 local Ataques, Cova, Ceu, Planetas = load("EfeitosArmas"), load("EfeitosCova"), load("EfeitosCeu"), load("EfeitosPlanetas")
 local Falcao, Montanha, Adagas, Fenix = load("EfeitosFalcao"), load("EfeitosMontanha"), load("EfeitosAdagas"), load("EfeitosFenix")
-local Sentenca = load("EfeitosSentenca")
+local Sentenca, Costura = load("EfeitosSentenca"), load("EfeitosCostura")
 local Geada, Foice, Tesoura, Trovao, Tridente = load("EfeitosGeada"), load("EfeitosFoice"), load("EfeitosTesoura"), load("EfeitosTrovao"), load("EfeitosTridente")
 -- uma habilidade da lanca que o tridente faz com agua
 local function wet(dry: (BasePart) -> (), own: (BasePart) -> ()): (BasePart) -> ()
@@ -146,7 +146,37 @@ local Habilidades: { [string]: Skill } = {
 		carregar = Montanha.juizo,
 		soltar = Montanha.partir,
 	},
-	-- Atropos, a tesoura: a final
+	-- Atropos, a tesoura: o pontilhado que a tesoura gigante corta; a teia que puxa todos para o no; a linha que enrola por 3 s; as
+	-- tesouradas em sequencia; e a final
+	LinhaDeCorte = {
+		carga = 0.6, volta = 0.6, recarga = 8, somCarga = "abreTesoura", somSolta = "linhaCorta", tremor = 1.2,
+		carregar = Costura.linhaCarga,
+		soltar = Costura.linha,
+		marcas = { { em = 1.02, som = "tesouraForte", tremor = 2.4, quadro = true } },
+	},
+	PontoCruz = {
+		carga = 0.6, volta = 0.65, recarga = 12, somCarga = "tece", somSolta = "pontoCruz", tremor = 1, 
+		carregar = Costura.cruzCarga,
+		soltar = Costura.cruz,
+		marcas = { { em = 0.72, som = "tesouraForte", tremor = 3, quadro = true } },
+	},
+	Casulo = {
+		carga = 0.35, volta = 0.4, recarga = 12, erro = 5, somCarga = "abreTesoura", somSolta = "agulha", tremor = 0.5,
+		carregar = Costura.junta,
+		soltar = Costura.agulha,
+	},
+	Retalhos = {
+		carga = 0.3, volta = 1, recarga = 10, somCarga = "abreTesoura", somSolta = "retalhos", impulso = { 16, 0.12 }, tremor = 0.5,
+		carregar = Costura.junta,
+		soltar = Costura.retalhos,
+		marcas = {
+			{ em = 0.5, som = "tesoura", tremor = 0.5, avanca = { 14, 0.1 } },
+			{ em = 0.64, som = "tesoura", tremor = 0.5, avanca = { 14, 0.1 } },
+			{ em = 0.78, som = "tesoura", tremor = 0.6, avanca = { 14, 0.1 } },
+			{ em = 1.02, som = "costura", avanca = { 30, 0.14 } },
+			{ em = 1.12, som = "tesouraForte", tremor = 2.8, quadro = true },
+		},
+	},
 	UltimoFio = {
 		carga = 5, volta = 1.5, recarga = 20, erro = 5, somCarga = "trava", somSolta = "estilhaca", tremor = 3.4,
 		abertura = {

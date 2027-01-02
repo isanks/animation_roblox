@@ -144,7 +144,7 @@ Armas.ESCONDIDAS = {
 		wash(3, 0.66, 13, { roll = -3, from = -60, to = 318, escala = 1.5, tempo = 0.32 }),
 		wash(4, 0.92, 21, nil),
 	}, cor = Color3.fromRGB(92, 226, 220), efeito = "Cada acerto prende um anel de \u{E1}gua nas pernas do alvo e o deixa mais lento. O \u{FA}ltimo golpe faz os an\u{E9}is subirem num jato, que fere mais quanto mais an\u{E9}is houver." },
-	Atropos = { dica = CHEST, golpes = { 29, 29, 29, 30 }, poder = "fio", postura = "Tesoura", skills = { "Eclipse", "Vortice", "Selo", "Laminas", "UltimoFio" }, sons = { carga = "abreTesoura", cargaLaminas = "abreTesoura", laminas = "tesouraRajada", laminasFim = "tesouraForte", selo = "agulha" }, combo = {
+	Atropos = { dica = CHEST, golpes = { 29, 29, 29, 30 }, poder = "fio", postura = "Tesoura", skills = { "LinhaDeCorte", "PontoCruz", "Casulo", "Retalhos", "UltimoFio" }, sons = { carga = "abreTesoura", cargaLaminas = "abreTesoura", laminas = "tesouraRajada", laminasFim = "tesouraForte", selo = "agulha" }, combo = {
 		snip(1, 0.46, 10, { corte = { roll = -5, from = -45, to = 225, escala = 1.28 } }),
 		snip(2, 0.48, 11, { corte = { roll = 0, from = -20, to = 84, escala = 1.3, tempo = 0.1 }, corte2 = { roll = 0, from = 200, to = 96, escala = 1.3, tempo = 0.1 }, mordida = 7 }),
 		snip(3, 0.48, 12, { corte = { roll = 78, from = -25, to = 168, escala = 1.3 } }),
@@ -190,7 +190,7 @@ function Armas.combo(weapon: any, style: string?): { any }
 end
 
 -- nomes das skills com acento ou espaco; as outras usam o proprio nome
-Armas.NOMES_SKILLS = { Carcere = "C\u{E1}rcere", PenaTripla = "Pena Tripla", VooDaFenix = "Voo da F\u{EA}nix", BigornaDoCeu = "Bigorna do C\u{E9}u", UltimoFio = "\u{DA}ltimo Fio", NoiteCheia = "Noite Cheia", SoproBranco = "Sopro Branco", LuaBranca = "Lua Branca", Lotus = "L\u{F3}tus", DragaoDeNeve = "Drag\u{E3}o de Neve", AsasDoInverno = "Asas do Inverno", Vortice = "Vórtice", Laminas = "Lâminas", Ruina = "Ruína", MaosDaCova = "Mãos da Cova", Orbita = "Órbita", SemPeso = "Sem Peso", Constelacao = "Constelação", FimDoCeu = "Fim do Céu", Helice = "Hélice", MilAgulhas = "Mil Agulhas", QuedaDoFalcao = "Queda do Falcão", Mordaca = "Mordaça", JuizoDaMontanha = "Juízo da Montanha", CruzRubra = "Cruz Rubra", RodaDeFacas = "Roda de Facas", DancaDasSombras = "Dança das Sombras", SeteSombras = "Sete Sombras" }
+Armas.NOMES_SKILLS = { LinhaDeCorte = "Linha de Corte", PontoCruz = "Ponto Cruz", Carcere = "C\u{E1}rcere", PenaTripla = "Pena Tripla", VooDaFenix = "Voo da F\u{EA}nix", BigornaDoCeu = "Bigorna do C\u{E9}u", UltimoFio = "\u{DA}ltimo Fio", NoiteCheia = "Noite Cheia", SoproBranco = "Sopro Branco", LuaBranca = "Lua Branca", Lotus = "L\u{F3}tus", DragaoDeNeve = "Drag\u{E3}o de Neve", AsasDoInverno = "Asas do Inverno", Vortice = "Vórtice", Laminas = "Lâminas", Ruina = "Ruína", MaosDaCova = "Mãos da Cova", Orbita = "Órbita", SemPeso = "Sem Peso", Constelacao = "Constelação", FimDoCeu = "Fim do Céu", Helice = "Hélice", MilAgulhas = "Mil Agulhas", QuedaDoFalcao = "Queda do Falcão", Mordaca = "Mordaça", JuizoDaMontanha = "Juízo da Montanha", CruzRubra = "Cruz Rubra", RodaDeFacas = "Roda de Facas", DancaDasSombras = "Dança das Sombras", SeteSombras = "Sete Sombras" }
 
 Armas.NOMES = { MareAlta = "Mar\u{E9} Alta", Trovoada = "Trovoada", Minguante = "Minguante", Atropos = "\u{C1}tropos", Sentenca = "Senten\u{E7}a", Geada = "Geada", Astral = "Cajado Astral", Lanterna = "Necromante Lanterna" }
 

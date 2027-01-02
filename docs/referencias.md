@@ -148,6 +148,12 @@ Tudo gratuito da loja do Roblox, de duas contas oficiais: APM Music (músicas) e
 - Espada que cai do céu e camadas de fogo: [efeito sagrado, 80.lv](https://80.lv/articles/a-detailed-tutorial-on-how-to-create-enhanced-holy-vfx-effect-in-ue5), [CrocoWarrior, 80.lv](https://80.lv/articles/004adk-crocowarrior-vfx-breakdown), [combo inspirado em Elden Ring, 80.lv](https://80.lv/articles/vfx-artist-reveals-an-elden-ring-inspired-combo-attack-created-in-ue5/)
 - A fenda em linha, a estrela de sete pontas no chão, a grade de lâminas cruzadas e as poses são nossas (`EfeitosSentenca`); os espadões que caem são o nosso próprio modelo, maior.
 
+### Linha de Corte, Ponto Cruz, Casulo e Retalhos (tesoura Átropos)
+
+- Tesouradas em leque que terminam numa mais forte, e agulhas com linha: habilidades da Gwen, [Dot Esports](https://dotesports.com/?p=377816) e [Mobalytics](https://mobalytics.gg/blog/lol-how-to-play-gwen/)
+- Lâmina de tesoura que se alonga para o golpe grande: [Scissor Blades](https://kill-la-kill.fandom.com/wiki/Scissor_Blades)
+- O pontilhado no chão, a teia que puxa, o casulo esticado por quatro agulhas e os retalhos são nossos (`EfeitosCostura`); a tesoura gigante é o nosso próprio modelo, maior.
+
 ### Juízo da Montanha com o sol (machado)
 
 - Sol do Escanor: [Cruel Sun](https://7dsgc.fandom.com/wiki/Blue_%22The_One%22_Escanor?oldid=7419), [Sunshine](https://all-worlds-alliance.fandom.com/wiki/Sunshine_(Seven_Deadly_Sins)?oldid=6143)

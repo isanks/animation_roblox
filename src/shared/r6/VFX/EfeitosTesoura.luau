@@ -542,4 +542,7 @@ function Tesoura.cortar(root: BasePart)
 	end
 end
 
+-- pecas usadas tambem por EfeitosCostura, as outras quatro habilidades
+Tesoura.util = { thread = thread, pull = pull, stitch = stitch, tube = tube, giant = giant, loop = loop, dust = dust, smoke = smoke, girth = girth, wave = wave }
+
 return Tesoura

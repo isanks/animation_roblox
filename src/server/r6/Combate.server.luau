@@ -97,6 +97,14 @@ local SKILLS: { [string]: Skill } = {
 		rajada = { golpes = 6, intervalo = 0.12, tempos = { 0.25, 0.41, 0.57, 0.73, 0.89, 1.05 }, fim = 1.18, corre = 44, blow = { golpe = 23, dano = 5, empurrao = 6, duracao = 0.08, subida = 0, pausa = 0.03, reacao = 1 } },
 	},
 	AsasDoInverno = { golpe = 24, dano = 80, empurrao = 30, duracao = 0.8, subida = 56, pausa = 0.14, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(16, 16, 24), giro = true, caido = 3.9, palco = 12, rota = { { 0.1, 0, 12, 30 }, { 4.15, 2.6, 12, 40 } }, raio = { alcance = 38, velocidade = 80, largura = 6, cena = 5.3, erro = 5 } },
+	-- Atropos, a tesoura: o Ponto Cruz puxa em vez de empurrar
+	LinhaDeCorte = { golpe = 30, dano = 42, empurrao = 50, duracao = 0.55, subida = 40, pausa = 0.14, reacao = 4, espera = 0.6, recarga = 8, caixa = Vector3.new(8, 10, 36), atraso = 0.16 },
+	PontoCruz = { golpe = 30, dano = 30, empurrao = -22, duracao = 0.45, subida = 62, pausa = 0.14, reacao = 4, espera = 0.6, recarga = 12, caixa = Vector3.new(27, 12, 27), emVolta = true, redondo = 14, atraso = 0.1 },
+	Casulo = { golpe = 29, dano = 8, empurrao = 0, duracao = 0.1, subida = 0, pausa = 0.06, reacao = 3, espera = 0.35, recarga = 12, caixa = Vector3.zero, trava = 3, prende = "Casulo", raio = { alcance = 34, velocidade = 80, largura = 6, erro = 5 } },
+	Retalhos = {
+		golpe = 30, dano = 20, empurrao = 44, duracao = 0.28, subida = 0, pausa = 0.12, reacao = 3, espera = 0.3, recarga = 10, caixa = Vector3.new(15, 9, 17),
+		rajada = { golpes = 4, intervalo = 0.14, tempos = { 0.06, 0.2, 0.34, 0.48 }, fim = 0.82, blow = { golpe = 29, dano = 6, empurrao = 5, duracao = 0.08, subida = 0, pausa = 0.03, reacao = 1 } },
+	},
 	-- Sentenca, o espadao
 	Veredito = { golpe = 26, dano = 42, empurrao = 60, duracao = 0.6, subida = 40, pausa = 0.14, reacao = 4, espera = 0.62, recarga = 8, caixa = Vector3.new(9, 11, 36), atraso = 0.06, executa = 0.3 },
 	Tribunal = { golpe = 26, dano = 30, empurrao = 12, duracao = 0.65, subida = 76, pausa = 0.12, reacao = 4, espera = 0.6, recarga = 12, caixa = Vector3.new(27, 12, 27), emVolta = true, redondo = 14 },
