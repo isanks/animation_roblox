@@ -19,13 +19,24 @@ local Ataques = {}
 local WHITE = Color3.new(1, 1, 1)
 local COLORS: { [string]: Color3 } = {
 	lamina = Color3.fromRGB(80, 205, 255), selo = Color3.fromRGB(255, 180, 60), ruina = Color3.fromRGB(255, 60, 60), brasa = Color3.fromRGB(255, 100, 34),
-	vortice = Color3.fromRGB(170, 110, 255), alma = Color3.fromRGB(90, 255, 150), astral = Color3.fromRGB(255, 205, 100),
+	fio = Color3.fromRGB(255, 56, 146), vortice = Color3.fromRGB(170, 110, 255), alma = Color3.fromRGB(90, 255, 150), astral = Color3.fromRGB(255, 205, 100),
 }
--- Armas que trocam a cor das habilidades da familia pela propria: rubi na Lua de Rubi, dourado no Astral, violeta na Minguante
-local TONES: { [string]: { [string]: string } } = { Cajado = { lamina = "ruina" }, Astral = { lamina = "astral" }, Minguante = { selo = "vortice" } }
-local function tone(character: Instance?, palette: string): string
-	local own = character and TONES[(character:GetAttribute("Estilo") :: string?) or ""]
+-- Armas que trocam a cor das habilidades da familia pela propria: rubi na Lua de Rubi, dourado no Astral, violeta na Minguante, rosa na Atropos
+local TONES: { [string]: { [string]: string } } = { Cajado = { lamina = "ruina" }, Astral = { lamina = "astral" }, Minguante = { selo = "vortice" }, Atropos = { selo = "fio", lamina = "fio", vortice = "fio" } }
+-- owner = personagem ou o nome da arma
+local function tone(owner: any, palette: string): string
+	local style = if typeof(owner) == "Instance" then owner:GetAttribute("Estilo") else owner
+	local own = TONES[if type(style) == "string" then style else ""]
 	return own and own[palette] or palette
+end
+-- Paleta e tres cores (clara, viva e escura) de uma habilidade na cor da arma; sem troca, devolve as da propria habilidade.
+function Ataques.tinta(owner: any, palette: string, light: Color3, vivid: Color3, dark: Color3): (string, Color3, Color3, Color3)
+	local own = tone(owner, palette)
+	if own == palette then
+		return palette, light, vivid, dark
+	end
+	local color = COLORS[own]
+	return own, color:Lerp(WHITE, 0.6), color, color:Lerp(Color3.new(), 0.3)
 end
 -- a alma sai da gaiola do Lanterna e volta depois de `duration`
 local function freeSoul(character: Instance?, duration: number)
@@ -238,6 +249,34 @@ function Ataques.fita(root: BasePart, cut: any, palette: string)
 	Debris:AddItem(anchor, pace + 0.4)
 end
 
+-- Tesoura: as duas laminas se juntam no mesmo ponto (em SHUT) e dali o corte segue reto para a frente
+local SHUT = 0.08
+function Ataques.mordida(root: BasePart, reach: number, palette: string)
+	local anchor = newAnchor(root.CFrame)
+	local star, splash = Energia.peca(anchor, "plano", "estrela_" .. palette), Energia.peca(anchor, "plano", "estouro_" .. palette)
+	local line = { Energia.peca(anchor, "tubo", "tubo_" .. palette), Energia.peca(anchor, "tubo", "tubo_sombra") }
+	local sparkle = burst(anchor, math.floor(8 + reach), COLORS[palette], reach * 0.8, 0.3)
+	local light = util.newLight(anchor, COLORS[palette], 14)
+	anchor.Parent = workspace
+	animate(0.7, function(t)
+		local since = t - SHUT
+		local frame = ahead(root)
+		local at = frame * Vector3.new(0, 0.1, -reach)
+		anchor.Position = at
+		local shown = if since < 0 then 0 else 1
+		face(star, at, reach * easeOut(since / 0.07), 0.5 + since * 2, shown * (1 - smooth(since / 0.24)))
+		face(splash, at, reach * (0.4 + 0.5 * easeOut(since / 0.15)), 1, 0.8 * shown * (1 - smooth(since / 0.3)))
+		local long = reach * (0.5 + 1.1 * easeOut(since / 0.18))
+		for i, part in line do
+			local wide = (0.35 + 0.6 * i) * (1 - smooth(since / 0.4)) + 0.05
+			show(part, frame * CFrame.new(0, 0.1, -reach * 0.5 - long / 2) * CFrame.Angles(0, 0, t * 16), Vector3.new(wide, wide, long), shown * (1 - 0.35 * (i - 1)) * (1 - smooth((since - 0.05) / 0.3)))
+		end
+		sparkle(at, since)
+		light.Brightness = 3 * shown * (1 - smooth(since / 0.3))
+	end)
+	Debris:AddItem(anchor, 0.9)
+end
+
 function Ataques.golpe(root: BasePart, visual: any)
 	if visual.corte then
 		Efeitos.corte(root, visual.corte)
@@ -247,6 +286,12 @@ function Ataques.golpe(root: BasePart, visual: any)
 	end
 	if visual.corte2 then
 		Efeitos.corte(root, visual.corte2)
+		if visual.fita then
+			Ataques.fita(root, visual.corte2, visual.fita)
+		end
+	end
+	if visual.mordida then
+		Ataques.mordida(root, visual.mordida, visual.fita)
 	end
 	if visual.estocada then
 		Ataques.estocada(root, visual.estocada)

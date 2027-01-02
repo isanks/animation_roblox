@@ -68,8 +68,15 @@ type Stance = { idle: AnimationTrack, air: AnimationTrack, walk: Gait, run: Gait
 local function loadStance(suffix: string): Stance
 	return { idle = load("Parado" .. suffix), air = load("Ar" .. suffix), walk = loadGait("Andar" .. suffix), run = loadGait("Correr" .. suffix) }
 end
-local oneHand, twoHands, unarmed = loadStance(""), loadStance("Duas"), loadStance("Livre")
-local armed = oneHand -- com a arma na mao; o espadao usa as duas
+local unarmed = loadStance("Livre")
+-- com a arma na mao: "" = uma mao; as outras sao as posturas proprias (campo `postura` em Armas.ESCONDIDAS)
+local stances: { [string]: Stance } = { [""] = loadStance("") }
+for _, hidden in Armas.ESCONDIDAS do
+	if hidden.postura and not stances[hidden.postura] then
+		stances[hidden.postura] = loadStance(hidden.postura)
+	end
+end
+local armed = stances[""]
 local stance = unarmed -- o personagem nasce com a espada nas costas
 character:SetAttribute("MaosLivres", true) -- a camera vira o corpo para onde ele anda
 local draws: { [string]: { AnimationTrack } } = { [""] = { load("Sacar"), load("Guardar") } } -- sacar e guardar; as adagas tem as proprias
@@ -80,7 +87,10 @@ local function loadDashes(suffix: string): { [string]: AnimationTrack }
 	end
 	return list
 end
-local dashOne, dashTwo = loadDashes(""), loadDashes("Duas")
+local dashes: { [string]: { [string]: AnimationTrack } } = {}
+for posture in stances do
+	dashes[posture] = loadDashes(posture)
+end
 local weapon = Armas.Espada -- a arma atual
 local slashes: { [string]: AnimationTrack } = {} -- golpes de todas as armas
 local carries: { [any]: AnimationTrack } = {} -- como cada arma e carregada
@@ -108,12 +118,25 @@ local skillTracks: { [string]: AnimationTrack } = {}
 for name in SKILLS do
 	skillTracks[name] = load(name)
 end
-local openingTracks = { Ruina = load("RuinaRaio"), Cortejo = load("CortejoAbre"), FimDoCeu = load("CeuAbre"), QuedaDoFalcao = load("FalcaoAbre"), JuizoDaMontanha = load("MontanhaAbre"), SeteSombras = load("SombrasAbre"), AsasDoInverno = load("AsasAbre"), NoiteCheia = load("NoiteAbre") }
-local skillTwo = { Eclipse = load("EclipseDuas"), Vortice = load("VorticeDuas"), Laminas = load("LaminasDuas"), Ruina = load("RuinaDuas") } -- com as duas maos
-local openingTwo = { Ruina = load("RuinaRaioDuas") }
-local function usesBoth(): boolean
+local openingTracks = { Ruina = load("RuinaRaio"), Cortejo = load("CortejoAbre"), FimDoCeu = load("CeuAbre"), QuedaDoFalcao = load("FalcaoAbre"), JuizoDaMontanha = load("MontanhaAbre"), SeteSombras = load("SombrasAbre"), AsasDoInverno = load("AsasAbre"), NoiteCheia = load("NoiteAbre"), UltimoFio = load("FioAbre") }
+-- as skills refeitas para a pegada de cada postura: o nome de sempre com a postura no fim
+local postured: { [AnimationTrack]: { [string]: AnimationTrack } } = {}
+for _, list in { skillTracks, openingTracks } :: { { [string]: AnimationTrack } } do
+	for _, track in list do
+		for posture in stances do
+			if posture ~= "" and folder:FindFirstChild(track.Name .. posture) then
+				postured[track] = postured[track] or {}
+				postured[track][posture] = load(track.Name .. posture)
+			end
+		end
+	end
+end
+local function posture(): string
 	local hidden = Armas.ESCONDIDAS[(character:GetAttribute("Estilo") :: string?) or ""]
-	return hidden ~= nil and hidden.duasMaos == true
+	return hidden and hidden.postura or ""
+end
+local function gripped(track: AnimationTrack): AnimationTrack
+	return postured[track] and postured[track][posture()] or track
 end
 stance.idle:Play(0.2)
 
@@ -221,7 +244,7 @@ local drawToken = 0
 local function updateCarry()
 	local style = (character:GetAttribute("Estilo") :: string?) or ""
 	local hidden = Armas.ESCONDIDAS[style]
-	local holding = if hidden and hidden.porte and table.find(weapon.estilos or {}, style) then hidden else weapon
+	local holding = if hidden and (hidden.porte or hidden.postura) and table.find(weapon.estilos or {}, style) then hidden else weapon
 	for owner, track in carries do
 		if owner == holding and grip.Enabled then
 			if not track.IsPlaying then
@@ -276,9 +299,9 @@ local function setDrawn(drawn: boolean, fast: boolean?)
 	end
 end
 
--- trocou de arma: o espadao pede as duas maos, as outras voltam para uma
+-- trocou de arma: cada uma com a sua postura
 local function regrip()
-	local new = if usesBoth() then twoHands else oneHand
+	local new = stances[posture()]
 	if new == armed then
 		return
 	end
@@ -352,11 +375,11 @@ local function dash()
 	local direction = if move.Magnitude > 0.1 then move.Unit else root.CFrame.LookVector
 	direction = (direction * Vector3.new(1, 0, 1)).Unit
 	local v = root.CFrame:VectorToObjectSpace(direction)
-	local dashes = if usesBoth() and grip.Enabled then dashTwo else dashOne
+	local set = dashes[if grip.Enabled then posture() else ""]
 	local track = if math.abs(v.X) > math.abs(v.Z) + 0.1
-		then (if v.X > 0 then dashes.Dir else dashes.Esq)
-		elseif v.Z > 0.1 then dashes.Tras
-		else (if dashCount % 2 == 0 then dashes.Frente else dashes.Frente2)
+		then (if v.X > 0 then set.Dir else set.Esq)
+		elseif v.Z > 0.1 then set.Tras
+		else (if dashCount % 2 == 0 then set.Frente else set.Frente2)
 	dashCount += 1
 	for _, slash in slashes do
 		slash:Stop(0.05)
@@ -371,7 +394,7 @@ local function dash()
 	task.wait(DASH_TIME)
 	dashTrails.soltar()
 	dashing = false
-	if track == dashes.Frente or track == dashes.Frente2 then
+	if track == set.Frente or track == set.Frente2 then
 		-- segura ate a segunda perna passar a frente; um golpe interrompe antes
 		local limit = os.clock() + 0.13
 		while os.clock() < limit and not attacking do
@@ -501,7 +524,7 @@ end)
 
 -- Golpe de abertura. Devolve se pegou alguem e o corpo de quem foi pego.
 local function open(name: string, opening: any): (boolean, BasePart?)
-	local track = usesBoth() and openingTwo[name] or openingTracks[name]
+	local track = gripped(openingTracks[name])
 	result = nil
 	track:Play(0.05)
 	Sons.tocar(opening.somCarga, root)
@@ -578,7 +601,7 @@ local function cast(name: string)
 		Cena.iniciar(root, victim, name)
 		updateSpeed()
 	end
-	local track = usesBoth() and skillTwo[name] or skillTracks[name]
+	local track = gripped(skillTracks[name])
 	track:Play(0.08)
 	character:SetAttribute("Skill", name) -- a camera escolhe o enquadramento por aqui
 	character:SetAttribute("CargaEm", now)

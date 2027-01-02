@@ -272,17 +272,30 @@ function Eclipse.escurecer(duration: number)
 	Debris:AddItem(correction, duration)
 end
 
--- Saturacao que falta para a tela ficar em preto e branco. Os filtros se somam: passando de -1, as cores invertem.
-local function toGray(camera: Camera, mine: Instance): number
-	local sum = 0
+-- Os filtros de cor se somam e, passando de -1 de saturacao, as cores invertem. Por isso, durante o instante em
+-- preto e branco, so o dele fica ligado.
+local FLASH = 0.08
+local muted: { [ColorCorrectionEffect]: boolean } = {}
+local flashes = 0
+local function onlyMine(camera: Camera, mine: Instance)
+	flashes += 1
 	for _, place in { camera :: Instance, game:GetService("Lighting") } do
 		for _, other in place:GetChildren() do
 			if other:IsA("ColorCorrectionEffect") and other ~= mine and other.Enabled then
-				sum += other.Saturation
+				other.Enabled = false
+				muted[other] = true
 			end
 		end
 	end
-	return math.clamp(-1 - sum, -1, 1)
+	task.delay(FLASH, function()
+		flashes -= 1
+		if flashes == 0 then
+			for other in muted do
+				other.Enabled = true
+			end
+			table.clear(muted)
+		end
+	end)
 end
 
 -- Um unico instante em preto e branco; depois a cena segue escura, tingida, e clareia devagar.
@@ -294,21 +307,20 @@ function Eclipse.quadroImpacto(breve: boolean?)
 	end
 	if breve then
 		local flash = Instance.new("ColorCorrectionEffect")
-		flash.Saturation, flash.Contrast, flash.Brightness = toGray(camera, flash), 2, 0.15
+		flash.Saturation, flash.Contrast, flash.Brightness = -1, 2, 0.15
 		flash.Parent = camera
-		animate(0.08, function() -- o filtro da cena ainda pode estar mudando
-			flash.Saturation = toGray(camera, flash)
-		end)
-		Debris:AddItem(flash, 0.08)
+		onlyMine(camera, flash)
+		task.delay(FLASH, flash.Destroy, flash)
 		return
 	end
 	local correction, bloom = Instance.new("ColorCorrectionEffect"), Instance.new("BloomEffect")
 	bloom.Size, bloom.Threshold, bloom.Intensity = 30, 0.9, 0
 	correction.Parent, bloom.Parent = camera, camera
+	onlyMine(camera, correction)
 	animate(1.5, function(t)
 		local tint = 1 - smooth((t - 0.45) / 1)
-		if t < 0.08 then
-			correction.Saturation, correction.Contrast, correction.Brightness = toGray(camera, correction), 2.5, -0.05
+		if t < FLASH then
+			correction.Saturation, correction.Contrast, correction.Brightness = -1, 2.5, -0.05
 			correction.TintColor = WHITE
 		else
 			correction.Saturation, correction.Contrast = 0.1 * tint, DARK_CONTRAST * tint

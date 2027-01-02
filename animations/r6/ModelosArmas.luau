@@ -1162,7 +1162,7 @@ end }
 
 Armas.NOMES = { "Espada", "Sentenca", "Geada", "Lanca", "Machado", "Cajado", "Astral", "Necromante", "Lanterna", "Adagas" }
 -- As armas da colecao (docs/colecao.md) ficam uma por arquivo, em modulos filhos. RefazMalhas so as monta quando alguem as pega.
-Armas.PESADAS = { "Minguante" }
+Armas.PESADAS = { "Minguante", "Atropos" }
 local T = { p = p, at = at, core = core, arco = arco, braid = braid, ring = ring, shaft = shaft, claw = claw, wrap = wrap, turned = turned, disc = disc, curl = curl, sideways = sideways, toward = toward, onBack = onBack, FLIP = FLIP, Malhas = Malhas }
 for _, name in Armas.PESADAS do
 	Armas[name] = require(script:WaitForChild(name))(T)
@@ -1180,6 +1180,21 @@ function Armas.montar(handle, name)
 	local d = Malhas.novo()
 	spec.desenho(d)
 	local triangles = d:montar(handle, nil, name)
+	if spec.pino then -- tesoura: as pecas da dobradica `pino` viram uma metade so, que as animacoes giram (pose "Metade")
+		local half, joint = Instance.new("Part"), Instance.new("Motor6D")
+		half.Name, half.Size, half.Transparency, half.Massless = "Metade", V(0.2, 0.2, 0.2), 1, true
+		half.CanCollide, half.CanTouch, half.CanQuery, half.CastShadow = false, false, false, false
+		half.CFrame, half.Parent = handle.CFrame * spec.pino, handle
+		for _, piece in handle:GetChildren() do
+			local motor = piece:FindFirstChildOfClass("Motor6D")
+			if motor and motor.C0 == spec.pino then
+				motor:Destroy()
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0, weld.Part1, weld.Parent = half, piece, piece
+			end
+		end
+		joint.Part0, joint.Part1, joint.C0, joint.Parent = handle, half, spec.pino, handle
+	end
 	for _, piece in handle:GetChildren() do -- o que pende de uma dobradica, menos a mandibula, balanca no cliente
 		if piece:IsA("BasePart") and piece.Name ~= "Mandibula" and piece:FindFirstChildOfClass("Motor6D") then
 			piece:SetAttribute("Pendulo", true)

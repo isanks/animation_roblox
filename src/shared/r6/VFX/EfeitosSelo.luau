@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Energia = require(ReplicatedStorage:WaitForChild("Energia") :: ModuleScript) :: any
 local base = (require(script.Parent:WaitForChild("Efeitos") :: ModuleScript) :: any).util
 local util = (require(script.Parent:WaitForChild("EfeitosEclipse") :: ModuleScript) :: any).util
+local Ataques = require(script.Parent:WaitForChild("EfeitosArmas") :: ModuleScript) :: any
 local newAnchor, newArc, setArc = base.newAnchor, base.newArc, base.setArc
 local animate, easeOut, smooth = base.animate, base.easeOut, base.smooth
 local rnd, show, face, fadeTo = util.rnd, util.show, util.face, util.fadeTo
@@ -54,20 +55,22 @@ local function layChain(links: { MeshPart }, from: Vector3, to: Vector3, size: n
 	end
 end
 
-local function newChain(parent: Instance, count: number): { MeshPart }
+local function newChain(parent: Instance, count: number, tint: string): { MeshPart }
 	local links = {}
+	local own = tint ~= "selo" and Ataques.CORES[tint] -- corrente na cor da arma
+	local light, dark = own or LINK_LIGHT, if own then own:Lerp(Color3.new(), 0.3) else LINK_DARK
 	for i = 1, count do
-		links[i] = Energia.elo(parent, if i % 2 == 0 then LINK_DARK else LINK_LIGHT)
+		links[i] = Energia.elo(parent, if i % 2 == 0 then dark else light)
 	end
 	return links
 end
 
 -- Estouro curto de faiscas em todas as direcoes.
-local function newBurst(anchor: Part, count: number, reach: number)
+local function newBurst(anchor: Part, count: number, reach: number, vivid: Color3, dark: Color3)
 	local list = {}
 	for i = 1, count do
-		local color = ({ WHITE, GOLD, AMBER })[i % 3 + 1]
-		list[i] = { s = util.newStreak(anchor, color, if color == WHITE then GOLD else color), dir = random:NextUnitVector(), reach = rnd(reach * 0.4, reach), width = rnd(0.06, 0.22), life = rnd(0.25, 0.55) }
+		local color = ({ WHITE, vivid, dark })[i % 3 + 1]
+		list[i] = { s = util.newStreak(anchor, color, if color == WHITE then vivid else color), dir = random:NextUnitVector(), reach = rnd(reach * 0.4, reach), width = rnd(0.06, 0.22), life = rnd(0.25, 0.55) }
 	end
 	return function(center: Vector3, t: number)
 		for _, p in list do
@@ -83,6 +86,7 @@ end
 
 -- Carga: a energia se junta na palma e um circulo pequeno gira em volta do punho.
 function Selo.carga(character: Model, duration: number): () -> ()
+	local tint, PALE, GOLD, AMBER = Ataques.tinta(character, "selo", PALE, GOLD, AMBER)
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart
 	local air = newAnchor(CFrame.identity)
 	local ring = newAnchor(CFrame.identity)
@@ -90,8 +94,8 @@ function Selo.carga(character: Model, duration: number): () -> ()
 	for i, arc in arcs do
 		util.dimArc(arc, if i == 1 then GOLD elseif i == 2 then AMBER else PALE)
 	end
-	local flare = Energia.peca(air, "plano", "estrela_selo")
-	local strokes = { Energia.peca(air, "arco", "fita_selo"), Energia.peca(air, "arco", "fita_sombra") }
+	local flare = Energia.peca(air, "plano", "estrela_" .. tint)
+	local strokes = { Energia.peca(air, "arco", "fita_" .. tint), Energia.peca(air, "arco", "fita_sombra") }
 	local pulled = {}
 	for i = 1, 16 do
 		pulled[i] = { s = util.newStreak(air, if i % 3 == 0 then WHITE else GOLD, AMBER), dir = random:NextUnitVector(), phase = rnd(0, 1), reach = rnd(2.2, 4.5), width = rnd(0.04, 0.11) }
@@ -142,6 +146,7 @@ end
 
 -- A corrente sai da mao e corre para a frente; se encostar em alguem, estica e so entao se desfaz.
 function Selo.corrente(root: BasePart)
+	local tint, _, GOLD, AMBER = Ataques.tinta(root.Parent, "selo", PALE, GOLD, AMBER)
 	local look = (root.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit
 	local frame = CFrame.lookAt(root.Position, root.Position + look)
 	local params = RaycastParams.new()
@@ -154,14 +159,14 @@ function Selo.corrente(root: BasePart)
 	local reach = if wall then wall.Distance else REACH
 
 	local anchor = newAnchor(CFrame.new(root.Position))
-	local chain = newChain(anchor, math.ceil(REACH / LINK))
-	local flare, splash = Energia.peca(anchor, "plano", "estrela_selo"), Energia.peca(anchor, "plano", "estouro_selo")
-	local trail = { Energia.peca(anchor, "tubo", "tubo_sombra"), Energia.peca(anchor, "tubo", "tubo_selo") }
+	local chain = newChain(anchor, math.ceil(REACH / LINK), tint)
+	local flare, splash = Energia.peca(anchor, "plano", "estrela_" .. tint), Energia.peca(anchor, "plano", "estouro_" .. tint)
+	local trail = { Energia.peca(anchor, "tubo", "tubo_sombra"), Energia.peca(anchor, "tubo", "tubo_" .. tint) }
 	local arcs = {}
 	for i = 1, 4 do
-		arcs[i] = Energia.raio(anchor, if i == 2 then "sombra" else "selo")
+		arcs[i] = Energia.raio(anchor, if i == 2 then "sombra" else tint)
 	end
-	local sparkle = newBurst(anchor, 22, 5)
+	local sparkle = newBurst(anchor, 22, 5, GOLD, AMBER)
 	local light = util.newLight(anchor, GOLD, 16)
 	anchor.Parent = workspace
 
@@ -214,8 +219,9 @@ function Selo.corrente(root: BasePart)
 	Debris:AddItem(anchor, reach / SPEED + 0.9)
 end
 
--- Em volta de quem foi pego, enquanto o atributo Travado existir. Roda em todos os clientes.
+-- Em volta de quem foi pego, enquanto o atributo Travado existir (ele guarda a arma de quem prendeu). Roda em todos os clientes.
 function Selo.prender(model: Model)
+	local tint, PALE, GOLD, AMBER = Ataques.tinta(model:GetAttribute("Travado"), "selo", PALE, GOLD, AMBER)
 	local body = model:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not body then
 		return
@@ -238,12 +244,12 @@ function Selo.prender(model: Model)
 	for i = 1, 4 do
 		local angle = (i - 0.5) * math.pi / 2
 		local dir = Vector3.new(math.cos(angle), 0, math.sin(angle))
-		chains[i] = { links = newChain(air, 9), dir = dir, height = if i % 2 == 0 then 0.7 else -0.5, bolt = Energia.raio(air, if i == 2 then "sombra" else "selo") }
+		chains[i] = { links = newChain(air, 9, tint), dir = dir, height = if i % 2 == 0 then 0.7 else -0.5, bolt = Energia.raio(air, if i == 2 then "sombra" else tint) }
 	end
-	local wraps = { newChain(air, 11), newChain(air, 11) }
-	local bands = { Energia.peca(air, "arco", "fita_selo"), Energia.peca(air, "arco", "fita_sombra") }
-	local splash, flare = Energia.peca(air, "plano", "estouro_selo"), Energia.peca(air, "plano", "estrela_selo")
-	local shatter = newBurst(air, 34, 9)
+	local wraps = { newChain(air, 11, tint), newChain(air, 11, tint) }
+	local bands = { Energia.peca(air, "arco", "fita_" .. tint), Energia.peca(air, "arco", "fita_sombra") }
+	local splash, flare = Energia.peca(air, "plano", "estouro_" .. tint), Energia.peca(air, "plano", "estrela_" .. tint)
+	local shatter = newBurst(air, 34, 9, GOLD, AMBER)
 	local light = util.newLight(air, GOLD, 15)
 	air.Parent, floor.Parent = workspace, workspace
 

@@ -17,6 +17,7 @@ local noise, clamp = math.noise, math.clamp
 -- fundo, meio e nucleo de cada paleta (os planetas usam mais cores)
 local PALETAS: { [string]: { Color3 } } = {
 	eclipse = { Color3.fromRGB(105, 0, 150), Color3.fromRGB(255, 55, 185), Color3.fromRGB(255, 245, 253) },
+	fio = { Color3.fromRGB(150, 0, 62), Color3.fromRGB(255, 48, 140), Color3.fromRGB(255, 242, 249) },
 	vortice = { Color3.fromRGB(84, 34, 190), Color3.fromRGB(176, 112, 255), Color3.fromRGB(252, 246, 255) },
 	ruina = { Color3.fromRGB(120, 0, 34), Color3.fromRGB(255, 42, 62), Color3.fromRGB(255, 246, 240) },
 	brasa = { Color3.fromRGB(118, 16, 0), Color3.fromRGB(255, 92, 24), Color3.fromRGB(255, 240, 214) },
@@ -431,14 +432,14 @@ function Energia.preparar()
 	local ok, problem = pcall(function()
 		buildAll()
 		local bolts = makeBolts()
-		for _, name in { "eclipse", "vortice", "sombra", "ruina", "brasa", "selo", "lamina", "alma", "astral" } do
+		for _, name in { "eclipse", "fio", "vortice", "sombra", "ruina", "brasa", "selo", "lamina", "alma", "astral" } do
 			local palette = PALETAS[name]
 			texturas["fita_" .. name] = paint(512, 128, palette, fita)
 			texturas["tubo_" .. name] = paint(256, 256, palette, tubo)
 			texturas["raio_" .. name] = paint(512, 512, palette, bolts)
 			texturas["estouro_" .. name] = paint(256, 256, palette, estouro)
 		end
-		for _, name in { "eclipse", "vortice", "ruina", "brasa", "selo", "lamina", "alma", "astral" } do
+		for _, name in { "eclipse", "fio", "vortice", "ruina", "brasa", "selo", "lamina", "alma", "astral" } do
 			texturas["estrela_" .. name] = paint(128, 128, PALETAS[name], estrela)
 		end
 		texturas.anel_fumaca = paint(512, 512, PALETAS.fumaca, anel)

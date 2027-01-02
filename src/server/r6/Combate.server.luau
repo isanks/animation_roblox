@@ -59,6 +59,7 @@ local SKILLS: { [string]: Skill } = {
 		rajada = { golpes = 4, intervalo = 0.2, tempos = { 0.12, 0.4, 0.62, 0.79 }, fim = 0.95, blow = { golpe = 15, dano = 6, empurrao = 4, duracao = 0.08, subida = 0, pausa = 0.03, reacao = 1 } },
 	},
 	JuizoDaMontanha = { golpe = 16, dano = 80, empurrao = 50, duracao = 0.9, subida = 58, pausa = 0.14, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(16, 16, 24), giro = true, caido = 3.9, palco = 12, rota = { { 0.1, 2.2, 12, 30 } }, raio = { alcance = 30, velocidade = 70, largura = 6, cena = 5, erro = 5 } },
+	UltimoFio = { golpe = 30, dano = 82, empurrao = 20, duracao = 0.7, subida = 34, pausa = 0.14, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(16, 18, 26), giro = true, caido = 3.9, palco = 12, rota = { { 0.1, 0.4, 12, 34 }, { 0.38, 3.4, 12, 22 } }, raio = { alcance = 36, velocidade = 80, largura = 6, cena = 5, erro = 5 } },
 	NoiteCheia = { golpe = 28, dano = 82, empurrao = 34, duracao = 0.9, subida = 58, pausa = 0.14, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(16, 16, 26), giro = true, caido = 3.9, palco = 12, rota = { { 0.1, 1.6, 12, 30 } }, raio = { alcance = 36, velocidade = 80, largura = 6, cena = 5, erro = 5 } },
 	CruzRubra = { golpe = 22, dano = 36, empurrao = 70, duracao = 0.5, subida = 30, pausa = 0.12, reacao = 4, espera = 0.45, recarga = 7, caixa = Vector3.new(9, 8, 22) },
 	RodaDeFacas = { golpe = 22, dano = 28, empurrao = 14, duracao = 0.5, subida = 72, pausa = 0.1, reacao = 4, espera = 0.5, recarga = 10, caixa = Vector3.new(22, 9, 22), emVolta = true },
@@ -847,7 +848,7 @@ skillRemote.OnServerEvent:Connect(function(player: Player, name: unknown)
 		if target then
 			hit()
 			if skill.trava then
-				bind(target, skill.trava, skill.prende)
+				bind(target, skill.trava, skill.prende or (player.Character :: Model):GetAttribute("Estilo")) -- as correntes saem na cor da arma
 			elseif skill.noAr then
 				target.downUntil = 0
 			end

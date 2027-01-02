@@ -153,6 +153,30 @@ local LISTA: { [string]: { Som } } = {
 		{ id = BLADE, volume = 0.36, tom = { 1.15, 1.25 } },
 		{ id = FLAME, volume = 0.9, inicio = 0.42, tom = { 1.2, 1.3 }, some = { 0.2, 0.25 } },
 	},
+	-- tesoura: fio raspa em fio e as laminas se batem
+	tesoura = {
+		{ id = ZING, volume = 0.55, inicio = 0.06, tom = { 1.25, 1.35 }, some = { 0.1, 0.1 } },
+		{ id = BLADE, volume = 0.45, tom = { 1.1, 1.2 } },
+		{ id = STEEL, volume = 0.6, inicio = 0.18, tom = { 1.3, 1.4 }, atraso = 0.07, some = { 0.15, 0.2 } },
+	},
+	tesouraForte = {
+		{ id = ZING, volume = 0.8, inicio = 0.06, tom = { 0.85, 0.9 }, some = { 0.12, 0.1 } },
+		{ id = BLADE, volume = 0.6, tom = { 0.7, 0.75 } },
+		{ id = STEEL, volume = 1, inicio = 0.18, tom = { 0.85, 0.9 }, atraso = 0.06 },
+		{ id = AXE, outros = AXES, volume = 0.7, tom = { 1.1, 1.15 }, atraso = 0.07 },
+	},
+	abreTesoura = {
+		{ id = ZING, volume = 0.6, inicio = 0.02, tom = { 0.5, 0.5 } },
+		{ id = SUCK, volume = 0.45, inicio = 0.35, tom = { 1, 1 }, some = { 1, 0.2 } },
+	},
+	fioCorta = {
+		{ id = FLICK, outros = FLICKS, volume = 1.5, tom = { 0.9, 1 } },
+		{ id = WHIP, outros = WHIPS, volume = 0.7, tom = { 1.5, 1.7 } },
+		{ id = SHING, volume = 0.3, inicio = 0.08, tom = { 1.2, 1.3 }, some = { 0.2, 0.3 } },
+	},
+	agulha = { { id = ZIP_SHORT, volume = 0.7, tom = { 1.3, 1.4 } }, { id = FLICK, outros = FLICKS, volume = 1.2, tom = { 1.5, 1.6 } } },
+	puxaFio = { { id = WHIP, outros = WHIPS, volume = 0.8, tom = { 1.1, 1.2 } }, { id = TWIRL, volume = 0.5, tom = { 1, 1 } } },
+	costura = { { id = AIRCUT, volume = 0.8, inicio = 0.06, tom = { 1.15, 1.3 } }, { id = ZIP_SHORT, volume = 0.5, tom = { 1.5, 1.7 } }, { id = SHING, volume = 0.2, inicio = 0.08, tom = { 1.3, 1.5 }, some = { 0.15, 0.2 } } },
 	-- acertos
 	acerto = {
 		{ id = FLESH, outros = FLESHES, volume = 2.8, inicio = 0.07, tom = { 0.95, 1.12 } },

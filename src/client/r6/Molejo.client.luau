@@ -147,9 +147,9 @@ local function update(b: Body, dt: number)
 	push(joints.Head, undo:Lerp(CFrame.identity, 0.35) * CFrame.Angles(0, math.rad(-b.turn.x * 0.7 * k), 0))
 
 	local held = joints.Espada and joints.Espada.motor.Enabled
-	-- com as duas maos no cabo os bracos nao balancam: sempre no espadao, so durante os golpes na foice
+	-- com as duas maos no cabo os bracos nao balancam: sempre no espadao e na foice, so durante os golpes na tesoura
 	local style = b.model:GetAttribute("Estilo")
-	local both = held and (style == "Sentenca" or style == "Minguante" and os.clock() - ((b.model:GetAttribute("GolpeEm") :: number?) or 0) < 0.8)
+	local both = held and (style == "Sentenca" or style == "Minguante" or style == "Atropos" and os.clock() - ((b.model:GetAttribute("GolpeEm") :: number?) or 0) < 0.8)
 	if not both then
 		local swing, out = math.rad(b.arms.x * k), math.rad(b.flare.x * k)
 		local right = if held then 0.3 else 1

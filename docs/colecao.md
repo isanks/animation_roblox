@@ -28,6 +28,9 @@ O poder fica na couraça (campo `poder` em `Itens`). O elmo e a capa só somam n
 
 Cada uma é um estilo novo de uma família que já existe, com cor, poder no combo e habilidade final só dela.
 
+Antes de desenhar uma arma nova, procurar referências de como ela é segurada e de como bate. Cada uma tem a própria pegada: parada,
+andando, correndo, no dash e em cada golpe (campo `postura` em `Armas.ESCONDIDAS`).
+
 | # | Nome | Família | Poder no combo | Final | Situação |
 |---|------|---------|----------------|-------|----------|
 | 1 | Minguante, a foice da Véspera (violeta) | machado | **Fases da lua**: cada acerto acende uma fase sobre o alvo (até três); o último golpe a derruba e a cheia estoura em volta. Sai do baú de um chefe (60%) | Noite Cheia | pronta |
@@ -40,6 +43,18 @@ Cada uma é um estilo novo de uma família que já existe, com cor, poder no com
 | 8 | Praga (verde-escuro) | necromante | corvos | Revoada | |
 | 9 | Lâmina Carmesim | espada | sangra e cura | Banquete | |
 | 10 | Lança Aurora (prisma) | lança | cada golpe muda de cor | Sétimo Raio | |
+| extra | Átropos, a tesoura (rosa e preto) | espada | **Fio**: cada acerto enrola uma volta de linha no alvo (até três), que guarda o dano que ele sofrer de qualquer pessoa; o último golpe corta a linha e devolve 40% (de 8 a 70). Sai do baú de um chefe | Último Fio | pronta |
+
+## Pegadas
+
+| Arma | Parada e andando | Correndo | Golpe |
+|------|------------------|----------|-------|
+| Minguante | mãos afastadas no cabo, lâmina no alto, atrás do ombro | arrasta a lâmina atrás do corpo | o cabo desliza na mão da frente; o corpo todo gira |
+| Átropos | fechada atrás do corpo, em uma mão só | na mesma mão, com as lâminas para trás | a outra mão entra na segunda argola: abre, morde e fecha |
+
+O motor fica em `GeradorR6` (`haft` e `grasp`: a mão é colocada no cabo e o braço é calculado a partir dela).
+`animations/r6/PreviaPoses.luau` (em `ServerStorage`) monta uma fila de bonecos parados, cada um num instante da animação, para
+conferir a pegada sem entrar em partida.
 
 ## Como os poderes funcionam
 
@@ -56,8 +71,11 @@ Cada uma é um estilo novo de uma família que já existe, com cor, poder no com
 ## Defeitos achados no caminho
 
 - **Quadro de impacto colorido.** Dois filtros de preto e branco somados passavam de -1 e invertiam as cores (tela verde).
-  `EfeitosEclipse.quadroImpacto` agora desconta o que os outros filtros já tiraram.
+  Descontar o valor dos outros não bastava, porque a cena muda de cor no mesmo instante. `EfeitosEclipse.quadroImpacto` agora
+  desliga os outros filtros enquanto o quadro dura.
 
+- **Habilidade na cor errada.** O Selo, o Vórtice e as Lâminas tinham cor fixa. `EfeitosArmas.tinta` devolve as cores da arma na mão
+  (tabela `TONES`), e as correntes ficam na cor de quem prendeu.
 - **Textura que sumia.** O motor esquecia a textura de um efeito quando a última peça com ela saía de cena, e do segundo uso em
   diante nada aparecia. `Energia` agora deixa uma peça invisível de cada textura sempre viva (pasta `workspace.TexturasVivas`).
 - **Mochila sem fim.** Com várias peças pesadas pedidas ao mesmo tempo, `Mochila.vestir` marcava um pedido novo para cada uma, e

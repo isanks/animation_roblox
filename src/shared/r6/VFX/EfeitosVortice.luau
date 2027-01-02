@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Energia = require(ReplicatedStorage:WaitForChild("Energia") :: ModuleScript) :: any
 local base = (require(script.Parent:WaitForChild("Efeitos") :: ModuleScript) :: any).util
 local util = (require(script.Parent:WaitForChild("EfeitosEclipse") :: ModuleScript) :: any).util
+local tinta = (require(script.Parent:WaitForChild("EfeitosArmas") :: ModuleScript) :: any).tinta
 local newAnchor, newArc, setArc = base.newAnchor, base.newArc, base.setArc
 local animate, easeOut, smooth = base.animate, base.easeOut, base.smooth
 local rnd, show, face, fadeTo = util.rnd, util.show, util.face, util.fadeTo
@@ -31,8 +32,13 @@ local GATHER = {
 	{ "espiral", "fita_sombra", 3.6, 1.6, 0.8 },
 }
 
+local function dye(texture: string, tint: string): string
+	return (texture:gsub("vortice", tint))
+end
+
 -- Devolve uma funcao que interrompe a carga (apaga em 0.15 s).
 function Vortice.carga(character: Model, duration: number): () -> ()
+	local tint, LILAC, VIOLET, BLUE = tinta(character, "vortice", LILAC, VIOLET, BLUE)
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart
 	local sword = character:FindFirstChild("Espada") :: BasePart
 	local floorY = util.groundY(root) + 0.1
@@ -40,13 +46,13 @@ function Vortice.carga(character: Model, duration: number): () -> ()
 	local air = newAnchor(CFrame.new(origin))
 	local strokes = {}
 	for i, g in GATHER do
-		strokes[i] = { part = Energia.peca(air, g[1], g[2]), turn = rnd(0, FULL) }
+		strokes[i] = { part = Energia.peca(air, g[1], dye(g[2], tint)), turn = rnd(0, FULL) }
 	end
-	local wrap = { Energia.peca(air, "tubo", "tubo_vortice"), Energia.peca(air, "tubo", "tubo_vortice") }
-	local flare = Energia.peca(air, "plano", "estrela_vortice")
+	local wrap = { Energia.peca(air, "tubo", "tubo_" .. tint), Energia.peca(air, "tubo", "tubo_" .. tint) }
+	local flare = Energia.peca(air, "plano", "estrela_" .. tint)
 	local bolts, goals = {}, {}
 	for i = 1, 4 do
-		bolts[i] = Energia.raio(air, if i == 4 then "sombra" else "vortice")
+		bolts[i] = Energia.raio(air, if i == 4 then "sombra" else tint)
 	end
 	-- fios puxados para o centro, rente ao chao
 	local pulled = {}
@@ -120,6 +126,7 @@ local WAVES = {
 }
 
 function Vortice.explosao(root: BasePart)
+	local tint, LILAC, VIOLET, BLUE = tinta(root.Parent, "vortice", LILAC, VIOLET, BLUE)
 	local floorY = util.groundY(root) + 0.1
 	local center = Vector3.new(root.Position.X, floorY, root.Position.Z)
 	local ground = CFrame.new(center)
@@ -128,16 +135,16 @@ function Vortice.explosao(root: BasePart)
 
 	local waves = {}
 	for i, w in WAVES do
-		waves[i] = { part = Energia.peca(anchor, w[1], w[2]), turn = rnd(0, FULL), tilt = CFrame.Angles(rnd(-0.1, 0.1), 0, rnd(-0.1, 0.1)) }
+		waves[i] = { part = Energia.peca(anchor, w[1], dye(w[2], tint)), turn = rnd(0, FULL), tilt = CFrame.Angles(rnd(-0.1, 0.1), 0, rnd(-0.1, 0.1)) }
 	end
 	-- funis: textura, diametro, altura, brilho
 	local FUNNELS = { { "tubo_sombra", 15, 10, 0.7 }, { "tubo_vortice", 13, 11, 0.95 }, { "tubo_vortice", 8, 13, 0.95 } }
 	local funnels = {}
 	for i, f in FUNNELS do
-		funnels[i] = Energia.peca(anchor, "funil", f[1])
+		funnels[i] = Energia.peca(anchor, "funil", dye(f[1] :: string, tint))
 	end
 	local splashes = {}
-	for i, s in { { "sombra", 24, 0.5 }, { "vortice", 21, 0.42 }, { "vortice", 12, 0.5 } } do
+	for i, s in { { "sombra", 24, 0.5 }, { tint, 21, 0.42 }, { tint, 12, 0.5 } } do
 		splashes[i] = { part = Energia.peca(anchor, "plano", "estouro_" .. s[1]), size = s[2] :: number, life = s[3] :: number, roll = rnd(0, FULL) }
 	end
 	local smoke = { Energia.peca(anchor, "plano", "anel_fumaca"), Energia.peca(anchor, "plano", "anel_fumaca") }
@@ -145,13 +152,13 @@ function Vortice.explosao(root: BasePart)
 	-- raios que sobem em volta e rachaduras no chao
 	local risers = {}
 	for i = 1, 9 do
-		risers[i] = { bolt = Energia.raio(anchor, if i % 3 == 0 then "sombra" else "vortice"), angle = i / 9 * FULL + rnd(-0.3, 0.3), from = rnd(1.5, 4), to = rnd(6, 11), height = rnd(4, 10), life = rnd(0.35, 0.65) }
+		risers[i] = { bolt = Energia.raio(anchor, if i % 3 == 0 then "sombra" else tint), angle = i / 9 * FULL + rnd(-0.3, 0.3), from = rnd(1.5, 4), to = rnd(6, 11), height = rnd(4, 10), life = rnd(0.35, 0.65) }
 	end
 	local cracks = {}
 	for i = 1, 10 do
 		local angle = i / 10 * FULL + rnd(-0.2, 0.2)
 		local dir = Vector3.new(math.cos(angle), 0, math.sin(angle))
-		cracks[i] = { bolt = Energia.raio(anchor, if i % 2 == 0 then "sombra" else "vortice"), from = center + dir * 0.8 + Vector3.new(0, i * 0.008, 0), to = center + dir * rnd(8, 13) + Vector3.new(0, i * 0.008, 0) }
+		cracks[i] = { bolt = Energia.raio(anchor, if i % 2 == 0 then "sombra" else tint), from = center + dir * 0.8 + Vector3.new(0, i * 0.008, 0), to = center + dir * rnd(8, 13) + Vector3.new(0, i * 0.008, 0) }
 	end
 	local sparks = {}
 	for i = 1, 46 do
@@ -169,7 +176,7 @@ function Vortice.explosao(root: BasePart)
 	end
 	local dust = Instance.new("ParticleEmitter")
 	dust.Texture = "rbxasset://textures/particles/smoke_main.dds"
-	dust.Color = ColorSequence.new(Color3.fromRGB(168, 150, 205), Color3.fromRGB(70, 64, 90))
+	dust.Color = ColorSequence.new(Color3.fromRGB(160, 156, 170):Lerp(VIOLET, 0.2), Color3.fromRGB(70, 64, 90))
 	dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(0.3, 0.8), NumberSequenceKeypoint.new(1, 1) })
 	dust.Size, dust.Lifetime = NumberSequence.new(2, 6), NumberRange.new(0.8, 1.5)
 	dust.Speed, dust.Drag, dust.SpreadAngle = NumberRange.new(14, 26), 4, Vector2.new(180, 8)

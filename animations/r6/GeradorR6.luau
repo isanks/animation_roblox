@@ -523,7 +523,10 @@ local function bake(name, def)
 		for _, limb in { "Head", "Left Arm", "Right Arm", "Left Leg", "Right Leg" } do
 			local pose = newPose(limb, transform(limb, s.motions[limb]), weight(limb), torso)
 			if limb == "Right Arm" then
-				newPose("Espada", transform("Espada", s.motions.Espada), if def.soEsquerda then 0 else 1, pose)
+				local weapon = newPose("Espada", transform("Espada", s.motions.Espada), if def.soEsquerda then 0 else 1, pose)
+				if P.metade then -- a outra metade da tesoura gira no pino
+					newPose("Metade", CFrame.Angles(-math.rad(P.metade), 0, 0), 1, weapon)
+				end
 			elseif limb == "Left Arm" and s.motions.Esquerda then
 				newPose("Esquerda", transform("Esquerda", s.motions.Esquerda), 1, pose)
 			end
@@ -696,6 +699,68 @@ local function tip(blade, up, side) -- levanta a ponta `up` graus e a leva `side
 	blade = blade.Unit
 	return ori(0, side, 0) * CFrame.fromAxisAngle(blade:Cross(Vector3.yAxis).Unit, math.rad(up)) * blade
 end
+-- Armas compridas: cada mao segura um ponto da arma, longe uma da outra. Medidas nos eixos do tronco; pontos nos eixos da arma.
+-- o = { mao = ponto na palma direita, outra = ponto na esquerda, solta = 0 a 1 (1: a esquerda fica onde P.la a deixou),
+-- abre = graus entre as duas metades da tesoura, corpo = { de, ate } trecho do cabo que nao pode atravessar o peito }
+local LONG = PALM.Magnitude + 0.5
+local PINO = V(0, 0.65, -2.15) -- onde as metades da tesoura se cruzam (igual ao modelo Atropos)
+local function grasp(blade, edge, o) -- giro da arma e o vetor da palma direita ate a esquerda
+	blade = blade.Unit
+	local y = (edge - blade * edge:Dot(blade)).Unit
+	local open = math.rad(o.abre or 0)
+	local rot = CFrame.fromMatrix(Vector3.zero, y:Cross(-blade), y, -blade) * CFrame.Angles(open / 2, 0, 0)
+	local other = PINO + CFrame.Angles(-open, 0, 0) * (o.outra - PINO)
+	return rot, rot * (other - o.mao)
+end
+local function haft(P, grip, blade, edge, o)
+	local rot, across = grasp(blade, edge, o)
+	local both = 1 - (o.solta or 0)
+	local function short(side, target) -- quanto falta para o braco alcancar
+		local to = target - V(side, 0.5, 0)
+		return to.Unit * math.max(0, to.Magnitude - LONG)
+	end
+	for _ = 1, 16 do
+		grip -= short(1, grip) * 0.6 + short(-1, grip + across) * 0.6 * both
+		if o.corpo then
+			local push = 0
+			for k = 0, 10 do
+				local q = grip + rot * (V(0, 0, -(o.corpo[1] + (o.corpo[2] - o.corpo[1]) * k / 10)) - o.mao)
+				if q.Z < 0.7 then
+					push = math.max(push, math.min(q.Z + 0.68, (1.12 - math.abs(q.X)) * 2, (q.Y + 1.1) * 2, (2.15 - q.Y) * 2))
+				end
+			end
+			grip -= V(0, 0, push * 0.6)
+		end
+	end
+	-- ainda longe: a mao esquerda corre pelo cabo ate onde alcanca
+	if both == 1 and not o.abre then
+		for _ = 1, 24 do
+			if short(-1, grip + across).Magnitude < 0.2 then
+				break
+			end
+			across *= 0.97
+		end
+	end
+	local before = missed
+	local left = armAt(-1, grip + across)
+	if both < 1 then
+		missed = before -- a esquerda esta solta, ou a caminho
+	end
+	P.ra = armAt(1, grip)
+	P.la = if both >= 1 then left elseif both <= 0 then P.la else P.la:Lerp(left, both)
+	P.blade = blade.Unit
+	P.cabo = rotOf(P.ra):Inverse() * rot * CFrame.new(V(0, 0, 0.1) - o.mao)
+	P.metade = o.abre
+	return P
+end
+-- Foice: center = meio do caminho entre as maos; tip = para onde a lamina curva aponta; slide = lugar da mao direita no cabo;
+-- spread = distancia entre as maos
+local SCYTHE = { 0.75, 1.7 }
+local function scythe(P, center, blade, tip, slide, spread)
+	slide, spread = slide or SCYTHE[1], spread or SCYTHE[2]
+	return haft(P, center + blade.Unit * spread / 2, blade, -tip, { mao = V(0, 0, -slide), outra = V(0, 0, spread - slide), corpo = { -2.5, 1.6 } })
+end
+
 local function freeGait(o)
 	local swingTime = 1 - o.duty
 	local rate = -(o.front + o.back) / o.duty * swingTime -- a perna sai do chao na mesma velocidade em que vinha
@@ -739,7 +804,9 @@ local function freeGait(o)
 		}
 		local sink = math.cos(2 * TAU * (p - o.duty / 2 - 0.13)) -- a arma afunda depois do corpo
 		local side = math.cos(TAU * (p - 0.12))
-		if o.cabo then
+		if o.longa then -- postura propria da arma
+			return o.longa(P, sink, side, arms)
+		elseif o.cabo then
 			local blade = tip(o.cabo.blade, -(o.sobe2 or 5) * sink, (o.giro or 7) * side)
 			local k = o.solto or 1
 			return hands(P, o.cabo.grip + V(0.09 * side, -0.1 * sink, 0.07 * side) * k, P.torso:VectorToObjectSpace(blade), P.torso:VectorToObjectSpace(ori(0, 0, 6 * side) * Vector3.yAxis))
@@ -816,6 +883,10 @@ local function keyed(keys)
 			ll = e(ll),
 			rl = e(rl),
 		}
+		if keys[1].mao then
+			local extra = vec("extra")
+			return haft(P, vec("grip"), blade, vec("edge"), { mao = vec("mao"), outra = vec("outra"), abre = keys[1].tesoura and math.max(0, extra.X), solta = math.clamp(extra.Y, 0, 1), corpo = keys[1].corpo })
+		end
 		return if keys[1].grip then hands(P, vec("grip"), blade, vec("edge")) else P
 	end
 end
@@ -1713,7 +1784,8 @@ local function low(t)
 	return { t, V(-6, 12, 0), LOW.grip, LOW.blade, UP, V(-17, 20, -3), V(16, -8, 4) }
 end
 -- talho largo da direita para a esquerda, com o corpo inteiro
-local ESPADAO_1 = espadao({
+local ESPADAO = {}
+ESPADAO[1] = espadao({
 	low(0),
 	{ 0.13, V(-4, -62, 5), V(0.7, -0.1, -0.95), round(146, 0.3), false, V(28, 8, 0), V(-34, -30, 0) },
 	{ 0.2, V(-12, -12, 1), V(0.35, -0.15, -1.35), round(72, 0.06), false, V(36, 6, 0), V(-40, -28, 0) },
@@ -1727,7 +1799,7 @@ local ESPADAO_1 = espadao({
 	low(1.25),
 })
 -- a volta, da esquerda para a direita, trocando o pe da frente
-local ESPADAO_2 = espadao({
+ESPADAO[2] = espadao({
 	{ 0, V(-13, 62, -4), V(-0.45, -0.3, -1.12), round(-134, -0.06), false, V(36, 10, 0), V(-38, -18, 0) },
 	{ 0.1, V(-6, 74, -3), V(-0.45, -0.05, -1.05), round(-152, 0.22), false, V(12, 14, 0), V(-10, -8, 0) },
 	{ 0.18, V(-13, 24, 2), V(-0.15, -0.12, -1.45), round(-74, 0.08), false, V(-24, 22, 0), V(28, -6, 0) },
@@ -1740,7 +1812,7 @@ local ESPADAO_2 = espadao({
 	low(1.22),
 })
 -- arrasta a ponta pelo chao e sobe rasgando
-local ESPADAO_3 = espadao({
+ESPADAO[3] = espadao({
 	{ 0, V(-10, -57, 5), V(0.7, -0.25, -1), round(138, 0.04), false, V(-34, 25, 0), V(33, -12, 0) },
 	{ 0.14, V(-30, -60, 10), V(0.66, -0.7, -0.95), round(134, -0.2), false, V(40, 10, 0), V(-40, -30, 0), V(4, 10, 0), V(0, -0.1, 0) },
 	{ 0.22, V(-20, -10, 4), V(0.32, -0.5, -1.4), round(52, -0.2), V(-0.4, 0.9, -0.9), V(46, 6, 0), V(-46, -26, 0) },
@@ -1753,7 +1825,7 @@ local ESPADAO_3 = espadao({
 	low(1.34),
 })
 -- salta com o espadao atras da cabeca e racha o chao
-local ESPADAO_4 = espadao({
+ESPADAO[4] = espadao({
 	{ 0, V(9, 40, -6), V(-0.05, 1, -1), V(-0.34, 0.92, 0.2), V(-0.15, -0.26, 0.93), V(26, 10, 0), V(-30, -18, 0) },
 	{ 0.1, V(-12, 10, 0), V(0.15, 1.1, -0.95), V(0, 0.9, 0.44), V(0, -0.44, 0.9), V(44, 8, 0), V(-30, -14, 0), V(0, 0, 0), V(0, -0.3, 0) },
 	{ 0.24, V(18, -8, 3), V(0.35, 1.5, -0.55), V(0.08, 0.6, 0.8), V(0, -0.8, 0.6), V(-22, 6, 0), V(-48, -8, 0), V(-6, 0, 0), V(0, 1.5, 0) },
@@ -1766,21 +1838,167 @@ local ESPADAO_4 = espadao({
 })
 -- Foice, tambem com as duas maos. No lugar do fio vai a ponta: para onde a lamina curva aponta ("E" esquerda, "D" direita do cabo, ou
 -- uma direcao do mundo). Entre um corte e a volta a lamina passa por cima, girando no cabo.
+-- As maos ficam bem separadas: a palma (terceiro valor) e o meio do caminho entre elas. m = V(mao direita no cabo, distancia entre
+-- as maos): na armada a mao sobe para perto da lamina, e no corte escorrega para baixo e a foice alcanca mais longe.
 local function foice(rows)
-	local list = {}
+	local keys = {}
 	for i, r in rows do
-		local row = table.clone(r)
 		local tip = if r[5] == "E" then UP:Cross(r[4]) elseif r[5] == "D" then -UP:Cross(r[4]) else r[5]
-		row[5] = -tip
-		list[i] = row
+		local blade, edge = aim(r[2], r[4], -tip)
+		local m = r.m or if type(r[5]) == "string" then V(0.42, 1.5, 0) else V(SCYTHE[1], SCYTHE[2], 0)
+		keys[i] = {
+			t = r[1], torso = r[2], grip = r[3] + blade.Unit * m.Y / 2, blade = blade, edge = edge, la = ZERO, ll = r[6], rl = r[7], head = r[8] or ZERO, off = r[9] or ZERO,
+			mao = V(0, 0, -m.X), outra = V(0, 0, m.Y - m.X), extra = ZERO, corpo = { -2.5, 1.6 },
+		}
 	end
-	return espadao(list)
+	return keys
 end
-local function reaper(t) -- apoiada no ombro, com a lamina atras das costas; igual a PorteFoice
-	return { t, V(-5, -12, 0), V(0.85, -0.2, -1.05), V(0.2, 0.75, 0.62), V(0, -0.62, 0.75), V(14, 5, 0), V(-15, -22, 0) }
+-- guarda da foice (nos eixos do tronco): haste na diagonal na frente do corpo, lamina em arco por cima da cabeca
+local WATCH = { torso = V(-6, -14, 0), center = V(0.2, -0.3, -1.12), blade = V(0.6, 0.78, 0.16), tip = V(-0.78, 0.62, 0.1), ll = V(16, 8, -3), rl = V(-17, -24, 4) }
+local function reaper(t, turn, off)
+	local torso = WATCH.torso + V(0, turn or 0, 0)
+	local r = ori(torso.X, torso.Y, torso.Z)
+	return { t, torso, WATCH.center, r * WATCH.blade, r * WATCH.tip, WATCH.ll + V(0, turn or 0, 0), WATCH.rl + V(0, turn or 0, 0), V(0, turn or 0, 0), off }
+end
+-- Tesoura. Parada, a mao direita a segura pelo pescoco, atras do corpo; para bater, cada mao entra numa argola e os bracos abrem e
+-- fecham as laminas. Linha como a da foice, com a (graus de abertura), s (1 = so a mao direita, no pescoco; ai o terceiro valor e a
+-- palma direita, e nao o meio das argolas) e la (braco esquerdo solto). No lugar da ponta vai para onde olha a metade negra.
+local SHEARS = { branca = V(0, 0, 0), negra = V(0, 1.3, 0), pescoco = V(0, 0.65, -1.42) }
+local function tesoura(rows)
+	local keys = {}
+	for i, r in rows do
+		local s, a = r.s or 0, r.a or 0
+		local blade, edge = aim(r[2], r[4], if r[5] == "E" then UP:Cross(r[4]) else r[5])
+		local mao = SHEARS.branca:Lerp(SHEARS.pescoco, s)
+		local _, across = grasp(blade, edge, { mao = mao, outra = SHEARS.negra, abre = a })
+		keys[i] = {
+			t = r[1], torso = r[2], grip = r[3] - across * (1 - s) / 2, blade = blade, edge = edge, la = r.la or V(-6, 0, -14), ll = r[6], rl = r[7], head = r[8] or ZERO, off = r[9] or ZERO,
+			mao = mao, outra = SHEARS.negra, extra = V(a, s, 0), tesoura = true,
+		}
+	end
+	return keys
+end
+-- atras do corpo (nos eixos do tronco): argolas para fora, a direita; laminas descendo para a esquerda, por tras das pernas
+local BEHIND = { torso = V(-2, 12, 0), palm = V(1.5, -0.62, 0.72), blade = V(-0.82, -0.42, 0.4), edge = V(-0.42, 0.9, 0), ll = V(7, 14, -3), rl = V(-9, -16, 5), la = V(-5, 0, -11) }
+local function tucked(t, turn, off)
+	local torso = BEHIND.torso + V(0, turn or 0, 0)
+	local r = ori(torso.X, torso.Y, torso.Z)
+	return { t, torso, BEHIND.palm, r * BEHIND.blade, r * BEHIND.edge, BEHIND.ll + V(0, turn or 0, 0), BEHIND.rl + V(0, turn or 0, 0), V(0, turn or 0, 0), off, s = 1, la = BEHIND.la }
+end
+-- a volta para tras: larga a argola da esquerda e leva a tesoura pela direita
+local function turning(t, turn)
+	local y = turn or 0
+	return { t, V(-5, y - 20, 1), V(1.62, -0.45, -0.1), ori(0, y, 0) * round(112, -0.28), V(0, 0.9, -0.4), V(12, y + 10, 0), V(-14, y - 20, 0), V(0, y, 0), a = 6, s = 1, la = V(12, 0, -22) }
+end
+-- talho largo com as laminas quase fechadas: sai de tras do corpo com uma mao e a outra entra na argola no meio do caminho
+local TESOURA, FOICE = {}, {} -- em tabelas: o modulo ja esta perto do limite de variaveis locais
+TESOURA[1] = tesoura({
+	tucked(0),
+	{ 0.11, V(-7, -60, 5), V(1.62, -0.12, 0.42), round(150, 0.1), "E", V(26, 8, 0), V(-32, -32, 0), a = 4, s = 1, la = V(46, 0, -18) },
+	{ 0.18, V(-13, -16, 2), V(0.75, -0.12, -1.1), round(74, 0.03), "E", V(36, 6, 0), V(-40, -28, 0), a = 10, s = 0.25, la = V(50, 0, -6) },
+	{ 0.23, V(-18, 26, -3), V(0, -0.15, -1.5), round(-4, 0), "E", V(43, 6, 0), V(-46, -24, 0), a = 14 },
+	{ 0.29, V(-19, 56, -5), V(-0.35, -0.15, -1.3), round(-86, 0), "E", V(46, 8, 0), V(-49, -20, 0), a = 10 },
+	{ 0.43, V(-15, 68, -5), V(-0.45, -0.15, -1.15), round(-118, 0.06), "E", V(43, 10, 0), V(-46, -18, 0), a = 6 },
+	{ 0.62, V(-12, 60, -4), V(-0.4, -0.15, -1.15), round(-112, 0.08), "E", V(37, 10, 0), V(-40, -18, 0), a = 6 },
+	{ 0.8, V(-9, 20, 0), V(0.3, -0.3, -1.3), round(10, -0.2), "E", V(24, 10, 0), V(-26, -18, 0), a = 10, s = 0.4, la = V(40, 0, -10) },
+	turning(0.94),
+	tucked(1.12),
+})
+-- abre a boca com os bracos afastados, avanca e morde
+TESOURA[2] = tesoura({
+	{ 0, V(-14, 64, -4), V(-0.42, -0.15, -1.15), round(-114, 0.06), "E", V(36, 10, 0), V(-38, -18, 0), a = 6 },
+	{ 0.11, V(0, 26, 0), V(-0.1, 0, -0.95), round(-22, 0.06), "E", V(8, 12, 0), V(-20, -14, 0), V(-4, 8, 0), a = 64 },
+	{ 0.18, V(6, 4, 0), V(0, 0.02, -0.92), round(0, 0.03), "E", V(-16, 10, 0), V(-14, -8, 0), V(-6, 0, 0), a = 84 },
+	{ 0.25, V(-20, 0, 0), V(0, -0.1, -1.5), round(0, 0), "E", V(36, 6, 0), V(-36, -14, 0), a = 74 },
+	{ 0.29, V(-27, -2, 0), V(0, -0.12, -1.75), round(0, -0.02), "E", V(48, 6, 0), V(-48, -16, 0), V(-4, 0, 0), a = 2 },
+	{ 0.34, V(-28, -2, 0), V(0, -0.14, -1.72), round(0, -0.03), "E", V(49, 6, 0), V(-49, -16, 0), V(-4, 0, 0), a = 8 },
+	{ 0.48, V(-25, -2, 0), V(0, -0.15, -1.66), round(0, -0.04), "E", V(46, 6, 0), V(-46, -16, 0), a = 4 },
+	{ 0.64, V(-20, -4, 0), V(0.1, -0.2, -1.5), round(12, -0.08), "E", V(38, 8, 0), V(-38, -16, 0), a = 6 },
+	turning(0.86),
+	tucked(1.06),
+})
+-- recolhe embaixo, a direita, e rasga para cima, abrindo e fechando no alto
+TESOURA[3] = tesoura({
+	{ 0, V(-22, -2, 0), V(0, -0.15, -1.6), round(4, -0.05), "E", V(42, 6, 0), V(-42, -16, 0), a = 6 },
+	{ 0.12, V(-24, -56, 9), V(0.72, -0.6, -0.95), round(118, -0.16), "E", V(30, 8, 0), V(-30, -34, 0), V(6, 14, 0), V(0, -0.35, 0), a = 26 },
+	{ 0.19, V(-16, -14, 4), V(0.4, -0.55, -1.3), round(48, -0.22), V(-0.7, 0.5, -0.5), V(40, 6, 0), V(-38, -28, 0), V(4, 6, 0), V(0, -0.3, 0), a = 58 },
+	{ 0.25, V(2, 22, -3), V(0.05, 0.45, -1.5), V(-0.1, 0.36, -0.93), V(-0.95, 0.1, 0.14), V(34, 8, 0), V(-40, -22, 0), V(8, 0, 0), a = 60 },
+	{ 0.3, V(12, 34, -5), V(-0.05, 1.05, -1.25), V(-0.16, 0.86, -0.48), V(-0.95, -0.24, -0.1), V(28, 10, 0), V(-36, -18, 0), V(12, 0, 0), V(0, 0.15, 0), a = 4 },
+	{ 0.44, V(13, 38, -6), V(-0.08, 1.15, -1.1), V(-0.2, 0.96, -0.18), V(-0.94, -0.26, 0), V(26, 12, 0), V(-34, -16, 0), V(12, 0, 0), a = 8 },
+	{ 0.62, V(8, 30, -4), V(0, 0.9, -1.15), V(-0.1, 0.97, -0.2), V(-0.95, -0.2, 0), V(22, 12, 0), V(-28, -16, 0), V(8, 0, 0), a = 8 },
+	{ 0.8, V(-2, 0, 0), V(0.5, 0.3, -1.2), V(0.55, 0.5, -0.66), V(-0.5, 0.86, 0), V(16, 10, 0), V(-20, -18, 0), a = 10, s = 0.5, la = V(40, 0, -12) },
+	turning(0.94),
+	tucked(1.12),
+})
+-- o corte: salta, escancara as laminas com os bracos abertos, segura e fecha tudo no alvo
+TESOURA[4] = tesoura({
+	{ 0, V(8, 24, -3), V(0, 0.9, -1.15), V(-0.1, 0.97, -0.2), V(-0.95, -0.2, 0), V(22, 12, 0), V(-28, -16, 0), V(8, 0, 0), a = 8 },
+	{ 0.12, V(-12, 4, 0), V(0, 0.25, -1.2), V(0, 0.5, -0.86), "E", V(44, 8, 0), V(-20, -12, 0), V(0, 0, 0), V(0, -0.4, 0), a = 40 },
+	{ 0.25, V(14, 0, 0), V(0, 0.3, -0.92), V(0, 0.16, -0.98), "E", V(34, 8, -4), V(-38, -10, 4), V(-8, 0, 0), V(0, 1.5, 0), a = 96 },
+	{ 0.37, V(17, 0, 0), V(0, 0.3, -0.86), V(0, 0.1, -1), "E", V(30, 8, -4), V(-44, -10, 4), V(-10, 0, 0), V(0, 1.7, 0), a = 104 },
+	{ 0.44, V(-16, 0, 0), V(0, 0, -1.4), V(0, -0.05, -1), "E", V(46, 6, 0), V(-50, -12, 0), V(-4, 0, 0), V(0, 0.5, 0), a = 96 },
+	{ 0.48, V(-34, 0, 0), V(0, -0.15, -1.75), V(0, -0.1, -1), "E", V(60, 5, 0), V(-58, -16, 0), V(-2, 0, 0), a = 0 },
+	{ 0.54, V(-36, 0, 0), V(0, -0.17, -1.72), V(0, -0.11, -1), "E", V(62, 5, 0), V(-60, -16, 0), V(-2, 0, 0), a = 6 },
+	{ 0.76, V(-33, 0, 0), V(0, -0.18, -1.66), V(0, -0.1, -1), "E", V(58, 5, 0), V(-57, -16, 0), a = 2 },
+	{ 0.92, V(-18, -6, 0), V(0.3, -0.2, -1.4), round(30, -0.1), "E", V(36, 8, 0), V(-36, -18, 0), a = 8, s = 0.3, la = V(44, 0, -8) },
+	turning(1.1),
+	tucked(1.3),
+})
+-- Ultimo Fio, a final. Abertura: a tesoura fica atras do corpo e a mao esquerda arremessa a agulha em 0.34
+TESOURA.abre = tesoura({
+	tucked(0),
+	{ 0.18, V(-6, 48, 4), BEHIND.palm, ori(-6, 48, 4) * BEHIND.blade, ori(-6, 48, 4) * BEHIND.edge, V(-14, 30, 0), V(24, 10, 0), V(0, -6, 0), V(0, -0.15, 0), s = 1, la = V(-62, 0, -24) },
+	{ 0.34, V(-20, -34, -4), BEHIND.palm, ori(-20, -34, -4) * BEHIND.blade, ori(-20, -34, -4) * BEHIND.edge, V(44, -6, 0), V(-42, -26, 0), V(2, 8, 0), s = 1, la = V(98, 0, 10) },
+	{ 0.5, V(-22, -38, -4), BEHIND.palm, ori(-22, -38, -4) * BEHIND.blade, ori(-22, -38, -4) * BEHIND.edge, V(46, -6, 0), V(-44, -26, 0), V(2, 8, 0), s = 1, la = V(92, 0, 6) },
+	{ 1.5, V(-20, -36, -4), BEHIND.palm, ori(-20, -36, -4) * BEHIND.blade, ori(-20, -36, -4) * BEHIND.edge, V(44, -6, 0), V(-42, -26, 0), V(2, 8, 0), s = 1, la = V(90, 0, 6) },
+	tucked(1.9),
+})
+-- A cena: a mao puxa o fio e o alvo sobe como marionete; cinco passagens costuram uma estrela em volta dele (centro 12 a frente, raio
+-- 12); ele para de costas no lugar de onde saiu, ergue a tesoura aberta e a fecha em 4.38. Segundos e pontas iguais a EfeitosTesoura.
+do
+	local rows = {
+		{ 0, V(-22, -38, -4), BEHIND.palm, ori(-22, -38, -4) * BEHIND.blade, ori(-22, -38, -4) * BEHIND.edge, V(46, -6, 0), V(-44, -26, 0), V(2, 8, 0), s = 1, la = V(92, 0, 6) },
+		{ 0.3, V(-24, -36, -4), BEHIND.palm, ori(-24, -36, -4) * BEHIND.blade, ori(-24, -36, -4) * BEHIND.edge, V(48, -6, 0), V(-46, -26, 0), V(2, 8, 0), s = 1, la = V(84, 0, 4) },
+		{ 0.5, V(10, 22, 4), BEHIND.palm, ori(10, 22, 4) * BEHIND.blade, ori(10, 22, 4) * BEHIND.edge, V(20, 20, 0), V(-16, -14, 0), V(16, 4, 0), s = 1, la = V(172, 0, -16) },
+		{ 0.76, V(12, 24, 4), BEHIND.palm, ori(12, 24, 4) * BEHIND.blade, ori(12, 24, 4) * BEHIND.edge, V(20, 20, 0), V(-16, -14, 0), V(18, 4, 0), s = 1, la = V(176, 0, -18) },
+	}
+	local GO, LAND, HIGH = { 1.06, 1.4, 1.7, 1.96, 2.2 }, { 1.2, 1.53, 1.82, 2.07, 2.36 }, { 0, 4, 1.4, 4.6, 2, 0 }
+	local function corner(k)
+		local a = math.rad(144 * k)
+		return V(12 * math.sin(a), HIGH[k + 1], -12 + 12 * math.cos(a))
+	end
+	local function ahead(yaw, up)
+		return ori(0, yaw, 0) * round(0, up)
+	end
+	for k = 1, 5 do
+		local yaw, from, to = -18 + 144 * (k - 1), corner(k - 1), corner(k)
+		local air = if from.Y > 0.5 then 0 else 1
+		table.insert(rows, { GO[k] - 0.03, V(-40, yaw, 0), V(0, -0.25, -1.4), ahead(yaw, -0.05), "E", V(40 + 22 * air, yaw + 6, 0), V(-46, yaw - 8, 0), V(8, yaw, 0), from - V(0, 0.7 * air, 0), a = 24 })
+		table.insert(rows, { (GO[k] + LAND[k]) / 2, V(-62, yaw, 0), V(0, -0.05, -1.68), ahead(yaw, 0), "E", V(-26, yaw, 0), V(-58, yaw, 0), V(20, yaw, 0), from:Lerp(to, 0.5), a = 58 })
+		table.insert(rows, { LAND[k], V(-34, yaw + 12, -4), V(-0.2, -0.2, -1.5), ahead(yaw + 26, -0.05), "E", V(50, yaw + 8, 0), V(-54, yaw - 18, 0), V(6, yaw, 0), to, a = 2 })
+	end
+	local b = 540 -- de costas para o alvo
+	for _, row in {
+		{ 2.56, V(-34, b + 6, 0), V(0.35, -0.5, -1.2), ori(0, b, 0) * round(28, -0.42), "E", V(74, b + 8, 0), V(-66, b - 10, 0), V(8, b, 0), V(0, -1, 0.6), a = 4 },
+		{ 3.05, V(-30, b + 4, 0), V(0.35, -0.5, -1.2), ori(0, b, 0) * round(28, -0.42), "E", V(72, b + 8, 0), V(-64, b - 10, 0), V(-22, b, 0), V(0, -0.95, 0.8), a = 2 },
+		{ 3.55, V(0, b, 0), V(0, 0.2, -1.2), ori(0, b, 0) * V(0, 0.82, -0.57), "E", V(12, b + 10, -4), V(-12, b - 12, 4), V(-10, b, 0), V(0, 0, 0.8), a = 58 },
+		{ 4.2, V(7, b, 0), V(0, 0.42, -1.08), ori(0, b, 0) * V(0, 0.93, -0.36), "E", V(14, b + 12, -5), V(-14, b - 14, 5), V(-4, b, 0), V(0, 0, 0.8), a = 82 },
+		{ 4.32, V(9, b, 0), V(0, 0.46, -1.05), ori(0, b, 0) * V(0, 0.95, -0.32), "E", V(14, b + 12, -5), V(-14, b - 14, 5), V(-2, b, 0), V(0, 0.05, 0.8), a = 88 },
+		{ 4.38, V(-10, b, 0), V(0, 0.1, -1.5), ori(0, b, 0) * V(0, 0.72, -0.69), "E", V(24, b + 10, -4), V(-22, b - 14, 4), V(-12, b, 0), V(0, -0.15, 0.8), a = 0 },
+		{ 4.46, V(-12, b, 0), V(0, 0.06, -1.5), ori(0, b, 0) * V(0, 0.69, -0.72), "E", V(25, b + 10, -4), V(-23, b - 14, 4), V(-18, b, 0), V(0, -0.18, 0.8), a = 5 },
+		{ 5.05, V(-9, b, 0), V(0, 0.08, -1.48), ori(0, b, 0) * V(0, 0.7, -0.71), "E", V(23, b + 10, -4), V(-21, b - 14, 4), V(-20, b, 0), V(0, -0.14, 0.8), a = 0 },
+		turning(5.34, b),
+		tucked(5.56, b),
+		tucked(6, b),
+		tucked(6.4, 720),
+		tucked(6.6, 720),
+	} do
+		table.insert(rows, row)
+	end
+	TESOURA.fio = tesoura(rows)
 end
 -- ceifa larga, da direita para a esquerda
-local FOICE_1 = foice({
+FOICE[1] = foice({
 	{ 0, V(-4, -26, 2), V(0.78, -0.05, -0.95), round(150, 0.6), V(0.7, -0.55, 0.35), V(8, 12, 0), V(-16, -24, 0) },
 	{ 0.14, V(-9, -68, 6), V(0.75, 0, -0.9), round(132, 0.2), "E", V(30, 8, 0), V(-36, -30, 0) },
 	{ 0.21, V(-15, -16, 2), V(0.35, -0.12, -1.35), round(64, 0.04), "E", V(40, 6, 0), V(-44, -28, 0) },
@@ -1792,7 +2010,7 @@ local FOICE_1 = foice({
 	reaper(1.15),
 })
 -- a lamina gira no cabo e volta pelo mesmo caminho
-local FOICE_2 = foice({
+FOICE[2] = foice({
 	{ 0, V(-15, 64, -4), V(-0.45, -0.15, -1.12), round(-116, 0.1), "E", V(36, 10, 0), V(-38, -18, 0) },
 	{ 0.09, V(-7, 78, -4), V(-0.5, 0.05, -1.05), round(-136, 0.3), UP, V(12, 14, 0), V(-10, -8, 0) },
 	{ 0.17, V(-12, 32, 1), V(-0.2, -0.05, -1.42), round(-82, 0.12), "D", V(-24, 22, 0), V(28, -6, 0) },
@@ -1804,7 +2022,6 @@ local FOICE_2 = foice({
 	reaper(1.12),
 })
 -- uma volta inteira do corpo, com a lamina na frente
-local FOICE_3
 do
 	local rows = {
 		{ 0, V(-10, -60, 5), V(0.7, -0.1, -1), round(128, 0.12), "D", V(-36, 25, 0), V(34, -12, 0) },
@@ -1820,14 +2037,14 @@ do
 		{ 0.66, V(-18, 360 + 52, -4), V(-0.45, -0.18, -1.15), round(-118, 0.04), "E", V(46, 368, 0), V(-48, 342, 0), V(0, 360, 0) },
 		{ 0.84, V(-13, 360 + 46, -3), V(-0.42, -0.1, -1.12), round(-112, 0.2), "E", V(36, 368, 0), V(-38, 342, 0), V(0, 360, 0) },
 		{ 1.06, V(-8, 360 + 16, 0), V(0.25, 0.1, -1.35), V(-0.1, 0.97, -0.15), V(0.1, 0.1, 1), V(22, 368, 0), V(-24, 340, 0), V(4, 354, 0) },
-		{ 1.3, V(-5, 348, 0), V(0.85, -0.2, -1.05), V(0.2, 0.75, 0.62), V(0, -0.62, 0.75), V(14, 365, 0), V(-15, 338, 0), V(0, 360, 0) },
+		reaper(1.3, 360),
 	} do
 		table.insert(rows, row)
 	end
-	FOICE_3 = foice(rows)
+	FOICE[3] = foice(rows)
 end
 -- salta, crava a ponta no chao por cima do alvo e puxa
-local FOICE_4 = foice({
+FOICE[4] = foice({
 	{ 0, V(-14, 48, -3), V(-0.4, -0.1, -1.15), round(-110, 0.15), "E", V(38, 10, 0), V(-40, -18, 0) },
 	{ 0.11, V(-16, 10, 0), V(0.15, 0.6, -1.2), V(-0.15, 0.95, 0.1), V(0, 0.1, 1), V(50, 8, 0), V(-32, -14, 0), V(4, 0, 0), V(0, -0.4, 0) },
 	{ 0.25, V(18, -10, 3), V(0.35, 1.45, -0.6), V(0.06, 0.6, 0.8), V(0, 0.8, -0.6), V(-22, 6, 0), V(-48, -8, 0), V(-6, 0, 0), V(0, 2.2, 0) },
@@ -1887,10 +2104,10 @@ do
 		{ 4.58, V(-22, 72, -5), V(-0.45, -0.2, -1.15), round(-114, 0.03), "E", V(54, 8, 0), V(-54, -20, 0), V(6, 0, 0), V(0, 0, -17.6) },
 		{ 4.98, V(-20, 74, -5), V(-0.45, -0.18, -1.14), round(-118, 0.05), "E", V(52, 8, 0), V(-52, -20, 0), V(10, 0, 0), V(0, 0, -18) },
 		{ 5.2, V(-10, 26, 0), V(0.2, 0.15, -1.4), V(-0.1, 0.97, -0.15), V(0.1, 0.1, 1), V(26, 8, 0), V(-28, -20, 0), V(4, -4, 0), V(0, 0, -18) },
-		{ 5.42, V(-3, -10, 0), V(0.85, -0.2, -1.05), V(0.2, 0.75, 0.62), V(0, -0.62, 0.75), V(12, 5, 0), V(-14, -22, 0), V(-4, 0, 0), V(0, 0, -18) },
-		{ 5.86, V(-4, -11, 0), V(0.85, -0.2, -1.05), V(0.2, 0.75, 0.62), V(0, -0.62, 0.75), V(12, 5, 0), V(-14, -22, 0), V(-4, 0, 0), V(0, 0, -18) },
-		{ 6.1, V(10, -8, 0), V(0.8, 0, -1.05), V(0.3, 0.8, 0.5), V(0, -0.6, 0.8), V(30, 5, 0), V(-20, -10, 0), V(-8, 0, 0), V(0, 5, -9) },
-		{ 6.32, V(-26, -12, 0), V(0.8, -0.2, -1.05), V(0.25, 0.7, 0.65), V(0, -0.62, 0.75), V(46, 5, 0), V(-42, -20, 0), V(10, 0, 0) },
+		reaper(5.42, 0, V(0, 0, -18)),
+		reaper(5.86, 0, V(0, 0, -18)),
+		{ 6.1, V(10, -8, 0), V(0.2, -0.1, -1.15), V(0.5, 0.84, 0.2), V(-0.8, 0.5, 0.1), V(30, 5, 0), V(-20, -10, 0), V(-8, 0, 0), V(0, 5, -9) },
+		{ 6.32, V(-26, -12, 0), V(0.2, -0.35, -1.15), V(0.66, 0.72, -0.1), V(-0.72, 0.66, 0), V(46, 5, 0), V(-42, -20, 0), V(10, 0, 0) },
 		reaper(6.7),
 	} do
 		table.insert(rows, row)
@@ -1898,7 +2115,7 @@ do
 	NOITE = foice(rows)
 end
 -- uma animacao de uma mao refeita com as duas: o cabo vem para a frente do peito, ate a mao esquerda alcancar
-local function duas(def)
+local function duas(def, long)
 	local copy = table.clone(def)
 	copy.fn = function(t)
 		local P = def.fn(t)
@@ -1916,7 +2133,7 @@ local function duas(def)
 			local side = math.max(blade.X, (1.2 - grip.X) * blade.Z / math.max(0.3, -0.55 - grip.Z))
 			blade = V(side, blade.Y, blade.Z).Unit
 		end
-		return hands(P, grip, blade, edge)
+		return if long then long(P, grip, blade, edge) else hands(P, grip, blade, edge)
 	end
 	return copy
 end
@@ -2538,16 +2755,10 @@ function M.definicoes()
 	d.PorteLanca = carry(V(0.5, -0.82, -0.25), V(0.15, 0.62, -0.77))
 	d.PorteMachado = carry(V(0.5, -0.5, -0.7), V(0.2, 0.75, 0.62)) -- apoiado no ombro
 	d.PorteCajado = carry(V(0.5, -0.6, -0.6), V(0.03, 1, -0.06))
-	d.PorteFoice = carry(V(0.5, -0.5, -0.7), V(0.2, 0.75, 0.62)) -- como o machado, com a lamina virada para tras das costas
-	local shoulder = d.PorteFoice.fn
-	d.PorteFoice.fn = function(t)
-		local P = shoulder(t)
-		local ba = P.ra:VectorToObjectSpace(P.blade)
-		P.cabo = CFrame.Angles(math.atan2(ba.Y, -ba.Z), 0, 0) * CFrame.Angles(0, 0, math.pi)
-		return P
-	end
 	d.NoiteAbre, d.NoiteCheia = action(NOITE_ABRE), action(NOITE)
 	d.NoiteCheia.fps = 60
+	d.FioAbre, d.UltimoFio = action(TESOURA.abre), action(TESOURA.fio)
+	d.UltimoFio.fps = 60
 	d.LancaGolpe1, d.LancaGolpe2 = action(LANCA_1, 0.1, 0.26), action(LANCA_2, 0.1, 0.26)
 	d.LancaGolpe3 = action(slower(G1, 1.3, 6), 0.15, 0.4)
 	d.MachadoGolpe1, d.MachadoGolpe2 = action(slower(G1, 1.55, 9), 0.18, 0.42), action(slower(G2, 1.55, 9), 0.14, 0.4)
@@ -2831,7 +3042,7 @@ function M.definicoes()
 	for _, name in { "GargulaGolpe1", "GargulaGolpe2", "GargulaGolpe3", "GolemGolpe1", "GolemGolpe2", "GolemGolpe3" } do
 		d[name].ground = "follow" -- os pes ficam no chao; o pulo e do corpo todo (ver CerebroInimigos)
 	end
-	local casts = { SoproBranco = true, LuaBranca = true, Lotus = true, DragaoDeNeve = true, AsasAbre = true, AsasDoInverno = true, Perfurar = true, Helice = true, Cravar = true, FalcaoAbre = true, MilAgulhas = true, QuedaDoFalcao = true, Terremoto = true, CruzRubra = true, RodaDeFacas = true, Alfinetar = true, DancaDasSombras = true, SombrasAbre = true, SeteSombras = true, SacarAdagas = true, GuardarAdagas = true, Arranque = true, Mordaca = true, Moinho = true, MontanhaAbre = true, JuizoDaMontanha = true, NoiteAbre = true, NoiteCheia = true, Meteoro = true, Invocar = true, Colosso = true, Almas = true, Orbita = true, SemPeso = true, Constelacao = true, FimDoCeu = true, CeuAbre = true, MaosDaCova = true, CortejoAbre = true, Cortejo = true, ColossoCrava = true, ColossoGolpe = true, ArqueiroTiro = true, ExplosivoGolpe = true }
+	local casts = { SoproBranco = true, LuaBranca = true, Lotus = true, DragaoDeNeve = true, AsasAbre = true, AsasDoInverno = true, Perfurar = true, Helice = true, Cravar = true, FalcaoAbre = true, MilAgulhas = true, QuedaDoFalcao = true, Terremoto = true, CruzRubra = true, RodaDeFacas = true, Alfinetar = true, DancaDasSombras = true, SombrasAbre = true, SeteSombras = true, SacarAdagas = true, GuardarAdagas = true, Arranque = true, Mordaca = true, Moinho = true, MontanhaAbre = true, JuizoDaMontanha = true, NoiteAbre = true, NoiteCheia = true, FioAbre = true, UltimoFio = true, Meteoro = true, Invocar = true, Colosso = true, Almas = true, Orbita = true, SemPeso = true, Constelacao = true, FimDoCeu = true, CeuAbre = true, MaosDaCova = true, CortejoAbre = true, Cortejo = true, ColossoCrava = true, ColossoGolpe = true, ArqueiroTiro = true, ExplosivoGolpe = true }
 	for name in d do
 		if string.match(name, "^%a+Golpe%d$") or casts[name] then
 			d[name].priority = Enum.AnimationPriority.Action2 -- acima do Porte
@@ -2850,7 +3061,7 @@ function M.definicoes()
 		return P
 	end
 	d.BonecoAndar = variant(WALK, { livre = true })
-	-- Espadao (arma com duasMaos em Armas): o nome da animacao de sempre com Duas no fim
+	-- Espadao (postura "Duas" em Armas): o nome da animacao de sempre com Duas no fim
 	d.ParadoDuas = {
 		length = 5, loop = true, priority = Enum.AnimationPriority.Idle, ground = "follow",
 		fn = function(t)
@@ -2885,20 +3096,133 @@ function M.definicoes()
 	d.CorrerDuas = freeVariant(FREE_RUN, { torsoYaw = -20, twist = 13, lean = -25, sobe2 = 6, giro = 10, solto = 1.2, cabo = trail(138) })
 	d.CorrerDuasEsq = freeVariant(FREE_RUN, { torsoYaw = 50, legYaw = 84, lean = -20, headYaw = 12, twist = 10, sobe2 = 6, giro = 9, cabo = trail(62) })
 	d.CorrerDuasDir = freeVariant(FREE_RUN, { torsoYaw = -55, legYaw = -84, lean = -20, headYaw = -12, twist = 10, sobe2 = 6, giro = 9, cabo = trail(164) })
-	d.EspadaoGolpe1, d.EspadaoGolpe2 = action(ESPADAO_1, 0.15, 0.4), action(ESPADAO_2, 0.13, 0.38)
-	d.EspadaoGolpe3, d.EspadaoGolpe4 = action(ESPADAO_3, 0.17, 0.42), action(ESPADAO_4, 0.33, 0.55)
+	-- Posturas proprias (campo `postura` em Armas): o nome da animacao de sempre com a postura no fim.
+	-- Foice: parado e andando, as duas maos na haste; correndo, a mao direita a arrasta atras, com a lamina rente ao chao
+	d.ParadoFoice = {
+		length = 5, loop = true, priority = Enum.AnimationPriority.Idle, ground = "follow",
+		fn = function(t)
+			local a = TAU * t / 5
+			local b, w, late, slow = math.sin(2 * a), math.sin(a), math.sin(2 * a - 0.9), math.sin(a - 0.6)
+			local w0, l0, r0 = WATCH.torso, WATCH.ll, WATCH.rl
+			local P = {
+				torso = CFrame.new(-0.06 * w, 0, 0) * ori(w0.X - 1.8 * b, w0.Y + 3 * w, -1.5 * w),
+				head = ori(1.5 * b, 5 * slow, 0.8 * w), ll = ori(l0.X - 1.2 * w, l0.Y, l0.Z), rl = ori(r0.X - 1.2 * w, r0.Y, r0.Z),
+			}
+			return scythe(P, WATCH.center + V(0.03 * slow, 0.07 * late, 0), ori(1.5 * late, 0, 2.5 * slow) * WATCH.blade, ori(1.5 * late, 0, 2.5 * slow) * WATCH.tip)
+		end,
+	}
+	d.ArFoice = {
+		length = 0.8, loop = true, priority = Enum.AnimationPriority.Movement, ground = "clamp",
+		fn = function(t)
+			local b = math.sin(TAU * t / 0.8)
+			local P = { torso = ori(-8, -18, 0), head = ori(-4, 0, 0), ll = ori(42 + 3 * b, 0, 0), rl = ori(-30 - 3 * b, 0, 0), liftL = V(0, 0.45, 0) }
+			return scythe(P, V(0.25, 0.1 + 0.05 * b, -1.15), V(0.72, 0.66, 0.2), V(-0.66, 0.72, 0))
+		end,
+	}
+	local function reaping(P, sink, side)
+		local r = ori(2 * sink, 0, 3 * side)
+		return scythe(P, WATCH.center + V(0.05 * side, -0.07 * sink, 0), r * WATCH.blade, r * WATCH.tip)
+	end
+	d.AndarFoice = freeVariant(FREE_WALK, { torsoYaw = -8, twist = 9, lean = -7, longa = reaping })
+	d.AndarFoiceEsq = freeVariant(FREE_WALK, { torsoYaw = 36, legYaw = 80, lean = -6, twist = 7, headYaw = 4, longa = reaping })
+	d.AndarFoiceDir = freeVariant(FREE_WALK, { torsoYaw = -40, legYaw = -80, lean = -6, twist = 7, headYaw = -6, longa = reaping })
+	local function dragged(yaw)
+		return function(P, sink, side, arms)
+			-- perto da ponta do cabo; a lamina vem atras, deitada, com a ponta quase no chao
+			local turn = ori(0, -yaw * 0.7, 0) * ori(-3 * sink, 6 * side, 0)
+			local blade, tipTo = turn * V(0.3, 0.1, 0.95), turn * V(-0.86, -0.46, 0.2)
+			return haft(P, V(1.5, -0.72 + 0.05 * sink, 0.62 + 0.12 * arms), P.torso:VectorToObjectSpace(blade), P.torso:VectorToObjectSpace(-tipTo), { mao = V(0, 0, 0.7), outra = V(0, 0, 0.7), solta = 1 })
+		end
+	end
+	d.CorrerFoice = freeVariant(FREE_RUN, { torsoYaw = -14, twist = 14, lean = -24, longa = dragged(0) })
+	d.CorrerFoiceEsq = freeVariant(FREE_RUN, { torsoYaw = 50, legYaw = 84, lean = -20, headYaw = 12, twist = 10, longa = dragged(50) })
+	d.CorrerFoiceDir = freeVariant(FREE_RUN, { torsoYaw = -55, legYaw = -84, lean = -20, headYaw = -12, twist = 10, longa = dragged(-30) })
+	-- Tesoura: uma mao, atras do corpo; correndo, ela aponta para tras e abre um pouco a cada passo
+	local function behind(P, palm, blade, edge, open)
+		return haft(P, palm, blade, edge, { mao = SHEARS.pescoco, outra = SHEARS.negra, abre = open, solta = 1 })
+	end
+	d.ParadoTesoura = {
+		length = 5, loop = true, priority = Enum.AnimationPriority.Idle, ground = "follow",
+		fn = function(t)
+			local a = TAU * t / 5
+			local b, w, late, slow = math.sin(2 * a), math.sin(a), math.sin(2 * a - 0.9), math.sin(a - 0.6)
+			local w0, l0, r0 = BEHIND.torso, BEHIND.ll, BEHIND.rl
+			local P = {
+				torso = CFrame.new(-0.07 * w, 0, 0) * ori(w0.X - 1.6 * b, w0.Y + 3.5 * w, -2 * w),
+				head = ori(1.5 * b, 6 * slow, 1.5 * w), ll = ori(l0.X - 1.4 * w, l0.Y, l0.Z), rl = ori(r0.X - 1.4 * w, r0.Y, r0.Z),
+				la = ori(0, 0, BEHIND.la.Z - 2 * late) * ori(BEHIND.la.X + 3 * slow, 0, 0),
+			}
+			-- de vez em quando as laminas dao um estalo
+			local snip = math.max(0, math.sin((t - 3.1) / 0.5 * math.pi)) * (if t > 3.1 and t < 3.6 then 1 else 0)
+			return behind(P, BEHIND.palm + V(0, 0.05 * late, 0), ori(0, 0, 2.5 * late) * BEHIND.blade, BEHIND.edge, 3 + 1.5 * late + 16 * snip)
+		end,
+	}
+	d.ArTesoura = {
+		length = 0.8, loop = true, priority = Enum.AnimationPriority.Movement, ground = "clamp",
+		fn = function(t)
+			local b = math.sin(TAU * t / 0.8)
+			local P = { torso = ori(-8, 14, 0), head = ori(-4, 0, 0), ll = ori(44 + 3 * b, 0, 0), rl = ori(-26 - 3 * b, 0, 0), liftL = V(0, 0.45, 0), la = ori(0, 0, -58 - 5 * b) * ori(14, 0, 0) }
+			return behind(P, V(1.62, -0.3 + 0.05 * b, 0.62), V(-0.6, -0.2, 0.78), V(-0.3, 0.95, 0), 24 + 6 * b)
+		end,
+	}
+	local function strolling(P, sink, side)
+		local r = ori(3 * sink, 4 * side, 3 * side)
+		return behind(P, BEHIND.palm + V(0, -0.05 * sink, 0.06 * side), r * BEHIND.blade, BEHIND.edge, 4 + 3 * sink)
+	end
+	d.AndarTesoura = freeVariant(FREE_WALK, { torsoYaw = 8, twist = 9, lean = -6, longa = strolling })
+	d.AndarTesouraEsq = freeVariant(FREE_WALK, { torsoYaw = 42, legYaw = 80, lean = -6, twist = 7, headYaw = 4, longa = strolling })
+	d.AndarTesouraDir = freeVariant(FREE_WALK, { torsoYaw = -36, legYaw = -80, lean = -6, twist = 7, headYaw = -6, longa = strolling })
+	local function streaming(P, sink, side, arms)
+		local r = ori(-4 * sink, 6 * side, 0)
+		return behind(P, V(1.55, -0.55 + 0.05 * sink, 0.72 + 0.1 * arms), r * V(-0.36, 0.06, 0.93), V(-0.66, 0.75, 0), 16 + 12 * sink)
+	end
+	d.CorrerTesoura = freeVariant(FREE_RUN, { torsoYaw = -10, twist = 14, lean = -24, longa = streaming })
+	d.CorrerTesouraEsq = freeVariant(FREE_RUN, { torsoYaw = 50, legYaw = 84, lean = -20, headYaw = 12, twist = 10, longa = streaming })
+	d.CorrerTesouraDir = freeVariant(FREE_RUN, { torsoYaw = -55, legYaw = -84, lean = -20, headYaw = -12, twist = 10, longa = streaming })
+	d.TesouraGolpe1, d.TesouraGolpe2 = action(TESOURA[1], 0.15, 0.36), action(TESOURA[2], 0.21, 0.36)
+	d.TesouraGolpe3, d.TesouraGolpe4 = action(TESOURA[3], 0.17, 0.38), action(TESOURA[4], 0.41, 0.6)
+	for i = 1, 4 do
+		d["TesouraGolpe" .. i].priority, d["TesouraGolpe" .. i].fps = Enum.AnimationPriority.Action2, 60
+		d["TesouraGolpe" .. i].attrs.Volta = true
+	end
+	-- o dash com uma mao, no pescoco; as skills da espada com as duas, a tesoura fechada
+	for _, name in { "DashFrente", "DashFrente2", "DashTras", "DashEsq", "DashDir" } do
+		local def = d[name]
+		local copy = table.clone(def)
+		copy.fn = function(t)
+			local P = def.fn(t)
+			local ba = P.ra:VectorToObjectSpace(P.blade)
+			return behind(P, V(1, 0.5, 0) + P.ra * PALM, P.blade, (P.ra * CFrame.Angles(math.atan2(ba.Y, -ba.Z), 0, 0)).YVector, 10)
+		end
+		d[name .. "Tesoura"] = copy
+	end
+	for _, name in { "Eclipse", "Vortice", "Laminas" } do
+		d[name .. "Tesoura"] = duas(d[name], function(P, grip, blade, edge)
+			local o = { mao = SHEARS.branca, outra = SHEARS.negra, abre = 0 }
+			local _, across = grasp(blade, edge, o)
+			return haft(P, grip - across / 2, blade, edge, o)
+		end)
+	end
+	d.EspadaoGolpe1, d.EspadaoGolpe2 = action(ESPADAO[1], 0.15, 0.4), action(ESPADAO[2], 0.13, 0.38)
+	d.EspadaoGolpe3, d.EspadaoGolpe4 = action(ESPADAO[3], 0.17, 0.42), action(ESPADAO[4], 0.33, 0.55)
 	for i = 1, 4 do
 		d["EspadaoGolpe" .. i].priority, d["EspadaoGolpe" .. i].fps = Enum.AnimationPriority.Action2, 60 -- rapido: com 30 o arco da lamina fica quebrado
 		d["EspadaoGolpe" .. i].attrs.Volta = true -- o fim da animacao volta para a guarda: Movimento a deixa terminar se a pessoa ficar parada
 	end
-	d.FoiceGolpe1, d.FoiceGolpe2 = action(FOICE_1, 0.16, 0.4), action(FOICE_2, 0.13, 0.38)
-	d.FoiceGolpe3, d.FoiceGolpe4 = action(FOICE_3, 0.17, 0.52), action(FOICE_4, 0.36, 0.6)
+	d.FoiceGolpe1, d.FoiceGolpe2 = action(FOICE[1], 0.16, 0.4), action(FOICE[2], 0.13, 0.38)
+	d.FoiceGolpe3, d.FoiceGolpe4 = action(FOICE[3], 0.17, 0.52), action(FOICE[4], 0.36, 0.6)
 	for i = 1, 4 do
 		d["FoiceGolpe" .. i].priority, d["FoiceGolpe" .. i].fps = Enum.AnimationPriority.Action2, 60
 		d["FoiceGolpe" .. i].attrs.Volta = true
 	end
 	for _, name in { "DashFrente", "DashFrente2", "DashTras", "DashEsq", "DashDir", "Eclipse", "Vortice", "Laminas", "RuinaRaio", "Ruina" } do
 		d[name .. "Duas"] = duas(d[name])
+	end
+	-- o dash e as skills do machado com as duas maos na haste da foice
+	for _, name in { "DashFrente", "DashFrente2", "DashTras", "DashEsq", "DashDir", "Arranque", "Terremoto", "Mordaca", "Moinho" } do
+		d[name .. "Foice"] = duas(d[name], function(P, grip, blade, edge)
+			return scythe(P, grip - blade * 0.2, blade, -edge)
+		end)
 	end
 	return d
 end

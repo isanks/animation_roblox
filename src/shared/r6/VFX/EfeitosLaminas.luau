@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Energia = require(ReplicatedStorage:WaitForChild("Energia") :: ModuleScript) :: any
 local base = (require(script.Parent:WaitForChild("Efeitos") :: ModuleScript) :: any).util
 local util = (require(script.Parent:WaitForChild("EfeitosEclipse") :: ModuleScript) :: any).util
+local tinta = (require(script.Parent:WaitForChild("EfeitosArmas") :: ModuleScript) :: any).tinta
 local newAnchor, animate, easeOut, smooth = base.newAnchor, base.animate, base.easeOut, base.smooth
 local rnd, show, face, fadeTo = util.rnd, util.show, util.face, util.fadeTo
 
@@ -23,12 +24,13 @@ local ICE, CYAN, BLUE = Color3.fromRGB(190, 240, 255), Color3.fromRGB(70, 205, 2
 local random = Random.new()
 
 function Laminas.carga(character: Model, duration: number): () -> ()
+	local tint, ICE, CYAN = tinta(character, "lamina", ICE, CYAN, BLUE)
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart
 	local sword = character:FindFirstChild("Espada") :: BasePart
 	local air = newAnchor(CFrame.identity)
-	local wrap = { Energia.peca(air, "tubo", "tubo_sombra"), Energia.peca(air, "tubo", "tubo_lamina"), Energia.peca(air, "tubo", "tubo_lamina") }
-	local flare = Energia.peca(air, "plano", "estrela_lamina")
-	local bolts = { Energia.raio(air, "lamina"), Energia.raio(air, "lamina") }
+	local wrap = { Energia.peca(air, "tubo", "tubo_sombra"), Energia.peca(air, "tubo", "tubo_" .. tint), Energia.peca(air, "tubo", "tubo_" .. tint) }
+	local flare = Energia.peca(air, "plano", "estrela_" .. tint)
+	local bolts = { Energia.raio(air, tint), Energia.raio(air, tint) }
 	local pulled = {}
 	for i = 1, 18 do
 		pulled[i] = { s = util.newStreak(air, if i % 3 == 0 then WHITE else ICE, CYAN), dir = random:NextUnitVector(), phase = rnd(0, 1), reach = rnd(3, 6), width = rnd(0.04, 0.12) }
@@ -76,6 +78,7 @@ end
 local ROLLS = { -18, 24, -52, 48, -82, 8 }
 
 function Laminas.rajada(root: BasePart)
+	local tint, ICE, CYAN, BLUE = tinta(root.Parent, "lamina", ICE, CYAN, BLUE)
 	local anchor = newAnchor(root.CFrame)
 	local cuts = {}
 	for i = 1, CUTS + 2 do
@@ -87,7 +90,7 @@ function Laminas.rajada(root: BasePart)
 			size = if last then 17 else rnd(10.5, 12.5),
 			life = if last then 0.6 else 0.34,
 			ahead = if last then 3 else rnd(0.5, 1.5),
-			parts = { Energia.peca(anchor, "arco", "fita_sombra"), Energia.peca(anchor, "arco", "fita_lamina"), Energia.peca(anchor, "arco", "fita_lamina") },
+			parts = { Energia.peca(anchor, "arco", "fita_sombra"), Energia.peca(anchor, "arco", "fita_" .. tint), Energia.peca(anchor, "arco", "fita_" .. tint) },
 			-- fio branco que atravessa na hora do corte
 			line = { util.newStreak(anchor, WHITE, ICE), util.newStreak(anchor, CYAN, BLUE) },
 			frame = nil :: CFrame?,
@@ -100,8 +103,8 @@ function Laminas.rajada(root: BasePart)
 		local color = ({ WHITE, ICE, CYAN, BLUE })[i % 4 + 1]
 		shards[i] = { s = util.newStreak(anchor, color, if color == WHITE then CYAN else color), at = if last then FINAL else ((i - 1) % CUTS) * INTERVAL + 0.03, dir = Vector3.new(math.cos(angle), math.sin(angle) * 0.8, -rnd(0.1, 1)).Unit, reach = rnd(4, 9) * (if last then 1.7 else 1), width = rnd(0.07, 0.24), life = rnd(0.22, 0.45) }
 	end
-	local splash, dark = Energia.peca(anchor, "plano", "estouro_lamina"), Energia.peca(anchor, "plano", "estouro_sombra")
-	local flare = Energia.peca(anchor, "plano", "estrela_lamina")
+	local splash, dark = Energia.peca(anchor, "plano", "estouro_" .. tint), Energia.peca(anchor, "plano", "estouro_sombra")
+	local flare = Energia.peca(anchor, "plano", "estrela_" .. tint)
 	local wind = Energia.peca(anchor, "plano", "anel_fumaca")
 	local light = util.newLight(anchor, CYAN, 22)
 	anchor.Parent = workspace

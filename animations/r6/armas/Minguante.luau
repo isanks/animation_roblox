@@ -143,10 +143,10 @@ return function(T)
 			return { ink[1], ink[2], ink[3], ink[4], hinge }
 		end
 		for i = 0, 4 do
-			d:argola(hung(rim), CFrame.new(p(F - 0.44, 0.24 + i * 0.085)) * CFrame.Angles(0, if i % 2 == 0 then 0 else PI / 2, 0), 0.05, 0.014, 12)
+			d:argola(hung(rim), CFrame.new(p(F - 0.48 - i * 0.085, 0.2)) * (if i % 2 == 0 then CFrame.Angles(0, PI / 2, 0) else CFrame.Angles(PI / 2, 0, 0)), 0.05, 0.014, 12)
 		end
-		lua(hung(steel), p(F - 0.44, 0.83), 200, 520, 0.19, 0.11, 0.07, 24)
-		d:bola(hung(glow), p(F - 0.44, 0.83), 0.1)
+		lua(hung(steel), p(F - 1.07, 0.2), 200, 520, 0.19, 0.11, 0.07, 24)
+		d:bola(hung(glow), p(F - 1.07, 0.2), 0.1)
 	end
 
 	return { bainha = T.onBack(-0.65) * T.FLIP, cor = rgb(38, 26, 78), brilho = p(F), fio = { p(F - 1.2, -3.8), p(F + 0.6, -1.3) }, desenho = desenho }

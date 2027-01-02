@@ -19,7 +19,7 @@ local Eclipse, Vortice, Ruina = load("EfeitosEclipse"), load("EfeitosVortice"), 
 local Selo, Laminas = load("EfeitosSelo"), load("EfeitosLaminas")
 local Ataques, Cova, Ceu = load("EfeitosArmas"), load("EfeitosCova"), load("EfeitosCeu")
 local Falcao, Montanha, Adagas = load("EfeitosFalcao"), load("EfeitosMontanha"), load("EfeitosAdagas")
-local Geada, Foice = load("EfeitosGeada"), load("EfeitosFoice")
+local Geada, Foice, Tesoura = load("EfeitosGeada"), load("EfeitosFoice"), load("EfeitosTesoura")
 
 export type Opening = { solta: number, volta: number, somCarga: string, somSolta: string, lancar: (BasePart) -> (() -> ()) }
 export type Mark = { em: number, som: string, noAlvo: boolean?, tremor: number?, quadro: boolean? }
@@ -133,6 +133,25 @@ local Habilidades: { [string]: Skill } = {
 		},
 		carregar = Montanha.juizo,
 		soltar = Montanha.partir,
+	},
+	-- Atropos, a tesoura: a final
+	UltimoFio = {
+		carga = 5, volta = 1.5, recarga = 20, erro = 5, somCarga = "trava", somSolta = "estilhaca", tremor = 3.4,
+		abertura = {
+			solta = 0.34, volta = 0.35, somCarga = "cargaFaca", somSolta = "agulha",
+			lancar = Tesoura.lancar,
+		},
+		marcas = {
+			{ em = 0.34, som = "puxaFio", noAlvo = true, tremor = 0.5 },
+			{ em = 1.08, som = "costura", tremor = 0.7 }, { em = 1.42, som = "costura", tremor = 0.7 }, { em = 1.72, som = "costura", tremor = 0.8 },
+			{ em = 1.98, som = "costura", tremor = 0.8 }, { em = 2.22, som = "corteForte", tremor = 1 },
+			{ em = 2.76, som = "cargaAlma" },
+			{ em = 3.1, som = "abreTesoura", tremor = 0.5 },
+			{ em = 4.34, som = "tesouraForte", tremor = 2.6, quadro = true },
+			{ em = 4.9, som = "aviso" },
+		},
+		carregar = Tesoura.destino,
+		soltar = Tesoura.cortar,
 	},
 	-- Minguante, a foice: a final
 	NoiteCheia = {

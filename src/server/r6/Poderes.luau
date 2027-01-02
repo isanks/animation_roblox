@@ -275,6 +275,32 @@ function WEAPON.lua(player, target, look, last)
 	end
 end
 
+-- Atropos: cada acerto passa uma volta de linha no alvo (ate tres). Amarrado, tudo o que ele sofre, de quem for, fica guardado na linha;
+-- o ultimo golpe a corta e SNAP disso volta de uma vez
+local SNAP = 0.4
+local threads: { [any]: { count: number, till: number, stored: number, cut: boolean? } } = setmetatable({}, { __mode = "k" }) :: any
+function WEAPON.fio(player, target, look, last)
+	local now = os.clock()
+	local m = threads[target]
+	if m and (now >= m.till or m.cut) then
+		m = nil :: any
+	end
+	if not last then
+		m = m or { count = 0, till = 0, stored = 0 }
+		m.count, m.till = math.min(3, m.count + 1), now + 5.3
+		threads[target] = m
+		show(player, "fio", target.model, m.count)
+	elseif m then
+		m.cut = true
+		show(player, "fioCorta", target.model, m.count)
+		task.wait(0.14)
+		threads[target] = nil
+		if target.root.Parent then
+			game_.strike(player, look, target, blow(30, math.clamp(math.round(m.stored * SNAP), 8, 70), 20))
+		end
+	end
+end
+
 function Poderes.arma(player: Player, name: string, target: any, look: Vector3, last: boolean)
 	if WEAPON[name] and not target.dead and os.clock() >= target.downUntil and not target.model:GetAttribute("Dormindo") then
 		task.spawn(WEAPON[name], player, target, look, last)
@@ -297,6 +323,10 @@ function Poderes.dash(player: Player)
 end
 
 function Poderes.acertou(player: Player, target: any, damage: number)
+	local m = threads[target]
+	if m and os.clock() < m.till then
+		m.stored += damage
+	end
 	local act, root = ask(HIT, player)
 	if act and root then
 		task.spawn(act, player, root, target, damage)

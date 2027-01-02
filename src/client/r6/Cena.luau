@@ -16,7 +16,7 @@ local character = script.Parent :: Model
 
 -- segundos desde o comeco da cena; o golpe sai em 4.4, como em Movimento e Combate
 local SURGE, LAUNCH, FACE, BURST, VICTIM, BLADE, SLAM, FALL = 0.08, 0.6, 1.35, 2.2, 3.1, 3.6, 4.2, 5.15
-local ENDS: { [string]: number } = { Ruina = 8, Cortejo = 8.3, FimDoCeu = 8.3, QuedaDoFalcao = 7.9, JuizoDaMontanha = 8.6, SeteSombras = 8.1, AsasDoInverno = 8.9, NoiteCheia = 6.9, ReiOco = 9.3, Uivo = 10.4 } -- quando o alvo termina de se levantar
+local ENDS: { [string]: number } = { Ruina = 8, Cortejo = 8.3, FimDoCeu = 8.3, QuedaDoFalcao = 7.9, JuizoDaMontanha = 8.6, SeteSombras = 8.1, AsasDoInverno = 8.9, NoiteCheia = 6.9, UltimoFio = 7, ReiOco = 9.3, Uivo = 10.4 } -- quando o alvo termina de se levantar
 local BLEND = 0.7 -- volta para a camera normal: corta e assenta
 
 -- spot = onde o alvo estava quando o raio o pegou, no espaco do personagem. Na entrada de um chefe, base e o chefe, victim a cabeca
@@ -378,6 +378,34 @@ local function moonlight(t: number, s: State): (Vector3, Vector3, number)
 	local near = smooth(part(6, 7.3))
 	return v + Vector3.new(-13 + 5 * near, 1.2 - 1.1 * near, 3.5 - 6 * near), v + Vector3.new(0, -1.9 * near, 0), 62 - 8 * near
 end
+-- Ultimo Fio: o alvo sobe preso pelos fios, a estrela costurada vista do alto, ele de joelhos e de costas, a tesoura gigante por cima dos
+-- dois, as laminas fechando na linha, o rosto dele no silencio, os cortes, queda.
+local function fate(t: number, s: State): (Vector3, Vector3, number)
+	local function part(from: number, to: number): number
+		return math.clamp((t - from) / (to - from), 0, 1)
+	end
+	local v = s.base:PointToObjectSpace(s.seen)
+	if t < 0.92 then
+		local u = smooth(part(0.2, 0.92))
+		return Vector3.new(v.X + 6.6 - 0.8 * u, -2.2, v.Z + 4.2 + 1.4 * u), v + Vector3.new(0, 0.2 + 1.5 * u, 0), 62
+	elseif t < 2.5 then
+		local u = part(0.92, 2.5)
+		return Vector3.new(0, 0, -12) + polar(34 - 40 * smooth(u), 19.5 - 2 * u, 16.5 - 2.5 * u), Vector3.new(0, 1.4, -11), 64
+	elseif t < 3.2 then
+		local u = part(2.5, 3.2)
+		return Vector3.new(-2.5 + 0.3 * u, -1.9, 6.6 - 0.7 * u), Vector3.new(0.3, -0.7 + 0.5 * u, 0), 54
+	elseif t < 4.24 then
+		local u = smooth(part(3.2, 4.24))
+		return Vector3.new(6.6 + 1 * u, -2.3, 9.6 + 2.4 * u), Vector3.new(2.4, 5.7 + 0.6 * u, -8), 70 -- de lado: a tesoura dele nao tapa o alvo
+	elseif t < 4.6 then
+		return Vector3.new(-2.6, 7, 1.2), Vector3.new(0.6, 10.8, -12), 62
+	elseif t < 6 then
+		local near, out = part(4.6, 5), 1 - (1 - part(5, 6)) ^ 3
+		return Vector3.new(4.5 - 0.3 * near + 4.2 * out, 0.5 - 0.1 * near + 0.4 * out, 4.4 - 0.3 * near + 5.4 * out), Vector3.new(-0.5 - 0.4 * out, 1.3 + 0.8 * out, -4), 58 + 8 * out
+	end
+	local near = smooth(part(6, 7.3))
+	return v + Vector3.new(-12 + 5 * near, 1.2 - 1.1 * near, 4.5 - 7 * near), v + Vector3.new(0, -1.9 * near, 0), 62 - 8 * near
+end
 -- Por cima do ombro da pessoa, com o chefe parado la no fundo: a camera avanca devagar.
 local function arrival(s: State, u: number, high: number): (Vector3, Vector3, number)
 	local back = (s.spot * FLAT).Unit
@@ -434,7 +462,7 @@ local function howler(t: number, s: State): (Vector3, Vector3, number)
 	local out = 1 - (1 - part(8.35, 10.4)) ^ 3
 	return Vector3.new(-3 - 1.4 * out, -2.6 + 0.4 * out, -7.2 - 3.6 * out) * k, Vector3.new(0, 1.9 + 0.3 * out, 0) * k, 62
 end
-local SHOTS: { [string]: (number, State) -> (Vector3, Vector3, number) } = { ReiOco = king, Uivo = howler, Ruina = shot, Cortejo = funeral, FimDoCeu = heaven, QuedaDoFalcao = falcon, JuizoDaMontanha = judgment, SeteSombras = shadows, AsasDoInverno = winter, NoiteCheia = moonlight }
+local SHOTS: { [string]: (number, State) -> (Vector3, Vector3, number) } = { ReiOco = king, Uivo = howler, Ruina = shot, Cortejo = funeral, FimDoCeu = heaven, QuedaDoFalcao = falcon, JuizoDaMontanha = judgment, SeteSombras = shadows, AsasDoInverno = winter, NoiteCheia = moonlight, UltimoFio = fate }
 
 -- Recebe o enquadramento normal e devolve o da cena (ou o proprio, fora dela).
 function Cena.enquadrar(normal: CFrame, normalFov: number, shake: CFrame, ignore: { Instance }): (CFrame, number)

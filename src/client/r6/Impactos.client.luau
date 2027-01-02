@@ -50,6 +50,8 @@ local STYLES: { Style } = {
 	{ cor = Color3.fromRGB(255, 32, 48), tamanho = 2.1, tremor = 2.2, forte = true, som = "acertoPesado" }, -- 26 = Sentenca forte, executa
 	{ cor = Color3.fromRGB(206, 166, 255), tamanho = 1.05, tremor = 0.6, forte = false, som = "acertoFaca" }, -- 27 = Minguante
 	{ cor = Color3.fromRGB(154, 76, 255), tamanho = 1.9, tremor = 1.9, forte = true, som = "acertoForte" }, -- 28 = Minguante forte, a lua
+	{ cor = Color3.fromRGB(255, 150, 200), tamanho = 1.05, tremor = 0.6, forte = false, som = "acertoFaca" }, -- 29 = Atropos
+	{ cor = Color3.fromRGB(255, 52, 146), tamanho = 1.9, tremor = 1.9, forte = true, som = "acertoForte" }, -- 30 = Atropos forte, a linha cortada
 }
 
 local player = Players.LocalPlayer
