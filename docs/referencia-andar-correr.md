@@ -1,6 +1,8 @@
 # Referência: andar e correr
 
-## Andar e correr, como estão hoje
+## Andar e correr sem arma, como estão hoje
+
+Vale só para as mãos livres. As passadas com arma (`freeGait`) são outras, já aprovadas: não mexer nelas.
 
 Fontes em [referencias.md](referencias.md). Código: `strideGait`, `STRIDE_WALK` e `STRIDE_RUN` em `animations/r6/GeradorR6.luau`.
 
@@ -14,9 +16,6 @@ Fontes em [referencias.md](referencias.md). Código: `strideGait`, `STRIDE_WALK`
 - O R6 não tem joelho nem cotovelo: encolher a perna para dentro do tronco (até 0,85) é o que dá a ideia de dobra.
 - A altura do corpo é escolhida, e a perna é calculada a partir dela. Tirar a altura do pé mais baixo foi o que inverteu o balanço.
 - `PreviaPasso` (em `animations/r6/`) põe o ciclo inteiro lado a lado no Studio, com esquerda e direita em cores diferentes.
-- As passadas com arma usam as mesmas pernas e o mesmo corpo. `wield` põe a arma na mão em cada instante, com a postura dela (`longa`, `cabo` ou `espada`).
-- Correndo com o martelo, o cabo deita mais (`charging`), porque antes a ponta entrava no chão.
-- O `Andar` comum também serve ao Cavaleiro Oco, ao Besteiro, ao Carrasco, ao Guarda Congelado e ao Rei Oco.
 
 ## Vídeo que serviu de primeira referência
 
