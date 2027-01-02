@@ -140,12 +140,14 @@ Os conjuntos saem nos baús, épicos ou lendários. Elmos fechados escondem o ca
 | `src/server/dungeon/CerebroInimigos.luau` | `ServerScriptService` | como os inimigos pensam e atacam |
 | `src/client/dungeon/MasmorraVisual.client.luau` | `StarterPlayerScripts` | avisos, efeitos, barra do chefe, textos e a tela de chegada |
 | `src/client/dungeon/Clima.client.luau` | `StarterPlayerScripts` | luz, céu, neblina, neve e foco da câmera de cada andar |
+| `src/client/dungeon/Musica.client.luau` | `StarterPlayerScripts` | música de cada lugar e chefe, fundo, sons ao longe, eco e volume geral |
 | `src/server/dungeon/Mochila.luau` | `ServerScriptService` | o que cada pessoa tem e usa |
 | `animations/r6/ModelosArmaduras.luau` | `ServerStorage` | o desenho das armaduras |
 | `src/client/r6/ArmadurasVisual.client.luau` | `StarterPlayerScripts` | o movimento da capa e o brilho das armaduras |
 | `src/client/ui/Vida.client.luau` e `MochilaTela.client.luau` | `StarterPlayerScripts` | as telas de vida e mochila |
 | `maps/GeradorNevasca.luau` e `maps/ModelosMapa.luau` | `ServerStorage` | constroem a vila em `Workspace.Nevasca`; os enfeites lisos (neve, pinheiros, telhados, cristais) |
 | `src/shared/dungeon/Vento.luau` | `ReplicatedStorage` | as rajadas, iguais para todos |
+| `src/shared/dungeon/Trilhas.luau` | `ReplicatedStorage` | quais músicas e sons tocam em cada lugar |
 | `src/server/dungeon/Nevasca.server.luau` | `ServerScriptService` | as regras do puzzle da vila, os bandos (`BANDOS`) e o covil do chefe (`HELP` diz quem atende ao uivo) |
 | `src/client/dungeon/NevascaVisual.client.luau` | `StarterPlayerScripts` | a tocha, o medidor do fogo, as lanternas e o pedestal |
 

@@ -194,6 +194,7 @@ while true do
 		end
 		if found ~= current then
 			enter(found)
+			Players.LocalPlayer:SetAttribute("Lugar", found) -- a Musica escuta
 			local area = if found then AREAS[found] else nil
 			local white, ash = area and area.neve or 0, area and area.cinza or 0
 			snow.Rate, near.Rate, dust.Rate = white, white * 0.16, ash

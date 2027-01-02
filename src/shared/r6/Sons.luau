@@ -10,7 +10,7 @@ local TweenService = game:GetService("TweenService")
 
 -- Os tempos de inicio e os volumes foram medidos com um AudioAnalyzer: o pico cai junto do golpe.
 
--- outros = variacoes { id, inicio }: cada toque sorteia uma; inicio = pula o silencio do arquivo; tom = velocidade sorteada entre os dois; some = { quando comeca a sumir, em quanto tempo }; atraso = segundos ate tocar
+-- outros = variacoes { id, inicio, quantas vezes o volume }: cada toque sorteia uma; inicio = pula o silencio do arquivo; tom = velocidade sorteada entre os dois; some = { quando comeca a sumir, em quanto tempo }; atraso = segundos ate tocar
 type Som = { id: string, volume: number, inicio: number?, tom: { number }, some: { number }?, atraso: number?, outros: { { any } }? }
 local SWISH = "rbxasset://sounds/swordslash.wav"
 local LUNGE = "rbxasset://sounds/swordlunge.wav"
@@ -89,7 +89,55 @@ local SPLINTER, BOW, BOWS = "rbxassetid://9120963881", "rbxassetid://9125407239"
 local STRAIN = "rbxassetid://9126282474"
 local FOLIAGE, LEAVES = "rbxassetid://9114576220", "rbxassetid://9114518577"
 
+-- passos e ambiente: pisada surda, a 1 e a mais forte (no inicio); neve socada, varias batidas; torrao de terra e pedrinha; entulho arrastado
+-- (0.04, 0.88 e 1.1 s); placas de armadura (0.54 e 1.8 s); gota com eco (0.23 s); porta de madeira (0.75 a 1.6 s); metal que range (o tempo todo);
+-- lobos ao longe (0.2 s em diante / 1.2 s)
+local STOMP, STOMPS = "rbxassetid://9114523161", { { "rbxassetid://9114523345", 0, 1.9 }, { "rbxassetid://9114523358", 0, 1.5 }, { "rbxassetid://9114523629", 0, 1.75 } }
+local SNOW, SNOW2 = "rbxassetid://9119316620", "rbxassetid://9119316609"
+local SNOWS = { { SNOW, 9.1, 1.8 }, { SNOW, 12.36, 1.2 }, { SNOW, 7.13, 2.5 }, { SNOW2, 7.07, 1.65 }, { SNOW2, 3.21, 3.4 } }
+local GRIT, SCUFF = "rbxassetid://9118685591", "rbxassetid://9118586419"
+local PLATE, DRIP = "rbxassetid://9113154271", "rbxassetid://9126179289"
+local HINGE, GROAN = "rbxassetid://9120839599", "rbxassetid://9116553316"
+local WOLVES, WOOD = "rbxassetid://9120052385", "rbxassetid://9120826020"
+
 local LISTA: { [string]: { Som } } = {
+	-- passos: o volume e a altura mudam com a velocidade e o tamanho de quem pisa
+	passoPedra = {
+		{ id = STOMP, outros = STOMPS, volume = 0.3, tom = { 1.1, 1.3 } },
+		{ id = GRIT, volume = 0.7, tom = { 1.45, 1.75 }, some = { 0.1, 0.12 } },
+	},
+	passoNeve = {
+		{ id = SNOW, outros = SNOWS, volume = 0.34, inicio = 10.62, tom = { 1.2, 1.45 }, some = { 0.15, 0.14 } },
+		{ id = STOMP, outros = STOMPS, volume = 0.1, tom = { 0.9, 1 } },
+	},
+	passoTerra = {
+		{ id = STOMP, outros = STOMPS, volume = 0.28, tom = { 0.9, 1.05 } },
+		{ id = SCUFF, outros = { { SCUFF, 0.04, 1.4 }, { SCUFF, 1.1, 1.4 } }, volume = 0.7, inicio = 0.88, tom = { 1, 1.2 }, some = { 0.14, 0.14 } },
+	},
+	passoMadeira = {
+		{ id = STOMP, outros = STOMPS, volume = 0.45, tom = { 0.72, 0.82 } },
+		{ id = GRIT, volume = 0.35, tom = { 0.9, 1 }, some = { 0.1, 0.1 } },
+	},
+	passoPlaca = { { id = PLATE, outros = { { PLATE, 0.54, 1.3 } }, volume = 0.07, inicio = 1.8, tom = { 1.1, 1.35 }, some = { 0.14, 0.2 } } },
+	passoGigante = {
+		{ id = THUD, volume = 0.6, inicio = 0.05, tom = { 0.5, 0.58 } },
+		{ id = STOMP, outros = STOMPS, volume = 0.6, tom = { 0.5, 0.58 } },
+	},
+	pulo = {
+		{ id = GUST, volume = 0.16, inicio = 0.6, tom = { 1.8, 2 }, some = { 0.1, 0.15 } },
+		{ id = STOMP, outros = STOMPS, volume = 0.15, tom = { 1.2, 1.35 } },
+	},
+	pouso = {
+		{ id = STOMP, outros = STOMPS, volume = 0.5, tom = { 0.75, 0.85 } },
+		{ id = THUD, volume = 0.3, inicio = 0.05, tom = { 0.9, 1 } },
+	},
+	-- ao longe, para o lugar ter vida
+	ambGota = { { id = DRIP, outros = { { "rbxassetid://9126178620", 0.18, 1.5 }, { "rbxassetid://9126179016", 0.18, 1.2 } }, volume = 1.9, inicio = 0.18, tom = { 0.85, 1.1 } } },
+	ambCorrente = { { id = CHAIN, volume = 1, inicio = 0.05, tom = { 0.6, 0.75 }, some = { 1.4, 1 } } },
+	ambPorta = { { id = HINGE, volume = 2.8, inicio = 0.7, tom = { 0.5, 0.65 }, some = { 1.8, 0.9 } } },
+	ambMetal = { { id = GROAN, outros = { { GROAN, 31, 1 }, { GROAN, 62, 1 }, { GROAN, 97, 1 }, { GROAN, 124, 1 } }, volume = 0.55, inicio = 5.1, tom = { 0.7, 0.85 }, some = { 2.6, 1.8 } } },
+	ambLobo = { { id = WOLVES, outros = { { "rbxassetid://9120052193", 1.1, 1.2 } }, volume = 2.4, inicio = 0.2, tom = { 0.88, 1 }, some = { 7.5, 2.2 } } },
+	ambGelo = { { id = WOOD, outros = { { WOOD, 4.1, 2.4 } }, volume = 0.5, inicio = 2.75, tom = { 0.4, 0.5 }, some = { 1.5, 1.2 } } },
 	-- a armadura do espinheiro: a raiz corre pela terra, se enrola no alvo e murcha; e a cura
 	raizCorre = {
 		{ id = SPLINTER, volume = 0.6, inicio = 0.44, tom = { 0.82, 0.9 }, some = { 0.4, 0.35 } },
@@ -628,14 +676,26 @@ local LISTA: { [string]: { Som } } = {
 	ferido = {
 		{ id = PUNCH, outros = PUNCHES, volume = 1.8, inicio = 0.2, tom = { 0.9, 1 }, some = { 0.3, 0.25 } },
 		{ id = THWACK, volume = 0.3, inicio = 0.05, tom = { 0.75, 0.85 }, some = { 0.2, 0.15 } },
+		{ id = BONE, outros = BONES, volume = 1.3, tom = { 0.75, 0.85 } },
 	},
-	queda = { { id = THUD, volume = 1, inicio = 0.05, tom = { 0.9, 1 } } },
+	queda = {
+		{ id = THUD, volume = 1, inicio = 0.05, tom = { 0.85, 0.95 } },
+		{ id = BONE, outros = BONES, volume = 1.2, tom = { 0.7, 0.8 } },
+		{ id = SCUFF, volume = 1.4, inicio = 0.88, tom = { 0.8, 0.9 }, atraso = 0.05, some = { 0.3, 0.3 } },
+	},
 	dash = {
 		{ id = GUST, volume = 0.5, inicio = 0.55, tom = { 1.5, 1.7 } },
 		{ id = ZIP, volume = 0.3, inicio = 0.28, tom = { 0.85, 1 } },
 	},
-	soco = { { id = AIRCUT, volume = 0.8, inicio = 0.06, tom = { 0.6, 0.7 } } },
-	aviso = { { id = METAL, volume = 0.3, inicio = 0.05, tom = { 0.7, 0.75 } } },
+	soco = {
+		{ id = AIRCUT, volume = 0.8, inicio = 0.06, tom = { 0.6, 0.7 } },
+		{ id = GUST, volume = 0.35, inicio = 0.62, tom = { 1.4, 1.6 }, some = { 0.15, 0.2 } },
+	},
+	aviso = { -- o golpe forte vem ai: um fio que canta e um sopro que sobe
+		{ id = METAL, volume = 0.3, inicio = 0.05, tom = { 0.7, 0.75 } },
+		{ id = SHING, volume = 0.3, inicio = 0.08, tom = { 1.35, 1.45 }, some = { 0.25, 0.3 } },
+		{ id = SUCK, volume = 0.25, inicio = 1.05, tom = { 1.2, 1.2 }, some = { 0.35, 0.15 } },
+	},
 	carga = {
 		{ id = CHARGE, volume = 0.5, tom = { 1.2, 1.2 } },
 		{ id = METAL, volume = 0.25, inicio = 0.05, tom = { 1, 1 } },
@@ -1006,15 +1066,22 @@ local LISTA: { [string]: { Som } } = {
 local Sons = {}
 local random = Random.new()
 
-function Sons.tocar(name: string, where: BasePart | Vector3)
+-- force = quantas vezes o volume; low = quantas vezes a altura do som (menor = mais grave)
+function Sons.tocar(name: string, where: BasePart | Vector3, force: number?, low: number?)
 	local parent: BasePart
+	local lasts = 4
 	if typeof(where) == "Vector3" then
 		parent = Instance.new("Part")
 		parent.Name, parent.Size, parent.Transparency = "Som", Vector3.one * 0.1, 1
 		parent.Anchored, parent.CanCollide, parent.CanQuery, parent.CanTouch = true, false, false, false
 		parent.Position = where
 		parent.Parent = workspace
-		Debris:AddItem(parent, 4)
+		for _, som in LISTA[name] do
+			if som.some then
+				lasts = math.max(lasts, (som.atraso or 0) + som.some[1] + som.some[2] + 0.2)
+			end
+		end
+		Debris:AddItem(parent, lasts)
 	else
 		parent = where
 	end
@@ -1022,13 +1089,14 @@ function Sons.tocar(name: string, where: BasePart | Vector3)
 		local emitter, sound, wire = Instance.new("AudioEmitter"), Instance.new("AudioPlayer"), Instance.new("Wire")
 		emitter.DistanceAttenuationMode = Enum.DistanceAttenuationMode.InverseTapered
 		emitter.DistanceAttenuationBounds = NumberRange.new(12, 120)
-		local id, start = som.id, som.inicio or 0
+		local id, start, gain = som.id, som.inicio or 0, force or 1
 		local pick = if som.outros then random:NextInteger(0, #som.outros) else 0
 		if som.outros and pick > 0 then
 			id, start = som.outros[pick][1], som.outros[pick][2]
+			gain *= som.outros[pick][3] or 1
 		end
-		sound.Name, sound.Asset, sound.Volume = name, id, som.volume
-		sound.PlaybackSpeed = random:NextNumber(som.tom[1], som.tom[2])
+		sound.Name, sound.Asset, sound.Volume = name, id, math.min(3, som.volume * gain)
+		sound.PlaybackSpeed = random:NextNumber(som.tom[1], som.tom[2]) * (low or 1)
 		wire.SourceInstance, wire.TargetInstance = sound, emitter
 		sound.Parent, wire.Parent, emitter.Parent = emitter, emitter, parent
 		sound.TimePosition = start

@@ -46,6 +46,20 @@ O que foi aproveitado, com os números, está em [referencia-andar-correr.md](re
 - [O que faz um golpe parecer pesado](https://exputer.com/features/what-makes-combat-hits-feel-heavy-action-games/)
 - [Sons de armas em jogos](https://splice.com/blog/design-weapon-sound-video-games/)
 
+## Música e som dos lugares
+
+Tudo gratuito da loja do Roblox, de duas contas oficiais: APM Music (músicas) e Pro Sound Effects (sons). A lista que o jogo usa fica em
+`Trilhas` (músicas, fundo, eco) e `Sons` (passos e sons ao longe).
+
+- Como achar: [música da APM no Roblox](https://devforum.roblox.com/t/how-to-find-good-music-in-robloxs-audio-library-using-the-apm-music-website/2149632), [objetos de áudio](https://create.roblox.com/docs/audio/objects), [efeitos de áudio](https://create.roblox.com/docs/audio/effects)
+- Superfície: [On the Wing](https://create.roblox.com/store/asset/1842316119), harpa e flauta; [The Mystic Oracle](https://create.roblox.com/store/asset/1837133051); [pássaros](https://create.roblox.com/store/asset/9112749254)
+- Castelo dos Ocos: [Monuments From Another Time](https://create.roblox.com/store/asset/9038326521) e [She Was a Great Leader](https://create.roblox.com/store/asset/9038328601), corais; [ronco de corredor](https://create.roblox.com/store/asset/9112775414)
+- Vila da Nevasca: [Mercury Lake 1](https://create.roblox.com/store/asset/9039650215) e [2](https://create.roblox.com/store/asset/9039650243), sinos e metal; o vento é o do `Clima`
+- Rei Oco: Midnight Escape, [metais e tambores](https://create.roblox.com/store/asset/1841591320) e [coro](https://create.roblox.com/store/asset/1841594630), duas gravações da mesma música tocando juntas
+- Skarn: Hell's Canyon, [só os tambores](https://create.roblox.com/store/asset/1837850904) e [inteira](https://create.roblox.com/store/asset/1837842549)
+- Passos: pisadas [1](https://create.roblox.com/store/asset/9114523161), [2](https://create.roblox.com/store/asset/9114523345), [3](https://create.roblox.com/store/asset/9114523358), [4](https://create.roblox.com/store/asset/9114523629); neve [1](https://create.roblox.com/store/asset/9119316620), [2](https://create.roblox.com/store/asset/9119316609); [pedrinhas](https://create.roblox.com/store/asset/9118685591); [entulho](https://create.roblox.com/store/asset/9118586419); [armadura](https://create.roblox.com/store/asset/9113154271)
+- Ao longe: gotas [1](https://create.roblox.com/store/asset/9126179289), [2](https://create.roblox.com/store/asset/9126178620), [3](https://create.roblox.com/store/asset/9126179016); [porta](https://create.roblox.com/store/asset/9120839599); [metal rangendo](https://create.roblox.com/store/asset/9116553316); [gelo estalando](https://create.roblox.com/store/asset/9120826020), que é madeira tocada devagar; lobos [1](https://create.roblox.com/store/asset/9120052385), [2](https://create.roblox.com/store/asset/9120052193)
+
 ## Armas
 
 ### Tridente Maré Alta
