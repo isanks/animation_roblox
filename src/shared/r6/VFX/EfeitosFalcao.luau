@@ -272,13 +272,7 @@ function Falcao.sombra(model: Model)
 	local at = Vector3.new(body.Position.X, floor, body.Position.Z)
 	local nail = at + Vector3.new(1.7, 0.1, 2.6)
 	local anchor = newAnchor(CFrame.new(nail))
-	local shades = {}
-	for i, size in { Vector3.new(0.06, 3.4, 3), Vector3.new(0.05, 2.2, 5.4), Vector3.new(0.05, 4.6, 1.4) } do -- corpo, comprimento e bracos da sombra
-		local p = solid(anchor, size, Color3.new(), Enum.Material.SmoothPlastic)
-		p.Shape = Enum.PartType.Cylinder
-		p.Shape = Enum.PartType.Block
-		shades[i] = { part = p, size = size }
-	end
+	local shade, stain = Energia.peca(anchor, "plano", "silhueta"), Energia.peca(anchor, "plano", "brilho_sombra") -- a sombra do corpo e a mancha em volta
 	local flow = CFrame.lookAt(at, nail * FLAT + UP * floor)
 	local owner = model:GetAttribute("TravadoPor") -- a arma de quem prendeu
 	local spear = newWindSpear(anchor, owner)
@@ -304,12 +298,10 @@ function Falcao.sombra(model: Model)
 			return
 		end
 		local live = smooth(t / 0.12) * (1 - smooth(since / 0.3))
-		for i, s in shades do
-			local stretch = 1 + 0.05 * math.sin(t * 9 + i)
-			s.part.Size = Vector3.new(s.size.Y * stretch, 0.04, s.size.Z)
-			s.part.CFrame = flow * CFrame.new(0, 0.03 + 0.01 * i, ({ -0.6, -2.4, -1.8 })[i])
-			s.part.Transparency = 1 - 0.75 * live
-		end
+		-- pes no alvo e cabeca na lanca; ela se debate
+		local long = 7.4 * easeOut(t / 0.18)
+		show(stain, flow * CFrame.new(0, 0.05, -long * 0.42) * CFrame.Angles(-math.pi / 2, 0, 0), Vector3.new(6.5, long * 1.35, 0.05), 0.55 * live)
+		show(shade, flow * CFrame.new(0, 0.08, -long * 0.42) * CFrame.Angles(-math.pi / 2, 0, 0.05 * math.sin(t * 11)), Vector3.new(4.9 * (1 + 0.05 * math.sin(t * 9)), long * (1 + 0.03 * math.sin(t * 13)), 0.05), 0.95 * live)
 		local shake = math.sin(t * 60) * 0.05 * math.exp(-6 * t)
 		spear(CFrame.lookAt(nail + Vector3.new(0.9, 2.8, 1.2) + UP * 5 * easeOut(since / 0.3), nail - UP * 0.5) * CFrame.Angles(shake, 0, 0), live)
 		for i, name in LIMBS do

@@ -28,6 +28,7 @@ local PALETAS: { [string]: { Color3 } } = {
 	trovao = { Color3.fromRGB(182, 94, 0), Color3.fromRGB(255, 220, 34), Color3.fromRGB(255, 255, 230) },
 	astral = { Color3.fromRGB(30, 40, 150), Color3.fromRGB(255, 196, 84), Color3.fromRGB(255, 250, 232) },
 	alma = { Color3.fromRGB(0, 84, 50), Color3.fromRGB(60, 240, 140), Color3.fromRGB(240, 255, 246) },
+	fantasma = { Color3.fromRGB(2, 16, 14), Color3.fromRGB(8, 104, 70), Color3.fromRGB(70, 238, 150), Color3.fromRGB(232, 255, 244) },
 	seiva = { Color3.fromRGB(38, 78, 6), Color3.fromRGB(150, 226, 40), Color3.fromRGB(250, 255, 206) }, -- o verde-folha da armadura Espinheiro
 	sombra = { Color3.fromRGB(6, 0, 14), Color3.fromRGB(26, 4, 44), Color3.fromRGB(150, 40, 200) },
 	breu = { Color3.fromRGB(6, 5, 12), Color3.fromRGB(26, 20, 38), Color3.fromRGB(78, 66, 104) }, -- a borda escura dos cortes, que serve a qualquer cor
@@ -461,6 +462,82 @@ local function coroa(u: number, v: number): (number, number)
 	local torn = smooth((noise(c * 8, s * 8, v * 7) + 0.55 - 0.5 * v) / 0.3)
 	return 0.3 + 0.22 * v + 0.26 * streak + 0.5 * rim, smooth((top - v) / 0.03) * (0.6 + 0.4 * math.max(rim, streak * 0.7)) * (0.4 + 0.6 * torn) * smooth(v / 0.06)
 end
+-- fantasma: pano de luz com dobras que descem, dois olhos tortos e a boca aberta (o rosto fica em u = 0.5); a barra se desfaz em fiapos
+local function fantasma(u: number, v: number): (number, number)
+	local c, s = math.cos(u * TAU), math.sin(u * TAU)
+	local fold = noise(c * 2.6, s * 2.6, v * 1.3) + 0.5 * noise(c * 6, s * 6, v * 2.2 + 4)
+	local side = math.abs(u - 0.5)
+	local eye = ((side - 0.082) / 0.048) ^ 2 + ((v - 0.15 + (side - 0.082) * 0.45) / 0.034) ^ 2
+	local mouth = (side / (0.036 + 0.012 * noise(v * 40, 2))) ^ 2 + ((v - 0.245) / 0.05) ^ 2
+	local hole = math.max(1 - smooth((eye - 0.7) / 0.5), 1 - smooth((mouth - 0.7) / 0.5))
+	local glow = math.exp(-math.min(eye, mouth) * 0.35) * 0.35 -- a luz em volta dos buracos
+	local value = clamp(0.62 + 0.7 * fold - 0.3 * v + glow, 0.12, 1) * (1 - hole)
+	local hem = 1 - smooth((v - 0.5 - 0.42 * (fold + 0.35)) / 0.34)
+	return value, math.max(hole * 0.96, clamp(0.86 + 0.3 * fold - 0.25 * v, 0.2, 0.96)) * hem * smooth((1 - v) / 0.08)
+end
+
+-- a sombra de uma pessoa deitada no chao: cabeca em cima (v = 0), pes embaixo. A borda treme e se desfaz
+local BONES = { { 0.5, 0.21, 0.5, 0.23, 0.095 }, { 0.5, 0.42, 0.5, 0.76, 0.115 }, { 0.41, 0.42, 0.2, 0.78, 0.05 }, { 0.59, 0.42, 0.8, 0.78, 0.05 }, { 0.44, 0.78, 0.36, 1.36, 0.06 }, { 0.56, 0.78, 0.64, 1.36, 0.06 } } -- x, y, x, y, grossura
+local function silhueta(u: number, v: number): (number, number)
+	local x, y = u + 0.02 * noise(u * 9, v * 12, 2), v * 1.5 + 0.02 * noise(u * 9, v * 12, 7)
+	local near = math.huge
+	for _, b in BONES do
+		local dx, dy = b[3] - b[1], b[4] - b[2]
+		local k = clamp(((x - b[1]) * dx + (y - b[2]) * dy) / (dx * dx + dy * dy), 0, 1)
+		near = math.min(near, math.sqrt((x - b[1] - dx * k) ^ 2 + (y - b[2] - dy * k) ^ 2) - b[5])
+	end
+	local wisp = 0.035 + 0.03 * noise(u * 16, v * 24, 4)
+	return 0.75 * math.exp(-(near / 0.02) ^ 2), 1 - smooth(near / math.max(0.012, wisp))
+end
+
+-- tubarao de agua. u da a volta (0.25 = lombo, 0.75 = barriga), v vai da cauda ao focinho: lombo fundo com fios de corrente, barriga de
+-- espuma, guelras, olho aceso e o ceu da boca escuro
+local function couroMar(u: number, v: number): (number, number)
+	local c, s = math.cos(u * TAU), math.sin(u * TAU)
+	local broad = noise(c * 1.3 + 4, s * 1.3, v * 5)
+	local line = clamp(1 - math.abs(broad + 0.4 * noise(c * 3, s * 3, v * 11)) * 5, 0, 1) ^ 1.7
+	local border = -0.12 + 0.3 * noise(v * 9, 2.4) + 0.14 * noise(v * 26, 7.7)
+	local back = smooth((s - border + 0.07) / 0.14)
+	local heat = (0.84 + 0.2 * broad) * (1 - back) + (0.1 + 0.1 * noise(c * 2, s * 2, v * 14) + 0.5 * line) * back
+	heat += 0.5 * math.exp(-((s - border) / 0.07) ^ 2)
+	if s > -0.35 and s < 0.5 then
+		for i = 0, 4 do -- guelras
+			heat -= 0.9 * math.exp(-((v - 0.64 - 0.019 * i - 0.02 * s) / 0.0038) ^ 2) * smooth((s + 0.35) / 0.15) * smooth((0.5 - s) / 0.2)
+		end
+	end
+	local eye = math.sqrt((v - 0.862) ^ 2 + ((math.asin(s) - 0.42) * 0.085) ^ 2)
+	if s > 0 and eye < 0.026 then
+		heat = if eye < 0.013 then (if math.abs(v - 0.862) < 0.0032 then 0 else 1) else 0.02
+	end
+	if s < -0.02 and v > 0.725 and v < 0.925 then
+		heat = 0.05 + 0.05 * math.sin(v * 190)
+	end
+	return heat, 1
+end
+-- barbatana: u da frente para tras, v da raiz a ponta; a beira de tras se desfaz em agua
+local function nadadeira(u: number, v: number): (number, number)
+	local line = clamp(1 - math.abs(noise(u * 2.4 + v * 1.6, v * 3, 3)) * 5, 0, 1) ^ 1.6
+	local torn = u + 0.16 * noise(v * 11, 3.3) + 0.08 * noise(v * 27, 9.1)
+	return 0.1 + 0.16 * v + 0.42 * line + 0.75 * smooth((torn - 0.7) / 0.2), smooth((1.0 - torn) / 0.07)
+end
+local function dentes(u: number, v: number): (number, number)
+	local row = u * 15
+	local x = math.abs(row % 1 - 0.5)
+	local long = 0.82 + 0.3 * noise(math.floor(row) * 1.7, 5.5)
+	return 0.55 + 0.45 * smooth(v / 0.3), smooth((0.5 * clamp(1 - v / long, 0, 1) ^ 0.8 - x) / 0.06)
+end
+-- esfera de agua vista de frente: o meio deixa ver, a beirada e clara e a luz faz uma mancha no alto
+local function bolha(u: number, v: number): (number, number)
+	local x, y = u * 2 - 1, v * 2 - 1
+	local r, a = math.sqrt(x * x + y * y), math.atan2(y, x)
+	local c, s = math.cos(a), math.sin(a)
+	local edge = 0.93 + 0.025 * noise(c * 2, s * 2, 4)
+	local rim = math.exp(-((r - edge + 0.05) / 0.035) ^ 2) * clamp(0.75 + noise(c * 3, s * 3, 8), 0.3, 1)
+	local depth = smooth((r - 0.35) / 0.6) ^ 2 * 0.62
+	local shine = math.exp(-(((x + 0.42) * 0.8 + (y + 0.5) * 0.6) / 0.1) ^ 2 - (((x + 0.42) * 0.6 - (y + 0.5) * 0.8) / 0.22) ^ 2)
+	local low = math.exp(-((r - 0.78) / 0.035) ^ 2) * smooth((math.cos(a - 0.8) - 0.75) / 0.2) * 0.8
+	return 0.34 + 0.2 * depth + 0.66 * math.max(rim, shine, low), clamp(math.max(depth, rim, shine * 0.95, low), 0, 1) * smooth((edge - r) / 0.03)
+end
 -- jato de agua: uma lamina branca que sobe, se rasga em dedos abertos em leque e solta gotas pelas pontas
 local function respingo(): Pintura
 	local random, blobs = Random.new(12), {}
@@ -516,6 +593,25 @@ local function aneis(u: number, v: number): (number, number)
 	local grain = noise(u * 46, 3.3) + 0.6 * noise(u * 15, 8.1)
 	local gap = 1 - smooth(1 - math.abs(u - 0.62) / 0.05)
 	return 0.55 + 0.7 * grain, clamp(0.62 + grain * 0.9 + 0.1 * noise(u * 20, math.cos(v * TAU) * 3, math.sin(v * TAU) * 3), 0.05, 1) * gap * smooth(u / 0.06) * smooth((1 - u) / 0.1)
+end
+
+-- buraco negro. O disco de materia: aneis finos, mais quentes perto do centro (u = de dentro para fora, v = a volta)
+local function acrecao(u: number, v: number): (number, number)
+	local c, s = math.cos(v * TAU), math.sin(v * TAU)
+	local thread = noise(u * 24, c * 1.1, s * 1.1) + 0.5 * noise(u * 60, c * 2 + 4, s * 2)
+	local arms = noise(c * 2.2 + u * 2, s * 2.2, u * 3 + 6)
+	return 1 - 0.62 * u + 0.42 * thread, smooth(u / 0.05) * smooth((1 - u) / 0.55) * clamp(0.62 + 0.95 * thread + 0.7 * arms, 0, 1)
+end
+-- e a luz que se dobra em volta da sombra, vista de frente: um fio branco e o clarao por fora, mais forte de um lado
+local function horizonte(u: number, v: number): (number, number)
+	local x, y = u * 2 - 1, v * 2 - 1
+	local r, a = math.sqrt(x * x + y * y), math.atan2(y, x)
+	local c, s = math.cos(a), math.sin(a)
+	local side = 0.72 + 0.28 * math.cos(a - 2.6)
+	local wire = math.exp(-((r - 0.56) / 0.016) ^ 2)
+	local second = math.exp(-((r - 0.64 - 0.012 * noise(c * 3, s * 3, 2)) / 0.03) ^ 2) * 0.75
+	local glow = if r > 0.55 then math.exp(-(r - 0.55) / 0.11) * (0.75 + 0.5 * noise(c * 5, s * 5, r * 6)) else 0
+	return 0.25 + 0.75 * math.max(wire, second * side) + 0.3 * glow, clamp(math.max(wire, second * side, glow * 0.8 * side), 0, 1) * smooth((1 - r) / 0.12)
 end
 
 -- Atlas de 8 raios: tronco tremido, com halo e galhos que se abrem dele
@@ -784,6 +880,66 @@ local function buildAll()
 		local c, s = math.cos(f * TAU), math.sin(f * TAU)
 		return { at = Vector3.new(c * (a[3] + (b[3] - a[3]) * t), a[2] + (b[2] - a[2]) * t + s * (a[4] + (b[4] - a[4]) * t), a[1] + (b[1] - a[1]) * t), uv = Vector2.new(f, g), alpha = 1 }
 	end)
+	-- o tubarao do tridente, da cauda ao focinho: { z, meia largura, altura acima e abaixo do eixo }. Todas as partes dele usam os mesmos eixos
+	local SHARK = { { 0.5, 0.006, 0.012, 0.012 }, { 0.43, 0.02, 0.028, 0.024 }, { 0.32, 0.045, 0.054, 0.05 }, { 0.2, 0.078, 0.088, 0.08 }, { 0.08, 0.104, 0.118, 0.108 }, { -0.04, 0.118, 0.128, 0.118 }, { -0.14, 0.117, 0.12, 0.11 }, { -0.24, 0.106, 0.104, 0.092 }, { -0.32, 0.092, 0.086, 0.07 }, { -0.4, 0.072, 0.064, 0.05 }, { -0.45, 0.052, 0.046, 0.036 }, { -0.485, 0.028, 0.025, 0.02 }, { -0.5, 0.002, 0.002, 0.002 } }
+	local function girth(z: number): (number, number, number)
+		local i = 1
+		while i < #SHARK - 1 and z < SHARK[i + 1][1] do
+			i += 1
+		end
+		local a, b = SHARK[i], SHARK[i + 1]
+		local t = clamp((a[1] - z) / (a[1] - b[1]), 0, 1)
+		return a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t, a[4] + (b[4] - a[4]) * t
+	end
+	local function hide(z: number, f: number, slim: number): Ponto
+		local w, high, low = girth(z)
+		local c, s = math.cos(f * TAU), math.sin(f * TAU)
+		local y = s * (if s > 0 then high else low)
+		if s < 0 then -- debaixo da cabeca, o ceu da boca
+			local open = smooth((-z - 0.215) / 0.03) * (1 - smooth((-z - 0.425) / 0.02))
+			y += (-0.016 + 0.034 * (1 - c * c) - y) * open
+		end
+		return { at = Vector3.new(c * w, y, z) * Vector3.new(slim, slim, 1), uv = Vector2.new(f, 0.5 - z), alpha = 1 }
+	end
+	build("tubarao", 24, 34, Vector2.zero, function(f, g)
+		return hide(0.1 - 0.6 * g, f, 1)
+	end)
+	build("rabo", 18, 12, Vector2.zero, function(f, g)
+		return hide(0.5 - 0.46 * g, f, 0.985)
+	end)
+	build("mandibula", 20, 10, Vector2.zero, function(f, g)
+		local z = -0.19 - 0.24 * g
+		local c, s = math.cos(f * TAU), math.sin(f * TAU)
+		local round = math.sqrt(math.max(0, 1 - g ^ 5))
+		local w = girth(z) * 0.95 * round
+		local y = -0.03 + (if s > 0 then -0.016 * s else s * (0.075 - 0.04 * g) * round)
+		return { at = Vector3.new(c * w, y, z), uv = if s > 0 then Vector2.new(0.52 + f * 0.9, 0.76 + 0.13 * g) else Vector2.new(0.65 + 0.2 * (f - 0.5), 0.3 + 0.16 * g), alpha = 1 }
+	end)
+	build("dentes", 26, 1, Vector2.zero, function(f, g) -- a fileira de cima; a de baixo e a mesma, virada
+		local a = f * math.pi
+		return { at = Vector3.new(math.cos(a) * (0.088 - 0.006 * g), -0.012 - 0.042 * g, -0.225 - math.sin(a) * (0.196 - 0.008 * g)), uv = Vector2.new(f, g), alpha = 1 }
+	end)
+	-- barbatana: raiz em baixo, frente para -Z, inclinada para tras
+	build("barbatana", 14, 8, Vector2.zero, function(f, g)
+		local along = 0.5 - 0.5 * math.cos(f * TAU)
+		local front, rear = -0.5 + 0.94 * g ^ 1.35, 0.3 + 0.2 * g ^ 2.2 - 0.12 * math.sin(g * math.pi)
+		return { at = Vector3.new(0.5 * math.sin(f * TAU) * (1 - 0.85 * g), g - 0.5, front + (math.max(rear, front + 0.03) - front) * along), uv = Vector2.new(along, g), alpha = 1 }
+	end)
+	-- fantasma: capuz, ombros e a barra que fica para tras; o rosto olha para -Z
+	local SHROUD = { { 0, 0.004 }, { 0.03, 0.07 }, { 0.09, 0.125 }, { 0.17, 0.152 }, { 0.25, 0.142 }, { 0.32, 0.128 }, { 0.4, 0.168 }, { 0.48, 0.18 }, { 0.62, 0.16 }, { 0.8, 0.145 }, { 1, 0.19 } }
+	build("fantasma", 30, 26, Vector2.zero, function(f, g)
+		local i = 1
+		while i < #SHROUD - 1 and g > SHROUD[i + 1][1] do
+			i += 1
+		end
+		local a, b = SHROUD[i], SHROUD[i + 1]
+		local wide = a[2] + (b[2] - a[2]) * smooth((g - a[1]) / (b[1] - a[1]))
+		local turn = f * TAU
+		local c, s = math.cos(turn), math.sin(turn)
+		local wave = 1 + 0.5 * noise(c * 2.4, s * 2.4, g * 2) * smooth((g - 0.35) / 0.5)
+		local back = 0.42 * math.max(0, g - 0.34) ^ 1.5
+		return { at = Vector3.new(s * wide * wave, 0.5 - g + 0.07 * noise(c * 3 + 7, s * 3, 1) * g ^ 4, c * wide * 0.86 * wave - 0.1 + back), uv = Vector2.new(f, g), alpha = 1 }
+	end)
 	-- floco de nuvem: uma bola coberta de gomos
 	build("nuvem", 34, 20, Vector2.zero, function(f, g)
 		local x, y, z = esfera(f, g)
@@ -849,6 +1005,7 @@ function Energia.preparar()
 		for k = 0, 4 do
 			texturas["fase_" .. k] = paint(128, 128, PALETAS.luar, fase(k))
 		end
+		texturas.silhueta = paint(128, 192, PALETAS.sombra, silhueta)
 		texturas.corte_lua = paint(256, 256, PALETAS.luar, minguante)
 		texturas.brilho_lua, texturas.brilho_sombra = paint(128, 128, PALETAS.luar, brilho), paint(128, 128, PALETAS.sombra, brilho)
 		texturas.brilho_brasa, texturas.labareda = paint(128, 128, PALETAS.brasa, brilho), paint(192, 256, PALETAS.brasa, labareda)
@@ -877,6 +1034,10 @@ function Energia.preparar()
 	end
 	texturas.risco_mare, texturas.correnteza = paint(256, 64, PALETAS.mare, risco), paint(256, 256, PALETAS.mare, correnteza)
 	texturas.coroa, texturas.redemoinho = paint(512, 192, PALETAS.mare, coroa), paint(384, 384, PALETAS.mare, redemoinho)
+	texturas.tubarao, texturas.nadadeira = paint(256, 384, PALETAS.mare, couroMar), paint(96, 128, PALETAS.mare, nadadeira)
+	texturas.fantasma = paint(256, 192, PALETAS.fantasma, fantasma)
+	texturas.labareda_alma, texturas.brilho_alma, texturas.risco_alma = paint(192, 256, PALETAS.alma, labareda), paint(128, 128, PALETAS.alma, brilho), paint(256, 64, PALETAS.alma, risco)
+	texturas.dentes, texturas.bolha = paint(384, 32, PALETAS.mare, dentes), paint(256, 256, PALETAS.mare, bolha)
 	manter()
 	-- os planetas so aparecem em habilidades finais: ficam por ultimo
 	for name, fn in { planeta_mar = mar, planeta_gas = gas, planeta_lua = lua(), planeta_lunar = lua(), planeta_lava = lava } do
@@ -884,6 +1045,7 @@ function Energia.preparar()
 	end
 	texturas.aneis = paint(256, 32, PALETAS.aneis, aneis)
 	texturas.ferro = paint(256, 128, PALETAS.ferro, ferro)
+	texturas.acrecao, texturas.horizonte = paint(128, 256, PALETAS.astral, acrecao), paint(256, 256, PALETAS.astral, horizonte)
 	texturas.nuvem, texturas.nuvem_acesa = paint(256, 128, PALETAS.tormenta, tormenta(false)), paint(256, 128, PALETAS.tormenta_acesa, tormenta(true))
 	texturas.asa_fenix, texturas.peito_fenix = paint(512, 320, PALETAS.fenix, asaFenix), paint(192, 256, PALETAS.fenix, peitoFenix)
 	texturas.sol, texturas.corona_1, texturas.corona_2 = paint(512, 256, PALETAS.sol, sol), paint(320, 320, PALETAS.sol, corona(2)), paint(320, 320, PALETAS.sol, corona(9))

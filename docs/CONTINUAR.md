@@ -34,7 +34,7 @@ Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash,
 | Necromante | Invocar | Colosso | Mãos da Cova | Almas | Cortejo | pronta |
 | Minguante (estilo do machado) | Crescente | Lua Nova | Luar | Quatro Fases | Noite Cheia | pronta |
 | Trovoada (estilo do machado) | Ribombo | Para-raios | Gaiola | Rufar | Bigorna do Céu | pronta |
-| Maré Alta (estilo da lança) | Perfurar | Hélice | Cravar | Mil Agulhas | Redemoinho | pronta |
+| Maré Alta (estilo da lança) | Perfurar | Hélice | Fundo do Mar | Tubarão | Redemoinho | pronta |
 | Sentença (estilo da espada) | Veredito | Tribunal | Cárcere | Pena Tripla | Voo da Fênix | pronta |
 | Átropos (estilo da espada) | Linha de Corte | Ponto Cruz | Casulo | Retalhos | Último Fio | pronta |
 
@@ -42,7 +42,7 @@ Estilos prontos: cajado Astral e Necromante Lanterna (apertar 4 ou 5 de novo). E
 
 ## Em aberto
 
-**Foco pedido em 02/01/2027:** melhorar o que já existe antes de criar peças novas. Feito: pedras e lajes de malha no lugar dos blocos (`Pedras`, `ModelosPedras`) e a final do cajado, com os planetas indo um a um até o alvo (`EfeitosPlanetas`); final própria da Sentença, o Voo da Fênix (`EfeitosFenix`); o sol na final do machado (`EfeitosSol`); música de fundo em cada lugar e em cada chefe, eco, passos por tipo de chão e sons ao longe (`Trilhas`, `Musica`, `Passos`). Habilidades próprias das lendárias, uma por vez: prontas Sentença (`EfeitosSentenca`), Átropos (`EfeitosCostura`), Minguante (`EfeitosLua`) e Trovoada (`EfeitosTambor`). A seguir: Maré Alta (Cravar e Mil Agulhas), Astral e Lanterna, que ainda usam as da família.
+**Foco pedido em 02/01/2027:** melhorar o que já existe antes de criar peças novas. Feito: pedras e lajes de malha no lugar dos blocos (`Pedras`, `ModelosPedras`) e a final do cajado, com os planetas indo um a um até o alvo (`EfeitosPlanetas`); final própria da Sentença, o Voo da Fênix (`EfeitosFenix`); o sol na final do machado (`EfeitosSol`); música de fundo em cada lugar e em cada chefe, eco, passos por tipo de chão e sons ao longe (`Trilhas`, `Musica`, `Passos`). Habilidades próprias das lendárias, uma por vez: prontas Sentença (`EfeitosSentenca`), Átropos (`EfeitosCostura`), Minguante (`EfeitosLua`), Trovoada (`EfeitosTambor`), Maré Alta (`EfeitosTubarao`), Astral (`EfeitosAstral`) e Lanterna (`EfeitosLanterna`). Um estilo que todos têm desde o começo ganha habilidades próprias em `Armas.PROPRIAS`; uma arma escondida, no campo `skills` dela em `Armas.ESCONDIDAS`.
 
 **Agora:** a coleção de 10 armaduras e 10 armas originais, cada uma com seu poder. Lista e situação em [colecao.md](colecao.md). Prontas as armaduras Véspera, Forja Viva, Maré Funda e Espinheiro, a foice Minguante, o martelo Trovoada, o tridente Maré Alta e a tesoura Átropos (extra). Faltam seis armaduras e sete armas. Antes de cada arma, procurar modelos e ataques daquela mesma arma.
 

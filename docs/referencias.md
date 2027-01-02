@@ -148,6 +148,28 @@ Tudo gratuito da loja do Roblox, de duas contas oficiais: APM Music (músicas) e
 - Espada que cai do céu e camadas de fogo: [efeito sagrado, 80.lv](https://80.lv/articles/a-detailed-tutorial-on-how-to-create-enhanced-holy-vfx-effect-in-ue5), [CrocoWarrior, 80.lv](https://80.lv/articles/004adk-crocowarrior-vfx-breakdown), [combo inspirado em Elden Ring, 80.lv](https://80.lv/articles/vfx-artist-reveals-an-elden-ring-inspired-combo-attack-created-in-ue5/)
 - A fenda em linha, a estrela de sete pontas no chão, a grade de lâminas cruzadas e as poses são nossas (`EfeitosSentenca`); os espadões que caem são o nosso próprio modelo, maior.
 
+### Fundo do Mar e Tubarão (tridente Maré Alta)
+
+- Bolha de água que ergue e prende o alvo: Nami, [Aqua Prison](https://wiki.leagueoflegends.com/en-us/Template:Data_Nami/Aqua_Prison) ([descrição](https://www.mobafire.com/league-of-legends/ability/aqua-prison-551))
+- Tridente que chama um tubarão: [Fizz](https://wiki.leagueoflegends.com/en-us/Fizz/LoL) ([guia da Red Bull](https://www.redbull.com/us-en/how-to-play-fizz))
+- O bote do tubarão-branco, que vem de baixo e sai inteiro da água: [Smithsonian Ocean](https://ocean.si.edu/ocean-life/sharks-rays/breaching-great-white-shark-hunt) e [Reed College](https://www.reed.edu/biology/professors/srenn/pages/teaching/web_2006/Great_White_Sharks_PG_RB/mechanism.html)
+- Água em esfera e em fita: [escudo de água](https://80.lv/articles/cool-water-shield-vfx-made-with-godot-engine), [dobra de água](https://80.lv/articles/tutorial-avatar-style-water-bending-effect-in-unity) e [orbe que pinga](https://80.lv/articles/realistic-dripping-water-orb-in-unreal-engine-5), 80 Level
+- O tubarão (corpo, mandíbula que abre, dentes e barbatanas), as três barbatanas que cortam e a esfera são nossos (`EfeitosTubarao`).
+
+### Saturno, Supernova, Buraco Negro e Sagitário (cajado Astral)
+
+- Mago que atira corpos celestes e puxa tudo para um ponto: [Aurelion Sol](https://wiki.leagueoflegends.com/en-us/Aurelion_Sol) ([as habilidades](https://www.leagueoflegends.com/en-pl/event/aurelion-sol-abilities-rundown/))
+- A forma do buraco negro (a sombra, o disco fino e quente, a luz que se dobra em volta): [NASA SVS 14619](https://svs.gsfc.nasa.gov/14619) e [NASA SVS 13326](https://svs.gsfc.nasa.gov/cgi-bin/details.cgi?aid=13326)
+- O mesmo em jogo: [simulação em Niagara, 80 Level](https://80.lv/articles/a-stunning-black-hole-simulation-made-in-unreal-engine-niagara)
+- O planeta que rola como serra, a estrela que desaba e explode, o arco feito de constelação e o signo aceso no alvo são nossos (`EfeitosAstral`).
+
+### Ciranda, Lampião e Mangual (Necromante Lanterna)
+
+- Lanterna que guarda almas, e a alma que atravessa a linha para agarrar: [Thresh](https://wiki.leagueoflegends.com/Thresh)
+- Lanterna na mão de quem chama os mortos: [Soulbound lantern, RuneScape](https://runescape.wiki/w/Soulbound_lantern_(Soul))
+- Fogo-fátuo e caveira acesa em verde: [pacote de magia da morte da Mythforge](https://forums.unrealengine.com/t/mythforge-games-death-unholy-black-magic-vfx/2855807.md)
+- Os fantasmas em roda, a lanterna gigante que tranca o alvo e a lanterna girada na corrente são nossos (`EfeitosLanterna`); a lanterna grande é a do próprio modelo da arma.
+
 ### Ribombo, Para-raios, Gaiola e Rufar (martelo Trovoada)
 
 - Área de raios em volta de quem ergue o martelo, e o salto que termina esmagando o chão: Thor em [Marvel Rivals, Liquipedia](https://liquipedia.net/marvelrivals/Thor) e [Dexerto](https://dexerto.com/gaming/marvel-rivals-thor-guide-2841715)

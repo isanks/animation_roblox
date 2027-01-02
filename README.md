@@ -109,6 +109,13 @@ Skills da Minguante (efeitos em `EfeitosLua`; sem mira automática):
 - Quatro Fases (V): três ceifas que crescem e a lâmina enorme que cai, 3 × 8 + 22. Não solta quem está preso.
 - Noite Cheia (G): a final.
 
+Skills da Maré Alta (efeitos em `EfeitosTridente` e `EfeitosTubarao`; sem mira automática):
+
+- Perfurar (Z) e Hélice (X): as da lança, feitas de água.
+- Fundo do Mar (C): uma bola de água voa 34 studs e prende o alvo por 3 s numa esfera, boiando.
+- Tubarão (V): três barbatanas cortam e o tubarão salta de baixo e morde, 3 × 8 + 22. Não solta quem está preso.
+- Redemoinho (G): a final.
+
 Skills da Trovoada (efeitos em `EfeitosTambor`; sem mira automática):
 
 - Ribombo (Z): bate num tambor gigante e a onda de som corre 34 studs, 42.
@@ -164,6 +171,22 @@ Skills do cajado (efeitos em `EfeitosCeu`):
 - Sem Peso (C): uma estrela (36 studs) prende o alvo numa bolha por 3 s, boiando.
 - Constelação (V): seis estrelas cercam o alvo e seis linhas o cortam, 42 no total, sem soltar quem está preso.
 - Fim do Céu (G): a final. Se a estrela da abertura acertar, o alvo cai para cima, os planetas se alinham e tudo é engolido num ponto (80). Se errar, a recarga é de 5 s.
+
+Skills do Cajado Astral (efeitos em `EfeitosAstral`):
+
+- Saturno (Z): o planeta rola 44 studs com os anéis em pé, como uma serra, e se parte no primeiro que encontra, 42.
+- Supernova (X): a estrela puxa tudo, desaba e explode em volta do mago, 14 studs, 30, e joga para o alto.
+- Buraco Negro (C): corre 36 studs e prende o alvo por 3 s, puxado pelas costas.
+- Sagitário (V): um arco de estrelas solta três flechas e uma grande, 3 × 8 + 22. Não solta quem está preso.
+- Fim do Céu (G): a mesma final do cajado.
+
+Skills do Necromante Lanterna (efeitos em `EfeitosLanterna`):
+
+- Invocar (Z): a tropa da Lanterna, descrita abaixo.
+- Ciranda (X): seis fantasmas dançam em roda, cada vez mais rápido, e mergulham; o fogo sobe do chão, 14 studs, 3 × 6 + 12, e joga para o alto.
+- Lampião (C): um fantasma corre 34 studs e uma lanterna gigante cai e tranca o alvo por 3 s.
+- Mangual (V): a lanterna cresce na corrente, bate de um lado, do outro, de novo, e cai do alto, 3 × 8 + 22. Não solta quem está preso.
+- Cortejo (G): a mesma final do necromante.
 
 Skills do necromante:
 

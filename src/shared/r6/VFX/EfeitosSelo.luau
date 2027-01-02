@@ -65,6 +65,8 @@ local function newChain(parent: Instance, count: number, tint: string): { MeshPa
 	return links
 end
 
+Selo.util = { newChain = newChain, layChain = layChain } -- usadas tambem por EfeitosLanterna
+
 -- Estouro curto de faiscas em todas as direcoes.
 local function newBurst(anchor: Part, count: number, reach: number, vivid: Color3, dark: Color3)
 	local list = {}

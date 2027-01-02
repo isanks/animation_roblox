@@ -263,6 +263,6 @@ function Ceu.constelacao(root: BasePart)
 end
 
 -- a final, Fim do Ceu, fica em EfeitosPlanetas
-Ceu.util = { newPlanet = newPlanet, PLANETS = PLANETS, solid = solid }
+Ceu.util = { newPlanet = newPlanet, PLANETS = PLANETS, solid = solid, toward = toward }
 
 return Ceu

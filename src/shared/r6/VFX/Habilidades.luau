@@ -20,7 +20,9 @@ local Eclipse, Vortice, Ruina = load("EfeitosEclipse"), load("EfeitosVortice"), 
 local Selo, Laminas = load("EfeitosSelo"), load("EfeitosLaminas")
 local Ataques, Cova, Ceu, Planetas = load("EfeitosArmas"), load("EfeitosCova"), load("EfeitosCeu"), load("EfeitosPlanetas")
 local Falcao, Montanha, Adagas, Fenix = load("EfeitosFalcao"), load("EfeitosMontanha"), load("EfeitosAdagas"), load("EfeitosFenix")
-local Sentenca, Costura, Lua, Tambor = load("EfeitosSentenca"), load("EfeitosCostura"), load("EfeitosLua"), load("EfeitosTambor")
+local Sentenca, Costura, Lua, Tambor, Tubarao = load("EfeitosSentenca"), load("EfeitosCostura"), load("EfeitosLua"), load("EfeitosTambor"), load("EfeitosTubarao")
+local Astral = load("EfeitosAstral")
+local Lanterna = load("EfeitosLanterna")
 local Geada, Foice, Tesoura, Trovao, Tridente = load("EfeitosGeada"), load("EfeitosFoice"), load("EfeitosTesoura"), load("EfeitosTrovao"), load("EfeitosTridente")
 -- uma habilidade da lanca que o tridente faz com agua
 local function wet(dry: (BasePart) -> (), own: (BasePart) -> ()): (BasePart) -> ()
@@ -194,6 +196,22 @@ local Habilidades: { [string]: Skill } = {
 		},
 		carregar = Tesoura.destino,
 		soltar = Tesoura.cortar,
+	},
+	-- Mare Alta, o tridente: a agua que se fecha em volta do alvo e o deixa boiando 3 s; tres barbatanas que cortam e o tubarao que salta de baixo
+	FundoDoMar = {
+		carga = 0.35, volta = 0.4, recarga = 12, erro = 5, somCarga = "tridenteCarga", somSolta = "fundoSolta", tremor = 0.6,
+		carregar = Tubarao.junta,
+		soltar = Tubarao.lanca,
+	},
+	Tubarao = {
+		carga = 0.3, volta = 1.6, recarga = 10, somCarga = "tridenteCarga", somSolta = "tridenteVolta", tremor = 0.6,
+		carregar = Tubarao.junta,
+		soltar = Tubarao.tubarao,
+		marcas = {
+			{ em = 0.4, som = "barbatana1", tremor = 0.8 }, { em = 0.66, som = "barbatana2", tremor = 0.9 }, { em = 0.92, som = "barbatana3", tremor = 1 },
+			{ em = 0.98, som = "tubaraoVem" },
+			{ em = 1.44, som = "tubaraoMorde", tremor = 3.4, quadro = true },
+		},
 	},
 	-- Trovoada, o martelo: o tambor gigante cuja onda corre pelo chao; o martelo cravado que chama raios em roda; quatro tambores que prendem
 	-- por 3 s; tres batidas que acendem tambores e a quarta que descarrega todos
@@ -378,6 +396,33 @@ local Habilidades: { [string]: Skill } = {
 		carregar = Ataques.carga("alma", 2.6),
 		soltar = Ataques.almas,
 	},
+	-- Cajado Astral: o planeta que rola e corta; a estrela que desaba e explode; o buraco negro que prende por 3 s; o arco de estrelas
+	Saturno = {
+		carga = 0.6, volta = 0.6, recarga = 8, erro = 8, somCarga = "saturnoCarga", somSolta = "saturnoRola", tremor = 1,
+		carregar = Astral.saturnoCarga,
+		soltar = Astral.saturno,
+	},
+	Supernova = {
+		carga = 0.7, volta = 0.75, recarga = 12, somCarga = "supernovaCarga", somSolta = "supernovaCala", tremor = 0.6,
+		carregar = Astral.supernovaCarga,
+		soltar = Astral.supernova,
+		marcas = { { em = 0.84, som = "supernova", tremor = 3.6, quadro = true } },
+	},
+	BuracoNegro = {
+		carga = 0.35, volta = 0.4, recarga = 12, erro = 5, somCarga = "cargaMagia", somSolta = "buracoSolta", tremor = 0.5,
+		carregar = Ataques.carga("lamina", 2.6),
+		soltar = Astral.buracoLanca,
+	},
+	Sagitario = {
+		carga = 0.35, volta = 1.5, recarga = 10, somCarga = "arcoForma", somSolta = "arcoPuxa", tremor = 0.3,
+		carregar = Astral.arco,
+		soltar = Astral.sagitario,
+		marcas = {
+			{ em = 0.4, som = "flecha1", tremor = 0.8 }, { em = 0.65, som = "flecha2", tremor = 0.9 }, { em = 0.9, som = "flecha3", tremor = 1 },
+			{ em = 0.96, som = "arcoCarrega" },
+			{ em = 1.4, som = "flechaFim" }, { em = 1.49, som = "signo", tremor = 3.2, quadro = true },
+		},
+	},
 	-- cajado: planetas em volta; bolha que tira o peso do alvo por 3 s; seis linhas que cortam; e a final
 	Orbita = {
 		carga = 0.55, volta = 0.5, recarga = 10, somCarga = "cargaMagia", somSolta = "magia", quadro = true, tremor = 2.4,
@@ -422,6 +467,27 @@ local Habilidades: { [string]: Skill } = {
 		carga = 0.35, volta = 0.35, recarga = 12, erro = 5, somCarga = "cargaAlma", somSolta = "erguer", tremor = 0.5,
 		carregar = Ataques.carga("alma", 2.6),
 		soltar = Cova.rasteiro,
+	},
+	-- Necromante Lanterna: a roda de fantasmas; a lanterna gigante que tranca o alvo por 3 s; a lanterna girada na corrente
+	Ciranda = {
+		carga = 0.6, volta = 1.5, recarga = 12, somCarga = "cirandaChama", somSolta = "ciranda", tremor = 0.5,
+		carregar = Lanterna.cirandaCarga,
+		soltar = Lanterna.ciranda,
+		marcas = { { em = 0.8, som = "cirandaPasso1", tremor = 0.6 }, { em = 1.05, som = "cirandaPasso2", tremor = 0.7 }, { em = 1.3, som = "cirandaPasso3", tremor = 0.8 }, { em = 1.58, som = "cirandaFogo", tremor = 3, quadro = true } },
+	},
+	Lampiao = {
+		carga = 0.35, volta = 0.4, recarga = 12, erro = 5, somCarga = "cargaAlma", somSolta = "lampiaoSolta", tremor = 0.5,
+		carregar = Ataques.carga("alma", 2.6),
+		soltar = Lanterna.lampiaoLanca,
+	},
+	Mangual = {
+		carga = 0.3, volta = 1.6, recarga = 10, somCarga = "mangualGira", somSolta = "mangualVai", tremor = 0.3,
+		carregar = Lanterna.mangualCarga,
+		soltar = Lanterna.mangual,
+		marcas = {
+			{ em = 0.42, som = "mangual1", tremor = 1.2 }, { em = 0.68, som = "mangual2", tremor = 1.3 }, { em = 0.94, som = "mangual3", tremor = 1.5 },
+			{ em = 1.08, som = "mangualErgue" }, { em = 1.44, som = "mangualCai", tremor = 3.6, quadro = true },
+		},
 	},
 	-- a final do necromante: caixao, marcha, Colosso
 	Cortejo = {

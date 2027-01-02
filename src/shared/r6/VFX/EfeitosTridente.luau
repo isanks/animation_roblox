@@ -97,6 +97,9 @@ local function ring(pair: { MeshPart? }, at: Vector3, wide: number, high: number
 	end
 end
 
+-- usadas tambem por EfeitosTubarao
+Tridente.util = { drops = drops, nearer = nearer, flat = flat, crown = crown, jets = jets, newRing = newRing, ring = ring }
+
 ---------------------------------------------------------------- os golpes
 
 -- 1. a estocada: um jato sai de cada dente, os tres se torcem e furam juntos la na frente

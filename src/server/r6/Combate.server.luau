@@ -98,6 +98,30 @@ local SKILLS: { [string]: Skill } = {
 		rajada = { golpes = 6, intervalo = 0.12, tempos = { 0.25, 0.41, 0.57, 0.73, 0.89, 1.05 }, fim = 1.18, corre = 44, blow = { golpe = 23, dano = 5, empurrao = 6, duracao = 0.08, subida = 0, pausa = 0.03, reacao = 1 } },
 	},
 	AsasDoInverno = { golpe = 24, dano = 80, empurrao = 30, duracao = 0.8, subida = 56, pausa = 0.14, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(16, 16, 24), giro = true, caido = 3.9, palco = 12, rota = { { 0.1, 0, 12, 30 }, { 4.15, 2.6, 12, 40 } }, raio = { alcance = 38, velocidade = 80, largura = 6, cena = 5.3, erro = 5 } },
+	-- Cajado Astral: o planeta para no primeiro que encontra
+	Saturno = { golpe = 18, dano = 42, empurrao = 50, duracao = 0.55, subida = 44, pausa = 0.14, reacao = 4, espera = 0.6, recarga = 8, caixa = Vector3.zero, raio = { alcance = 44, velocidade = 52, largura = 9, erro = 8, mira = true } },
+	Supernova = { golpe = 18, dano = 30, empurrao = 30, duracao = 0.6, subida = 64, pausa = 0.14, reacao = 4, espera = 0.7, recarga = 12, caixa = Vector3.new(28, 14, 28), emVolta = true, redondo = 14.5, atraso = 0.14 },
+	BuracoNegro = { golpe = 17, dano = 8, empurrao = 0, duracao = 0.1, subida = 0, pausa = 0.06, reacao = 3, espera = 0.35, recarga = 12, caixa = Vector3.zero, trava = 3, prende = "Buraco", raio = { alcance = 36, velocidade = 75, largura = 7, erro = 5, mira = true } },
+	Sagitario = {
+		golpe = 18, dano = 22, empurrao = 44, duracao = 0.28, subida = 0, pausa = 0.14, reacao = 3, espera = 0.35, recarga = 10, caixa = Vector3.new(12, 12, 35),
+		rajada = { golpes = 3, intervalo = 0.25, tempos = { 0.12, 0.37, 0.62 }, fim = 1.14, blow = { golpe = 17, dano = 8, empurrao = 4, duracao = 0.06, subida = 0, pausa = 0.04, reacao = 1 } },
+	},
+	-- Necromante Lanterna
+	Ciranda = {
+		golpe = 20, dano = 12, empurrao = 26, duracao = 0.55, subida = 52, pausa = 0.14, reacao = 4, espera = 0.6, recarga = 12, caixa = Vector3.new(28, 12, 28), emVolta = true, redondo = 14,
+		rajada = { golpes = 3, intervalo = 0.25, tempos = { 0.2, 0.45, 0.7 }, fim = 0.98, blow = { golpe = 19, dano = 6, empurrao = 3, duracao = 0.08, subida = 0, pausa = 0.03, reacao = 1 } },
+	},
+	Lampiao = { golpe = 19, dano = 8, empurrao = 0, duracao = 0.1, subida = 0, pausa = 0.06, reacao = 3, espera = 0.35, recarga = 12, caixa = Vector3.zero, trava = 3, prende = "Lampiao", raio = { alcance = 34, velocidade = 75, largura = 7, erro = 5, mira = true } },
+	Mangual = {
+		golpe = 20, dano = 22, empurrao = 30, duracao = 0.28, subida = 0, pausa = 0.16, reacao = 3, espera = 0.3, recarga = 10, caixa = Vector3.new(14, 14, 27),
+		rajada = { golpes = 3, intervalo = 0.26, tempos = { 0.12, 0.38, 0.64 }, fim = 1.14, blow = { golpe = 19, dano = 8, empurrao = 4, duracao = 0.06, subida = 0, pausa = 0.05, reacao = 1 } },
+	},
+	-- Mare Alta, o tridente
+	FundoDoMar = { golpe = 33, dano = 8, empurrao = 0, duracao = 0.1, subida = 0, pausa = 0.06, reacao = 3, espera = 0.35, recarga = 12, caixa = Vector3.zero, trava = 3, prende = "Mar", raio = { alcance = 34, velocidade = 80, largura = 6, erro = 5 } },
+	Tubarao = {
+		golpe = 34, dano = 22, empurrao = 30, duracao = 0.28, subida = 0, pausa = 0.14, reacao = 3, espera = 0.3, recarga = 10, caixa = Vector3.new(13, 14, 24),
+		rajada = { golpes = 3, intervalo = 0.26, tempos = { 0.14, 0.4, 0.66 }, fim = 1.14, blow = { golpe = 33, dano = 8, empurrao = 0, duracao = 0.05, subida = 0, pausa = 0.04, reacao = 1 } },
+	},
 	-- Trovoada, o martelo
 	Ribombo = { golpe = 32, dano = 42, empurrao = 60, duracao = 0.55, subida = 36, pausa = 0.14, reacao = 4, espera = 0.6, recarga = 8, caixa = Vector3.new(11, 11, 36), atraso = 0.16 },
 	ParaRaios = { golpe = 32, dano = 30, empurrao = 26, duracao = 0.6, subida = 66, pausa = 0.14, reacao = 4, espera = 0.6, recarga = 12, caixa = Vector3.new(29, 12, 29), emVolta = true, redondo = 15, atraso = 0.16 },
@@ -590,7 +614,7 @@ local function bind(target: Target, duration: number, kind: string?)
 	rope.Mode = Enum.PositionAlignmentMode.OneAttachment
 	rope.Attachment0 = target.push.Attachment0
 	rope.MaxForce, rope.MaxVelocity, rope.Responsiveness = 1e6, 55, 30
-	local float = kind == "Bolha" -- sobe devagar e fica boiando
+	local float = kind == "Bolha" or kind == "Mar" -- sobe devagar e fica boiando
 	rope.Position = Vector3.new(at.X, if ground then ground.Position.Y + target.tall + (if float then 6.5 else 3) else at.Y, at.Z)
 	if float then
 		rope.MaxVelocity, rope.Responsiveness = 14, 8

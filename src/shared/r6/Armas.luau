@@ -138,7 +138,7 @@ Armas.ESCONDIDAS = {
 		pound(3, 0.62, 17, nil),
 		pound(4, 1.04, 27, { roll = 86, from = 172, to = -12, escala = 1.5 }),
 	}, cor = Color3.fromRGB(255, 216, 64), efeito = "Cada golpe acende um tambor atr\u{E1}s de voc\u{EA}, e o raio salta do alvo para quem estiver perto. O \u{FA}ltimo golpe toca todos: o c\u{E9}u cai em cada um que o raio tocou." },
-	MareAlta = { dica = CHEST, golpes = { 33, 33, 33, 34 }, poder = "correnteza", postura = "Tridente", skills = { "Perfurar", "Helice", "Cravar", "MilAgulhas", "Redemoinho" }, sons = { cargaVento = "tridenteCarga", estocada = "tridenteEstoca", furacao = "tridenteTromba", agulhas = "tridenteAgulhas", laminasFim = "tridenteFura" }, combo = {
+	MareAlta = { dica = CHEST, golpes = { 33, 33, 33, 34 }, poder = "correnteza", postura = "Tridente", skills = { "Perfurar", "Helice", "FundoDoMar", "Tubarao", "Redemoinho" }, sons = { cargaVento = "tridenteCarga", estocada = "tridenteEstoca", furacao = "tridenteTromba", agulhas = "tridenteAgulhas", laminasFim = "tridenteFura" }, combo = {
 		wash(1, 0.46, 10, nil),
 		wash(2, 0.5, 11, { roll = 5, from = 204, to = -42, escala = 1.45 }),
 		wash(3, 0.66, 13, { roll = -3, from = -60, to = 318, escala = 1.5, tempo = 0.32 }),
@@ -158,6 +158,11 @@ Armas.ESCONDIDAS = {
 	}, cor = Color3.fromRGB(255, 92, 92), efeito = "O \u{FA}ltimo golpe da sequ\u{EA}ncia e o Veredito ferem em dobro quem est\u{E1} com pouca vida." },
 	Geada = { dica = "Vila da Nevasca: as quatro lanternas", golpes = { 23, 23, 23, 24 }, congela = 1.8, skills = { "SoproBranco", "LuaBranca", "Lotus", "DragaoDeNeve", "AsasDoInverno" }, cor = Color3.fromRGB(150, 220, 255), efeito = "O \u{FA}ltimo golpe da sequ\u{EA}ncia congela o alvo." },
 } :: { [string]: any }
+-- estilos que todos tem desde o comeco, mas com habilidades so deles
+Armas.PROPRIAS = {
+	Astral = { "Saturno", "Supernova", "BuracoNegro", "Sagitario", "FimDoCeu" },
+	Lanterna = { "Invocar", "Ciranda", "Lampiao", "Mangual", "Cortejo" },
+} :: { [string]: { string } }
 function Armas.liberada(player: Player, style: string): boolean
 	return not Armas.ESCONDIDAS[style] or player:GetAttribute("Tem_" .. style) == true
 end
@@ -179,6 +184,10 @@ end
 
 -- as skills de uma arma no estilo em uso
 function Armas.habilidades(weapon: any, style: string?): { string }
+	local own = Armas.PROPRIAS[style or ""]
+	if own and table.find(weapon.estilos or {}, style) then
+		return own
+	end
 	local hidden = Armas.ESCONDIDAS[style or ""]
 	return if hidden and hidden.skills and table.find(weapon.estilos or {}, style) then hidden.skills else weapon.skills
 end
@@ -190,7 +199,7 @@ function Armas.combo(weapon: any, style: string?): { any }
 end
 
 -- nomes das skills com acento ou espaco; as outras usam o proprio nome
-Armas.NOMES_SKILLS = { ParaRaios = "Para-raios", LuaNova = "Lua Nova", QuatroFases = "Quatro Fases", LinhaDeCorte = "Linha de Corte", PontoCruz = "Ponto Cruz", Carcere = "C\u{E1}rcere", PenaTripla = "Pena Tripla", VooDaFenix = "Voo da F\u{EA}nix", BigornaDoCeu = "Bigorna do C\u{E9}u", UltimoFio = "\u{DA}ltimo Fio", NoiteCheia = "Noite Cheia", SoproBranco = "Sopro Branco", LuaBranca = "Lua Branca", Lotus = "L\u{F3}tus", DragaoDeNeve = "Drag\u{E3}o de Neve", AsasDoInverno = "Asas do Inverno", Vortice = "Vórtice", Laminas = "Lâminas", Ruina = "Ruína", MaosDaCova = "Mãos da Cova", Orbita = "Órbita", SemPeso = "Sem Peso", Constelacao = "Constelação", FimDoCeu = "Fim do Céu", Helice = "Hélice", MilAgulhas = "Mil Agulhas", QuedaDoFalcao = "Queda do Falcão", Mordaca = "Mordaça", JuizoDaMontanha = "Juízo da Montanha", CruzRubra = "Cruz Rubra", RodaDeFacas = "Roda de Facas", DancaDasSombras = "Dança das Sombras", SeteSombras = "Sete Sombras" }
+Armas.NOMES_SKILLS = { Lampiao = "Lampi\u{E3}o", BuracoNegro = "Buraco Negro", Sagitario = "Sagit\u{E1}rio", FundoDoMar = "Fundo do Mar", Tubarao = "Tubar\u{E3}o", ParaRaios = "Para-raios", LuaNova = "Lua Nova", QuatroFases = "Quatro Fases", LinhaDeCorte = "Linha de Corte", PontoCruz = "Ponto Cruz", Carcere = "C\u{E1}rcere", PenaTripla = "Pena Tripla", VooDaFenix = "Voo da F\u{EA}nix", BigornaDoCeu = "Bigorna do C\u{E9}u", UltimoFio = "\u{DA}ltimo Fio", NoiteCheia = "Noite Cheia", SoproBranco = "Sopro Branco", LuaBranca = "Lua Branca", Lotus = "L\u{F3}tus", DragaoDeNeve = "Drag\u{E3}o de Neve", AsasDoInverno = "Asas do Inverno", Vortice = "Vórtice", Laminas = "Lâminas", Ruina = "Ruína", MaosDaCova = "Mãos da Cova", Orbita = "Órbita", SemPeso = "Sem Peso", Constelacao = "Constelação", FimDoCeu = "Fim do Céu", Helice = "Hélice", MilAgulhas = "Mil Agulhas", QuedaDoFalcao = "Queda do Falcão", Mordaca = "Mordaça", JuizoDaMontanha = "Juízo da Montanha", CruzRubra = "Cruz Rubra", RodaDeFacas = "Roda de Facas", DancaDasSombras = "Dança das Sombras", SeteSombras = "Sete Sombras" }
 
 Armas.NOMES = { MareAlta = "Mar\u{E9} Alta", Trovoada = "Trovoada", Minguante = "Minguante", Atropos = "\u{C1}tropos", Sentenca = "Senten\u{E7}a", Geada = "Geada", Astral = "Cajado Astral", Lanterna = "Necromante Lanterna" }
 

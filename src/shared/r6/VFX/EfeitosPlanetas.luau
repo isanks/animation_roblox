@@ -93,6 +93,8 @@ local function breakApart(at: Vector3, way: Vector3, size: number, p: any, big: 
 	task.delay(life + 0.1, anchor.Destroy, anchor)
 end
 
+Planetas.util = { breakApart = breakApart } -- usada tambem por EfeitosAstral
+
 local active: { [Model]: () -> () } = {}
 
 function Planetas.fim(character: Model, _duration: number, victim: BasePart?): () -> ()

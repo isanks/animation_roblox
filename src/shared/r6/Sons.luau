@@ -218,6 +218,44 @@ local LISTA: { [string]: { Som } } = {
 		{ id = SPLASH, volume = 1, tom = { 1.7, 1.8 }, atraso = 0.2 },
 		{ id = WHALE, volume = 1.2, inicio = 0.9, tom = { 1.7, 1.7 }, some = { 0.3, 0.3 } },
 	},
+	-- Fundo do Mar: a bola que sai, a agua que se fecha (o som some, como debaixo dela) e o estouro
+	fundoSolta = {
+		{ id = AIRCUT, volume = 0.9, inicio = 0.07, tom = { 0.6, 0.66 } },
+		{ id = PLUNGE, volume = 0.9, inicio = 0.13, tom = { 1.3, 1.4 } },
+		{ id = GUSH, volume = 1, inicio = 0.35, tom = { 1.2, 1.3 }, some = { 0.3, 0.3 } },
+	},
+	fundoFecha = {
+		{ id = WHALE, volume = 1.8, inicio = 0.7, tom = { 0.9, 0.95 }, some = { 0.5, 0.4 } },
+		{ id = PLUNGE, volume = 1.3, inicio = 0.13, tom = { 0.75, 0.8 }, atraso = 0.12 },
+		{ id = BUBBLES, volume = 1.3, inicio = 0.9, tom = { 0.7, 0.75 }, atraso = 0.25, some = { 2.2, 0.5 } },
+	},
+	fundoAbre = {
+		{ id = PLUNGE, volume = 1.5, inicio = 0.13, tom = { 0.95, 1 } },
+		{ id = SPLASH, volume = 1.3, tom = { 0.8, 0.85 } },
+		{ id = GUSH, volume = 0.8, inicio = 0.35, tom = { 1, 1.05 }, some = { 0.3, 0.5 } },
+	},
+	-- Tubarao: cada barbatana corta mais grave; o redemoinho puxa, ele morde na subida e cai de volta
+	barbatana1 = { { id = AIRCUT, volume = 1, inicio = 0.07, tom = { 1, 1.05 } }, { id = SPLASH, volume = 1.2, tom = { 1.35, 1.4 } }, { id = WHALE, volume = 0.9, inicio = 0.9, tom = { 1.8, 1.8 }, some = { 0.2, 0.2 } } },
+	barbatana2 = { { id = AIRCUT, volume = 1.05, inicio = 0.07, tom = { 0.86, 0.9 } }, { id = SPLASH, volume = 1.25, tom = { 1.15, 1.2 } }, { id = WHALE, volume = 1, inicio = 0.9, tom = { 1.6, 1.6 }, some = { 0.2, 0.2 } } },
+	barbatana3 = { { id = AIRCUT, volume = 1.1, inicio = 0.07, tom = { 0.72, 0.76 } }, { id = SPLASH, volume = 1.3, tom = { 0.95, 1 } }, { id = WHALE, volume = 1.1, inicio = 0.9, tom = { 1.4, 1.4 }, some = { 0.2, 0.2 } } },
+	tubaraoVem = {
+		{ id = GROWL, volume = 0.9, inicio = 0.1, tom = { 0.55, 0.58 }, some = { 0.35, 0.15 } },
+		{ id = SUCK, volume = 0.6, inicio = 0.98, tom = { 1, 1 }, some = { 0.42, 0.08 } },
+		{ id = BUBBLES, volume = 1, inicio = 1.2, tom = { 0.6, 0.6 }, some = { 0.35, 0.15 } },
+	},
+	tubaraoMorde = {
+		{ id = CRACK, volume = 1, inicio = 0.06, tom = { 0.62, 0.66 } },
+		{ id = FLESH, outros = FLESHES, volume = 1.5, inicio = 0.07, tom = { 0.7, 0.75 } },
+		{ id = SUB, volume = 1.2, tom = { 0.66, 0.7 } },
+		{ id = PLUNGE, volume = 1.8, inicio = 0.13, tom = { 0.66, 0.7 } },
+		{ id = GEYSER, volume = 1.2, inicio = 0.45, tom = { 0.9, 0.9 }, some = { 0.6, 0.6 } },
+		{ id = SHOCK_BIG, volume = 1.3, inicio = 1.35, tom = { 1, 1.05 }, some = { 0.6, 0.6 } },
+	},
+	tubaraoCai = {
+		{ id = PLUNGE, volume = 1.8, inicio = 0.13, tom = { 0.58, 0.62 } },
+		{ id = SPLASH, volume = 1.4, tom = { 0.6, 0.64 } },
+		{ id = SURF, volume = 0.8, inicio = 0.3, tom = { 1, 1 }, some = { 0.5, 0.9 } },
+	},
 	acertoTridente = { -- tres furos e o respingo
 		{ id = STAB, outros = STABS, volume = 1.1, tom = { 0.9, 1.05 } },
 		{ id = BONE, outros = BONES, volume = 1.3, tom = { 0.95, 1.1 } },
@@ -906,6 +944,76 @@ local LISTA: { [string]: { Som } } = {
 		{ id = BEAM, volume = 0.45, inicio = 0.15, tom = { 0.9, 0.95 }, some = { 0.6, 0.4 } },
 		{ id = DUST, volume = 1.2, inicio = 0.15, tom = { 1, 1.1 }, some = { 0.7, 0.5 } },
 	},
+	-- Cajado Astral. Saturno: a poeira se junta, ele rola raspando o chao (a quebra e planetaBate)
+	saturnoCarga = {
+		{ id = TWIRL, volume = 1, inicio = 0.12, tom = { 0.7, 0.75 }, some = { 0.7, 0.4 } },
+		{ id = GUST_LOW, volume = 0.6, inicio = 0.05, tom = { 0.7, 0.75 }, some = { 0.6, 0.3 } },
+		{ id = GLOW, volume = 1.6, inicio = 0.05, tom = { 0.6, 0.65 } },
+	},
+	saturnoRola = {
+		{ id = COMET, volume = 0.9, inicio = 0.5, tom = { 0.72, 0.78 }, some = { 0.7, 0.5 } },
+		{ id = RASP, volume = 0.8, tom = { 0.5, 0.55 }, atraso = 0.1, some = { 0.5, 0.3 } },
+		{ id = ROCKS, volume = 0.5, tom = { 0.8, 0.85 }, atraso = 0.1 },
+		{ id = DEEP, volume = 0.5, tom = { 0.9, 0.95 } },
+	},
+	-- Supernova: puxa o ar, cala por um instante e rompe
+	supernovaCarga = {
+		{ id = FLAME, volume = 0.9, inicio = 0.4, tom = { 0.7, 0.75 }, some = { 0.4, 0.3 } },
+		{ id = SUCK, volume = 1, inicio = 0.68, tom = { 1, 1 }, some = { 0.74, 0.06 } },
+		{ id = GLOW, volume = 1.6, inicio = 0.05, tom = { 0.8, 0.8 }, atraso = 0.3 },
+	},
+	supernovaCala = { { id = DUST, volume = 0.5, inicio = 0.15, tom = { 1.6, 1.6 }, some = { 0.1, 0.05 } } },
+	supernova = {
+		{ id = BLAST, volume = 2.2, tom = { 0.6, 0.64 } },
+		{ id = SUB, volume = 1.2, tom = { 0.58, 0.62 } },
+		{ id = DEEP_LONG, volume = 0.8, tom = { 0.7, 0.7 } },
+		{ id = THUNDER, volume = 1.2, inicio = 0.1, tom = { 0.8, 0.84 }, some = { 1, 1.2 } },
+		{ id = RINGING, volume = 0.5, inicio = 0.18, tom = { 0.5, 0.54 }, some = { 0.9, 1 } },
+		{ id = DUST, volume = 1.3, inicio = 0.15, tom = { 0.7, 0.75 }, atraso = 0.2, some = { 1, 0.7 } },
+	},
+	buracoSolta = {
+		{ id = ZIP, volume = 0.6, inicio = 0.1, tom = { 0.6, 0.65 } },
+		{ id = BEAM, volume = 0.5, inicio = 0.15, tom = { 0.6, 0.65 }, some = { 0.5, 0.3 } },
+	},
+	buracoAbre = { -- um grave que nao larga, e tudo sendo sugado
+		{ id = DEEP_LONG, volume = 1, tom = { 0.5, 0.52 }, some = { 2.4, 0.7 } },
+		{ id = SUCK_BIG, volume = 0.5, inicio = 0.3, tom = { 0.7, 0.7 }, some = { 2.5, 0.4 } },
+		{ id = BOOM, volume = 0.6, tom = { 0.36, 0.38 } },
+		{ id = WHISPER, outros = WHISPERS, volume = 0.5, inicio = 0.1, tom = { 0.5, 0.55 }, atraso = 0.4, some = { 1.2, 0.8 } },
+	},
+	buracoFecha = {
+		{ id = BOOM, volume = 0.8, tom = { 0.5, 0.52 } },
+		{ id = GLASS, volume = 0.6, tom = { 0.6, 0.64 } },
+		{ id = SEAR, volume = 1, tom = { 1.1, 1.1 } },
+	},
+	-- Sagitario: cada estrela do arco acende, a corda range, as tres flechas sobem de tom e a ultima demora
+	arcoForma = {
+		{ id = GLOW, volume = 2, inicio = 0.05, tom = { 1.1, 1.1 } },
+		{ id = GLOW, volume = 2, inicio = 0.05, tom = { 1.4, 1.4 }, atraso = 0.1 },
+		{ id = GLOW, volume = 2, inicio = 0.05, tom = { 1.75, 1.75 }, atraso = 0.2 },
+		{ id = STRAIN, volume = 0.6, tom = { 1.1, 1.15 }, atraso = 0.12, some = { 0.25, 0.1 } },
+	},
+	arcoPuxa = { { id = DUST, volume = 0.5, inicio = 0.15, tom = { 1.4, 1.5 }, some = { 0.2, 0.2 } } },
+	flecha1 = { { id = BOW, outros = BOWS, volume = 1.3, tom = { 1.1, 1.15 } }, { id = ZING, volume = 0.5, inicio = 0.08, tom = { 1.2, 1.2 } }, { id = SEAR, volume = 0.9, tom = { 1.3, 1.3 }, atraso = 0.06 } },
+	flecha2 = { { id = BOW, outros = BOWS, volume = 1.3, tom = { 1.1, 1.15 } }, { id = ZING, volume = 0.5, inicio = 0.08, tom = { 1.35, 1.35 } }, { id = SEAR, volume = 0.95, tom = { 1.45, 1.45 }, atraso = 0.06 } },
+	flecha3 = { { id = BOW, outros = BOWS, volume = 1.3, tom = { 1.1, 1.15 } }, { id = ZING, volume = 0.5, inicio = 0.08, tom = { 1.5, 1.5 } }, { id = SEAR, volume = 1, tom = { 1.6, 1.6 }, atraso = 0.06 } },
+	arcoCarrega = {
+		{ id = STRAIN, volume = 1, tom = { 0.75, 0.8 }, some = { 0.36, 0.06 } },
+		{ id = SUCK, volume = 0.5, inicio = 1.03, tom = { 1, 1 }, some = { 0.4, 0.05 } },
+		{ id = TWIRL, volume = 0.8, inicio = 0.12, tom = { 1.2, 1.2 }, some = { 0.35, 0.1 } },
+	},
+	flechaFim = {
+		{ id = BOW, outros = BOWS, volume = 1.8, tom = { 0.7, 0.75 } },
+		{ id = AIRCUT, volume = 1, inicio = 0.07, tom = { 0.6, 0.64 } },
+	},
+	signo = { -- o signo se acende: sino e vidro em cima da pancada
+		{ id = BLAST, volume = 1.5, tom = { 0.8, 0.84 }, some = { 0.6, 0.5 } },
+		{ id = SUB, volume = 1, tom = { 0.7, 0.74 } },
+		{ id = BELL, volume = 0.5, inicio = 0.06, tom = { 1.25, 1.25 }, some = { 0.9, 0.9 } },
+		{ id = GLASS, volume = 0.6, tom = { 0.9, 0.95 }, atraso = 0.03 },
+		{ id = GLOW, volume = 2.4, inicio = 0.05, tom = { 1.3, 1.3 }, atraso = 0.08 },
+		{ id = GLOW, volume = 2.4, inicio = 0.05, tom = { 1.75, 1.75 }, atraso = 0.2 },
+	},
 	estrelas = { -- as linhas acendem uma depois da outra
 		{ id = BEAM, volume = 0.6, inicio = 0.2, tom = { 1.2, 1.2 } },
 		{ id = SEAR, volume = 1.2, tom = { 1.2, 1.2 }, atraso = 0.1 },
@@ -1081,6 +1189,67 @@ local LISTA: { [string]: { Som } } = {
 		{ id = WHISPER, outros = WHISPERS, volume = 1.5, inicio = 0.12, tom = { 0.8, 0.9 }, atraso = 0.18 },
 		{ id = WAIL, volume = 1.3, inicio = 0.35, tom = { 1.2, 1.25 }, some = { 0.9, 0.7 } },
 		{ id = POOF, volume = 1, tom = { 0.6, 0.65 } },
+	},
+	-- Necromante Lanterna. Ciranda: as vozes saem uma a uma, rodam cada vez mais depressa e o fogo sobe
+	cirandaChama = {
+		{ id = WHISPER, outros = WHISPERS, volume = 1.6, inicio = 0.12, tom = { 0.9, 0.95 } },
+		{ id = WHISPER, outros = WHISPERS, volume = 1.6, inicio = 0.12, tom = { 1.15, 1.2 }, atraso = 0.16 },
+		{ id = WHISPER, outros = WHISPERS, volume = 1.6, inicio = 0.12, tom = { 1.4, 1.45 }, atraso = 0.32 },
+		{ id = POOF, volume = 0.8, tom = { 0.7, 0.75 } },
+	},
+	ciranda = {
+		{ id = WAIL, volume = 1.1, inicio = 0.35, tom = { 1, 1.05 }, some = { 0.9, 0.3 } },
+		{ id = GUST_LOW, volume = 0.8, tom = { 0.9, 0.95 }, some = { 0.85, 0.2 } },
+	},
+	cirandaPasso1 = { { id = POOF, volume = 0.7, tom = { 0.9, 0.9 } }, { id = BELL, volume = 0.16, inicio = 0.06, tom = { 1, 1 }, some = { 0.25, 0.4 } } },
+	cirandaPasso2 = { { id = POOF, volume = 0.75, tom = { 1, 1 } }, { id = BELL, volume = 0.18, inicio = 0.06, tom = { 1.19, 1.19 }, some = { 0.25, 0.4 } } },
+	cirandaPasso3 = { { id = POOF, volume = 0.8, tom = { 1.1, 1.1 } }, { id = BELL, volume = 0.2, inicio = 0.06, tom = { 1.41, 1.41 }, some = { 0.25, 0.4 } } },
+	cirandaFogo = {
+		{ id = FLAME, volume = 1.6, inicio = 0.4, tom = { 0.62, 0.66 } },
+		{ id = DEEP_LONG, volume = 0.7, tom = { 0.9, 0.95 } },
+		{ id = SUB, volume = 1, tom = { 0.66, 0.7 } },
+		{ id = WAIL, volume = 1.6, inicio = 0.3, tom = { 1.3, 1.35 }, some = { 0.9, 0.7 } },
+		{ id = POOF, volume = 1.2, tom = { 0.5, 0.55 } },
+	},
+	lampiaoSolta = {
+		{ id = WHISPER, outros = WHISPERS, volume = 1.7, inicio = 0.12, tom = { 1.2, 1.3 } },
+		{ id = WINCH, volume = 0.5, tom = { 1.1, 1.15 }, some = { 0.35, 0.2 } },
+		{ id = POOF, volume = 0.9, tom = { 0.8, 0.85 } },
+	},
+	lampiaoCai = { -- a corrente corre, a lanterna bate e o fogo pega
+		{ id = WINCH, volume = 0.9, tom = { 0.8, 0.85 }, some = { 0.25, 0.1 } },
+		{ id = CHAIN_HIT, volume = 1, tom = { 0.6, 0.64 }, atraso = 0.19 },
+		{ id = SHACKLE, volume = 1.1, tom = { 0.55, 0.6 }, atraso = 0.2 },
+		{ id = BOOM, volume = 0.6, tom = { 0.42, 0.45 }, atraso = 0.2 },
+		{ id = FLAME, volume = 1.1, inicio = 0.4, tom = { 0.8, 0.85 }, atraso = 0.3 },
+		{ id = WHISPER, outros = WHISPERS, volume = 1.2, inicio = 0.12, tom = { 0.7, 0.75 }, atraso = 0.7, some = { 1.4, 0.8 } },
+	},
+	lampiaoAbre = {
+		{ id = CHAIN_HIT, volume = 0.8, tom = { 1, 1.05 }, some = { 0.3, 0.3 } },
+		{ id = GLASS, volume = 0.9, tom = { 0.8, 0.85 } },
+		{ id = POOF, volume = 1.3, tom = { 0.7, 0.75 } },
+		{ id = WAIL, volume = 1, inicio = 0.35, tom = { 1.4, 1.5 }, some = { 0.5, 0.5 } },
+	},
+	mangualGira = {
+		{ id = CHAIN, volume = 1, inicio = 0.05, tom = { 1.2, 1.3 }, some = { 0.3, 0.15 } },
+		{ id = GUST_LOW, volume = 0.6, inicio = 0.05, tom = { 1.1, 1.2 }, some = { 0.25, 0.15 } },
+	},
+	mangualVai = { { id = WINCH, volume = 0.7, tom = { 1.2, 1.3 }, some = { 0.25, 0.15 } } },
+	mangual1 = { { id = CHAIN_HIT, volume = 0.9, tom = { 0.85, 0.9 }, some = { 0.25, 0.25 } }, { id = ROCK, volume = 0.4, inicio = 0.09, tom = { 0.9, 0.95 } }, { id = POOF, volume = 0.9, tom = { 0.8, 0.8 } }, { id = AIRCUT, volume = 0.7, inicio = 0.07, tom = { 0.6, 0.65 } } },
+	mangual2 = { { id = CHAIN_HIT, volume = 0.95, tom = { 0.95, 1 }, some = { 0.25, 0.25 } }, { id = ROCK, volume = 0.4, inicio = 0.09, tom = { 1, 1.05 } }, { id = POOF, volume = 0.9, tom = { 0.9, 0.9 } }, { id = AIRCUT, volume = 0.7, inicio = 0.07, tom = { 0.66, 0.7 } } },
+	mangual3 = { { id = CHAIN_HIT, volume = 1, tom = { 1.05, 1.1 }, some = { 0.25, 0.25 } }, { id = ROCK, volume = 0.45, inicio = 0.09, tom = { 1.1, 1.15 } }, { id = POOF, volume = 1, tom = { 1, 1 } }, { id = AIRCUT, volume = 0.75, inicio = 0.07, tom = { 0.7, 0.75 } } },
+	mangualErgue = {
+		{ id = WINCH, volume = 0.9, tom = { 0.9, 0.95 }, some = { 0.3, 0.1 } },
+		{ id = WAIL, volume = 1, inicio = 0.3, tom = { 0.9, 0.95 }, some = { 0.3, 0.1 } },
+	},
+	mangualCai = {
+		{ id = BLAST, volume = 1.8, tom = { 0.66, 0.7 } },
+		{ id = CHAIN_HIT, volume = 1.1, tom = { 0.55, 0.6 } },
+		{ id = GLASS, volume = 0.9, tom = { 0.55, 0.6 } },
+		{ id = SUB, volume = 1.1, tom = { 0.6, 0.64 } },
+		{ id = FLAME, volume = 1.4, inicio = 0.4, tom = { 0.68, 0.72 }, atraso = 0.06 },
+		{ id = WAIL, volume = 1.5, inicio = 0.3, tom = { 1.15, 1.2 }, atraso = 0.15, some = { 0.9, 0.8 } },
+		{ id = RUBBLE, volume = 0.35, inicio = 0.05, tom = { 1, 1 }, atraso = 0.3 },
 	},
 	erguer = {
 		{ id = ROCK, volume = 0.45, inicio = 0.09, tom = { 0.7, 0.75 } },

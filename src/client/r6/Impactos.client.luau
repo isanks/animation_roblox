@@ -87,6 +87,9 @@ local Armas = require(ReplicatedStorage:WaitForChild("Armas") :: ModuleScript) :
 local EfeitosCorte = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosCorte") :: ModuleScript) :: any
 local EfeitosTrovao = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosTrovao") :: ModuleScript) :: any
 local EfeitosTridente = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosTridente") :: ModuleScript) :: any
+local EfeitosAstral = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosAstral") :: ModuleScript) :: any
+local EfeitosLanterna = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosLanterna") :: ModuleScript) :: any
+local EfeitosTubarao = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosTubarao") :: ModuleScript) :: any
 local EfeitosSelo = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosSelo") :: ModuleScript) :: any
 local random = Random.new()
 task.spawn(Sons.preparar)
@@ -314,6 +317,21 @@ local function addView(instance: Instance)
 			held:Play(0.2)
 			held:AdjustSpeed(0.55)
 			EfeitosCeu.bolha(instance)
+			return
+		elseif instance:GetAttribute("Travado") == "Mar" then
+			held:Play(0.25)
+			held:AdjustSpeed(0.45)
+			EfeitosTubarao.fundo(instance)
+			return
+		elseif instance:GetAttribute("Travado") == "Buraco" then -- puxado pelas costas, sem apoio
+			held:Play(0.15)
+			held:AdjustSpeed(0.8)
+			EfeitosAstral.buraco(instance)
+			return
+		elseif instance:GetAttribute("Travado") == "Lampiao" then -- o pavio da lanterna
+			held:Play(0.15)
+			held:AdjustSpeed(0.6)
+			EfeitosLanterna.lampiao(instance)
 			return
 		end
 		chained:Play(0.12)
