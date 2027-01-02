@@ -4,6 +4,7 @@
 -- Destino: ReplicatedStorage.VFX
 
 local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -11,6 +12,8 @@ local Energia = require(ReplicatedStorage:WaitForChild("Energia") :: ModuleScrip
 local Sons = require(ReplicatedStorage:WaitForChild("Sons") :: ModuleScript) :: any
 local util = (require(script.Parent:WaitForChild("Efeitos") :: ModuleScript) :: any).util
 local cena = (require(script.Parent:WaitForChild("EfeitosChefes") :: ModuleScript) :: any).util
+local pecas = (require(script.Parent:WaitForChild("EfeitosEclipse") :: ModuleScript) :: any).util
+local Ataques = require(script.Parent:WaitForChild("EfeitosArmas") :: ModuleScript) :: any
 local newAnchor, animate, easeOut, smooth = util.newAnchor, util.animate, util.easeOut, util.smooth
 local envelope, emitter, veil, flow, wave = cena.envelope, cena.emitter, cena.veil, cena.flow, cena.wave
 
@@ -117,6 +120,105 @@ function Poderes.vulto(character: Model, root: BasePart, at: CFrame)
 		end
 	end)
 	Debris:AddItem(model, 1.25)
+end
+
+---------------------------------------------------------------- Forja Viva: a fornalha que explode no quarto golpe levado
+
+local FIRE, HOT, SOOT = rgb(255, 92, 24), rgb(255, 210, 130), rgb(36, 24, 22)
+local BLAST, REACH = 0.28, 13 -- iguais aos do servidor
+function Poderes.fornalha(character: Model, root: BasePart)
+	local torso = character:FindFirstChild("Torso")
+	local body = if torso and torso:IsA("BasePart") then torso else root
+	local show, face, rnd = pecas.show, pecas.face, pecas.rnd
+	local anchor = newAnchor(CFrame.new(body.Position))
+	-- as frestas clareiam ate quase o branco
+	local heat = Instance.new("Highlight")
+	heat.FillColor, heat.OutlineColor, heat.FillTransparency, heat.OutlineTransparency = FIRE, HOT, 1, 1
+	heat.DepthMode, heat.Adornee, heat.Parent = Enum.HighlightDepthMode.Occluded, character, anchor
+	local floorGlow, star = Energia.peca(anchor, "plano", "brilho_brasa"), Energia.peca(anchor, "plano", "estrela_brasa")
+	local strands = {} -- o ar quente e puxado para a boca do forno
+	for i = 1, 10 do
+		local a = i / 10 * TAU + rnd(-0.2, 0.2)
+		strands[i] = { part = Energia.raio(anchor, if i % 3 == 0 then "sombra" else "brasa"), from = V(math.cos(a), rnd(-0.3, 0.5), math.sin(a)) * rnd(6, 8.5), late = rnd(0, 0.08) }
+	end
+	local rings = {}
+	for i, ribbon in { "fita_sombra", "fita_brasa", "fita_brasa" } do
+		rings[i] = Energia.peca(anchor, "arco", ribbon)
+	end
+	local tongues = {}
+	for i = 1, 18 do
+		local a = i / 18 * TAU + rnd(-0.12, 0.12)
+		tongues[i] = { part = Energia.peca(anchor, "plano", "labareda"), dir = V(math.cos(a), 0, math.sin(a)), high = rnd(4.2, 7), late = rnd(0, 0.07), flip = if i % 2 == 0 then 1 else -1 }
+	end
+	local tip = Instance.new("Attachment")
+	tip.Parent = anchor
+	local embers = emitter(tip, SPARK, { HOT, FIRE }, function(e) -- sobem num leque e voltam a cair
+		e.Size, e.LightEmission, e.Brightness = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.42), NumberSequenceKeypoint.new(0.7, 0.24), NumberSequenceKeypoint.new(1, 0) }), 1, 2.6
+		e.Lifetime, e.Speed, e.Drag, e.Acceleration = NumberRange.new(0.7, 1.7), NumberRange.new(14, 44), 1.8, V(0, -20, 0)
+		e.EmissionDirection, e.SpreadAngle = Enum.NormalId.Top, Vector2.new(62, 62)
+	end)
+	local smoke = emitter(tip, SMOKE, { rgb(150, 62, 28), SOOT }, function(e)
+		e.Size, e.Transparency = NumberSequence.new(2.4, 7), veil(0.6)
+		e.Lifetime, e.Speed, e.Drag, e.Acceleration = NumberRange.new(1, 2), NumberRange.new(5, 15), 2.4, V(0, 7, 0)
+		e.EmissionDirection, e.SpreadAngle = Enum.NormalId.Top, Vector2.new(70, 70)
+	end)
+	local lamp = pecas.newLight(anchor, FIRE, 26)
+	anchor.Parent = workspace
+	Sons.tocar("cargaSol", body.Position)
+
+	local at, feet = body.Position, V(body.Position.X, pecas.groundY(root), body.Position.Z)
+	local burst = false
+	animate(2, function(t: number)
+		local since = t - BLAST
+		if since < 0 then
+			at = body.Position
+			feet = V(at.X, pecas.groundY(root), at.Z)
+		elseif not burst then
+			burst = true
+			tip.WorldPosition = feet + V(0, 1.6, 0)
+			Ataques.pancada(feet + V(0, 0.1, 0), 10, "brasa")
+			cena.cracks(feet + V(0, 0.12, 0), 12, "brasa", 0.2, 0.8)
+			wave(feet, REACH + 3, 1, rgb(132, 84, 60), 1)
+			embers:Emit(80)
+			smoke:Emit(16)
+			Sons.tocar("meteoro", feet)
+			if character == (Players.LocalPlayer :: Player).Character then
+				character:SetAttribute("Tremor", 1.8)
+				character:SetAttribute("TremorEm", os.clock())
+			end
+		end
+		local build = smooth(t / BLAST)
+		local after = 1 - smooth(since / 0.5)
+		heat.FillTransparency = 1 - (if since < 0 then 0.75 * build else 0.9 * after)
+		heat.OutlineTransparency = 1 - (if since < 0 then build else after)
+		for _, s in strands do
+			local u = math.clamp((t - s.late) / (BLAST - 0.06), 0, 1)
+			local head = s.from * (1 - u) ^ 1.6
+			Energia.esticar(s.part, at + head, at + s.from * math.min(1, (1 - u) ^ 1.6 + 0.35 * (1 - u)), 1.1, if u > 0 and since < 0 then math.sin(u * math.pi) ^ 0.6 else 0)
+		end
+		local wide = if since < 0 then 5 + 7 * build else 12 + 18 * easeOut(since / 0.3)
+		show(floorGlow, CFrame.new(feet + V(0, 0.14, 0)) * CFrame.Angles(-math.pi / 2, 0, 0), V(wide, wide, 0.05), if since < 0 then 0.75 * build else 0.95 * (1 - smooth(since / 1.1)))
+		face(star, at, if since < 0 then 2 + 3 * build else 17 * easeOut(since / 0.1), t * 1.4, if since < 0 then 0.7 * build else 1 - smooth((since - 0.05) / 0.28))
+		for i, ring in rings do -- a onda de fogo rente ao chao
+			local u = math.clamp((since - 0.035 * (i - 1)) / 0.5, 0, 1)
+			local size = (REACH * 2 + 2) * (0.16 + 0.84 * easeOut(u)) * (1.08 - 0.08 * i)
+			show(ring, CFrame.new(feet + V(0, 0.9 + 0.5 * i * u, 0)) * CFrame.Angles(0, (if i == 2 then -1 else 1) * (i * 2 + 4.5 * easeOut(u)), 0), V(size, 2.6 + 1.6 * i, size), if since > 0 then (1 - smooth((u - 0.35) / 0.65)) else 0)
+		end
+		local camera = workspace.CurrentCamera
+		for _, g in tongues do -- linguas em pe que correm para fora e murcham
+			local u = math.clamp((since - g.late) / 0.72, 0, 1)
+			local spot = feet + g.dir * (1.5 + (REACH - 2.6) * easeOut(u))
+			local high = g.high * smooth(u / 0.16) * (1 - 0.72 * smooth((u - 0.3) / 0.7))
+			local eye = if camera then camera.CFrame.Position else at
+			local look = (V(eye.X, spot.Y, eye.Z) - spot)
+			if look.Magnitude > 0.1 then
+				show(g.part, CFrame.lookAlong(spot + V(0, high * 0.47, 0), look.Unit * 1) * CFrame.Angles(0, if g.flip > 0 then 0 else math.pi, 0), V(high * 0.72, high, 0.05), if since > g.late then 1 - smooth((u - 0.5) / 0.5) else 0)
+			end
+		end
+		anchor.Position = if since < 0 then at else feet + V(0, 3, 0)
+		lamp.Brightness = if since < 0 then 2.4 * build else 7 * math.exp(-4.5 * since)
+	end)
+	Debris:AddItem(anchor, 2.6)
 end
 
 ---------------------------------------------------------------- as armas: cada uma tem o proprio modulo de efeitos

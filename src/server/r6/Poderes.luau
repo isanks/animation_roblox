@@ -46,7 +46,7 @@ local function counted(player: Player, name: string, goal: number): boolean
 		m.count[name] = 0
 	end
 	if player.Character then
-		player.Character:SetAttribute("PoderCarga", m.count[name] / goal) -- PoderesVisual acende a armadura
+		player.Character:SetAttribute("PoderCarga", m.count[name] / goal) -- ArmadurasVisual esquenta a armadura
 	end
 	return full
 end

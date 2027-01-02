@@ -188,6 +188,16 @@ local function brilho(u: number, v: number): (number, number)
 	local r = math.sqrt((u * 2 - 1) ^ 2 + (v * 2 - 1) ^ 2)
 	return 0.2 + 0.8 * math.exp(-r * r * 14), clamp(1 - r, 0, 1) ^ 2
 end
+-- labareda em pe: base larga e clara, linguas que se soltam no alto
+local function labareda(u: number, v: number): (number, number)
+	local up = 1 - v
+	local x = (u - 0.5) + noise(up * 3.4, 1.7) * 0.34 * up
+	local wide = 0.4 * (1 - up) ^ 0.55 * (1 + 0.35 * noise(up * 5, 6.3)) + 0.02
+	local near = clamp(1 - math.abs(x) / wide, 0, 1)
+	local licks = noise(x * 13, up * 4.5 + 2, 3.1) + 0.5 * noise(x * 27, up * 8, 8.4)
+	local top = 1 - smooth((up - 0.5 - licks * 0.55) / 0.3)
+	return near ^ 0.9 * (1.15 - up) + licks * 0.25, clamp(smooth(near / 0.45) * top * (0.85 + licks * 0.5), 0, 1) * smooth(v / 0.04) * smooth(up / 0.05)
+end
 -- u vai da borda de dentro para a de fora
 local function aneis(u: number, v: number): (number, number)
 	local grain = noise(u * 46, 3.3) + 0.6 * noise(u * 15, 8.1)
@@ -437,6 +447,7 @@ function Energia.preparar()
 		end
 		texturas.corte_lua = paint(256, 256, PALETAS.luar, minguante)
 		texturas.brilho_lua, texturas.brilho_sombra = paint(128, 128, PALETAS.luar, brilho), paint(128, 128, PALETAS.sombra, brilho)
+		texturas.brilho_brasa, texturas.labareda = paint(128, 128, PALETAS.brasa, brilho), paint(192, 256, PALETAS.brasa, labareda)
 		manter()
 	end)
 	Energia.pronta = ok

@@ -11,7 +11,7 @@ local SPARK, SMOKE = "rbxasset://textures/particles/sparkles_main.dds", "rbxasse
 local FAR = 110
 
 -- o que sai de cada conjunto: em que membro e onde, cor, quantas por segundo, para onde vao, e a luz
-type Fx = { membro: string, em: Vector3, cor: Color3, taxa: number, tamanho: number, sobe: number, luz: number, nevoa: Color3? }
+type Fx = { membro: string, em: Vector3, cor: Color3, taxa: number, tamanho: number, sobe: number, luz: number, nevoa: Color3?, fumo: { { any } }? } -- fumo = { membro, onde }: de onde sobe fumaca
 local FX: { [string]: Fx } = {
 	coracao = { membro = "Torso", em = Vector3.new(0, 0.36, -0.9), cor = rgb(255, 58, 52), taxa = 5, tamanho = 0.15, sobe = 2.6, luz = 0.9 },
 	nevasca = { membro = "Torso", em = Vector3.new(0, 0.6, 0), cor = rgb(150, 226, 255), taxa = 7, tamanho = 0.13, sobe = -1.6, luz = 0.5, nevoa = rgb(220, 240, 255) },
@@ -21,15 +21,17 @@ local FX: { [string]: Fx } = {
 	rubra = { membro = "Torso", em = Vector3.new(0, 0, 0), cor = rgb(255, 84, 40), taxa = 7, tamanho = 0.14, sobe = 3, luz = 0.5 },
 	ordem = { membro = "Torso", em = Vector3.new(0, 0.2, 0), cor = rgb(255, 60, 66), taxa = 5, tamanho = 0.14, sobe = 0.9, luz = 0.5 },
 	vespera = { membro = "Torso", em = Vector3.new(0, 0.1, 0), cor = rgb(150, 70, 255), taxa = 9, tamanho = 0.16, sobe = 2.4, luz = 0.5, nevoa = rgb(44, 22, 84) },
+	forja = { membro = "Torso", em = Vector3.new(0, 0.5, -0.95), cor = rgb(255, 110, 30), taxa = 10, tamanho = 0.15, sobe = 3.4, luz = 0.9, fumo = { { "Left Arm", Vector3.new(-0.7, 2.2, 0.5) }, { "Left Arm", Vector3.new(-0.08, 2, 0.7) } } },
+	elmoforja = { membro = "Head", em = Vector3.new(0, 1.1, 0), cor = rgb(255, 130, 40), taxa = 6, tamanho = 0.13, sobe = 4, luz = 0.3 },
 	mantorei = { membro = "Torso", em = Vector3.new(0, 0.64, -0.95), cor = rgb(255, 74, 60), taxa = 1.5, tamanho = 0.12, sobe = 1.5, luz = 0 },
 }
 
 type Cloth = { hinge: Motor6D, front: boolean, side: number, angle: number, speed: number, roll: number, phase: number }
-type Worn = { model: Instance, cloths: { Cloth }, cores: { [BasePart]: Color3 }, light: PointLight?, emitters: { ParticleEmitter }, power: number }
+type Worn = { model: Instance, cloths: { Cloth }, cores: { [BasePart]: Color3 }, light: PointLight?, emitters: { ParticleEmitter }, rates: { number }, power: number, heat: number }
 local worn: { [Instance]: Worn } = {}
 
 local function wear(model: Instance): Worn
-	local w: Worn = { model = model, cloths = {}, cores = {}, light = nil, emitters = {}, power = 0 }
+	local w: Worn = { model = model, cloths = {}, cores = {}, light = nil, emitters = {}, rates = {}, power = 0, heat = 0 }
 	worn[model] = w
 	model.Destroying:Once(function()
 		worn[model] = nil
@@ -69,10 +71,27 @@ local function wear(model: Instance): Worn
 			m.Acceleration, m.Rate, m.Parent = -Vector3.yAxis * 1.6, 4, a
 			table.insert(w.emitters, m)
 		end
+		for _, q in fx.fumo or {} do
+			local from = model:WaitForChild(q[1], 5)
+			if from then
+				local mouth = Instance.new("Attachment")
+				mouth.Name, mouth.Position, mouth.Parent = "Vida", q[2], from
+				local s = Instance.new("ParticleEmitter")
+				s.Texture, s.Color, s.LightInfluence = SMOKE, ColorSequence.new(rgb(96, 62, 50), rgb(46, 42, 46)), 0.6
+				s.Size, s.Rotation, s.RotSpeed = NumberSequence.new(0.35, 1.7), NumberRange.new(0, 360), NumberRange.new(-40, 40)
+				s.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(0.2, 0.55), NumberSequenceKeypoint.new(1, 1) })
+				s.Lifetime, s.Speed, s.SpreadAngle = NumberRange.new(0.9, 1.6), NumberRange.new(1.5, 3), Vector2.new(14, 14)
+				s.Acceleration, s.Rate, s.Parent = Vector3.yAxis * 2.5, 7, mouth
+				table.insert(w.emitters, s)
+			end
+		end
 		if fx.luz > 0 then
 			local l = Instance.new("PointLight")
 			l.Color, l.Range, l.Brightness, l.Shadows, l.Parent = fx.cor, 7, 0, false, a
 			w.light, w.power = l, fx.luz
+		end
+		for i, each in w.emitters do
+			w.rates[i] = each.Rate
 		end
 	end
 	return w
@@ -135,15 +154,21 @@ RunService.PreSimulation:Connect(function(dt)
 				sway(w, root, held and model.Name ~= "VesteCoroa", dt) -- o penacho fica acima da arma guardada
 			end
 			if pulse then
-				local beat = 0.5 + 0.5 * math.sin(now * 2.6)
+				-- quanto mais perto de um poder que se enche (PoderCarga, 0 a 1), mais a armadura esquenta
+				local charge = (character:GetAttribute("PoderCarga") :: number?) or 0
+				w.heat += (charge - w.heat) * 0.16
+				local heat = w.heat
+				local beat = 0.5 + 0.5 * math.sin(now * (if charge > 0.6 then 7 else 2.6))
 				for core, color in w.cores do
-					core.Color = color:Lerp(Color3.new(), 0.3 * (1 - beat)):Lerp(WHITE, 0.12 * beat)
+					core.Color = color:Lerp(Color3.new(), 0.3 * (1 - beat)):Lerp(WHITE, 0.12 * beat + 0.42 * heat)
 				end
 				if w.light then
-					w.light.Brightness = w.power * (0.55 + 0.45 * beat)
+					w.light.Brightness = w.power * (0.55 + 0.45 * beat) * (1 + 1.2 * heat)
+					w.light.Range = 7 + 3 * heat
 				end
-				for _, e in w.emitters do
+				for i, e in w.emitters do
 					e.Enabled = near
+					e.Rate = (w.rates[i] or e.Rate) * (1 + 2.5 * heat)
 				end
 			end
 		end

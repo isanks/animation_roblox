@@ -48,6 +48,9 @@ Itens.LISTA = {
 	{ id = "vespera", nome = "Coura\u{E7}a da V\u{E9}spera", onde = "Couraca", raridade = 4, vida = 45, dano = 0.1, poder = "vulto", frase = "Vulto: o dash deixa uma sombra para tr\u{E1}s, que golpeia quem estiver em volta." },
 	{ id = "elmovespera", nome = "Elmo da V\u{E9}spera", onde = "Coroa", raridade = 4, dano = 0.14, vida = 10, fechado = true },
 	{ id = "mantovespera", nome = "Manto da V\u{E9}spera", onde = "Manto", raridade = 4, guarda = 0.12, dano = 0.06, recuo = 0.5 },
+	{ id = "forja", nome = "Coura\u{E7}a da Forja Viva", onde = "Couraca", raridade = 4, vida = 65, guarda = 0.06, poder = "fornalha", frase = "Fornalha: cada golpe levado esquenta a armadura. No quarto, ela explode em volta." },
+	{ id = "elmoforja", nome = "Elmo da Forja Viva", onde = "Coroa", raridade = 4, vida = 25, dano = 0.08, fechado = true },
+	{ id = "mantoforja", nome = "Manto da Forja Viva", onde = "Manto", raridade = 4, guarda = 0.14, vida = 10, recuo = 0.4 },
 	{ id = "presa", nome = "Presa do Uivo Branco", onde = "Fio", raridade = 4, dano = 0.24, furto = 4, unico = true, dica = "Cai de Skarn, no covil atr\u{E1}s da gruta da Vila da Nevasca." },
 }
 

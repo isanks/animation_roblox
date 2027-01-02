@@ -12,7 +12,7 @@ O poder fica na couraça (campo `poder` em `Itens`). O elmo e a capa só somam n
 | # | Nome | Cara | Poder | Situação |
 |---|------|------|-------|----------|
 | 1 | Véspera | roxa, lua minguante no ombro, crina acesa | **Vulto**: o dash deixa uma sombra que golpeia quem estiver em volta (18 de dano, raio 9,5, a cada 2,4 s) | pronta |
-| 2 | Forja Viva | ferro negro rachado, lava por dentro | **Fornalha**: a cada quatro golpes levados, explode em volta | poder escrito |
+| 2 | Forja Viva | crosta de ferro negro partida com lava nas frestas, boca de forno no peito, canos de fumaça, coroa de vidro negro | **Fornalha**: cada golpe levado esquenta a armadura; no quarto, ela explode em volta (40 de dano, raio 13) | pronta |
 | 3 | Maré Funda | azul petróleo, escamas e conchas | **Maré**: a cada quatro golpes dados, uma onda corre para a frente | poder escrito |
 | 4 | Espinheiro | madeira, musgo e flores | **Raízes**: quem bate fica preso; fora de perigo, cura devagar | poder escrito |
 | 5 | Tempestade | grafite e amarelo, penas de trovão | **Raio**: salta de um inimigo para outro, a cada 2,5 s | poder escrito |
@@ -49,6 +49,7 @@ Cada uma é um estilo novo de uma família que já existe, com cor, poder no com
 - O servidor manda o nome e os lugares pelo RemoteEvent `Combate.Poder`. `PoderesVisual` recebe em cada cliente e
   `VFX/EfeitosPoderes` desenha.
 - Para criar outro: função em `DASH`, `HIT` ou `HURT`, o campo `poder` no item e uma função com o mesmo nome em `EfeitosPoderes`.
+- Poder que enche aos poucos: `counted` grava `PoderCarga` (0 a 1) no personagem, e `ArmadurasVisual` esquenta o brilho da armadura.
 - O poder de uma arma fica no campo `poder` em `Armas.ESCONDIDAS`; a regra, em `WEAPON`, dentro de `Poderes`. Os modelos pesados
   (`Armas.PESADAS`) só são montados quando alguém ganha a arma. As que saem dos baús estão em `Armas.COLECAO`.
 
