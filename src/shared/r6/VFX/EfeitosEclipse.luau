@@ -272,6 +272,19 @@ function Eclipse.escurecer(duration: number)
 	Debris:AddItem(correction, duration)
 end
 
+-- Saturacao que falta para a tela ficar em preto e branco. Os filtros se somam: passando de -1, as cores invertem.
+local function toGray(camera: Camera, mine: Instance): number
+	local sum = 0
+	for _, place in { camera :: Instance, game:GetService("Lighting") } do
+		for _, other in place:GetChildren() do
+			if other:IsA("ColorCorrectionEffect") and other ~= mine and other.Enabled then
+				sum += other.Saturation
+			end
+		end
+	end
+	return math.clamp(-1 - sum, -1, 1)
+end
+
 -- Um unico instante em preto e branco; depois a cena segue escura, tingida, e clareia devagar.
 -- breve = so o instante em preto e branco (para o meio de uma cena).
 function Eclipse.quadroImpacto(breve: boolean?)
@@ -281,9 +294,11 @@ function Eclipse.quadroImpacto(breve: boolean?)
 	end
 	if breve then
 		local flash = Instance.new("ColorCorrectionEffect")
-		-- soma com escurecer(): a saturacao total nao pode passar de -1, senao as cores invertem
-		flash.Saturation, flash.Contrast, flash.Brightness = -0.85, 2, 0.15
+		flash.Saturation, flash.Contrast, flash.Brightness = toGray(camera, flash), 2, 0.15
 		flash.Parent = camera
+		animate(0.08, function() -- o filtro da cena ainda pode estar mudando
+			flash.Saturation = toGray(camera, flash)
+		end)
 		Debris:AddItem(flash, 0.08)
 		return
 	end
@@ -293,7 +308,7 @@ function Eclipse.quadroImpacto(breve: boolean?)
 	animate(1.5, function(t)
 		local tint = 1 - smooth((t - 0.45) / 1)
 		if t < 0.08 then
-			correction.Saturation, correction.Contrast, correction.Brightness = -1, 2.5, -0.05
+			correction.Saturation, correction.Contrast, correction.Brightness = toGray(camera, correction), 2.5, -0.05
 			correction.TintColor = WHITE
 		else
 			correction.Saturation, correction.Contrast = 0.1 * tint, DARK_CONTRAST * tint

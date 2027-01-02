@@ -208,7 +208,22 @@ end
 local FAR, NIGHT, CUTS = 12, 0.5, { 1.35, 1.7, 2.05, 2.4 }
 local GATHER, DIVE, THROUGH, BREAK = 2.58, 4.12, 4.38, 5
 local TILT = 0.3 -- inclinacao do ultimo corte, a mesma no alvo e na lua
-local MOON, WIDE = V(0, 21, 31), 25
+local MOON, WIDE, EYE = V(0, 25.5, 31), 33, V(0.5, 2.7, -26.5) -- EYE = a camera do plano da silhueta
+local DAWN = 6 -- o dia volta junto com o corte para o ultimo plano
+-- Com parede ou teto no caminho a lua nasce mais perto e menor: dali ela parece do mesmo tamanho. Devolve a escala.
+local function room(stage: CFrame, ignore: { Instance }): number
+	local params = RaycastParams.new()
+	params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, ignore
+	local eye, k = stage * EYE, 1
+	for _, to in { MOON, MOON + V(WIDE * 0.42, 0, 0), MOON - V(WIDE * 0.42, 0, 0), MOON + V(0, WIDE * 0.42, 0) } do
+		local ray = stage * to - eye
+		local hit = workspace:Raycast(eye, ray, params)
+		if hit then
+			k = math.min(k, hit.Distance / ray.Magnitude * 0.92)
+		end
+	end
+	return math.max(k, 0.66)
+end
 local active: { [Model]: () -> () } = {}
 function Foice.noite(character: Model, _duration: number, victim: BasePart?): () -> ()
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart
@@ -218,7 +233,8 @@ function Foice.noite(character: Model, _duration: number, victim: BasePart?): ()
 	local floor = util.groundY(root)
 	local ground = V(root.Position.X, floor, root.Position.Z)
 	local stage = CFrame.lookAt(ground, ground + look)
-	local spot, sky = stage * V(0, 0, -FAR), stage * MOON
+	local near = room(stage, { character, (if victim then victim.Parent else character) :: Instance })
+	local spot, sky = stage * V(0, 0, -FAR), stage * EYE:Lerp(MOON, near)
 	local mine = Players:GetPlayerFromCharacter(character) == Players.LocalPlayer
 
 	local folder = Instance.new("Folder")
@@ -238,7 +254,7 @@ function Foice.noite(character: Model, _duration: number, victim: BasePart?): ()
 	end
 	local halves = { Energia.peca(anchor, "meia1", "planeta_lunar"), Energia.peca(anchor, "meia2", "planeta_lunar") }
 	local halo, flare, seam = Energia.peca(anchor, "plano", "brilho_lua"), Energia.peca(anchor, "plano", "estouro_vortice"), Energia.peca(anchor, "plano", "brilho_lua")
-	local lamp = newAnchor(CFrame.new(stage * (MOON - V(0, 0, 20))))
+	local lamp = newAnchor(CFrame.new(stage * (EYE:Lerp(MOON, near) - V(0, 0, 20 * near))))
 	lamp.Parent = anchor
 	local moonlight, light = util.newLight(lamp, rgb(226, 208, 255), 60), util.newLight(anchor, VIOLET, 34)
 	local rush = { Energia.peca(anchor, "tubo", "tubo_vortice"), Energia.peca(anchor, "tubo", "tubo_sombra") }
@@ -354,9 +370,9 @@ function Foice.noite(character: Model, _duration: number, victim: BasePart?): ()
 		end
 		-- 3. a lua nasce atras dele
 		local full = easeOut((t - GATHER - 0.2) / 0.5)
-		local wide = WIDE * (0.2 + 0.8 * full) * (1 + 0.05 * smooth((t - 3) / 2))
+		local wide = WIDE * near * (0.2 + 0.8 * full) * (1 + 0.05 * smooth((t - 3) / 2))
 		local there = if t > GATHER + 0.2 then smooth((t - GATHER - 0.2) / 0.2) else 0
-		local gone = smooth((since - 0.9) / 0.9)
+		local gone = smooth((t - DAWN + 0.3) / 0.3)
 		local open2 = easeOut(since / 1.1)
 		local facing = CFrame.lookAt(sky, spot + UP * 4) -- o lado inteiro dela olha para o alvo
 		local tilt = facing * CFrame.Angles(0, 0, TILT)
@@ -371,7 +387,7 @@ function Foice.noite(character: Model, _duration: number, victim: BasePart?): ()
 		flat(halo, facing * CFrame.new(0, 0, 14), wide * 2.5, 0.8 * there * (1 - gone))
 		flat(flare, facing * CFrame.new(0, 0, 15) * CFrame.Angles(0, 0, t * 0.1), wide * 1.9, 0.35 * there * (1 - gone))
 		show(seam, tilt * CFrame.new(0, 0, -wide * 0.3), V(wide * 2.2, wide * (0.12 + 0.5 * open2), 0.05), if struck then (1 - smooth((since - 0.35) / 0.8)) else 0.9 * smooth((t - THROUGH - 0.08) / 0.1) * (0.35 + 0.1 * math.sin(t * 40)))
-		moonlight.Brightness = 3 * there * (1 - gone)
+		moonlight.Brightness = (3 - 2.3 * smooth((t - THROUGH) / 0.1)) * there * (1 - gone) -- de perto, menos luz para nao estourar
 		local dark = smooth((t - 2.9) / 0.25) * (1 - smooth((t - DIVE + 0.02) / 0.12))
 		shape.FillTransparency, shape.OutlineTransparency = 1 - 0.9 * dark, 1 - 0.85 * dark
 		if once("salto", t > 2.74) then
@@ -401,7 +417,7 @@ function Foice.noite(character: Model, _duration: number, victim: BasePart?): ()
 		stain.FillTransparency = 1 - math.max(0.75 * jolt, if cutting > 0 and not struck then 0.35 else 0)
 		stain.OutlineTransparency = 1 - math.max(0.6 * jolt, if cutting > 0 and not struck then 0.8 else 0)
 		anchor.Position = if t < 2.7 then seen else torso.Position
-		light.Brightness = math.max(1.2 * open * (1 - dark), 4 * jolt, if struck then 7 * math.exp(-4 * since) else 0)
+		light.Brightness = math.max((if t > THROUGH then 0.3 else 1.2) * open * (1 - dark), 4 * jolt, if struck then 3.5 * math.exp(-5 * since) else 0)
 		-- 5. cacos de lua
 		for _, s in shards do
 			local at = spot + UP * 3 + s.v * since - UP * 15 * since * since
@@ -412,7 +428,7 @@ function Foice.noite(character: Model, _duration: number, victim: BasePart?): ()
 		local white = (if cutting > 0 then 0.28 * math.exp(-11 * cutting) else 0) + (if struck then 0.34 * math.exp(-5 * since) else 0)
 		tone.Brightness, tone.Contrast, tone.Saturation = -0.03 * cold + white, 0.12 * cold + 0.22 * hush, -0.12 * cold - 0.85 * hush
 		tone.TintColor = WHITE:Lerp(rgb(224, 208, 255), cold)
-		if struck and since > 0.55 then
+		if struck and t > DAWN then
 			dawn()
 		end
 	end)

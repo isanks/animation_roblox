@@ -30,7 +30,7 @@ Cada uma é um estilo novo de uma família que já existe, com cor, poder no com
 
 | # | Nome | Família | Poder no combo | Final | Situação |
 |---|------|---------|----------------|-------|----------|
-| 1 | Minguante, a foice da Véspera (violeta) | machado | **Fases da lua**: cada acerto acende uma fase sobre o alvo (até três); o último golpe a derruba e a cheia estoura em volta. Sai do baú de um chefe (60%) | Noite Cheia | no jogo; falta rever o combo e a final em vídeo |
+| 1 | Minguante, a foice da Véspera (violeta) | machado | **Fases da lua**: cada acerto acende uma fase sobre o alvo (até três); o último golpe a derruba e a cheia estoura em volta. Sai do baú de um chefe (60%) | Noite Cheia | pronta |
 | 2 | Martelo Trovoada (amarelo) | machado | raio em cadeia | Bigorna do Céu | |
 | 3 | Tridente Maré Alta (azul petróleo) | lança | deixa o alvo lento | Redemoinho | |
 | 4 | Espadão de brasa (laranja) | espadão | queimadura | Dia em Chamas | |
@@ -49,8 +49,13 @@ Cada uma é um estilo novo de uma família que já existe, com cor, poder no com
 - O servidor manda o nome e os lugares pelo RemoteEvent `Combate.Poder`. `PoderesVisual` recebe em cada cliente e
   `VFX/EfeitosPoderes` desenha.
 - Para criar outro: função em `DASH`, `HIT` ou `HURT`, o campo `poder` no item e uma função com o mesmo nome em `EfeitosPoderes`.
+- O poder de uma arma fica no campo `poder` em `Armas.ESCONDIDAS`; a regra, em `WEAPON`, dentro de `Poderes`. Os modelos pesados
+  (`Armas.PESADAS`) só são montados quando alguém ganha a arma. As que saem dos baús estão em `Armas.COLECAO`.
 
-## Dois defeitos achados no caminho
+## Defeitos achados no caminho
+
+- **Quadro de impacto colorido.** Dois filtros de preto e branco somados passavam de -1 e invertiam as cores (tela verde).
+  `EfeitosEclipse.quadroImpacto` agora desconta o que os outros filtros já tiraram.
 
 - **Textura que sumia.** O motor esquecia a textura de um efeito quando a última peça com ela saía de cena, e do segundo uso em
   diante nada aparecia. `Energia` agora deixa uma peça invisível de cada textura sempre viva (pasta `workspace.TexturasVivas`).

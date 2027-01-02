@@ -21,7 +21,7 @@ Teste no Studio nesta mesma sessão e faça commit e push ao fechar cada arma.
 
 ## O que já existe
 
-Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash, combo, guardar e sacar, 6 armas, 2 armas escondidas, armaduras que aparecem no corpo (cinco conjuntos completos; a Véspera tem poder próprio), boneco que apanha e revida, efeitos e sons. Nos dois andares há dez tipos de inimigo, contando os dois chefes: o Rei Oco e Skarn, o Uivo Branco. Cada chefe tem uma cena de entrada, que dá para pular. São 199 animações, contando as dos inimigos, todas geradas por código. Quem está perto também vê os efeitos.
+Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash, combo, guardar e sacar, 6 armas, 2 armas escondidas, a foice Minguante (sai dos baús dos chefes), armaduras que aparecem no corpo (cinco conjuntos completos; a Véspera tem poder próprio), boneco que apanha e revida, efeitos e sons. Nos dois andares há dez tipos de inimigo, contando os dois chefes: o Rei Oco e Skarn, o Uivo Branco. Cada chefe tem uma cena de entrada, que dá para pular. São mais de 200 animações, contando as dos inimigos, todas geradas por código. Quem está perto também vê os efeitos.
 
 | Arma | Z | X | C (trava) | V | G (final com cena) | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -32,12 +32,13 @@ Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash,
 | Adagas | Cruz Rubra | Roda de Facas | Alfinetar | Dança das Sombras | Sete Sombras | pronta |
 | Cajado | Meteoro | Órbita | Sem Peso | Constelação | Fim do Céu | pronta |
 | Necromante | Invocar | Colosso | Mãos da Cova | Almas | Cortejo | pronta |
+| Minguante (estilo do machado) | Arranque | Terremoto | Mordaça | Moinho | Noite Cheia | pronta |
 
 Estilos prontos: cajado Astral e Necromante Lanterna (apertar 4 ou 5 de novo). Esqueletos: os seis estão lisos, feitos por código em `ModelosEsqueletos`, com andar e ataque próprios.
 
 ## Em aberto
 
-**Agora:** a coleção de 10 armaduras e 10 armas originais, cada uma com seu poder. Lista e situação em [colecao.md](colecao.md). Pronta a Véspera; a próxima é a foice violeta.
+**Agora:** a coleção de 10 armaduras e 10 armas originais, cada uma com seu poder. Lista e situação em [colecao.md](colecao.md). Prontas a armadura Véspera e a foice Minguante; a próxima é a armadura Forja Viva.
 
 
 Refazer o visual por referência. Prontos: as oito armas, os planetas das skills, os seis esqueletos e os sons (cada arma tem os seus: aço, vento, fogo, magia, almas; volumes medidos com `AudioAnalyzer`). Falta ouvir e dizer quais trocar.

@@ -232,7 +232,7 @@ function Ataques.fita(root: BasePart, cut: any, palette: string)
 			local at = head + (if left then -0.14 else 0.14) * (i - 1)
 			local turn = if left then CFrame.Angles(math.pi, HEAD - at, 0) else CFrame.Angles(0, HEAD + at, 0)
 			local wide = (9.9 + 0.9 * x - 0.9 * i) * (cut.escala or 1)
-			show(part, frame * turn, Vector3.new(wide, wide * (0.3 + 0.1 * i), wide), ({ 0.55, 0.95, 0.7 })[i] * alpha)
+			show(part, frame * turn, Vector3.new(wide, wide * (0.3 + 0.1 * i), wide), ({ 0.4, 0.7, 0.5 })[i] * alpha)
 		end
 	end)
 	Debris:AddItem(anchor, pace + 0.4)

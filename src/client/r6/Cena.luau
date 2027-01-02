@@ -16,7 +16,7 @@ local character = script.Parent :: Model
 
 -- segundos desde o comeco da cena; o golpe sai em 4.4, como em Movimento e Combate
 local SURGE, LAUNCH, FACE, BURST, VICTIM, BLADE, SLAM, FALL = 0.08, 0.6, 1.35, 2.2, 3.1, 3.6, 4.2, 5.15
-local ENDS: { [string]: number } = { Ruina = 8, Cortejo = 8.3, FimDoCeu = 8.3, QuedaDoFalcao = 7.9, JuizoDaMontanha = 8.6, SeteSombras = 8.1, AsasDoInverno = 8.9, NoiteCheia = 8.5, ReiOco = 9.3, Uivo = 10.4 } -- quando o alvo termina de se levantar
+local ENDS: { [string]: number } = { Ruina = 8, Cortejo = 8.3, FimDoCeu = 8.3, QuedaDoFalcao = 7.9, JuizoDaMontanha = 8.6, SeteSombras = 8.1, AsasDoInverno = 8.9, NoiteCheia = 6.9, ReiOco = 9.3, Uivo = 10.4 } -- quando o alvo termina de se levantar
 local BLEND = 0.7 -- volta para a camera normal: corta e assenta
 
 -- spot = onde o alvo estava quando o raio o pegou, no espaco do personagem. Na entrada de um chefe, base e o chefe, victim a cabeca
@@ -371,12 +371,12 @@ local function moonlight(t: number, s: State): (Vector3, Vector3, number)
 		return Vector3.new(1.5 - 1.1 * u, 2.4 + 0.5 * u, -27.5 + 1.8 * u), Vector3.new(0, 13.2, 0), 46 - 5 * u
 	elseif t < 4.54 then
 		return Vector3.new(-18, 0.6, -10.5), Vector3.new(0, 3.2, -9.5), 68
-	elseif t < 6.15 then
-		local near, out = part(4.54, 5), 1 - (1 - part(5, 6.15)) ^ 3
+	elseif t < 6 then
+		local near, out = part(4.54, 5), 1 - (1 - part(5, 6)) ^ 3
 		return Vector3.new(2.7 - 0.3 * near + 1.2 * out, -1.5 - 0.3 * out, -24 + 0.5 * near - 3.5 * out), Vector3.new(-0.4, 2 + 1.7 * out, -14), 62 + 8 * out
 	end
-	local near = smooth(part(6.15, 7.2))
-	return v + Vector3.new(-15 + 7 * near, 1.4 - 1.2 * near, 3.5 - 8 * near), v + Vector3.new(0, -1.9 * near + 1.8 * smooth(part(7.2, 8.2)), 0), 64 - 8 * near
+	local near = smooth(part(6, 7.3))
+	return v + Vector3.new(-13 + 5 * near, 1.2 - 1.1 * near, 3.5 - 6 * near), v + Vector3.new(0, -1.9 * near, 0), 62 - 8 * near
 end
 -- Por cima do ombro da pessoa, com o chefe parado la no fundo: a camera avanca devagar.
 local function arrival(s: State, u: number, high: number): (Vector3, Vector3, number)
