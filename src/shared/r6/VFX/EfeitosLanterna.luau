@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Energia = require(ReplicatedStorage:WaitForChild("Energia") :: ModuleScript) :: any
 local Sons = require(ReplicatedStorage:WaitForChild("Sons") :: ModuleScript) :: any
 local Ataques = require(script.Parent:WaitForChild("EfeitosArmas") :: ModuleScript) :: any
+local Fogo = require(script.Parent:WaitForChild("Fogo") :: ModuleScript) :: any
 local ceu = (require(script.Parent:WaitForChild("EfeitosCeu") :: ModuleScript) :: any).util
 local chao = (require(script.Parent:WaitForChild("EfeitosLua") :: ModuleScript) :: any).util
 local caca = (require(script.Parent:WaitForChild("EfeitosTubarao") :: ModuleScript) :: any).util
@@ -50,19 +51,11 @@ local function newGhost(anchor: Instance): (CFrame, number, number, number) -> (
 	end
 end
 
--- Lingua de fogo-fatuo em pe, virada para a camera. desenha(pe, altura, largura, quanto aparece)
+-- Lingua de fogo-fatuo em pe. desenha(pe, altura, largura, quanto aparece)
 local function newFlame(anchor: Instance): (Vector3, number, number, number) -> ()
-	local parts, phase = { Energia.peca(anchor, "plano", "labareda_alma"), Energia.peca(anchor, "plano", "labareda_alma") }, rnd(0, TAU)
+	local draw, phase = Fogo.chama(anchor, true), rnd(0, TAU)
 	return function(foot, tall, wide, alpha)
-		local camera = workspace.CurrentCamera
-		local look = if camera then camera.CFrame.LookVector * FLAT else Vector3.zAxis
-		look = if look.Magnitude > 0.05 then look.Unit else Vector3.zAxis
-		local t = os.clock() * 13 + phase
-		for i, part in parts do
-			local high = math.max(0.05, tall * (1 + 0.16 * math.sin(t * (1 + 0.3 * i) + i * 2)) * (if i == 1 then 1 else 0.7))
-			local at = foot + UP * high * 0.48 - look * 0.15 * i
-			show(part, CFrame.lookAt(at, at + look) * A(0, 0, 0.1 * math.sin(t * 0.6 + i * 3)) * A(0, if i == 1 then 0 else PI, 0), V(math.max(0.05, wide * (1 + 0.2 * math.sin(t * 0.9 + i))), high, 0.05), alpha * (if i == 1 then 0.95 else 0.8))
-		end
+		draw(foot, wide, tall * (1 + 0.12 * math.sin(os.clock() * 13 + phase)), alpha)
 	end
 end
 
@@ -451,7 +444,7 @@ function Lanterna.mangual(root: BasePart)
 	local lamp, links = newLamp(anchor), corrente.newChain(anchor, 26, "alma")
 	local glow, tail = Energia.peca(anchor, "plano", "brilho_alma"), {}
 	for i = 1, 7 do
-		tail[i] = Energia.peca(anchor, "plano", "labareda_alma")
+		tail[i] = Fogo.lingua(anchor, true, i % 2 == 0)
 	end
 	local hits = {}
 	for i, em in BEATS do
@@ -539,18 +532,13 @@ function Lanterna.mangual(root: BasePart)
 		corrente.layChain(links, from, top, 0.95 + 0.3 * smooth((t - RISE) / 0.2), 1 - smooth((since - 0.12) / 0.25), if since > 0 then 1.5 * smooth(since / 0.2) else 0, 0)
 		anchor.Position = at
 		face(glow, at, k * 2.6, 0, 0.6 * (1 - gone))
-		local camera, head = workspace.CurrentCamera, at
-		for i, part in tail do -- o fogo que ela arrasta: labaredas em fila, cada uma virada para onde a lanterna passou; parada, queima para cima
+		local head = at
+		for i, draw in tail do -- o fogo que ela arrasta: chamas em fila, cada uma virada para onde a lanterna passou; parada, queima para cima
 			local back = if since < 0 then place(math.max(0, t - 0.01 * i)) else at
 			local way = back - head + UP * 0.5
-			local tall = way.Magnitude * 2.1 + k * (1.3 - 0.1 * i)
-			local up = way.Unit
-			local middle = head + up * tall * 0.36
-			local right = if camera then up:Cross(camera.CFrame.Position - middle) else Vector3.zero
-			if right.Magnitude > 1e-3 then
-				local wide = k * (1.75 - 0.17 * i) * (1 + 0.12 * math.sin(t * 50 + i * 2))
-				show(part, CFrame.fromMatrix(middle, right.Unit, up) * A(0, if i % 2 == 0 then PI else 0, 0), V(wide, tall, 0.05), (1 - 0.09 * i) * (1 - smooth(since / 0.06)))
-			end
+			local tall = way.Magnitude * 2 + k * (1.2 - 0.1 * i)
+			local from = head - way.Unit * tall * 0.14
+			draw(CFrame.lookAt(from, from + way + V(0.001, 0, 0.002)), k * (1.2 - 0.12 * i) * (1 + 0.12 * math.sin(t * 50 + i * 2)), tall, 1 - smooth(since / 0.06))
 			head = back
 		end
 		for i, h in hits do

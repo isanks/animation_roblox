@@ -11,6 +11,7 @@ local Energia = require(ReplicatedStorage:WaitForChild("Energia") :: ModuleScrip
 local Sons = require(ReplicatedStorage:WaitForChild("Sons") :: ModuleScript) :: any
 local Corte = require(script.Parent:WaitForChild("EfeitosCorte") :: ModuleScript) :: any
 local Pedras = require(script.Parent:WaitForChild("Pedras") :: ModuleScript) :: any
+local Fogo = require(script.Parent:WaitForChild("Fogo") :: ModuleScript) :: any
 local base = (require(script.Parent:WaitForChild("Efeitos") :: ModuleScript) :: any).util
 local util = (require(script.Parent:WaitForChild("EfeitosEclipse") :: ModuleScript) :: any).util
 local newAnchor, animate, easeOut, smooth = base.newAnchor, base.animate, base.easeOut, base.smooth
@@ -21,24 +22,13 @@ local Sentenca = {}
 local V, C, A, PI, TAU = Vector3.new, CFrame.new, CFrame.Angles, math.pi, math.pi * 2
 local FLAT, UP = V(1, 0, 1), Vector3.yAxis
 local GOLD, ORANGE, RED, CRIMSON = Color3.fromRGB(255, 208, 96), Color3.fromRGB(255, 120, 30), Color3.fromRGB(190, 24, 8), Color3.fromRGB(255, 52, 40)
-local FIRE, SPARK, SMOKE = "rbxasset://textures/particles/fire_main.dds", "rbxasset://textures/particles/sparkles_main.dds", "rbxasset://textures/particles/smoke_main.dds"
+local SPARK, SMOKE = "rbxasset://textures/particles/sparkles_main.dds", "rbxasset://textures/particles/smoke_main.dds"
 local random = Random.new()
 
-local function flames(parent: Instance, rate: number, size: number, speed: number, life: number): ParticleEmitter
-	local e = Instance.new("ParticleEmitter")
-	e.Texture, e.Color = FIRE, ColorSequence.new({ ColorSequenceKeypoint.new(0, GOLD), ColorSequenceKeypoint.new(0.35, ORANGE), ColorSequenceKeypoint.new(1, RED) })
-	e.LightEmission, e.LightInfluence, e.Brightness = 1, 0, 2
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size * 0.4), NumberSequenceKeypoint.new(0.25, size, size * 0.3), NumberSequenceKeypoint.new(1, 0) })
-	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(0.2, 0.25), NumberSequenceKeypoint.new(1, 1) })
-	e.Lifetime, e.Speed, e.Rate = NumberRange.new(life * 0.5, life), NumberRange.new(speed * 0.4, speed), rate
-	e.Rotation, e.RotSpeed, e.EmissionDirection = NumberRange.new(0, 360), NumberRange.new(-120, 120), Enum.NormalId.Top
-	e.SpreadAngle, e.Enabled, e.Parent = Vector2.new(25, 25), false, parent
-	return e
-end
 local function embers(parent: Instance, rate: number, speed: number): ParticleEmitter
 	local e = Instance.new("ParticleEmitter")
 	e.Texture, e.Color, e.LightEmission, e.LightInfluence, e.Brightness = SPARK, ColorSequence.new(GOLD, ORANGE), 1, 0, 2.5
-	e.Size, e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5, 0.25), NumberSequenceKeypoint.new(1, 0) }), NumberSequence.new(0, 0.5)
+	e.Size, e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2, 0.1), NumberSequenceKeypoint.new(1, 0) }), NumberSequence.new(0, 0.5)
 	e.Lifetime, e.Speed, e.SpreadAngle = NumberRange.new(0.7, 1.8), NumberRange.new(speed * 0.3, speed), Vector2.new(180, 180)
 	e.Drag, e.Acceleration, e.Rate, e.Enabled, e.Parent = 1.6, V(0, 3, 0), rate, false, parent
 	return e
@@ -69,15 +59,6 @@ local function floorFinder(fallback: number): (Vector3) -> number
 	end
 end
 
--- lingua de fogo em pe, de frente para a camera
-local function tongue(part: MeshPart?, foot: Vector3, wide: number, tall: number, alpha: number)
-	local camera = workspace.CurrentCamera
-	if part and camera then
-		local way = (camera.CFrame.Position - foot) * FLAT
-		local at = foot + UP * tall * 0.46
-		show(part, CFrame.lookAt(at, at - (if way.Magnitude > 0.1 then way.Unit else Vector3.zAxis)), V(wide, math.max(tall, 0.05), 0.05), alpha)
-	end
-end
 
 -- O proprio espadao em outro tamanho; bare = sem a guarda, para as laminas que brotam do chao. put(foot, alpha): foot fica na ponta da lamina e o Y dele aponta para o cabo.
 type Blade = { put: (CFrame, number) -> (), tall: number }
@@ -117,15 +98,15 @@ end
 local function fireBlade(character: Model, parent: Instance): (number, number, number, number) -> ()
 	local weapon = character:FindFirstChild("Espada") :: BasePart?
 	local leaves, cores, wraps = {}, {}, {}
-	for i = 1, 3 do
-		leaves[i] = Energia.peca(parent, "plano", "labareda")
+	for i = 1, 2 do
+		leaves[i] = Fogo.lingua(parent, false, i == 2)
 	end
 	for i = 1, 2 do
 		cores[i], wraps[i] = Energia.peca(parent, "plano", "risco_selo"), Energia.peca(parent, "tubo", "tubo_brasa")
 	end
 	local edge = newAnchor(C())
 	edge.Parent = parent
-	local lick, rain, lamp = flames(edge, 110, 1.6, 5, 0.45), embers(edge, 70, 6), util.newLight(edge, ORANGE, 26)
+	local rain, lamp = embers(edge, 70, 6), util.newLight(edge, ORANGE, 26)
 	return function(long, wide, alpha, t)
 		if not weapon or not weapon.Parent then
 			return
@@ -133,9 +114,9 @@ local function fireBlade(character: Model, parent: Instance): (number, number, n
 		local a = weapon.CFrame * ((weapon:GetAttribute("FioA") or V(0, 0, -2.6)) :: Vector3)
 		local b = weapon.CFrame * ((weapon:GetAttribute("FioB") or V(0, 0, -6.7)) :: Vector3)
 		local frame = CFrame.lookAt(a, b + V(0, 0.001, 0.002))
-		for i, part in leaves do
+		for i, leaf in leaves do
 			local beat = 1 + 0.1 * math.sin(t * 31 + i * 2)
-			show(part, frame * A(0, 0, i / 3 * PI + 0.25 * math.sin(t * 9 + i)) * C(0, 0, -long * 0.44) * A(-PI / 2, 0, 0), V(wide * beat, long * 1.1, 0.05), 0.92 * alpha)
+			leaf(frame * A(0, 0, i * PI + 0.25 * math.sin(t * 9 + i)) * C(0, 0.1 * wide, 0), wide * beat * (if i == 1 then 0.72 else 0.5), long * (if i == 1 then 1.1 else 0.8), alpha)
 		end
 		for i, part in cores do
 			show(part, frame * A(0, 0, i * PI / 2) * C(0, 0, -long * 0.46) * A(0, PI / 2, 0), V(long, wide * 0.4, 0.05), 0.95 * alpha)
@@ -145,20 +126,22 @@ local function fireBlade(character: Model, parent: Instance): (number, number, n
 			show(part, frame * C(0, 0, -long * 0.42) * A(0, 0, t * (if i == 1 then 11 else -8)), V(w, w, long * 0.95), (0.75 - 0.2 * i) * alpha)
 		end
 		edge.Size, edge.CFrame = V(0.5, 0.5, long), frame * C(0, 0, -long / 2)
-		lick.Enabled, rain.Enabled, lamp.Brightness = alpha > 0.35, alpha > 0.35, 1.6 * alpha
+		rain.Enabled, lamp.Brightness = alpha > 0.35, 1.6 * alpha
 	end
 end
+
+Sentenca.laminaEmFogo = fireBlade -- a final tambem usa
 
 -- estouro de fogo no chao, do tamanho `k` (1 = uns 7 studs de raio)
 local function blast(at: Vector3, look: Vector3, k: number)
 	local anchor = newAnchor(C(at))
 	local column = { Energia.peca(anchor, "tubo", "tubo_brasa"), Energia.peca(anchor, "tubo", "tubo_selo") }
-	local dark, splash, star = Energia.peca(anchor, "plano", "estouro_sombra"), Energia.peca(anchor, "plano", "estouro_brasa"), Energia.peca(anchor, "plano", "estrela_selo")
+	local star = Energia.peca(anchor, "plano", "estrela_selo")
 	local ring = Energia.peca(anchor, "plano", "anel_fumaca")
 	local crown, rocks = {}, {}
 	for i = 1, 16 do
 		local a = i / 16 * TAU + rnd(-0.1, 0.1)
-		crown[i] = { part = Energia.peca(anchor, "plano", "labareda"), dir = V(math.cos(a), 0, math.sin(a)), far = rnd(2.5, 6.5) * k, tall = rnd(2.4, 5.4) * k, late = rnd(0, 0.1), phase = rnd(0, TAU) }
+		crown[i] = { draw = Fogo.chama(anchor), dir = V(math.cos(a), 0, math.sin(a)), far = rnd(2.5, 6.5) * k, tall = rnd(2.4, 5.4) * k, late = rnd(0, 0.1), phase = rnd(0, TAU) }
 	end
 	for i = 1, 12 do
 		local a, s = rnd(0, TAU), rnd(0.4, 1.1) * k
@@ -167,11 +150,10 @@ local function blast(at: Vector3, look: Vector3, k: number)
 	local source = newAnchor(C(at + UP * 2))
 	source.Size, source.Parent = V(3, 2, 3) * k, anchor
 	local light = util.newLight(source, Color3.fromRGB(255, 176, 96), 40)
-	local rain, fire = embers(source, 0, 26), flames(source, 0, 3.6 * k, 14, 0.8)
-	fire.SpreadAngle = Vector2.new(180, 180)
+	local rain = embers(source, 0, 26)
 	anchor.Parent = workspace
+	Fogo.estouro(at + UP * 1.6 * k, k * 0.9, look * 0.5)
 	rain:Emit(math.floor(80 * k))
-	fire:Emit(math.floor(34 * k))
 	dust(source, math.floor(12 * k), 4 * k, 22)
 	Pedras.cratera(at, 5.5 * k, 0.5)
 	animate(1.7, function(t: number)
@@ -181,15 +163,13 @@ local function blast(at: Vector3, look: Vector3, k: number)
 			show(part, C(at + UP * (tall / 2 - 0.6)) * A(PI / 2, 0, 0) * A(0, 0, t * (6 + 3 * i)), V(w, w, tall + 0.1), ({ 0.75, 0.9 })[i] * (1 - smooth((t - 0.18) / 0.42)))
 		end
 		local middle = at + UP * 2.4 * k
-		face(dark, middle, (12 + 8 * easeOut(t / 0.4)) * k, 0.6, 0.75 * (1 - smooth(t / 0.45)))
-		face(splash, middle, (9 + 9 * easeOut(t / 0.4)) * k, 1.4, 1 - smooth((t - 0.06) / 0.4))
 		face(star, middle, 24 * k * easeOut(t / 0.08), 0.3 + t, 1 - smooth((t - 0.05) / 0.28))
 		local wide = (5 + 20 * easeOut(t / 0.8)) * k
 		show(ring, C(at + UP * 0.3) * A(PI / 2, 0, t), V(wide, wide, 0.05), 0.9 * (1 - smooth(t / 0.8)))
 		for _, f in crown do
 			local s = t - f.late
 			local up = easeOut(s / 0.13) * (1 - 0.65 * smooth((s - 0.35) / 0.9))
-			tongue(f.part, at + f.dir * (k + f.far * easeOut(s / 0.35)), f.tall * 0.6, f.tall * up * (1 + 0.14 * math.sin(t * 21 + f.phase)), if s > 0 then 1 - smooth((s - 0.5) / 0.8) else 0)
+			f.draw(at + f.dir * (k + f.far * easeOut(s / 0.35)), f.tall * 0.6, f.tall * up * (1 + 0.14 * math.sin(t * 21 + f.phase)), if s > 0 then 1 - smooth((s - 0.5) / 0.8) else 0)
 		end
 		for _, r in rocks do
 			local go = r.v * t - UP * 32 * t * t
@@ -280,19 +260,20 @@ function Sentenca.veredito(root: BasePart)
 	end
 	for i = 1, 30 do
 		local far = REACH * i / 30
-		fires[i] = { part = Energia.peca(anchor, "plano", "labareda"), at = spot(far, rnd(-1.1, 1.1)), late = far / PACE + rnd(0, 0.03), tall = rnd(4, 7.5) * (1 + 0.5 * i / 30), wide = rnd(2, 3.2), phase = rnd(0, TAU) }
+		fires[i] = { draw = Fogo.chama(anchor, false, i % 2 == 0), at = spot(far, rnd(-1.1, 1.1)), late = far / PACE + rnd(0, 0.03), tall = rnd(4, 7.5) * (1 + 0.5 * i / 30), wide = rnd(2, 3.2), phase = rnd(0, TAU) }
 	end
 	for i = 1, 16 do
 		local far, s = rnd(2, REACH), rnd(0.35, 1)
 		rocks[i] = { part = Pedras.solta(anchor, V(s, s * 0.8, s * 0.9), nil, if i % 3 == 0 then ORANGE else nil, i % 3 == 0), at = spot(far, 0), v = right * rnd(-12, 12) + UP * rnd(16, 30) + look * rnd(0, 10), spin = random:NextUnitVector() * 9, late = far / PACE }
 	end
-	local flare, splash = Energia.peca(anchor, "plano", "estrela_selo"), Energia.peca(anchor, "plano", "estouro_brasa")
+	local flare = Energia.peca(anchor, "plano", "estrela_selo")
 	local head = newAnchor(C(start))
 	head.Size, head.Parent = V(2, 1, 2), anchor
 	local light, rain = util.newLight(head, ORANGE, 34), embers(head, 260, 20)
 	rain.Enabled = true
 	anchor.Parent = workspace
 	dust(anchor, 12, 4, 18)
+	Fogo.estouro(start + UP * 1.4, 0.75, look)
 	animate(2.3, function(t)
 		local far = math.min(REACH, PACE * t)
 		local run = math.clamp(PACE * t / REACH, 0, 1.25)
@@ -301,7 +282,6 @@ function Sentenca.veredito(root: BasePart)
 		rain.Enabled, light.Brightness = t < 0.34, 4 * (1 - smooth((t - 0.15) / 0.9))
 		wave(CFrame.lookAt(at + UP * 4.2, at + UP * 4.2 + look), 11 + 4 * run, -PI / 2, smooth(run / 0.1) * (1 - smooth((run - 0.95) / 0.3)))
 		face(flare, start + UP * 2, 20 * easeOut(t / 0.07), 0.4 + t, 1 - smooth((t - 0.04) / 0.25))
-		face(splash, start + UP * 1.6, 8 + 8 * easeOut(t / 0.3), 2, 1 - smooth((t - 0.05) / 0.32))
 		for i, set in cracks do
 			local from, to = points[i], points[i + 1]
 			local s = t - (i - 1) / 9 * REACH / PACE
@@ -321,7 +301,7 @@ function Sentenca.veredito(root: BasePart)
 		for _, f in fires do
 			local s = t - f.late
 			local up = easeOut(s / 0.1) * (1 - 0.72 * smooth((s - 0.22) / 0.7))
-			tongue(f.part, f.at, f.wide, f.tall * up * (1 + 0.14 * math.sin(t * 22 + f.phase)), if s > 0 then 1 - smooth((s - 0.55) / 0.75) else 0)
+			f.draw(f.at, f.wide, f.tall * up * (1 + 0.14 * math.sin(t * 22 + f.phase)), if s > 0 then 1 - smooth((s - 0.55) / 0.75) else 0)
 		end
 		for _, r in rocks do
 			local s = math.max(0, t - r.late)
@@ -361,10 +341,10 @@ function Sentenca.tribunalCarga(character: Model, duration: number): () -> ()
 			blade = greatsword(hall, GIANT), foot = foot, late = 0.05 * (i * 3 % COURT) / COURT,
 			at = CFrame.lookAt(foot - UP * 2.2, foot - UP * 2.2 + dir) * A(rnd(-0.14, 0), 0, rnd(-0.1, 0.1)) * A(0, PI / 2, 0), -- a face da lamina para dentro
 			tail = { Energia.peca(anchor, "tubo", "tubo_brasa"), Energia.peca(anchor, "tubo", "tubo_selo") },
-			splash = Energia.peca(anchor, "plano", "estouro_brasa"), fires = {}, phase = rnd(0, TAU),
+			splash = Fogo.bola(anchor), fires = {}, phase = rnd(0, TAU),
 		}
-		for k = 1, 4 do
-			swords[i].fires[k] = { part = Energia.peca(anchor, "plano", "labareda"), off = V(rnd(-1.3, 1.3), 0, rnd(-1.3, 1.3)), tall = rnd(2, 4.2), phase = rnd(0, TAU) }
+		for k = 1, 3 do
+			swords[i].fires[k] = { draw = Fogo.chama(anchor, false, k > 1), off = V(rnd(-1.3, 1.3), 0, rnd(-1.3, 1.3)), tall = rnd(2, 4.2), phase = rnd(0, TAU) }
 		end
 	end
 	-- o desenho no chao: um circulo e a estrela de sete pontas que liga as laminas
@@ -383,13 +363,13 @@ function Sentenca.tribunalCarga(character: Model, duration: number): () -> ()
 	end
 	local swirl = { Energia.peca(anchor, "arco", "fita_brasa"), Energia.peca(anchor, "arco", "fita_brasa") }
 	local wall = {}
-	for i = 1, 34 do
-		local a = i / 34 * TAU + rnd(-0.06, 0.06)
+	for i = 1, 26 do
+		local a = i / 26 * TAU + rnd(-0.07, 0.07)
 		local at = center + V(math.cos(a), 0, math.sin(a)) * (RADIUS + rnd(0.6, 2.8))
-		wall[i] = { part = Energia.peca(anchor, "plano", "labareda"), at = V(at.X, floorAt(at), at.Z), tall = rnd(3.5, 7.5), wide = rnd(2.2, 3.6), late = rnd(0, 0.1), phase = rnd(0, TAU) }
+		wall[i] = { draw = Fogo.chama(anchor), at = V(at.X, floorAt(at), at.Z), tall = rnd(3.5, 7.5), wide = rnd(2.2, 3.6), late = rnd(0, 0.1), phase = rnd(0, TAU) }
 	end
 	local rings = { Energia.peca(anchor, "plano", "anel_fumaca"), Energia.peca(anchor, "plano", "anel_fumaca") }
-	local flare, burst = Energia.peca(anchor, "plano", "estrela_selo"), Energia.peca(anchor, "plano", "estouro_brasa")
+	local flare = Energia.peca(anchor, "plano", "estrela_selo")
 	local field = newAnchor(C(center + UP * 0.5))
 	field.Size, field.Parent = V(RADIUS * 2, 1, RADIUS * 2), anchor
 	local rising, light = embers(field, 90, 9), util.newLight(field, ORANGE, 44)
@@ -439,10 +419,10 @@ function Sentenca.tribunalCarga(character: Model, duration: number): () -> ()
 				local w = ({ 4.4, 2.2 })[k]
 				show(part, C(s.foot + UP * (high + length * 0.5)) * A(-PI / 2, 0, 0) * A(0, 0, t * 9 + i), V(w, w, length), (if fall > 0 then ({ 0.7, 0.9 })[k] else 0) * (1 - smooth(since2 / 0.22)) * clear)
 			end
-			face(s.splash, s.foot + UP * 1.4, 5 + 6 * easeOut(since2 / 0.3), s.phase, if since2 > 0 then 1 - smooth((since2 - 0.05) / 0.35) else 0)
+			s.splash(s.foot + UP * (0.8 + 2 * easeOut(since2 / 0.5)), 2 + 3.4 * easeOut(since2 / 0.25), 1 - smooth(since2 / 0.42), if since2 > 0 then 1 - smooth((since2 - 0.25) / 0.25) else 0, s.phase + since2)
 			for _, f in s.fires do
 				local up = easeOut(since2 / 0.12) * (0.55 + 0.45 * math.exp(-4 * since2) + 0.3 * gone)
-				tongue(f.part, s.foot + f.off, f.tall * 0.6, f.tall * up * (1 + 0.15 * math.sin(t * 20 + f.phase)), if since2 > 0 then 1 - smooth((since - STAY - 0.1) / 0.45) else 0)
+				f.draw(s.foot + f.off, f.tall * 0.6, f.tall * up * (1 + 0.15 * math.sin(t * 20 + f.phase)), if since2 > 0 then 1 - smooth((since - STAY - 0.1) / 0.45) else 0)
 			end
 		end
 		outline.OutlineTransparency, outline.FillTransparency = 1 - 0.85 * (1 - gone) * smooth((t - duration * 0.3) / 0.2), 1 - 0.55 * math.min(1, pulse) * (1 - gone)
@@ -464,7 +444,7 @@ function Sentenca.tribunalCarga(character: Model, duration: number): () -> ()
 		for _, f in wall do
 			local s = since - f.late
 			local up = easeOut(s / 0.12) * (1 - 0.6 * smooth((s - 0.25) / 0.7)) + 0.35 * math.exp(-30 * (s - 0.5) ^ 2)
-			tongue(f.part, f.at, f.wide, f.tall * up * (1 + 0.14 * math.sin(t * 21 + f.phase)), if struck and s > 0 then 1 - smooth((s - 0.75) / 0.6) else 0)
+			f.draw(f.at, f.wide, f.tall * up * (1 + 0.14 * math.sin(t * 21 + f.phase)), if struck and s > 0 then 1 - smooth((s - 0.75) / 0.6) else 0)
 		end
 		for i, ring in rings do
 			local u = math.clamp((since - 0.1 * (i - 1)) / 0.9, 0, 1)
@@ -472,7 +452,6 @@ function Sentenca.tribunalCarga(character: Model, duration: number): () -> ()
 			show(ring, C(center + UP * (0.3 + 1.6 * (i - 1))) * A(PI / 2, 0, i + t), V(wide, wide, 0.05), if not struck or u <= 0 then 0 else 0.9 * (1 - smooth(u)))
 		end
 		face(flare, center + UP * 2.4, 30 * easeOut(since / 0.08), 0.5 + t, if struck then 1 - smooth((since - 0.05) / 0.3) else 0)
-		face(burst, center + UP * 2, 12 + 12 * easeOut(since / 0.4), 1, if struck then 0.9 * (1 - smooth((since - 0.05) / 0.4)) else 0)
 	end)
 	trials[character] = function()
 		if struck or finished then
@@ -482,6 +461,7 @@ function Sentenca.tribunalCarga(character: Model, duration: number): () -> ()
 		rising.Enabled = true
 		rising:Emit(90)
 		dust(field, 26, 5, 26)
+		Fogo.estouro(center + UP * 1.5, 1.5)
 		for _, s in swords do
 			Pedras.cratera(s.foot, 2.6, 0.9)
 		end
@@ -550,7 +530,7 @@ function Sentenca.semente(root: BasePart)
 	end
 	for i = 1, math.ceil(reach / 1.1) do
 		local at = start + look * i * 1.1 + right * math.sin(i * 2.1) * 0.8
-		fires[i] = { part = Energia.peca(anchor, "plano", "labareda"), at = V(at.X, floorAt(at), at.Z), late = i * 1.1 / PACE, tall = rnd(1.4, 3.2), phase = rnd(0, TAU) }
+		fires[i] = { draw = Fogo.chama(anchor, false, i % 2 == 0), at = V(at.X, floorAt(at), at.Z), late = i * 1.1 / PACE, tall = rnd(1.4, 3.2), phase = rnd(0, TAU) }
 	end
 	local flare = Energia.peca(anchor, "plano", "estrela_brasa")
 	local tip = newAnchor(C(start))
@@ -572,7 +552,7 @@ function Sentenca.semente(root: BasePart)
 		for _, f in fires do
 			local s = t - f.late
 			local up = easeOut(s / 0.1) * (1 - 0.6 * smooth((s - 0.2) / 0.4))
-			tongue(f.part, f.at, 2, f.tall * up * (1 + 0.12 * math.sin(t * 25 + f.phase)), if s > 0 then 1 - smooth((s - 0.25) / 0.4) else 0)
+			f.draw(f.at, 2, f.tall * up * (1 + 0.12 * math.sin(t * 25 + f.phase)), if s > 0 then 1 - smooth((s - 0.25) / 0.4) else 0)
 		end
 	end)
 	task.delay(1.9, folder.Destroy, folder)
@@ -602,18 +582,19 @@ function Sentenca.carcere(model: Model)
 		local far = (3.1 + 0.25 * lean) * k -- as de um lado passam por fora das outras
 		local foot, tip = at + out(a - 0.6 * lean) * far, at + out(a + 0.6 * lean) * far + UP * (6.6 + 0.35 * lean) * k
 		local way, dir = (foot - tip).Unit, out(a)
-		blades[i] = { blade = greatsword(cage, 1.6 * k, true), tip = tip, way = way, side = way:Cross(dir).Unit:Cross(way).Unit, out = dir, foot = foot, late = 0.02 * i, fire = Energia.peca(anchor, "plano", "labareda"), phase = rnd(0, TAU) }
+		blades[i] = { blade = greatsword(cage, 1.6 * k, true), tip = tip, way = way, side = way:Cross(dir).Unit:Cross(way).Unit, out = dir, foot = foot, late = 0.02 * i, fire = Fogo.chama(anchor), phase = rnd(0, TAU) }
 	end
 	for i = 1, 18 do -- a corrente em brasa que aperta a cintura
 		links[i] = Energia.elo(anchor, if i % 2 == 0 then ORANGE else CRIMSON)
 	end
 	local swirl = { Energia.peca(anchor, "arco", "fita_brasa"), Energia.peca(anchor, "arco", "fita_brasa") }
-	local splash, star = Energia.peca(anchor, "plano", "estouro_brasa"), Energia.peca(anchor, "plano", "estrela_selo")
+	local star = Energia.peca(anchor, "plano", "estrela_selo")
 	local heat, light = embers(anchor, 34, 6), util.newLight(anchor, ORANGE, 15 * k)
 	folder.Parent = workspace
 	heat.Enabled = true
 	heat:Emit(40)
 	dust(anchor, 10, 2.6 * k, 14)
+	Fogo.estouro(at + UP * 1.2 * k, 0.55 * k)
 	Pedras.cratera(at, 3.6 * k, 2.8)
 	Sons.tocar("carcereFecha", at)
 	local freeAt: number?, finished = nil, false
@@ -638,7 +619,7 @@ function Sentenca.carcere(model: Model)
 			local up = easeOut((t - b.late) / 0.13)
 			local tip = b.tip + b.way * b.blade.tall * (1 - up) + b.out * (strain * (if i % 2 == 0 then 1 else -1) + 2.2 * k * easeOut(since / 0.4))
 			b.blade.put(upright(tip, b.way, b.side), (if t > b.late then 1 else 0) * live)
-			tongue(b.fire, b.foot, 1.6 * k, (1.7 + 0.4 * math.sin(t * 17 + b.phase) + 1.6 * math.exp(-5 * t)) * k, 0.95 * up * live)
+			b.fire(b.foot, 1.6 * k, (1.7 + 0.4 * math.sin(t * 17 + b.phase) + 1.6 * math.exp(-5 * t)) * k, 0.95 * up * live)
 		end
 		local tight = (2.9 - 1.15 * easeOut((t - 0.12) / 0.22)) * k
 		for i, link in links do
@@ -654,7 +635,6 @@ function Sentenca.carcere(model: Model)
 			local size = (if i == 1 then 9 else 5.6) * k
 			show(part, C(at + UP * 0.25) * A(0, t * (if i == 1 then 2.6 else -3.4) + i * 2, 0), V(size, 1.6 * k, size), 0.8 * smooth(t / 0.15) * live)
 		end
-		face(splash, at + UP * 2.4 * k, (6 + 6 * easeOut(t / 0.3)) * k, turn, 1 - smooth((t - 0.05) / 0.3))
 		face(star, at + UP * 2.4 * k, 13 * k * easeOut(t / 0.07), turn + t, 1 - smooth((t - 0.05) / 0.22))
 		outline.OutlineTransparency = 1 - 0.9 * live
 		light.Brightness = (1.2 + 0.4 * math.sin(t * 9) + 2 * math.exp(-5 * t)) * live

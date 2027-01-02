@@ -70,6 +70,12 @@ local WHISPER, WHISPERS = "rbxassetid://9114228524", { { "rbxassetid://912621399
 local WAIL, BELL = "rbxassetid://9113124233", "rbxassetid://9113803661" -- lamento: 0.3 s em diante / sino de igreja: 0.1 s
 local ROAR, GROWL = "rbxassetid://9113985604", "rbxassetid://9114624345" -- rugido longo / rosnado
 local SCREECH, WINGS = "rbxassetid://9125474505", "rbxassetid://9120772394" -- grito de ave / asas grandes: 0.3 s
+-- finais de fogo: ave pre-historica (grita de 0.4 a 1.7 s; a segunda, de 0 a 1.2 s), pano enorme que se abre e bate (0.5 a 1 s),
+-- lava que ronca sem parar, ferro arrastado no concreto (0.2 a 3 s, baixo) e tanque de metal raspando (0.2 a 2.2 s, alto)
+local FENIX = {
+	grito = "rbxassetid://9117890479", chamado = "rbxassetid://9117889959", chamados = { { "rbxassetid://9117890142", 0.38 }, { "rbxassetid://9117890291", 0.38 } },
+	asas = "rbxassetid://9117234408", lava = "rbxassetid://9112823552", arrasta = "rbxassetid://9116816796", tanque = "rbxassetid://9116892875",
+}
 local RATTLE, DRAW = "rbxassetid://9120924561", "rbxassetid://9119742466" -- madeira e osso chocalhando / espada saindo
 
 local ICE, GLASS = "rbxassetid://9114858583", "rbxassetid://9116938119" -- gelo rachando / espelho que se parte
@@ -1076,26 +1082,30 @@ local LISTA: { [string]: { Som } } = {
 		{ id = FLAME, volume = 1.3, inicio = 0.2, tom = { 0.5, 0.5 }, some = { 1.5, 0.6 } },
 		{ id = FLAME, volume = 1.3, inicio = 0.2, tom = { 0.62, 0.62 }, atraso = 0.8, some = { 1, 0.6 } },
 		{ id = DEEP_LONG, volume = 0.5, tom = { 0.7, 0.7 } },
+		{ id = FENIX.lava, volume = 0.3, inicio = 1, tom = { 1.3, 1.3 }, some = { 1.9, 0.5 } },
 	},
 	fenixGrita = {
-		{ id = SCREECH, volume = 2, tom = { 0.62, 0.62 } },
-		{ id = SCREECH, volume = 0.9, tom = { 0.94, 0.94 }, atraso = 0.06 },
-		{ id = WINGS, volume = 1.3, inicio = 0.25, tom = { 0.62, 0.62 } },
+		{ id = FENIX.grito, volume = 2, inicio = 0.38, tom = { 0.74, 0.74 } },
+		{ id = FENIX.grito, volume = 1, inicio = 0.38, tom = { 0.5, 0.5 }, atraso = 0.04 },
+		{ id = FENIX.asas, volume = 1, inicio = 0.4, tom = { 0.62, 0.62 } },
+		{ id = WINGS, volume = 0.9, inicio = 0.25, tom = { 0.62, 0.62 } },
 		{ id = FLAME, volume = 1.6, inicio = 0.4, tom = { 0.66, 0.66 }, some = { 0.7, 0.5 } },
-		{ id = ROAR, volume = 0.6, tom = { 1.3, 1.3 }, some = { 0.7, 0.5 } },
+		{ id = ROAR, volume = 0.35, tom = { 1.3, 1.3 }, some = { 0.7, 0.5 } },
 	},
 	fenixSai = {
+		{ id = FENIX.chamado, volume = 1.5, tom = { 0.9, 0.9 }, atraso = 0.1 },
+		{ id = FENIX.asas, volume = 1, inicio = 0.5, tom = { 0.8, 0.8 } },
 		{ id = AIRCUT, volume = 1.1, inicio = 0.07, tom = { 0.55, 0.55 } },
 		{ id = BLAST, volume = 1.4, tom = { 0.9, 0.9 }, some = { 0.4, 0.5 } },
 		{ id = FLAME, volume = 1.8, inicio = 0.42, tom = { 0.75, 0.75 }, some = { 0.6, 0.5 } },
-		{ id = WINGS, volume = 1.4, inicio = 0.25, tom = { 0.75, 0.75 }, atraso = 0.1 },
 	},
 	fenixBate = {
-		{ id = WINGS, volume = 1.1, inicio = 0.25, tom = { 0.7, 0.78 } },
+		{ id = FENIX.asas, volume = 0.9, inicio = 0.52, tom = { 0.85, 0.95 } },
+		{ id = WINGS, volume = 0.8, inicio = 0.25, tom = { 0.7, 0.78 } },
 		{ id = FLAME, volume = 0.9, inicio = 0.4, tom = { 0.85, 0.95 }, some = { 0.4, 0.4 } },
 	},
 	fenixMergulha = {
-		{ id = SCREECH, volume = 1.5, tom = { 0.78, 0.78 } },
+		{ id = FENIX.chamado, outros = FENIX.chamados, volume = 1.8, tom = { 0.95, 0.95 } },
 		{ id = COMET, volume = 1.3, inicio = 0.14, tom = { 0.88, 0.88 }, some = { 0.75, 0.2 } },
 		{ id = GUST, volume = 0.9, inicio = 0.1, tom = { 0.88, 0.88 }, some = { 0.75, 0.2 } },
 	},
@@ -1103,10 +1113,52 @@ local LISTA: { [string]: { Som } } = {
 		{ id = BLAST, volume = 2.6, tom = { 0.55, 0.55 } },
 		{ id = FLAME, volume = 2.2, inicio = 0.4, tom = { 0.55, 0.55 } },
 		{ id = SUB, volume = 1, tom = { 0.55, 0.55 } },
-		{ id = SCREECH, volume = 1.2, tom = { 0.55, 0.55 }, atraso = 0.25, some = { 1, 0.9 } },
+		{ id = FENIX.grito, volume = 1.5, inicio = 0.38, tom = { 0.6, 0.6 }, atraso = 0.3, some = { 1.3, 0.9 } },
+		{ id = FENIX.lava, volume = 0.4, inicio = 4, tom = { 1, 1 }, some = { 0.6, 1.4 } },
 		{ id = THUNDER, volume = 1.4, inicio = 0.1, tom = { 0.75, 0.75 }, some = { 1.4, 1.4 } },
 		{ id = ROCK, volume = 0.6, inicio = 0.09, tom = { 0.7, 0.7 } },
 		{ id = RUBBLE, volume = 0.4, inicio = 0.05, tom = { 0.95, 0.95 }, atraso = 0.45 },
+	},
+	-- Juizo da Montanha: cada pisada em cima do bloco (pe de pedra, estrondo surdo e lascas) e o ferro arrastado por 2 s
+	passoMontanha = {
+		{ id = THUD, volume = 1.1, inicio = 0.05, tom = { 0.42, 0.48 } },
+		{ id = STOMP, outros = STOMPS, volume = 1, tom = { 0.48, 0.56 } },
+		{ id = DEEP, volume = 0.55, tom = { 0.8, 0.88 }, some = { 0.25, 0.35 } },
+		{ id = GRIT, volume = 0.9, tom = { 0.7, 0.85 }, atraso = 0.05, some = { 0.25, 0.25 } },
+	},
+	machadoArrasta = {
+		{ id = FENIX.arrasta, volume = 1.7, inicio = 0.25, tom = { 0.74, 0.8 }, some = { 1.75, 0.3 } },
+		{ id = FENIX.tanque, volume = 0.13, inicio = 0.25, tom = { 0.62, 0.66 }, some = { 1.75, 0.3 } },
+		{ id = ZING, volume = 0.14, inicio = 0.1, tom = { 0.5, 0.55 }, atraso = 0.5, some = { 0.4, 0.5 } },
+	},
+	-- Sete Sombras: ele some em fumaca; cada sombra se ergue sussurrando; passa cortando; no clique os sete cortes abrem juntos
+	sombraSome = {
+		{ id = POOF_DRY, volume = 1, tom = { 0.6, 0.66 } },
+		{ id = GUST, volume = 0.8, inicio = 0.45, tom = { 0.8, 0.9 }, some = { 0.5, 0.4 } },
+		{ id = WHISPER, outros = WHISPERS, volume = 0.9, inicio = 0.1, tom = { 0.7, 0.8 }, atraso = 0.1 },
+	},
+	sombraErgue = {
+		{ id = WHISPER, outros = WHISPERS, volume = 1.1, inicio = 0.1, tom = { 0.62, 0.95 } },
+		{ id = FLAME, volume = 0.7, inicio = 0.4, tom = { 0.42, 0.5 }, some = { 0.3, 0.3 } },
+		{ id = SHING, volume = 0.2, inicio = 0.1, tom = { 1.1, 1.35 }, atraso = 0.08, some = { 0.2, 0.3 } },
+	},
+	sombraCorta = {
+		{ id = FLICK, outros = FLICKS, volume = 1, tom = { 0.7, 0.85 } },
+		{ id = AIRCUT, volume = 0.9, inicio = 0.1, tom = { 0.9, 1.1 } },
+		{ id = GUST_LOW, volume = 0.4, inicio = 0.45, tom = { 1.3, 1.5 }, some = { 0.2, 0.25 } },
+		{ id = FLESH, outros = FLESHES, volume = 0.5, tom = { 0.9, 1.05 }, atraso = 0.04 },
+	},
+	sombraClique = {
+		{ id = SHEATH, volume = 1, inicio = 0.15, tom = { 0.86, 0.9 } },
+		{ id = RINGING, volume = 0.35, inicio = 0.2, tom = { 1.15, 1.2 }, atraso = 0.22, some = { 0.3, 0.9 } },
+	},
+	sombraEstoura = {
+		{ id = BLADE, volume = 1.3, tom = { 0.7, 0.75 } },
+		{ id = AIRCUT, volume = 1.2, inicio = 0.1, tom = { 0.6, 0.65 }, atraso = 0.03 },
+		{ id = FLESH, outros = FLESHES, volume = 1, tom = { 0.75, 0.8 }, atraso = 0.04 },
+		{ id = BLAST, volume = 1.5, tom = { 0.66, 0.7 }, some = { 0.5, 0.6 } },
+		{ id = SUB, volume = 1, tom = { 0.6, 0.64 } },
+		{ id = WAIL, volume = 0.5, inicio = 0.3, tom = { 0.7, 0.74 }, atraso = 0.1, some = { 0.8, 1 } },
 	},
 	-- o sol do Juizo da Montanha: cresce por 2 s, desce por 1.5 s (rufo e cometa chegam juntos), ferve no alvo e explode
 	solNasce = {
@@ -1115,8 +1167,10 @@ local LISTA: { [string]: { Som } } = {
 		{ id = SUCK_BIG, volume = 0.8, inicio = 0.25, tom = { 1, 1 }, some = { 1.9, 0.3 } },
 		{ id = BELL, volume = 0.5, tom = { 0.5, 0.5 }, atraso = 0.1, some = { 1.8, 1 } },
 		{ id = DEEP_LONG, volume = 0.5, tom = { 0.6, 0.6 } },
+		{ id = FENIX.lava, volume = 0.35, inicio = 1, tom = { 0.85, 0.85 }, some = { 2, 0.5 } },
 	},
 	solDesce = {
+		{ id = FENIX.lava, volume = 0.5, inicio = 3, tom = { 0.7, 0.7 }, some = { 1.5, 0.4 } },
 		{ id = COMET, volume = 1.2, tom = { 0.53, 0.53 }, some = { 1.5, 0.4 } },
 		{ id = FLAME, volume = 1.5, inicio = 0.2, tom = { 0.48, 0.48 }, some = { 1.5, 0.4 } },
 		{ id = ROLL, volume = 0.6, inicio = 2.3, tom = { 1, 1 }, some = { 1.5, 0.15 } },

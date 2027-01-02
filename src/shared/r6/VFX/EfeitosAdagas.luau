@@ -1,6 +1,6 @@
 --!strict
 -- VFX das adagas: Cruz Rubra (X que voa), Roda de Facas, Alfinetar (facas e fios), Danca das Sombras (clones) e
--- Sete Sombras, a final. Preto com carmesim; os clones sao feitos de partes, posados por codigo.
+-- Sete Sombras, a final. Preto com carmesim; os clones sao malhas lisas (CorpoSombra) envoltas em fogo negro, posados por codigo.
 -- Destino: ReplicatedStorage.VFX
 
 local Lighting = game:GetService("Lighting")
@@ -11,6 +11,8 @@ local Energia = require(ReplicatedStorage:WaitForChild("Energia") :: ModuleScrip
 local Ataques = require(script.Parent:WaitForChild("EfeitosArmas") :: ModuleScript) :: any
 local Falcao = require(script.Parent:WaitForChild("EfeitosFalcao") :: ModuleScript) :: any
 local Eclipse = require(script.Parent:WaitForChild("EfeitosEclipse") :: ModuleScript) :: any
+local Fogo = require(script.Parent:WaitForChild("Fogo") :: ModuleScript) :: any
+local LADO = (require(script.Parent:WaitForChild("CorpoSombra") :: ModuleScript) :: any).LADO
 local base = (require(script.Parent:WaitForChild("Efeitos") :: ModuleScript) :: any).util
 local util = Eclipse.util
 local newAnchor, animate, easeOut, smooth = base.newAnchor, base.animate, base.easeOut, base.smooth
@@ -20,7 +22,7 @@ local Adagas = {}
 
 local FLAT, UP, TAU = Vector3.new(1, 0, 1), Vector3.yAxis, math.pi * 2
 local WHITE, BLACK, RED = Color3.new(1, 1, 1), Color3.new(), Color3.fromRGB(255, 88, 24)
-local SHADE, STEEL, GRIP = Color3.fromRGB(16, 8, 18), Color3.fromRGB(226, 228, 240), Color3.fromRGB(44, 30, 42)
+local STEEL, GRIP = Color3.fromRGB(226, 228, 240), Color3.fromRGB(44, 30, 42)
 local random = Random.new()
 
 local function block(parent: Instance, size: Vector3, color: Color3, neon: boolean?): Part
@@ -365,35 +367,51 @@ local function blend(a: Pose, b: Pose, u: number): Pose
 	return { torso = a.torso:Lerp(b.torso, u), ra = a.ra:Lerp(b.ra, u), la = a.la:Lerp(b.la, u), rl = a.rl:Lerp(b.rl, u), ll = a.ll:Lerp(b.ll, u), head = a.head:Lerp(b.head, u) }
 end
 
--- Sombra do jogador: corpo preto, olhos e laminas em neon. `at` = centro do corpo, 3 studs acima do chao.
+-- Sombra do jogador: corpo liso e preto, olhos e laminas acesos. `at` = centro do corpo, 3 studs acima do chao.
+-- Ao sumir (alpha < 1) ela nao fica transparente: o corpo encolhe para dentro do fogo negro, que cresce no lugar.
 local function newClone(parent: Instance, glow: Color3): (CFrame, Pose, number) -> ()
-	local torso, head = block(parent, Vector3.new(2, 2, 1), SHADE), block(parent, Vector3.new(1.16, 1.16, 1.16), SHADE)
-	local limbs, blades, eyes = {}, {}, {}
-	for i = 1, 4 do
-		limbs[i] = block(parent, Vector3.new(0.98, 2, 0.98), SHADE)
+	local function piece(name: string, color: Color3?): MeshPart?
+		local part = Energia.viva(parent, "sombra_" .. name)
+		if part and color then
+			part.Color = color
+		end
+		return part
 	end
+	local torso, hood, cloak = piece("tronco"), piece("capuz"), piece("manto")
+	local arms, legs, blades, eyes = {}, {}, {}, {}
 	for i = 1, 2 do
-		blades[i] = block(parent, Vector3.new(0.12, 0.3, 1.9), glow, true)
-		eyes[i] = block(parent, Vector3.new(0.34, 0.13, 0.06), glow, true)
+		arms[i], legs[i], blades[i], eyes[i] = piece("braco"), piece("perna"), piece("faca", glow), piece("olho", glow)
 	end
+	local smoke = { Fogo.chama(parent, "negro", true), Fogo.chama(parent, "negro", true), Fogo.chama(parent, "negro", true) }
 	return function(at, pose, alpha)
+		local k = smooth(alpha)
+		local size = Vector3.new(0.3 + 0.7 * k, 0.45 + 0.55 * k, 0.3 + 0.7 * k) * LADO
 		local hips = at * CFrame.new(0, -1, 0)
 		local body = hips * pose.torso * CFrame.new(0, 1, 0)
-		local skull = body * CFrame.new(0, 1, 0) * pose.head * CFrame.new(0, 0.55, 0)
-		torso.CFrame, head.CFrame = body, skull
+		local function put(part: MeshPart?, cframe: CFrame, scale: Vector3?)
+			if part then
+				part.Transparency = if k > 0.06 then 0 else 1
+				part.Size, part.CFrame = scale or size, cframe + ((body.Position - cframe.Position) * 0.6 + UP * 0.8) * (1 - k)
+			end
+		end
+		local skull = body * CFrame.new(0, 1.05, 0) * pose.head * CFrame.new(0, 0.62, 0)
+		put(torso, body)
+		put(hood, skull)
+		put(cloak, body)
 		for i = 1, 2 do
 			local s = i * 2 - 3
-			local arm = body * CFrame.new(s * 1.5, 0.6, 0) * (if s > 0 then pose.ra else pose.la) * CFrame.new(0, -0.6, 0)
-			limbs[i].CFrame = arm
-			limbs[i + 2].CFrame = hips * CFrame.new(s * 0.5, 0, 0) * (if s > 0 then pose.rl else pose.ll) * CFrame.new(0, -1, 0)
-			blades[i].CFrame = arm * CFrame.new(0, -0.9, -1)
-			eyes[i].CFrame = skull * CFrame.new(s * 0.27, 0.06, -0.59) * CFrame.Angles(0, 0, s * 0.3)
-			blades[i].Transparency, eyes[i].Transparency = 1 - alpha, 1 - alpha
+			local arm = body * CFrame.new(s * 1.14, 0.6, 0) * (if s > 0 then pose.ra else pose.la) * CFrame.new(0, -0.6, 0)
+			put(arms[i], arm)
+			put(legs[i], hips * CFrame.new(s * 0.4, 0, 0) * (if s > 0 then pose.rl else pose.ll) * CFrame.new(0, -1, 0))
+			put(blades[i], arm * CFrame.new(0, -0.95, -0.9), Vector3.one * LADO * math.max(k, 0.05))
+			-- o esquerdo e o mesmo olho virado, para os dois cairem para o meio do rosto
+			put(eyes[i], skull * CFrame.new(s * 0.235, 0.02, -0.545) * CFrame.Angles(0, if s > 0 then -0.3 else math.pi + 0.3, 0), Vector3.one * LADO * 1.35 * math.max(k, 0.05))
 		end
-		torso.Transparency, head.Transparency = 1 - alpha, 1 - alpha
-		for _, limb in limbs do
-			limb.Transparency = 1 - alpha
-		end
+		local burn = if alpha > 0.02 then 1 else 0
+		local grow = 1 + 0.45 * (1 - k)
+		smoke[1](body * Vector3.new(0, 0.1 - 1.2 * (1 - k), 0.45), 2 * grow, 2.7 * grow, burn * smooth(alpha / 0.3), UP * 2 + body.LookVector * -1.2)
+		smoke[2](at * Vector3.new(-0.5, -2.6, 0.5), 1.2, 1.5 * grow, burn)
+		smoke[3](at * Vector3.new(0.5, -2.7, -0.2), 1, 1.2 * grow, burn)
 	end
 end
 

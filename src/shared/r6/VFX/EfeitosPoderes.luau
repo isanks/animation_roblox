@@ -14,6 +14,7 @@ local util = (require(script.Parent:WaitForChild("Efeitos") :: ModuleScript) :: 
 local cena = (require(script.Parent:WaitForChild("EfeitosChefes") :: ModuleScript) :: any).util
 local pecas = (require(script.Parent:WaitForChild("EfeitosEclipse") :: ModuleScript) :: any).util
 local Ataques = require(script.Parent:WaitForChild("EfeitosArmas") :: ModuleScript) :: any
+local Fogo = require(script.Parent:WaitForChild("Fogo") :: ModuleScript) :: any
 local newAnchor, animate, easeOut, smooth = util.newAnchor, util.animate, util.easeOut, util.smooth
 local envelope, emitter, veil, flow, wave = cena.envelope, cena.emitter, cena.veil, cena.flow, cena.wave
 
@@ -148,7 +149,7 @@ function Poderes.fornalha(character: Model, root: BasePart)
 	local tongues = {}
 	for i = 1, 18 do
 		local a = i / 18 * TAU + rnd(-0.12, 0.12)
-		tongues[i] = { part = Energia.peca(anchor, "plano", "labareda"), dir = V(math.cos(a), 0, math.sin(a)), high = rnd(4.2, 7), late = rnd(0, 0.07), flip = if i % 2 == 0 then 1 else -1 }
+		tongues[i] = { draw = Fogo.chama(anchor), dir = V(math.cos(a), 0, math.sin(a)), high = rnd(4.2, 7), late = rnd(0, 0.07) }
 	end
 	local tip = Instance.new("Attachment")
 	tip.Parent = anchor
@@ -177,6 +178,7 @@ function Poderes.fornalha(character: Model, root: BasePart)
 			burst = true
 			tip.WorldPosition = feet + V(0, 1.6, 0)
 			Ataques.pancada(feet + V(0, 0.1, 0), 10, "brasa")
+			Fogo.estouro(feet + V(0, 1.6, 0), 1)
 			cena.cracks(feet + V(0, 0.12, 0), 12, "brasa", 0.2, 0.8)
 			wave(feet, REACH + 3, 1, rgb(132, 84, 60), 1)
 			embers:Emit(80)
@@ -204,16 +206,11 @@ function Poderes.fornalha(character: Model, root: BasePart)
 			local size = (REACH * 2 + 2) * (0.16 + 0.84 * easeOut(u)) * (1.08 - 0.08 * i)
 			show(ring, CFrame.new(feet + V(0, 0.9 + 0.5 * i * u, 0)) * CFrame.Angles(0, (if i == 2 then -1 else 1) * (i * 2 + 4.5 * easeOut(u)), 0), V(size, 2.6 + 1.6 * i, size), if since > 0 then (1 - smooth((u - 0.35) / 0.65)) else 0)
 		end
-		local camera = workspace.CurrentCamera
 		for _, g in tongues do -- linguas em pe que correm para fora e murcham
 			local u = math.clamp((since - g.late) / 0.72, 0, 1)
 			local spot = feet + g.dir * (1.5 + (REACH - 2.6) * easeOut(u))
 			local high = g.high * smooth(u / 0.16) * (1 - 0.72 * smooth((u - 0.3) / 0.7))
-			local eye = if camera then camera.CFrame.Position else at
-			local look = (V(eye.X, spot.Y, eye.Z) - spot)
-			if look.Magnitude > 0.1 then
-				show(g.part, CFrame.lookAlong(spot + V(0, high * 0.47, 0), look.Unit * 1) * CFrame.Angles(0, if g.flip > 0 then 0 else math.pi, 0), V(high * 0.72, high, 0.05), if since > g.late then 1 - smooth((u - 0.5) / 0.5) else 0)
-			end
+			g.draw(spot, high * 0.66, high, if since > g.late then 1 - smooth((u - 0.5) / 0.5) else 0, V(0, 1, 0) + g.dir * 0.35 * (1 - u))
 		end
 		anchor.Position = if since < 0 then at else feet + V(0, 3, 0)
 		lamp.Brightness = if since < 0 then 2.4 * build else 7 * math.exp(-4.5 * since)

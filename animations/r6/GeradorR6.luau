@@ -492,7 +492,7 @@ local function bake(name, def)
 		local s = solve(P)
 		poses[i] = P
 		local need = GROUND - s.low
-		shift[i] = if def.ground == "dado" then 0 elseif def.ground == "clamp" then math.max(0, need) else need + P.torso.Y
+		shift[i] = if def.ground == "dado" then 0 elseif def.ground == "clamp" then math.max(0, need) else (need + P.torso.Y) * (1 - (P.firme or 0)) -- firme: aqui a pose ja poe os pes no chao
 	end
 	local smooth = {}
 	for i = 0, n do
@@ -1447,10 +1447,8 @@ do
 		local u = i / 6
 		table.insert(rows, { 0.95 + 0.65 * u, V(-12 + 6 * u, -10, 0), DRAG_ARM, DRAG_BLADE, V(6, 0, -24 + 10 * u), V(18, 8, 0), V(-20, -18, 0), V(-4 - 8 * u, 0, 0), V(0, 7 * u * u * (3 - 2 * u), 0) })
 	end
-	for i = 1, 5 do -- cinco passos pesados
-		local s = if i % 2 == 0 then 1 else -1
-		table.insert(rows, { 1.61 + 0.19 * i, V(-14, 8 * s, 3 * s), DRAG_ARM, DRAG_BLADE, V(-20 * s, 0, -14), V(26 * s, 4, 0), V(-26 * s, -8, 0), V(-14, 0, 0), V(0, 7, -4.6 * i / 5) })
-	end
+	table.insert(rows, { 1.72, V(-6, -10, 0), DRAG_ARM, DRAG_BLADE, V(6, 0, -14), V(18, 8, 0), V(-20, -18, 0), V(-12, 0, 0), V(0, 7, 0) })
+	-- daqui ate 3.9 ele anda ate a borda: ver marcha(), mais abaixo
 	for _, row in {
 		{ 2.85, V(-8, -12, 0), V(0.5, -0.7, 0.1), V(0.15, -0.2, 0.97), V(10, 0, -16), V(18, 6, 0), V(-20, -18, 0), V(-22, 0, 0), V(0, 7, -4.6) },
 		{ 3.12, V(4, -14, 0), V(0.5, -0.72, 0.12), V(0.15, -0.25, 0.96), V(120, 0, -14), V(16, 8, 0), V(-20, -18, 0), V(4, 0, 0), V(0, 7, -4.6) },
@@ -1470,6 +1468,7 @@ do
 		{ 9.2, V(-28, -14, 0), V(0.5, -0.5, -0.4), V(0.1, 0.4, -0.9), V(30, 0, -34), V(46, 5, 0), V(-42, -20, 0) },
 		axe(9.55),
 	} do
+		row[1] += 1.05 -- o tempo a mais da caminhada
 		table.insert(rows, row)
 	end
 	JUIZO = world(rows)
@@ -2158,25 +2157,25 @@ SENTENCA.VooDaFenix = espadao({
 	{ 1.95, V(-2, 24, -4), V(0, 0.15, -1.55), V(-0.1, 0.5, -0.86), V(-0.38, 0.75, 0.48), V(40, 8, 0), V(-44, -22, 0) },
 	{ 2.02, V(9, 42, -7), V(-0.1, 0.8, -1.2), V(-0.35, 0.93, -0.1), V(-0.25, 0, 0.95), V(33, 10, 0), V(-40, -18, 0), V(6, 0, 0), V(0, 0.3, 0) },
 	{ 2.22, V(11, 46, -7), V(-0.05, 1.02, -1), V(-0.36, 0.9, 0.25), V(-0.15, -0.3, 0.93), V(30, 10, 0), V(-36, -18, 0), V(10, 0, 0) },
-	-- a lamina diante do rosto
-	{ 2.66, V(2, -5, 0), V(0.06, 0, -1.3), V(0, 1, -0.06), V(0, 0.06, 1), V(13, 14, -8), V(-13, -22, 8), V(-10, 2, 0) },
-	{ 3.5, V(0, -6, 0), V(0.06, -0.04, -1.3), V(0, 1, -0.04), V(0, 0.04, 1), V(15, 14, -8), V(-15, -22, 8), V(-12, 2, 0) },
-	-- ergue, e a ave abre as asas
-	{ 3.75, V(-10, -4, 0), V(0.08, -0.2, -1.35), V(0, 0.99, -0.14), V(0, 0.14, 0.99), V(24, 16, -8), V(-26, -22, 8), V(-8, 0, 0), V(0, -0.15, 0) },
-	{ 4.02, V(15, 0, 0), V(0.1, 1.45, -0.75), V(0, 0.98, 0.16), V(0, -0.16, 0.98), V(22, 18, -12), V(-26, -22, 12), V(18, 0, 0), V(0, 0.1, 0) },
-	{ 4.3, V(17, -3, 1), V(0.12, 1.48, -0.7), V(0.02, 0.96, 0.28), V(0, -0.28, 0.96), V(26, 16, -10), V(-30, -22, 10), V(16, 0, 0) },
-	{ 4.5, V(20, -8, 3), V(0.2, 1.45, -0.55), V(0.06, 0.6, 0.8), V(0, -0.8, 0.6), V(36, 8, 0), V(-42, -24, 0), V(-4, 4, 0) },
-	-- solta
-	{ 4.62, V(6, 0, 0), V(0.15, 1.3, -1), V(0, 0.93, -0.37), V(0, 0.37, 0.93), V(44, 6, 0), V(-48, -20, 0), V(-6, 0, 0) },
-	{ 4.69, V(-22, 6, 0), V(0.05, 0.25, -1.65), V(0, 0.3, -0.95), V(0, 0.95, 0.3), V(50, 5, 0), V(-54, -16, 0), V(-4, 0, 0) },
-	{ 4.76, V(-38, 8, 0), V(0.05, -0.3, -1.55), V(0, -0.06, -0.99), V(0, 0.99, -0.06), V(58, 5, 0), V(-58, -18, 0), V(12, 0, 0) },
-	{ 5.25, V(-34, 7, 0), V(0.05, -0.3, -1.52), V(0, -0.1, -0.99), V(0, 0.99, -0.1), V(54, 5, 0), V(-54, -18, 0), V(20, 0, 0) },
-	-- baixa a lamina; a cabeca acompanha a ave
-	{ 5.8, V(-5, 14, 0), LOW.grip, LOW.blade, UP, V(-15, 20, -3), V(15, -8, 4), V(18, -10, 0) },
-	{ 6.5, V(-4, 12, 0), LOW.grip, LOW.blade, UP, V(-15, 20, -3), V(15, -8, 4), V(14, -24, 0) },
-	{ 6.95, V(-10, 10, 0), LOW.grip, LOW.blade, UP, V(-20, 20, -3), V(20, -8, 4), V(8, 0, 0) },
-	{ 7.1, V(-24, 12, 0), V(0.3, -0.66, -1.25), LOW.blade, UP, V(-28, 20, -3), V(30, -8, 4), V(14, 0, 0), V(0, -0.15, 0) },
-	{ 7.34, V(6, 10, 0), LOW.grip, LOW.blade, UP, V(-26, 20, -3), V(24, -8, 4), V(-10, 0, 0) },
+	-- a lamina desce pela direita e vai para tras; ele se torce todo e afunda enquanto o fogo se junta nela
+	{ 2.46, V(5, 8, -2), V(0.4, 0.8, -1.1), round(70, 0.72), false, V(20, 12, 0), V(-24, -18, 0), V(4, 0, 0) },
+	{ 2.64, V(-4, -34, 3), V(0.68, 0.25, -1.05), round(118, 0.4), false, V(26, 10, 0), V(-30, -24, 0) },
+	{ 2.9, V(-14, -68, 8), V(0.78, -0.22, -0.86), round(154, 0.02), false, V(40, 10, 0), V(-44, -32, 0) },
+	{ 3.25, V(-19, -76, 10), V(0.82, -0.38, -0.76), round(164, -0.1), false, V(47, 10, 0), V(-50, -34, 0), V(4, 0, 0) },
+	{ 4.2, V(-22, -79, 11), V(0.84, -0.42, -0.72), round(167, -0.12), false, V(51, 10, 0), V(-53, -34, 0), V(6, 0, 0) },
+	{ 4.5, V(-25, -84, 12), V(0.86, -0.46, -0.66), round(172, -0.14), false, V(55, 10, 0), V(-56, -34, 0), V(4, 0, 0) },
+	-- o golpe largo, com um passo inteiro para a frente: a ave sai dele
+	{ 4.62, V(-18, -58, 6), V(0.7, -0.2, -0.95), round(138, 0.02), false, V(34, 8, 0), V(-52, -32, 0), ZERO, V(0, 0, -0.5) },
+	{ 4.7, V(-18, -14, 1), V(0.35, -0.12, -1.4), round(70, 0.04), false, V(50, 6, 0), V(-54, -28, 0), ZERO, V(0, 0, -1.3) },
+	{ 4.76, V(-22, 28, -4), V(0, -0.14, -1.62), round(0, 0.04), false, V(58, 6, 0), V(-58, -24, 0), ZERO, V(0, 0, -1.8) },
+	{ 4.83, V(-22, 58, -6), V(-0.32, -0.14, -1.4), round(-100, 0.08), false, V(60, 8, 0), V(-60, -20, 0), ZERO, V(0, 0, -2) },
+	{ 4.98, V(-17, 76, -7), V(-0.46, -0.06, -1.08), round(-148, 0.18), false, V(58, 10, 0), V(-58, -18, 0), ZERO, V(0, 0, -2) },
+	{ 5.7, V(-14, 72, -6), V(-0.46, -0.1, -1.08), round(-144, 0.14), false, V(54, 10, 0), V(-55, -18, 0), V(2, 0, 0), V(0, 0, -2) },
+	-- baixa a lamina e se levanta, olhando ela ir
+	{ 6.15, V(-12, 46, -2), V(-0.25, -0.52, -1.3), round(-82, -0.2), false, V(26, 12, 0), V(-28, -16, 0), V(4, 0, 0), V(0, 0, -1.2) },
+	{ 6.6, V(-4, 14, 0), LOW.grip, LOW.blade, UP, V(-15, 20, -3), V(15, -8, 4), V(6, 0, 0) },
+	{ 7.1, V(-8, 12, 0), LOW.grip, LOW.blade, UP, V(-19, 20, -3), V(19, -8, 4), V(4, 0, 0) },
+	{ 7.42, V(7, 10, 0), LOW.grip, LOW.blade, UP, V(-26, 20, -3), V(24, -8, 4), V(-8, 0, 0) },
 	{ 7.8, V(-8, 12, 0), LOW.grip, LOW.blade, UP, V(-20, 20, -3), V(18, -8, 4), V(4, 0, 0) },
 	low(8.8),
 })
@@ -3638,6 +3637,52 @@ function M.definicoes()
 	d.Helice, d.Cravar, d.FalcaoAbre, d.MilAgulhas, d.QuedaDoFalcao = action(HELICE), action(ARREMESSO), action(ARREMESSO), action(AGULHAS), action(FALCAO)
 	d.Orbita, d.SemPeso, d.Constelacao, d.FimDoCeu = action(ORBITA), action(SEM_PESO), action(CONSTELACAO), action(CEU)
 	d.Arranque, d.Mordaca, d.Moinho, d.MontanhaAbre, d.JuizoDaMontanha = action(ARRANQUE), action(MORDACA), action(MOINHO), action(MONTANHA_ABRE), action(JUIZO)
+	do -- a caminhada em cima do bloco: a passada das maos livres, lenta e pesada, com o machado arrastado atras
+		local FROM, TO, FIRST, LAST, FAR = 1.7, 3.86, 0.1, 2.06, 4.6 -- segundos, parte do ciclo no comeco e no fim, distancia
+		local walk = strideGait({
+			cycle = 1, duty = 0.62, pisa = 0.68, larga = 0.775, vai = { { 0, -0.775 }, { 0.14, -0.86 }, { 0.5, -0.1 }, { 0.84, 0.76 }, { 1, 0.68 } },
+			alto = { { 0, 0 }, { 0.25, 0.22 }, { 0.55, 0.28 }, { 0.82, 0.2 }, { 1, 0 } },
+			coxa = 0.16, encolhe = 0.7, junta = 0.02, base = -0.17, onda = 0.14, fundo = 0.12, lean = -13, aceno = 3.5, twist = 9, roll = 4.5, peso = 0.2, frente = 0.1,
+			bracoFrente = 22, bracoTras = 14, bracoBase = 5, atraso = 0.1, cruza = 10, abre = 14, ombro = 0.05, torsoYaw = -9,
+		})
+		local phase, n = { [0] = FIRST }, 240
+		for i = 1, math.ceil((TO - FROM) * n) do -- freia logo depois de cada pisada e empurra no meio do passo
+			phase[i] = math.min(LAST, phase[i - 1] + 1.0441 * (1 - 0.5 * math.cos(2 * TAU * (phase[i - 1] - 0.16))) / n)
+		end
+		local function ease(x)
+			x = math.clamp(x, 0, 1)
+			return x * x * (3 - 2 * x)
+		end
+		local still, march = d.JuizoDaMontanha.fn, nil
+		d.JuizoDaMontanha.fn = function(t)
+			local P = march(t)
+			local low = ease((t - 0.95) / 0.35) * (1 - ease((t - 7.55) / 0.4)) -- machado baixo: a mao segura o fim do cabo e o ombro abre
+			if low > 0 and not P.cabo then
+				P.ra = CFrame.new(V(0.2, -0.04, 0.1) * low) * rotOf(P.ra)
+				local b = P.ra:VectorToObjectSpace(P.blade)
+				P.cabo = CFrame.Angles(math.atan2(b.Y, -b.Z), 0, 0) * CFrame.new(0, 0, -0.85 * low)
+			end
+			return P
+		end
+		march = function(t)
+			local P = still(t)
+			if t <= FROM or t >= TO + 0.04 then
+				return P
+			end
+			local p = phase[math.clamp(math.floor((t - FROM) * n + 0.5), 0, #phase)]
+			local at, w = -FAR * (p - FIRST) / (LAST - FIRST), ease((t - FROM) / 0.28) * (1 - ease((t - TO + 0.24) / 0.28))
+			local G = walk(p)
+			G.torso = CFrame.new(0, 7, at) * G.torso
+			local tr, tug = rotOf(G.torso), math.cos(2 * TAU * (p - 0.3)) -- o machado puxa o ombro para tras e vem aos trancos
+			local arm, blade = tr:VectorToObjectSpace(V(0.5, -0.78, 0.44 + 0.1 * tug)).Unit, tr:VectorToObjectSpace(V(0.2 + 0.06 * math.sin(TAU * p), -0.5, 0.85)).Unit
+			local keep = P.torso
+			P.torso = (CFrame.new(keep.X, keep.Y, at) * rotOf(keep)):Lerp(G.torso, w)
+			P.head, P.la, P.ra = P.head:Lerp(ori(-8, 0, 0) * G.head, w), P.la:Lerp(G.la, w), P.ra:Lerp(armTo(arm, blade), w)
+			P.ll, P.rl, P.blade = P.ll:Lerp(G.ll, w), P.rl:Lerp(G.rl, w), P.blade:Lerp(blade, w).Unit
+			P.liftL, P.liftR, P.firme = G.liftL * w, G.liftR * w, w
+			return P
+		end
+	end
 	d.AdagasGolpe1, d.AdagasGolpe2 = action(twin(ADAGA_A), 0.07, 0.2), action(twin(mirrored(ADAGA_A)), 0.07, 0.2)
 	d.AdagasGolpe3, d.AdagasGolpe4 = action(twin(ADAGA_B), 0.07, 0.2), action(twin(mirrored(ADAGA_B)), 0.07, 0.2)
 	d.AdagasGolpe5 = action(twin(ADAGA_X), 0.12, 0.27)

@@ -42,7 +42,7 @@ Estilos prontos: cajado Astral e Necromante Lanterna (apertar 4 ou 5 de novo). E
 
 ## Em aberto
 
-**Foco pedido em 02/01/2027:** melhorar o que já existe antes de criar peças novas. Feito: pedras e lajes de malha no lugar dos blocos (`Pedras`, `ModelosPedras`) e a final do cajado, com os planetas indo um a um até o alvo (`EfeitosPlanetas`); final própria da Sentença, o Voo da Fênix (`EfeitosFenix`); o sol na final do machado (`EfeitosSol`); música de fundo em cada lugar e em cada chefe, eco, passos por tipo de chão e sons ao longe (`Trilhas`, `Musica`, `Passos`). Habilidades próprias das lendárias, uma por vez: prontas Sentença (`EfeitosSentenca`), Átropos (`EfeitosCostura`), Minguante (`EfeitosLua`), Trovoada (`EfeitosTambor`), Maré Alta (`EfeitosTubarao`), Astral (`EfeitosAstral`) e Lanterna (`EfeitosLanterna`). Um estilo que todos têm desde o começo ganha habilidades próprias em `Armas.PROPRIAS`; uma arma escondida, no campo `skills` dela em `Armas.ESCONDIDAS`.
+**Foco pedido em 02/01/2027:** melhorar o que já existe antes de criar peças novas. Feito: pedras e lajes de malha no lugar dos blocos (`Pedras`, `ModelosPedras`) e a final do cajado, com os planetas indo um a um até o alvo (`EfeitosPlanetas`); final própria da Sentença, o Voo da Fênix (`EfeitosFenix`); o sol na final do machado (`EfeitosSol`); música de fundo em cada lugar e em cada chefe, eco, passos por tipo de chão e sons ao longe (`Trilhas`, `Musica`, `Passos`). Habilidades próprias das lendárias, uma por vez: prontas Sentença (`EfeitosSentenca`), Átropos (`EfeitosCostura`), Minguante (`EfeitosLua`), Trovoada (`EfeitosTambor`), Maré Alta (`EfeitosTubarao`), Astral (`EfeitosAstral`) e Lanterna (`EfeitosLanterna`). Depois disso: fogo com volume em todo o jogo (`Fogo`, `FogoVisual`), a fênix remodelada e solta por um golpe largo (`AveFenix`, `EfeitosFenix`), a caminhada pesada do machado em cima da pedra, as sombras das adagas sem quadrados (`CorpoSombra`) e sons novos nessas três finais. Um estilo que todos têm desde o começo ganha habilidades próprias em `Armas.PROPRIAS`; uma arma escondida, no campo `skills` dela em `Armas.ESCONDIDAS`.
 
 **Agora:** a coleção de 10 armaduras e 10 armas originais, cada uma com seu poder. Lista e situação em [colecao.md](colecao.md). Prontas as armaduras Véspera, Forja Viva, Maré Funda e Espinheiro, a foice Minguante, o martelo Trovoada, o tridente Maré Alta e a tesoura Átropos (extra). Faltam seis armaduras e sete armas. Antes de cada arma, procurar modelos e ataques daquela mesma arma.
 
@@ -64,6 +64,8 @@ Andar e correr de mãos livres foram refeitos pelas poses de referência (`strid
 O estilo de mapas e luz segue as sete camadas do fim de [abismo.md](abismo.md).
 
 Cada arma tem a sua cor de efeito: espada roxo-azulado, lança ciano, machado dourado, cajado rubi, Astral azul e ouro, necromante verde, adagas brasa, Sentença negro e rubro, Geada azul-gelo.
+
+**Regra combinada, por fazer:** ao vestir armadura, a skin do jogador vira o corpo padrão, para a armadura caber; ao tirar, a skin volta. Está em [dungeons.md](dungeons.md), na parte das armaduras.
 
 Ainda não testado:
 

@@ -138,8 +138,11 @@ Tudo gratuito da loja do Roblox, de duas contas oficiais: APM Music (músicas) e
 
 ### Voo da Fênix (espadão Sentença)
 
+- O golpe refeito em 02/01/2027 (espada para trás, giro largo que solta a ave para a frente): [Dawn, Fextralife](https://genshinimpact.wiki.fextralife.com/Dawn), [Gamer Guides](https://gamerguides.com/genshin-impact/guide/characters/pyro/diluc), [PC Gamer](https://www.pcgamer.com/how-to-get-genshin-impact-diluc-build), [guia rápido do KQM](https://keqingmains.com/q/diluc-quickguide/), [busca de imagens](https://duckduckgo.com/?q=diluc+burst+phoenix+fire+bird+wings+genshin&iax=images&ia=images)
+- Modelagem da ave (penas em camadas, crista, cauda longa): [Embercrest Phoenix](https://www.cgtrader.com/3d-models/character/fantasy-character/embercrest-phoenix), [estátua estilizada](https://www.cgtrader.com/3d-models/animals/other/stylized-phoenix-statue-3d-model), [Phoenix Bird](https://www.turbosquid.com/3d-models/phoenix-bird-model-2411616), [fênix em Maya e Substance, 80.lv](https://80.lv/articles/harry-potter-inspired-phoenix-model-made-with-maya-substance-3d-painter), [busca de imagens](https://duckduckgo.com/?q=stylized+phoenix+fire+bird+3d+model+wings+spread+game&iax=images&ia=images)
+- Sons (Pro Sound Effects): ave pré-histórica [1](https://create.roblox.com/store/asset/9117890479), [2](https://create.roblox.com/store/asset/9117889959), [3](https://create.roblox.com/store/asset/9117890142), [4](https://create.roblox.com/store/asset/9117890291); [pano enorme se abrindo](https://create.roblox.com/store/asset/9117234408), para as asas; [lava roncando](https://create.roblox.com/store/asset/9112823552)
 - Fênix do Diluc: [KQM](https://keqingmains.com/diluc/), [biblioteca do KQM](https://library.keqingmains.com/characters/pyro/diluc), [Icy Veins](https://www.icy-veins.com/genshin-impact/diluc-profile-talents-constellations)
-- O caminho dela no céu, a pose empinada, as penas e os planos de câmera são nossos; asa, corpo e escamas são malhas e texturas feitas em `Energia`.
+- O caminho dela, a pose empinada, o desenho da ave (`AveFenix`) e os planos de câmera (`EfeitosFenix`) são nossos; as malhas e texturas são feitas em `Energia`.
 
 ### Veredito, Tribunal, Cárcere e Pena Tripla (espadão Sentença)
 
@@ -193,6 +196,21 @@ Tudo gratuito da loja do Roblox, de duas contas oficiais: APM Music (músicas) e
 
 - Sol do Escanor: [Cruel Sun](https://7dsgc.fandom.com/wiki/Blue_%22The_One%22_Escanor?oldid=7419), [Sunshine](https://all-worlds-alliance.fandom.com/wiki/Sunshine_(Seven_Deadly_Sins)?oldid=6143)
 - Das referências vieram a bola laranja manchada, a borda clara e o gesto de erguê-la com uma mão só. O pilar, as mãos de pedra, o salto e o corte que a parte ao meio são nossos (`EfeitosSol`, `EfeitosMontanha`).
+
+- Caminhada pesada em cima da pedra, refeita em 02/01/2027 (o corpo cai em cada pisada e demora a subir, o peso fica para trás): [Animation Apprentice](https://animationapprentice.blogspot.com/2023/06/animate-basic-walk-with-heavy.html), [Pluralsight](https://www.pluralsight.com/blog/tutorials/12-steps-walk-cycle-animation), [Universidade de Washington](https://courses.cs.washington.edu/courses/cse459/18au/assignments/assignment_5/index.html), [Cursa](https://cursa.app/en/page/character-animation-starter-kit-adding-weight-and-personality-to-walks), [Adobe](https://www.adobe.com/uk/creativecloud/animation/discover/animation-walk-cycle.html)
+- Sons (Pro Sound Effects): [ferro arrastado no concreto](https://create.roblox.com/store/asset/9116816796), [tanque de metal raspando](https://create.roblox.com/store/asset/9116892875), [lava roncando](https://create.roblox.com/store/asset/9112823552), para o sol
+
+### Fogo com volume (todo o jogo)
+
+- Labareda como modelo 3D que se torce, com cor em faixas: [Godot, 80.lv](https://80.lv/articles/learn-how-to-create-stylized-fire-shader-in-godot), [fogo todo por código, 80.lv](https://80.lv/articles/check-out-this-fully-procedural-stylized-fire-vfx-made-with-shaders), [Sam Hedges](https://sam-hedges.github.io/1-stylized-fire), [Duck in Town](https://papaya-games.itch.io/duck-in-town/devlog/95149/how-to-make-an-stylized-fire-shader), [tutorial do fórum do Roblox](https://devforum.roblox.com/t/vfx-tutorial-roblox/872437), [busca de imagens](https://duckduckgo.com/?q=stylized+3d+flame+mesh+game+vfx+fire+low+poly+swirl&iax=images&ia=images)
+- Como fazer no Roblox: [SurfaceAppearance](https://create.roblox.com/docs/reference/engine/classes/SurfaceAppearance), [AssetService](https://create.roblox.com/docs/reference/engine/classes/AssetService)
+- As malhas e as paletas são nossas (`Energia`, `Fogo`). **Fogo novo usa `VFX.Fogo`, nunca imagem virada para a câmera.**
+
+### Sete Sombras e Dança das Sombras (adagas)
+
+- Corpo que vira fumaça e se desfaz: [fumaça de sombra, Morphic](https://morphic.com/de/resources/vfx/shadow-smoke-effect), [dissolver, Game Developer](https://gamedeveloper.com/programming/the-great-disappearing-act-creating-dissolve-vfx-with-unity-surface-shaders), [fumaça que vira personagem, fórum da Unreal](https://forums.unrealengine.com/t/black-smoke-become-character/67990)
+- Forma lida de longe, com poucas cores: [guia de efeitos do League of Legends](https://nexus.leagueoflegends.com/wp-content/uploads/2017/10/VFX_Styleguide_final_public_hidpjqwx7lqyx0pjj3ss.pdf), [conversa no Real Time VFX](https://realtimevfx.com/t/shannon-mcsheehan-lol-fx-knowledge-share/1133/72)
+- O capuz, o manto rasgado e o fogo negro são nossos (`CorpoSombra`, `EfeitosAdagas`).
 
 ## Inimigos e chefes
 

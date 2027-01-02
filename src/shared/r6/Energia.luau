@@ -697,7 +697,11 @@ end
 
 type Ponto = { at: Vector3, uv: Vector2, alpha: number }
 -- flow = quanto a textura corre por segundo; salto = linha do atlas em que a malha de raio comeca
-type Malha = { part: MeshPart, mesh: EditableMesh, uvs: { { id: number, uv: Vector2 } }, flow: Vector2, salto: number?, emCena: number }
+type Malha = { part: MeshPart, mesh: EditableMesh, uvs: { { id: number, uv: Vector2 } }, flow: Vector2, salto: number?, emCena: number, viva: { ids: { number }, tiras: { Tira }, vez: number }? }
+-- Malha viva: brilha sozinha (neon, com a cor em cada ponto) e muda de forma a cada quadro. E um feixe de tiras; linha(g, t) devolve o
+-- meio da tira em g (0 a 1) e dois eixos. Com `lados` 2 e uma pena: borda, haste (no segundo eixo) e borda; com mais, e um tubo.
+-- cor recebe a volta e o comprimento, de 0 a 1
+type Tira = { lados: number, linhas: number, linha: (number, number) -> (Vector3, Vector3, Vector3), cor: (number, number) -> Color3 }
 local malhas: { [string]: Malha } = {}
 local texturas: { [string]: Content } = {}
 
@@ -749,7 +753,188 @@ local function build(name: string, n: number, m: number, flow: Vector2, fn: (num
 	malhas[name] = { part = part, mesh = fixed, uvs = uvs, flow = flow, salto = salto, emCena = 0 }
 end
 
+local RODA: { [number]: { Vector2 } } = {} -- cosseno e seno de cada lado, por quantidade de lados
+local function pontos(tiras: { Tira }, t: number, put: (number, Vector3) -> ())
+	local k = 0
+	for _, tira in tiras do
+		local n, m, linha = tira.lados, tira.linhas, tira.linha
+		local wheel = RODA[n]
+		for j = 0, m do
+			local c, a, b = linha(j / m, t)
+			if n == 2 then
+				put(k + 1, c - a)
+				put(k + 2, c + b)
+				put(k + 3, c + a)
+			else
+				for i = 1, n + 1 do
+					put(k + i, c + a * wheel[i].X + b * wheel[i].Y)
+				end
+			end
+			k += n + 1
+		end
+	end
+end
+-- vez: em qual quadro ela se mexe (0 ou 1, alternadas); -1 = parada. matte: sem brilho proprio, recebe a luz do lugar
+local function buildViva(name: string, vez: number, tiras: { Tira }, matte: boolean?)
+	local mesh = AssetService:CreateEditableMesh()
+	for _, tira in tiras do
+		if not RODA[tira.lados] then
+			local wheel = {}
+			for i = 0, tira.lados do
+				wheel[i + 1] = Vector2.new(math.cos(i / tira.lados * TAU), math.sin(i / tira.lados * TAU))
+			end
+			RODA[tira.lados] = wheel
+		end
+	end
+	local vertices, colors = {}, {}
+	pontos(tiras, 0, function(k, at)
+		vertices[k] = mesh:AddVertex(at)
+	end)
+	local first = 0
+	local function triangle(a: number, b: number, c: number)
+		mesh:SetFaceColors(mesh:AddTriangle(vertices[a], vertices[b], vertices[c]), { colors[a], colors[b], colors[c] })
+	end
+	for _, tira in tiras do
+		local n, m = tira.lados, tira.linhas
+		for j = 0, m do
+			for i = 0, n do
+				colors[first + j * (n + 1) + i + 1] = mesh:AddColor(tira.cor(i / n, j / m), 1)
+			end
+		end
+		for j = 0, m - 1 do
+			for i = 1, n do
+				local a = first + j * (n + 1) + i
+				triangle(a, a + n + 2, a + 1)
+				triangle(a, a + n + 1, a + n + 2)
+			end
+		end
+		first += (m + 1) * (n + 1)
+	end
+	for _, side in { -0.5, 0.5 } do -- os cantos invisiveis, como nas outras malhas
+		local corner = Vector3.one * side
+		for k, shift in { Vector3.zero, Vector3.new(-side * 0.004, 0, 0), Vector3.new(0, 0, -side * 0.004) } do
+			vertices[first + k], colors[first + k] = mesh:AddVertex(corner + shift), mesh:AddColor(Color3.new(), 0)
+		end
+		triangle(first + 1, first + 2, first + 3)
+	end
+	local fixed = AssetService:CreateEditableMeshAsync(Content.fromObject(mesh), { FixedSize = true })
+	mesh:Destroy()
+	local part = AssetService:CreateMeshPartAsync(Content.fromObject(fixed), { CollisionFidelity = Enum.CollisionFidelity.Box })
+	part.Name, part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = "Energia", true, false, false, false, false
+	part.DoubleSided, part.Material, part.Color, part.Transparency = true, if matte then Enum.Material.SmoothPlastic else Enum.Material.Neon, Color3.new(1, 1, 1), 1
+	malhas[name] = { part = part, mesh = fixed, uvs = {}, flow = Vector2.zero, emCena = 0, viva = if vez >= 0 then { ids = fixed:GetVertices(), tiras = tiras, vez = vez } else nil }
+end
+
+-- Fogo: cores do pe (0) a ponta (1)
+local CALOR = {
+	-- o neon puxa para o vermelho: o verde daqui e mais alto do que parece preciso
+	brasa = { Color3.fromRGB(255, 230, 156), Color3.fromRGB(255, 188, 80), Color3.fromRGB(255, 148, 48), Color3.fromRGB(250, 132, 38), Color3.fromRGB(232, 104, 26), Color3.fromRGB(184, 66, 14) },
+	frio = { Color3.fromRGB(226, 246, 255), Color3.fromRGB(150, 220, 255), Color3.fromRGB(70, 168, 255), Color3.fromRGB(28, 108, 238), Color3.fromRGB(8, 52, 170), Color3.fromRGB(0, 14, 80) },
+	negro = { Color3.fromRGB(4, 2, 6), Color3.fromRGB(10, 5, 14), Color3.fromRGB(18, 9, 24), Color3.fromRGB(30, 14, 38), Color3.fromRGB(46, 20, 54), Color3.fromRGB(66, 28, 74) },
+	alma = { Color3.fromRGB(214, 255, 226), Color3.fromRGB(96, 255, 168), Color3.fromRGB(36, 228, 132), Color3.fromRGB(16, 188, 110), Color3.fromRGB(6, 138, 88), Color3.fromRGB(0, 88, 64) },
+}
+local function calor(cores: { Color3 }, x: number): Color3
+	local f = clamp(x, 0, 1) * (#cores - 1)
+	local i = math.min(math.floor(f), #cores - 2)
+	return cores[i + 1]:Lerp(cores[i + 2], f - i)
+end
+-- Uma chama: a lingua do meio, seis em volta e tres pontas que se soltam e somem no alto. Tudo se torce e ondula de baixo para cima
+local function chama(seed: number, cores: { Color3 }): { Tira }
+	local random, tiras = Random.new(seed), {}
+	local function rnd(a: number, b: number): number
+		return random:NextNumber(a, b)
+	end
+	for i = 0, 6 do
+		local turn, far = i / 6 * TAU + rnd(-0.3, 0.3), if i == 0 then 0 else rnd(0.13, 0.24)
+		local high, wide, phase, out = if i == 0 then 0.94 else rnd(0.34, 0.8), if i == 0 then 0.25 else rnd(0.085, 0.14), rnd(0, TAU), if i == 0 then 0 else rnd(0.04, 0.15)
+		local c, s = math.cos(turn), math.sin(turn)
+		table.insert(tiras, {
+			lados = 7, linhas = if i == 0 then 13 else 8,
+			linha = function(h: number, t: number)
+				local w = t * 8.2 - h * 5.6 + phase
+				local sway = 0.14 * h ^ 1.4 * (0.4 + 0.6 * high)
+				local r = far * (1 - 0.25 * h) + out * math.sin(h * 2.5)
+				local fat = wide * (1 - h) ^ 1.1 * (0.7 + 1.5 * h) * (1 + 0.2 * math.sin(h * 10 - t * 12 + phase))
+				local twist = h * 2.8 + phase + t * 1.5
+				local x, z = math.cos(twist), math.sin(twist)
+				return Vector3.new(c * r + sway * math.sin(w), h * high * (0.88 + 0.12 * math.sin(t * 9 + phase * 2)) - 0.5, s * r + sway * math.cos(w * 0.83 + 1)), Vector3.new(x, 0, z) * fat, Vector3.new(-z, 0, x) * fat * 0.6
+			end,
+			cor = function(f: number, h: number)
+				return calor(cores, h * (0.62 + 0.38 * high) + (1 - high) * 0.18 + 0.16 * (0.5 + 0.5 * math.cos(f * 2 * TAU + 0.6)) * smooth(h * 3) - 0.05)
+			end,
+		})
+	end
+	for i = 1, 3 do
+		local x, z, turn = rnd(-0.1, 0.1), rnd(-0.1, 0.1), rnd(0, TAU)
+		table.insert(tiras, {
+			lados = 5, linhas = 5,
+			linha = function(h: number, t: number)
+				local u = (t * 1.1 + i / 3) % 1
+				local k = math.sin(u * math.pi)
+				local fat = 0.05 * k * (1 - h) ^ 0.9 * (0.5 + 2.4 * h)
+				local a = h * 3 + turn
+				return Vector3.new(x + 0.1 * math.sin(u * 7 + turn), 0.05 + 0.4 * u + (h - 0.5) * 0.22 * k, z + 0.1 * math.cos(u * 6 + turn)), Vector3.new(math.cos(a), 0, math.sin(a)) * fat, Vector3.new(-math.sin(a), 0, math.cos(a)) * fat * 0.6
+			end,
+			cor = function(_f: number, h: number)
+				return calor(cores, 0.52 + 0.36 * h)
+			end,
+		})
+	end
+	return tiras
+end
+-- bola de fogo cheia de gomos: as cristas claras, os vaos em brasa escura
+local function bolaDeFogo(seed: number, cores: { Color3 }): { Tira }
+	local function lump(x: number, y: number, z: number): number
+		return clamp(0.25 + math.abs(noise(x * 1.9 + seed, y * 1.9, z * 1.9)) * 1.5 + math.abs(noise(x * 3.9, y * 3.9 + seed, z * 3.9)) * 0.8, 0, 1)
+	end
+	local tiras = {}
+	for i = 0, 15 do -- gomos de polo a polo
+		local function spot(a: number, h: number): (Vector3, number)
+			local b = h * math.pi
+			local at = Vector3.new(math.sin(b) * math.cos(a), math.cos(b), math.sin(b) * math.sin(a))
+			local k = lump(at.X, at.Y, at.Z)
+			return at * 0.5 * (0.6 + 0.4 * k), k
+		end
+		local left, right = i / 16 * TAU, (i + 1) / 16 * TAU
+		table.insert(tiras, {
+			lados = 2, linhas = 14,
+			linha = function(h: number)
+				local a, b, middle = (spot(left, h)), (spot(right, h)), (spot((left + right) / 2, h))
+				return (a + b) / 2, (b - a) / 2, middle - (a + b) / 2
+			end,
+			cor = function(f: number, h: number)
+				local _, k = spot(left + (right - left) * f, h)
+				return calor(cores, 0.86 - 0.8 * k)
+			end,
+		})
+	end
+	return tiras
+end
+-- lasca de fogo que voa: uma folha torcida
+local function petala(cores: { Color3 }): { Tira }
+	return { {
+		lados = 2, linhas = 7,
+		linha = function(h: number)
+			local a = h * 1.5 - 0.7
+			local fat = 0.2 * math.sin(h ^ 0.7 * math.pi)
+			return Vector3.new(0.12 * math.sin(h * 3), h * 0.96 - 0.48, 0.1 * math.sin(h * 5)), Vector3.new(math.cos(a), 0, math.sin(a)) * fat, Vector3.new(-math.sin(a), 0, math.cos(a)) * fat * 0.5
+		end,
+		cor = function(f: number, h: number)
+			return calor(cores, 0.16 + 0.62 * h + 0.3 * math.abs(f * 2 - 1))
+		end,
+	} }
+end
+
 local function buildAll()
+	for i = 1, 3 do
+		buildViva("chama" .. i, i, chama(2 + i, CALOR.brasa))
+	end
+	buildViva("bola1", -1, bolaDeFogo(3, CALOR.brasa))
+	buildViva("bola2", -1, bolaDeFogo(8, CALOR.brasa))
+	buildViva("petala", -1, petala(CALOR.brasa))
+	local Ave = require(script.Parent:WaitForChild("VFX"):WaitForChild("AveFenix") :: ModuleScript) :: any
+	buildViva("fenix_asas", 0, Ave.asas)
+	buildViva("fenix_corpo", 1, Ave.corpo)
 	-- meia-lua no chao, borda de fora mais alta; u segue o arco
 	build("arco", 40, 4, Vector2.new(-0.9, 0), function(f, g)
 		local width = 0.17 * math.sin(f ^ 1.5 * math.pi)
@@ -1021,6 +1206,20 @@ function Energia.preparar()
 		warn("Energia: texturas indisponiveis, efeitos simplificados:", problem)
 		return
 	end
+	for i = 1, 2 do
+		buildViva("alma" .. i, i, chama(6 + i, CALOR.alma))
+		buildViva("frio" .. i, i, chama(4 + i, CALOR.frio))
+	end
+	buildViva("petala_alma", -1, petala(CALOR.alma))
+	buildViva("petala_frio", -1, petala(CALOR.frio))
+	local Corpo = require(script.Parent:WaitForChild("VFX"):WaitForChild("CorpoSombra") :: ModuleScript) :: any
+	for name, item in Corpo.malhas do
+		buildViva("sombra_" .. name, item.vez, item.tiras, not item.neon)
+	end
+	for i = 1, 2 do -- fogo negro
+		buildViva("negro" .. i, i, chama(9 + i, CALOR.negro), true)
+	end
+	buildViva("petala_negra", -1, petala(CALOR.negro), true)
 	-- a agua so e de quem veste a Mare Funda: nao atrasa os golpes de todos
 	texturas.vaga_corpo, texturas.vaga_fios, texturas.vaga_espuma = paint(256, 128, PALETAS.mare, vagaCorpo), paint(256, 192, PALETAS.mare, vagaFios), paint(512, 256, PALETAS.mare, vagaEspuma)
 	texturas.rastro_mare, texturas.respingo_mare = paint(256, 256, PALETAS.mare, rastro), paint(192, 256, PALETAS.mare, respingo())
@@ -1070,10 +1269,19 @@ local function track(part: MeshPart, malha: Malha)
 		return
 	end
 	local start, lastFrame = os.clock(), -1
+	local turn = 0
 	flowing = RunService.PreRender:Connect(function()
 		local t = os.clock() - start
 		local frame = math.floor(t / FLICKER)
+		turn += 1
 		for _, item in malhas do
+			local viva = item.viva
+			if viva and item.emCena > 0 and (turn + viva.vez) % 2 == 0 then -- metade das malhas em cada quadro
+				local mesh, ids = item.mesh, viva.ids
+				pontos(viva.tiras, t, function(k, at)
+					mesh:SetPosition(ids[k], at)
+				end)
+			end
 			if item.emCena > 0 and (item.flow ~= Vector2.zero or (item.salto and frame ~= lastFrame)) then
 				local shift = item.flow * t
 				shift = Vector2.new(shift.X % 1, if item.salto then (item.salto + frame * 3) % BOLTS / BOLTS else shift.Y % 1)
@@ -1094,6 +1302,18 @@ function Energia.peca(parent: Instance, mesh: string, texture: string): MeshPart
 	local part = malhas[mesh].part:Clone()
 	part.TextureContent = texturas[texture]
 	track(part, malhas[mesh])
+	part.Parent = parent
+	return part
+end
+
+-- Peca que brilha sozinha: "chama1" a "chama3", "alma1" e "alma2", "bola1" e "bola2", "petala" (ver VFX.Fogo) e as duas da fenix.
+function Energia.viva(parent: Instance, mesh: string): MeshPart?
+	local malha = malhas[mesh]
+	if not malha then
+		return nil
+	end
+	local part = malha.part:Clone()
+	track(part, malha)
 	part.Parent = parent
 	return part
 end

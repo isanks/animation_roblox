@@ -20,7 +20,7 @@ local character = script.Parent :: Model
 
 -- segundos desde o comeco da cena; o golpe sai em 4.4, como em Movimento e Combate
 local SURGE, LAUNCH, FACE, BURST, VICTIM, BLADE, SLAM, FALL = 0.08, 0.6, 1.35, 2.2, 3.1, 3.6, 4.2, 5.15
-local ENDS: { [string]: number } = { Ruina = 8, VooDaFenix = 10.9, Cortejo = 8.3, FimDoCeu = 11.8, QuedaDoFalcao = 7.9, JuizoDaMontanha = 11.65, SeteSombras = 8.1, AsasDoInverno = 8.9, NoiteCheia = 6.9, UltimoFio = 7, BigornaDoCeu = 7, Redemoinho = 7, ReiOco = 9.3, Uivo = 10.4 } -- quando o alvo termina de se levantar
+local ENDS: { [string]: number } = { Ruina = 8, VooDaFenix = 10.9, Cortejo = 8.3, FimDoCeu = 11.8, QuedaDoFalcao = 7.9, JuizoDaMontanha = 12.7, SeteSombras = 8.1, AsasDoInverno = 8.9, NoiteCheia = 6.9, UltimoFio = 7, BigornaDoCeu = 7, Redemoinho = 7, ReiOco = 9.3, Uivo = 10.4 } -- quando o alvo termina de se levantar
 local BLEND = 0.7 -- volta para a camera normal: corta e assenta
 
 -- spot = onde o alvo estava quando o raio o pegou, no espaco do personagem. Na entrada de um chefe, base e o chefe, victim a cabeca
@@ -263,8 +263,8 @@ local function heaven(t: number, s: State): (Vector3, Vector3, number)
 	local near = smooth(part(9.3, 10.4))
 	return v + Vector3.new(-16 + 8 * near, 6 - 5.8 * near, 3.5 - 8 * near), v + Vector3.new(0, -1.9 * near + 1.8 * smooth(part(10.4, 11.4)), 0), 64 - 8 * near
 end
--- Voo da Fenix: os tres cortes, a espada erguida, a ave abrindo as asas atras de quem usa; a camera acompanha a volta dela no ceu,
--- a passagem por cima, o mergulho, e recua para o amanhecer.
+-- Voo da Fenix: os tres cortes; a espada indo para tras; a ave abrindo as asas atras de quem usa; o golpe que a solta; a camera recua
+-- na frente dela, rente ao chao; ela leva o alvo; a explosao e o amanhecer.
 local function phoenix(t: number, s: State): (Vector3, Vector3, number)
 	local function part(from: number, to: number): number
 		return math.clamp((t - from) / (to - from), 0, 1)
@@ -279,28 +279,29 @@ local function phoenix(t: number, s: State): (Vector3, Vector3, number)
 	elseif t < 1.76 then -- das costas do alvo
 		return v + Vector3.new(-3.2, 1.2, -6.2 + 0.8 * part(1.1, 1.76)), Vector3.new(0.4, 0.6, -3), 62
 	elseif t < 2.45 then
-		return Vector3.new(-8.4, -2.2, -9.5), Vector3.new(0, 1 + 3.2 * smooth(part(1.95, 2.3)), -8.5), 74
-	elseif t < 3.1 then -- o rosto e a lamina acesa
-		local u = smooth(part(2.45, 3.1))
-		return polar(42, 8.6 - 1.2 * u, 1.4), Vector3.new(0, 1.9, -0.4), 56
-	elseif t < 4.6 then -- de baixo: ela cresce atras
-		local u = smooth(part(3.1, 4.3))
-		return Vector3.new(-3 - 3.4 * u, -2.4, -7.4 - 3.4 * u), Vector3.new(0.4 * u, 2 + 3.4 * u, 2), 66 + 11 * u
-	elseif t < 5.12 then
-		return Vector3.new(8.6, -1.6, -6.5), Vector3.new(0, 1, 0):Lerp(bird(), 0.6), 78
-	elseif t < 6 then -- debaixo do alvo, que a ve dar a volta
-		return v + Vector3.new(6, -5, 10), v:Lerp(bird(), 0.5), 80
-	elseif t < 6.72 then -- voando ao lado
-		local at, before = bird(), bird(t - 0.22)
-		local back = (before - at).Unit
-		return at + back * 13 + Vector3.new(0, 4.5, 0) + Vector3.new(-back.Z, 0, back.X) * 4, at:Lerp(v, 0.15), 74
-	elseif t < 7.14 then -- passa por cima de quem usa
-		return Vector3.new(-3.4, -2.4, -9), Vector3.new(0.5, 1.5, 2):Lerp(bird(), 0.55), 86
-	elseif t < 7.31 then -- de frente, atras do alvo
-		return v + Vector3.new(-2.2, 0.8, -8), v:Lerp(bird(), 0.4), 74
+		return Vector3.new(-8.4, -2.2, -9.5), Vector3.new(0, 1 + 2 * smooth(part(1.95, 2.3)), -8.5), 74
+	elseif t < 3.35 then -- a espada vai para tras e acende
+		local u = smooth(part(2.45, 3.35))
+		return Vector3.new(8.2 - 0.8 * u, 0.2 - 1.1 * u, -5.6 + 0.9 * u), Vector3.new(0.9, 0.1, 1.4), 60
+	elseif t < 4.58 then -- de baixo: ela cresce atras
+		local u = smooth(part(3.35, 4.4))
+		return Vector3.new(-3 - 0.8 * u, -2.3, -8.4 - 3 * u), Vector3.new(0.2, 2.2 + 4.2 * u, 2), 62 + 4 * u
+	elseif t < 5.16 then -- o golpe, e ela passa por cima do ombro
+		local u = part(4.58, 5.16)
+		return Vector3.new(9.6, -1.7, -10.5 - 1.5 * u), Vector3.new(0, 1.2, 0):Lerp(bird(), 0.35 + 0.35 * smooth(u)), 78
+	elseif t < 6.42 then -- recuando na frente dela; o alvo fica entre as duas
+		local u = part(5.16, 6.42)
+		local at = bird()
+		return Vector3.new(6.2 - 1.6 * u, 0.4 - 1.5 * u, at.Z - 16 - 1.5 * u), at + Vector3.new(0.6, 0.9, 1), 70
+	elseif t < 7.02 then -- ao lado: o alvo vai junto
+		local u = part(6.42, 7.02)
+		return v + Vector3.new(17 - 3 * u, 0.4, -12 + 2 * u), v + Vector3.new(0, 1.6, 2), 66
+	elseif t < 7.31 then -- das costas de quem usa
+		return Vector3.new(-6.5, -0.4, 7.5), Vector3.new(v.X - 1, v.Y + 1.5, v.Z), 48
 	elseif t < 8.9 then
 		local out = 1 - (1 - part(7.31, 8.9)) ^ 3
-		return Vector3.new(-29 - 8 * out, 1 + 3 * out, -7 - 4 * out), Vector3.new(0, 7 + 2.5 * out, -14), 76
+		local spot = if Fenix.onde then s.base:PointToObjectSpace(Fenix.onde) else v
+		return Vector3.new(spot.X - 24 - 8 * out, 1 + 3 * out, spot.Z + 15 + 5 * out), Vector3.new(spot.X, 8.5 + 4.5 * out, spot.Z), 78
 	end
 	local near = smooth(part(8.9, 9.9))
 	return v + Vector3.new(-15 + 7 * near, 5 - 4.8 * near, 3.5 - 7.5 * near), v + Vector3.new(0, -1.9 * near + 1.8 * smooth(part(9.5, 10.5)), 0), 64 - 8 * near
@@ -340,10 +341,13 @@ local function judgment(t: number, s: State): (Vector3, Vector3, number)
 	elseif t < 1.72 then
 		local u = smooth(part(0.95, 1.6))
 		return Vector3.new(-8.5, -2.2, -9.5), Vector3.new(0, 0.5 + 6 * u, -1), 72
-	elseif t < 2.72 then
-		local u = part(1.75, 2.7)
-		return Vector3.new(7.2, 5, -2 - 4.2 * u), Vector3.new(0, 5.9, 0.6 - 4.6 * u), 62
-	elseif t < 3.6 then -- a mao se ergue e o sol nasce nela
+	elseif t < 3.84 then -- anda ate a borda arrastando o machado; a camera vai ao lado, rente a pedra, e gira para a frente dele
+		local u = part(1.72, 3.84)
+		return Vector3.new(8.8 - 2.6 * u, 4.75, -3.4 - 6.6 * u), Vector3.new(0.4, 6.1, 0.5 - 4.6 * u), 54
+	end
+	local now = t
+	t -= 1.05 -- daqui em diante os tempos sao os de antes de a caminhada ficar mais longa
+	if t < 3.6 then -- a mao se ergue e o sol nasce nela
 		local u = smooth(part(2.9, 3.5))
 		return Vector3.new(3.4, 6, -12.4), Vector3.new(-0.2, 8 + 1.8 * u, -4.7), 60
 	elseif t < 5.05 then -- de tras do alvo: ele cresce la em cima
@@ -352,7 +356,7 @@ local function judgment(t: number, s: State): (Vector3, Vector3, number)
 	elseif t < 5.55 then -- o braco desce
 		return Vector3.new(-9.5, 7, -11.5), Vector3.new(0, 10.2, -5.6), 78
 	elseif t < 6.2 then -- o que o alvo ve
-		return v + Vector3.new(2, -1.7, -6.4), v:Lerp(Sol.lugar(t, v + FOOT) - FOOT, 0.5), 82
+		return v + Vector3.new(2, -1.7, -6.4), v:Lerp(Sol.lugar(now, v + FOOT) - FOOT, 0.5), 82
 	elseif t < 6.98 then -- encosta nele
 		return v + Vector3.new(-13 - 1.5 * part(6.5, 6.98), -1.4, -1.5 + 1.5 * part(6.2, 6.98)), v + Vector3.new(0, 2.6, 0), 70
 	elseif t < 8.95 then -- de lado: o machado erguido, o salto, o corte e a explosao

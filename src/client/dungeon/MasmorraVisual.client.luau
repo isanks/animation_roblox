@@ -23,6 +23,7 @@ local Itens = require(ReplicatedStorage:WaitForChild("Itens") :: ModuleScript) :
 local Gelo = (require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosGelo") :: ModuleScript) :: any).util
 local Pedras = require(ReplicatedStorage.VFX:WaitForChild("Pedras") :: ModuleScript) :: any
 local Energia = require(ReplicatedStorage:WaitForChild("Energia") :: ModuleScript) :: any
+local Fogo = require(ReplicatedStorage.VFX:WaitForChild("Fogo") :: ModuleScript) :: any
 
 local rgb = Color3.fromRGB
 local RED, HOT, BONE, GOLD = rgb(255, 44, 62), rgb(255, 150, 96), rgb(236, 232, 226), rgb(255, 196, 96)
@@ -491,22 +492,8 @@ end
 local function pillar(at: Vector3, radius: number)
 	shake(1.2, at)
 	Sons.tocar("erupcao", at)
-	local outer, core = disc(at, radius * 0.5, 1, RED, 0.35), disc(at, radius * 0.3, 1, rgb(255, 224, 190), 0.05)
-	animate(0.55, function(x)
-		local high, thin = 26 * (1 - (1 - math.min(1, x * 3)) ^ 3) + 0.1, 1 - smooth((x - 0.35) / 0.65)
-		for p, k in { [outer] = 1.7, [core] = 0.8 } do
-			local r = radius * k * thin + 0.05
-			p.Size, p.CFrame = Vector3.new(high, r, r), CFrame.new(at + Vector3.new(0, high / 2, 0)) * FLAT
-		end
-	end, function()
-		outer:Destroy()
-		core:Destroy()
-	end)
-	burst(at + Vector3.new(0, 1, 0), 26, function(e)
-		e.Texture, e.Color = "rbxasset://textures/particles/fire_main.dds", ColorSequence.new(HOT, RED)
-		e.Size, e.Transparency = NumberSequence.new(2.4, 0), NumberSequence.new(0.1, 1)
-		e.Lifetime, e.Speed, e.SpreadAngle, e.LightEmission = NumberRange.new(0.35, 0.8), NumberRange.new(14, 34), Vector2.new(28, 28), 0.9
-	end)
+	Fogo.coluna(at, radius, 24, 0.85)
+	Fogo.estouro(at + Vector3.new(0, 1, 0), radius * 0.14)
 end
 
 -- onda baixa que corre pelo chao; a do gelo e azul
@@ -588,6 +575,9 @@ local function arrow(from: Vector3, dir: Vector3, speed: number, reach: number, 
 		e.Size, e.Transparency = if lance then NumberSequence.new(0.3, 0) else NumberSequence.new(1.1, 0), NumberSequence.new(0.25, 1)
 		e.Lifetime, e.Rate, e.Speed, e.SpreadAngle = NumberRange.new(0.2, 0.45), 46, NumberRange.new(0.4, 2), Vector2.new(180, 180)
 		e.Rotation, e.Parent = NumberRange.new(0, 360), shaft
+		if not lance then
+			Fogo.vestir(e)
+		end
 	end
 	if ember then
 		heart = piece(Vector3.one * 0.5, frame, rgb(255, 220, 190), 0, Enum.PartType.Ball)
@@ -601,11 +591,7 @@ local function arrow(from: Vector3, dir: Vector3, speed: number, reach: number, 
 		end
 		over, flying[id] = true, nil
 		if ember then
-			burst(at, 16, function(e)
-				e.Texture, e.Color, e.LightEmission = "rbxasset://textures/particles/fire_main.dds", ColorSequence.new(HOT, RED), 1
-				e.Size, e.Transparency = NumberSequence.new(1.5, 0), NumberSequence.new(0.1, 1)
-				e.Lifetime, e.Speed, e.SpreadAngle = NumberRange.new(0.2, 0.45), NumberRange.new(6, 15), Vector2.new(180, 180)
-			end)
+			Fogo.estouro(at, 0.3)
 		elseif lance then
 			Gelo.chips(at, 6, 0.55, 8, at.Y - 3)
 		end

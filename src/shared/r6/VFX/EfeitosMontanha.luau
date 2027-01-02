@@ -364,7 +364,8 @@ end
 
 -- Juizo da Montanha --------------------------------------------------------------
 -- segundos desde o acerto; iguais a Combate, Cena e a animacao
-local CLOSE, RISE, TOP, WALK, EDGE, HEAT, SLASH, OPEN = 0.5, 0.95, 1.6, 1.75, 2.7, 6.5, 7.45, 8.05
+local CLOSE, RISE, TOP, WALK, EDGE, HEAT, SLASH, OPEN = 0.5, 0.95, 1.6, 1.8, 3.8, 7.55, 8.5, 9.1
+local STEPS = { { 2.14, 0.5, -0.9 }, { 2.7, -0.5, -2.1 }, { 3.25, 0.5, -3.2 }, { 3.8, -0.5, -4.5 } } -- quando e onde cada pe pisa em cima do bloco
 local FAR, HIGH = 12, 7
 local active: { [Model]: () -> () } = {}
 
@@ -537,7 +538,7 @@ function Montanha.juizo(character: Model, _duration: number, victim: BasePart?):
 
 	local now, finished = 0, false
 	local struck: number? = nil
-	local burst, raised, fallen, split, crushed = false, false, false, false, false
+	local burst, raised, fallen, split, crushed, stepped = false, false, false, false, false, 0
 	local function finish()
 		if not finished then
 			finished = true
@@ -596,6 +597,20 @@ function Montanha.juizo(character: Model, _duration: number, victim: BasePart?):
 		local quake = if lift > 0.01 and lift < 0.99 then 0.07 * math.sin(t * 80) else 0
 		for _, c in columns do
 			c.place(stage * c.off * CFrame.new(quake, HIGH * lift - 5 - c.drop - 0.02, 0), if lift > 0.005 then 1 else 0)
+		end
+		local step = STEPS[stepped + 1]
+		if step and t >= step[1] then -- cada pisada trinca a pedra
+			stepped += 1
+			local foot = stage * Vector3.new(step[2], HIGH + 0.15, step[3] - 0.3)
+			shatter(foot, floor, 5, 0.32, Vector3.zero)
+			local dust = newAnchor(CFrame.new(foot))
+			local ring = Energia.peca(dust, "plano", "anel_fumaca")
+			dust.Parent = folder
+			animate(0.5, function(s)
+				local wide = 1.2 + 2.6 * easeOut(s / 0.45)
+				show(ring, CFrame.new(foot) * CFrame.Angles(math.pi / 2, 0, stepped), Vector3.new(wide, wide, 0.05), 0.7 * (1 - smooth(s / 0.45)))
+			end)
+			task.delay(0.6, dust.Destroy, dust)
 		end
 		-- faiscas do machado arrastado e a lamina esquentando
 		local tip = weapon.CFrame * Vector3.new(0, 0, -2.9)

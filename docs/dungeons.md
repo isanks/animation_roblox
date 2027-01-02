@@ -116,6 +116,20 @@ Os tempos estão em `Inimigos` (`entrada`), os planos da câmera em `Cena` (`kin
 
 Os conjuntos saem nos baús, épicos ou lendários. Elmos fechados escondem o cabelo e o chapéu. O desenho está em `ModelosArmaduras` e `ModelosConjuntos`, `Mochila.vestir` prende as peças ao corpo e `ArmadurasVisual` move a capa e acende os núcleos. Com armadura ou capa, a arma guardada recua para não atravessá-las (`Mochila.encostar`).
 
+### Regra combinada, ainda por fazer: com armadura, o corpo vira o padrão
+
+Pedido de 02/01/2027, só registrado por enquanto:
+
+- O jogador entra no jogo com a **skin dele**, normal.
+- Algumas skins têm cabelo muito grande, asas ou peças para os lados, que ficam para fora da armadura.
+- Ao **vestir uma armadura**, o personagem passa para o **corpo padrão** (o R6 quadrado do jogo), para a armadura caber. Ao **tirar**, a skin volta inteira.
+
+Para quando for feita:
+
+- guardar a skin ao entrar (`HumanoidDescription`) e trocar só enquanto houver armadura vestida; morrer, renascer e mudar de andar não podem perdê-la;
+- hoje só os elmos fechados escondem cabelo e chapéu (`Mochila.vestir`): a regra nova substitui esse caso;
+- decidir antes: se capa, coroa e anéis sozinhos também trocam o corpo (o pedido fala só de armadura), e se o rosto e a cor da pele continuam os do jogador.
+
 ## Telas
 
 | Tela | O que mostra |
@@ -139,6 +153,7 @@ Os conjuntos saem nos baús, épicos ou lendários. Elmos fechados escondem o ca
 | `src/server/dungeon/Masmorra.luau` | `ServerScriptService` | salas, portões, armadilhas, baús, entrada e saída |
 | `src/server/dungeon/CerebroInimigos.luau` | `ServerScriptService` | como os inimigos pensam e atacam |
 | `src/client/dungeon/MasmorraVisual.client.luau` | `StarterPlayerScripts` | avisos, efeitos, barra do chefe, textos e a tela de chegada |
+| `src/client/dungeon/FogoVisual.client.luau` | `StarterPlayerScripts` | troca o fogo de imagem das tochas, braseiros, fogueiras e inimigos pelas labaredas 3D de `VFX.Fogo` |
 | `src/client/dungeon/Clima.client.luau` | `StarterPlayerScripts` | luz, céu, neblina, neve e foco da câmera de cada andar |
 | `src/client/dungeon/Musica.client.luau` | `StarterPlayerScripts` | música de cada lugar e chefe, fundo, sons ao longe, eco e volume geral |
 | `src/server/dungeon/Mochila.luau` | `ServerScriptService` | o que cada pessoa tem e usa |
