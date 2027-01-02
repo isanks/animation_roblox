@@ -56,6 +56,10 @@ local SUB = "rbxassetid://9126009571" -- soco grave no peito, 0.4 s
 local STEEL = "rbxassetid://9119746592" -- espada em aco: 0.2 s
 local AXE, AXES = "rbxassetid://9113225476", { { "rbxassetid://9113225486", 0 } } -- machado na pedra
 local BLAST, ROCK = "rbxassetid://9114362396", "rbxassetid://9118613208" -- explosao / rocha
+-- martelo: timpano de orquestra (uma batida em 0.1 s), rufo de timpanos que cresce ate o pico em 3.8 s, marreta em viga de aco e tambor de metal oco (no inicio)
+local TIMPANI, ROLL = "rbxassetid://1842312794", "rbxassetid://1840207747"
+local SLEDGE, SLEDGES = "rbxassetid://9125672731", { { "rbxassetid://9125672562", 0 }, { "rbxassetid://9125672551", 0 } }
+local BARREL = "rbxassetid://9116502193"
 -- magia, fogo e almas
 local POOF, POOF_DRY = "rbxassetid://9125640290", "rbxassetid://9125639986" -- sopro magico / seco
 local DUST, TWIRL = "rbxassetid://9114369623", "rbxassetid://9125644775" -- poeira de estrela / sininhos girando
@@ -302,6 +306,99 @@ local LISTA: { [string]: { Som } } = {
 	agulha = { { id = ZIP_SHORT, volume = 0.7, tom = { 1.3, 1.4 } }, { id = FLICK, outros = FLICKS, volume = 1.2, tom = { 1.5, 1.6 } } },
 	puxaFio = { { id = WHIP, outros = WHIPS, volume = 0.8, tom = { 1.1, 1.2 } }, { id = TWIRL, volume = 0.5, tom = { 1, 1 } } },
 	costura = { { id = AIRCUT, volume = 0.7, inicio = 0.1, tom = { 1.1, 1.25 } }, { id = ZIP_SHORT, volume = 0.45, tom = { 1.5, 1.7 } }, { id = QUICK, outros = QUICKS, volume = 1.5, inicio = 0.08, tom = { 1.05, 1.25 } } },
+	-- martelo: cada pancada e uma batida de tambor; a cabeca corta o ar devagar e pesada
+	martelo = {
+		{ id = AIRCUT, volume = 0.9, inicio = 0.06, tom = { 0.6, 0.66 } },
+		{ id = GUST_LOW, volume = 0.55, inicio = 0.42, tom = { 1, 1.1 }, some = { 0.25, 0.25 } },
+	},
+	marteloFrente = { -- o ariete: o ar empurrado de uma vez
+		{ id = GUST_LOW, volume = 0.8, inicio = 0.5, tom = { 1.1, 1.2 }, some = { 0.2, 0.25 } },
+		{ id = BARREL, volume = 0.2, tom = { 0.6, 0.66 }, atraso = 0.08, some = { 0.15, 0.25 } },
+	},
+	marteloCrava = { -- desce do alto: a pele do tambor bate no chao
+		{ id = AIRCUT, volume = 1, inicio = 0.06, tom = { 0.5, 0.55 } },
+		{ id = TIMPANI, volume = 1.5, inicio = 0.1, tom = { 0.6, 0.64 }, atraso = 0.08 },
+		{ id = SLEDGE, outros = SLEDGES, volume = 0.7, tom = { 0.5, 0.56 }, atraso = 0.08 },
+		{ id = SUB, volume = 0.9, tom = { 0.7, 0.75 }, atraso = 0.06 },
+		{ id = ROCKS, volume = 0.3, tom = { 0.95, 1.05 }, atraso = 0.08, some = { 0.4, 0.3 } },
+	},
+	marteloRonca = { -- a carga: os timpanos rufam
+		{ id = ROLL, volume = 0.8, inicio = 3.2, tom = { 1, 1 }, some = { 0.55, 0.2 } },
+		{ id = ARC_SHORT, volume = 0.2, inicio = 0.5, tom = { 1.1, 1.1 } },
+	},
+	marteloTrovao = { -- as skills da familia, na voz dele
+		{ id = TIMPANI, volume = 1.6, inicio = 0.1, tom = { 0.52, 0.56 } },
+		{ id = ZAP, volume = 0.6, inicio = 0.1, tom = { 0.8, 0.85 } },
+		{ id = THUNDER, volume = 1.3, inicio = 0.3, tom = { 1, 1.05 }, some = { 0.9, 0.9 } },
+		{ id = DEEP, volume = 0.6, tom = { 0.9, 0.95 } },
+		{ id = ROCKS, volume = 0.35, tom = { 0.9, 1 } },
+	},
+	marteloMoinho = {
+		{ id = AIRCUT, volume = 1, inicio = 0.06, tom = { 0.62, 0.7 } },
+		{ id = TIMPANI, volume = 0.7, inicio = 0.1, tom = { 0.85, 0.95 } },
+	},
+	-- o poder: um tambor acende a cada golpe, mais agudo que o anterior; o ultimo golpe toca os tres e o ceu responde
+	tambor1 = { { id = TIMPANI, volume = 0.9, inicio = 0.1, tom = { 0.9, 0.9 } }, { id = ZAP_DRY, volume = 0.25, tom = { 1.3, 1.3 } } },
+	tambor2 = { { id = TIMPANI, volume = 0.95, inicio = 0.1, tom = { 1.07, 1.07 } }, { id = ZAP_DRY, volume = 0.3, tom = { 1.4, 1.4 } } },
+	tambor3 = { { id = TIMPANI, volume = 1, inicio = 0.1, tom = { 1.35, 1.35 } }, { id = ZAP_DRY, volume = 0.35, tom = { 1.5, 1.5 } }, { id = ARC_SHORT, volume = 0.25, inicio = 0.6, tom = { 1, 1 } } },
+	raioSalta = { { id = ZAP_DRY, volume = 1, tom = { 1.1, 1.25 } } },
+	trovaoCai = {
+		{ id = TIMPANI, volume = 0.9, inicio = 0.1, tom = { 1.35, 1.35 } },
+		{ id = TIMPANI, volume = 0.9, inicio = 0.1, tom = { 1.07, 1.07 }, atraso = 0.08 },
+		{ id = TIMPANI, volume = 1.5, inicio = 0.1, tom = { 0.55, 0.55 }, atraso = 0.2 },
+		{ id = ZAP, volume = 0.9, inicio = 0.2, tom = { 0.85, 0.85 }, atraso = 0.16 },
+		{ id = THUNDER, volume = 1.5, inicio = 0.3, tom = { 1.05, 1.05 }, atraso = 0.2, some = { 1, 1 } },
+		{ id = DEEP, volume = 0.6, tom = { 0.9, 0.9 }, atraso = 0.2 },
+	},
+	-- a final, na ordem em que acontecem
+	bigornaSobe = {
+		{ id = SLEDGE, volume = 0.9, tom = { 0.42, 0.42 } },
+		{ id = BARREL, volume = 0.35, tom = { 0.5, 0.5 } },
+		{ id = ROCKS, volume = 0.6, tom = { 0.8, 0.8 } },
+		{ id = DEEP, volume = 0.5, tom = { 1, 1 } },
+	},
+	nuvemForma = {
+		{ id = THUNDER, volume = 1, inicio = 0.7, tom = { 0.8, 0.8 }, some = { 1.2, 0.9 } },
+		{ id = GUST, volume = 0.5, inicio = 0.1, tom = { 0.7, 0.7 }, some = { 1.2, 0.5 } },
+	},
+	batidaTrovao1 = { { id = TIMPANI, volume = 1.5, inicio = 0.1, tom = { 0.75, 0.75 } }, { id = SLEDGE, volume = 0.4, tom = { 0.8, 0.8 } }, { id = ZAP, volume = 0.6, inicio = 0.2, tom = { 1, 1 }, atraso = 0.05 }, { id = THUNDER, volume = 0.9, inicio = 0.3, tom = { 1.2, 1.2 }, atraso = 0.05, some = { 0.2, 0.35 } } },
+	batidaTrovao2 = { { id = TIMPANI, volume = 1.6, inicio = 0.1, tom = { 0.89, 0.89 } }, { id = SLEDGE, volume = 0.45, tom = { 0.88, 0.88 } }, { id = ZAP, volume = 0.65, inicio = 0.2, tom = { 1.05, 1.05 }, atraso = 0.05 }, { id = THUNDER, volume = 1, inicio = 0.3, tom = { 1.25, 1.25 }, atraso = 0.05, some = { 0.2, 0.35 } } },
+	batidaTrovao3 = { { id = TIMPANI, volume = 1.8, inicio = 0.1, tom = { 1.12, 1.12 } }, { id = TIMPANI, volume = 1.4, inicio = 0.1, tom = { 0.56, 0.56 } }, { id = SLEDGE, volume = 0.5, tom = { 1, 1 } }, { id = ZAP, volume = 0.7, inicio = 0.2, tom = { 0.9, 0.9 }, atraso = 0.05 }, { id = THUNDER, volume = 1.2, inicio = 0.3, tom = { 1.1, 1.1 }, atraso = 0.05, some = { 0.5, 0.6 } } },
+	raioNoMartelo = { -- la no alto a nuvem o acerta, e o rufo cresce ate a queda
+		{ id = ZAP, volume = 1, inicio = 0.1, tom = { 0.7, 0.7 } },
+		{ id = THUNDER, volume = 1.5, inicio = 0.3, tom = { 0.95, 0.95 }, some = { 0.5, 0.4 } },
+		{ id = ROLL, volume = 1, inicio = 2.95, tom = { 1, 1 }, some = { 0.84, 0.06 } },
+	},
+	bigornaBate = { -- ferro com ferro: um unico toque que fica no ar
+		{ id = SLEDGE, volume = 1.5, tom = { 0.5, 0.5 } },
+		{ id = SLEDGE, volume = 0.8, tom = { 1, 1 } },
+		{ id = BELL, volume = 0.5, inicio = 0.08, tom = { 1.1, 1.1 } },
+		{ id = TIMPANI, volume = 1.6, inicio = 0.1, tom = { 0.5, 0.5 } },
+		{ id = SUB, volume = 1.1, tom = { 0.7, 0.7 } },
+		{ id = SUCK, volume = 0.5, inicio = 0.9, tom = { 1, 1 }, some = { 0.5, 0.1 } }, -- o ceu puxa o ar ate a resposta
+	},
+	bigornaParte = { -- o martelo do ceu
+		{ id = TIMPANI, volume = 1.5, inicio = 0.1, tom = { 0.42, 0.42 } },
+		{ id = BLAST, volume = 1.35, tom = { 0.6, 0.6 } },
+		{ id = DEEP, volume = 0.75, tom = { 0.75, 0.75 } },
+		{ id = ZAP, volume = 1, inicio = 0.1, tom = { 0.6, 0.6 } },
+		{ id = THUNDER, volume = 1.9, inicio = 0.3, tom = { 0.85, 0.85 }, some = { 1.5, 1.4 } },
+		{ id = SLEDGE, volume = 0.9, tom = { 0.4, 0.4 } },
+		{ id = RUBBLE, volume = 0.35, inicio = 0.7, tom = { 0.95, 0.95 }, atraso = 0.7 },
+	},
+	acertoMartelo = { -- pancada: osso, pele de tambor e um estalo eletrico
+		{ id = TIMPANI, volume = 0.9, inicio = 0.1, tom = { 0.95, 1.1 } },
+		{ id = BONE, outros = BONES, volume = 1.5, tom = { 0.75, 0.85 } },
+		{ id = SLEDGE, outros = SLEDGES, volume = 0.3, tom = { 0.7, 0.8 }, some = { 0.12, 0.15 } },
+		{ id = ZAP_DRY, volume = 0.35, tom = { 1.1, 1.3 } },
+	},
+	acertoMarteloForte = {
+		{ id = TIMPANI, volume = 1.3, inicio = 0.1, tom = { 0.62, 0.7 } },
+		{ id = SUB, volume = 1, tom = { 0.72, 0.8 } },
+		{ id = CRACK, volume = 0.8, inicio = 0.06, tom = { 0.7, 0.8 } },
+		{ id = SLEDGE, outros = SLEDGES, volume = 0.45, tom = { 0.55, 0.62 }, some = { 0.2, 0.25 } },
+		{ id = ZAP_DRY, volume = 0.6, tom = { 0.85, 0.95 } },
+	},
 	-- acertos
 	acertoFoice = { -- corte comprido: a carne abre e a lamina continua cantando
 		{ id = FLESH, outros = FLESHES, volume = 2.8, inicio = 0.07, tom = { 0.82, 0.92 } },

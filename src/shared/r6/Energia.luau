@@ -23,6 +23,7 @@ local PALETAS: { [string]: { Color3 } } = {
 	brasa = { Color3.fromRGB(118, 16, 0), Color3.fromRGB(255, 92, 24), Color3.fromRGB(255, 240, 214) },
 	selo = { Color3.fromRGB(150, 70, 0), Color3.fromRGB(255, 184, 40), Color3.fromRGB(255, 252, 226) },
 	lamina = { Color3.fromRGB(0, 70, 140), Color3.fromRGB(70, 205, 255), Color3.fromRGB(244, 254, 255) },
+	trovao = { Color3.fromRGB(182, 94, 0), Color3.fromRGB(255, 220, 34), Color3.fromRGB(255, 255, 230) },
 	astral = { Color3.fromRGB(30, 40, 150), Color3.fromRGB(255, 196, 84), Color3.fromRGB(255, 250, 232) },
 	alma = { Color3.fromRGB(0, 84, 50), Color3.fromRGB(60, 240, 140), Color3.fromRGB(240, 255, 246) },
 	sombra = { Color3.fromRGB(6, 0, 14), Color3.fromRGB(26, 4, 44), Color3.fromRGB(150, 40, 200) },
@@ -34,6 +35,11 @@ local PALETAS: { [string]: { Color3 } } = {
 	planeta_lunar = { Color3.fromRGB(92, 64, 156), Color3.fromRGB(172, 146, 226), Color3.fromRGB(226, 212, 255), Color3.fromRGB(255, 251, 255) },
 	luar = { Color3.fromRGB(44, 14, 110), Color3.fromRGB(146, 84, 255), Color3.fromRGB(232, 216, 255), Color3.fromRGB(255, 255, 255) },
 	aneis = { Color3.fromRGB(120, 84, 70), Color3.fromRGB(214, 176, 130), Color3.fromRGB(255, 244, 220) },
+	tormenta = { Color3.fromRGB(20, 22, 52), Color3.fromRGB(66, 72, 138), Color3.fromRGB(128, 138, 206), Color3.fromRGB(214, 220, 255) },
+	tormenta_acesa = { Color3.fromRGB(54, 58, 124), Color3.fromRGB(142, 138, 184), Color3.fromRGB(255, 232, 150), Color3.fromRGB(255, 255, 240) },
+	temporal = { Color3.fromRGB(4, 6, 24), Color3.fromRGB(14, 22, 78), Color3.fromRGB(84, 120, 240) }, -- o azul escuro em volta dos raios
+	ferro = { Color3.fromRGB(28, 30, 52), Color3.fromRGB(86, 90, 128), Color3.fromRGB(158, 162, 200), Color3.fromRGB(255, 218, 60), Color3.fromRGB(255, 252, 214) },
+	tambor = { Color3.fromRGB(14, 18, 50), Color3.fromRGB(34, 42, 106), Color3.fromRGB(140, 88, 18), Color3.fromRGB(250, 188, 54), Color3.fromRGB(255, 238, 120) },
 	fumaca = { Color3.fromRGB(120, 112, 140), Color3.fromRGB(190, 182, 210), Color3.fromRGB(245, 240, 255) },
 }
 
@@ -226,6 +232,65 @@ local function labareda(u: number, v: number): (number, number)
 	local licks = noise(x * 13, up * 4.5 + 2, 3.1) + 0.5 * noise(x * 27, up * 8, 8.4)
 	local top = 1 - smooth((up - 0.5 - licks * 0.55) / 0.3)
 	return near ^ 0.9 * (1.15 - up) + licks * 0.25, clamp(smooth(near / 0.45) * top * (0.85 + licks * 0.5), 0, 1) * smooth(v / 0.04) * smooth(up / 0.05)
+end
+-- Trovao, para o martelo. Pele de tambor: um redemoinho de tres gotas dentro de um aro; acesa, ela brilha e as gotas ficam brancas
+local function pele(lit: boolean): Pintura
+	return function(u, v)
+		local x, y = u * 2 - 1, v * 2 - 1
+		local r, a = math.sqrt(x * x + y * y), math.atan2(y, x)
+		local near = 1 -- distancia ate a gota mais proxima (negativa = dentro)
+		for k = 0, 2 do
+			local turn = k * TAU / 3
+			near = math.min(near, math.sqrt((x - 0.3 * math.cos(turn)) ^ 2 + (y - 0.3 * math.sin(turn)) ^ 2) - 0.2)
+			local f = ((a - turn) % TAU) / 2.2 -- a cauda da volta e afina
+			if f < 1 then
+				near = math.min(near, math.abs(r - 0.4 - 0.26 * f) - 0.13 * (1 - f) ^ 0.8)
+			end
+		end
+		local drop, rim = smooth(-near / 0.03 + 0.5), smooth((0.035 - math.abs(r - 0.84)) / 0.02)
+		local grain = 0.05 * noise(x * 9, y * 9, 2)
+		local line = math.max(drop, rim)
+		local heat = if lit then 0.52 - 0.3 * smooth((0.1 - math.abs(near)) / 0.1) * (1 - drop) - 0.18 * r + grain + line * 0.7 else 0.1 + grain + line * 0.42
+		return heat, smooth((0.98 - r) / 0.03)
+	end
+end
+-- casco do tambor: ripas escuras, aros de ouro nas bocas e dois raios em zigue-zague
+local function casco(u: number, v: number): (number, number)
+	local hoop = smooth((math.abs(v - 0.5) - 0.37) / 0.02)
+	local wave = math.abs((u * 9) % 1 * 2 - 1) - 0.5
+	local zig = math.min(math.abs(v - 0.27 - wave * 0.13), math.abs(v - 0.73 - wave * 0.13))
+	local seam = smooth((math.abs((u * 12) % 1 - 0.5) - 0.44) / 0.04)
+	local wood = 0.16 + 0.1 * noise(u * 40, v * 3, 1) - 0.14 * seam
+	local gold = 0.66 + 0.16 * noise(u * 30, v * 20, 4) + 0.2 * math.sin(clamp(math.abs(v - 0.5) - 0.37, 0, 0.13) / 0.13 * math.pi)
+	local heat = wood * (1 - hoop) + gold * hoop
+	return math.max(heat, smooth((0.035 - zig) / 0.02) * (1 - hoop)), 1
+end
+-- ferro batido com veios de luz
+local function ferro(u: number, v: number): (number, number)
+	local c, s = math.cos(u * TAU) * 1.4, math.sin(u * TAU) * 1.4
+	local vein = clamp(1 - math.abs(noise(c * 1.5, s * 1.5, v * 4) + 0.35 * noise(c * 4, s * 4, v * 11)) * 15, 0, 1)
+	local dent = 0.24 + 0.2 * noise(c * 3, s * 3, v * 7) + 0.12 * noise(c * 9, s * 9, v * 20)
+	return math.max(dent, vein ^ 1.5 * 0.95), 1
+end
+-- nuvem de tempestade: clara em cima, escura no ventre; acesa por dentro, o contrario
+local function tormenta(lit: boolean): Pintura
+	return function(u, v)
+		local x, y, z = esfera(u, v)
+		local puff = nuvem(x * 2.2, y * 2.2, z * 2.2)
+		return (if lit then 0.5 - 0.34 * y + 0.5 * puff else 0.34 + 0.22 * y + 0.5 * puff), 1
+	end
+end
+-- onda de som: um aro fino com farpas de raio dos dois lados
+local function onda(u: number, v: number): (number, number)
+	local x, y = u * 2 - 1, v * 2 - 1
+	local r = math.sqrt(x * x + y * y)
+	local c, s = x / math.max(r, 1e-4), y / math.max(r, 1e-4)
+	local at = 0.74 + 0.05 * noise(c * 3, s * 3, 1) + 0.035 * noise(c * 11, s * 11, 6)
+	local barb = clamp(noise(c * 15, s * 15, 9) + 0.3, 0, 1) * 0.2
+	local d = math.abs(r - at)
+	local core = clamp(1.4 - d / 0.02, 0, 1)
+	local body = smooth((barb - d) / 0.07)
+	return core + 0.35 * body, clamp(core + body * 0.75 + 0.35 * math.exp(-d / 0.05), 0, 1) * smooth((1 - r) / 0.05)
 end
 -- u vai da borda de dentro para a de fora
 local function aneis(u: number, v: number): (number, number)
@@ -433,6 +498,29 @@ local function buildAll()
 		local path = Vector3.new(0, out.Y * 0.36, out.Z * 0.42)
 		return { at = path + out * math.cos(b) * 0.08 + Vector3.xAxis * math.sin(b) * 0.16, uv = Vector2.new(f, g), alpha = 1 }
 	end)
+	-- tambor: barrica deitada em Z, com um aro saltado em cada boca (as peles sao planos a parte)
+	build("tambor", 24, 10, Vector2.zero, function(f, g)
+		local from = math.abs(g - 0.5) * 2
+		local radius = if from > 0.75 then 0.5 else 0.4 + 0.07 * (1 - from * from)
+		return { at = Vector3.new(math.cos(f * TAU) * radius, math.sin(f * TAU) * radius, g - 0.5), uv = Vector2.new(f, g), alpha = 1 }
+	end)
+	-- bigorna: fatias da base ao topo { altura, para tras, para a frente, meia largura }; o chifre aponta para +X
+	local SLICES = { { -0.5, 0.33, 0.33, 0.24 }, { -0.3, 0.33, 0.33, 0.24 }, { -0.26, 0.28, 0.28, 0.2 }, { -0.1, 0.19, 0.17, 0.13 }, { 0.08, 0.2, 0.18, 0.13 }, { 0.16, 0.34, 0.3, 0.19 }, { 0.2, 0.4, 0.36, 0.2 }, { 0.38, 0.41, 0.46, 0.2 }, { 0.46, 0.41, 0.5, 0.2 }, { 0.5, 0.39, 0.48, 0.18 }, { 0.5, 0.39, 0.48, 0.18 }, { 0.5, 0, 0, 0 } } -- a borda de cima repetida deixa a mesa com quina viva
+	build("bigorna", 32, #SLICES - 1, Vector2.zero, function(f, g)
+		local slice = SLICES[math.floor(g * (#SLICES - 1) + 0.5) + 1]
+		local c, s = math.cos(f * TAU), math.sin(f * TAU)
+		local long, wide = math.abs(c) ^ 0.35, math.abs(s) ^ 0.35 -- cantos quase retos
+		if c > 0 and slice[1] > 0.1 then
+			long, wide = math.abs(c) ^ 0.8, math.abs(s) ^ 0.8 -- o chifre termina em ponta
+		end
+		return { at = Vector3.new((if c > 0 then slice[3] else -slice[2]) * long, slice[1], (if s > 0 then 1 else -1) * slice[4] * wide), uv = Vector2.new(f, g), alpha = 1 }
+	end)
+	-- floco de nuvem: uma bola coberta de gomos
+	build("nuvem", 34, 20, Vector2.zero, function(f, g)
+		local x, y, z = esfera(f, g)
+		local puff = math.abs(noise(x * 1.9 + 3, y * 1.9, z * 1.9)) * 1.5 + math.abs(noise(x * 3.8, y * 3.8 + 8, z * 3.8)) * 0.7
+		return { at = Vector3.new(x, y, z) * 0.5 * clamp(0.62 + 0.38 * puff, 0.4, 1), uv = Vector2.new(f, g), alpha = 1 }
+	end)
 	for k = 1, BOLT_MESHES do
 		-- comprimento em -Z, largura em Y. Cada malha pula de uma forma para outra do atlas, e o raio treme
 		build("raio" .. k, 1, 1, Vector2.zero, function(f, g)
@@ -470,17 +558,17 @@ function Energia.preparar()
 	local ok, problem = pcall(function()
 		buildAll()
 		local bolts = makeBolts()
-		for _, name in { "eclipse", "fio", "vortice", "sombra", "ruina", "brasa", "selo", "lamina", "alma", "astral" } do
+		for _, name in { "eclipse", "fio", "vortice", "sombra", "ruina", "brasa", "selo", "lamina", "alma", "astral", "trovao" } do
 			local palette = PALETAS[name]
 			texturas["fita_" .. name] = paint(512, 128, palette, fita)
 			texturas["tubo_" .. name] = paint(256, 256, palette, tubo)
 			texturas["raio_" .. name] = paint(512, 512, palette, bolts)
 			texturas["estouro_" .. name] = paint(256, 256, palette, estouro)
 		end
-		for _, name in { "eclipse", "fio", "vortice", "ruina", "brasa", "selo", "lamina", "alma", "astral" } do
+		for _, name in { "eclipse", "fio", "vortice", "ruina", "brasa", "selo", "lamina", "alma", "astral", "trovao" } do
 			texturas["estrela_" .. name] = paint(128, 128, PALETAS[name], estrela)
 		end
-		for _, name in { "vortice", "fio", "ruina", "lamina", "selo", "brasa", "breu" } do
+		for _, name in { "vortice", "fio", "ruina", "lamina", "selo", "brasa", "breu", "trovao" } do
 			for stage = 0, 2 do
 				texturas["rasgo" .. stage .. "_" .. name] = paint(384, 96, PALETAS[name], rasgo(stage))
 			end
@@ -495,6 +583,11 @@ function Energia.preparar()
 		texturas.corte_lua = paint(256, 256, PALETAS.luar, minguante)
 		texturas.brilho_lua, texturas.brilho_sombra = paint(128, 128, PALETAS.luar, brilho), paint(128, 128, PALETAS.sombra, brilho)
 		texturas.brilho_brasa, texturas.labareda = paint(128, 128, PALETAS.brasa, brilho), paint(192, 256, PALETAS.brasa, labareda)
+		texturas.raio_temporal, texturas.tubo_temporal = paint(512, 512, PALETAS.temporal, bolts), paint(256, 256, PALETAS.temporal, tubo)
+		texturas.fita_temporal = paint(512, 128, PALETAS.temporal, fita)
+		texturas.brilho_temporal, texturas.estouro_temporal = paint(128, 128, PALETAS.temporal, brilho), paint(256, 256, PALETAS.temporal, estouro)
+		texturas.brilho_trovao, texturas.onda_trovao = paint(128, 128, PALETAS.trovao, brilho), paint(384, 384, PALETAS.trovao, onda)
+		texturas.pele_0, texturas.pele_1, texturas.casco = paint(192, 192, PALETAS.tambor, pele(false)), paint(192, 192, PALETAS.trovao, pele(true)), paint(384, 96, PALETAS.tambor, casco)
 		manter()
 	end)
 	Energia.pronta = ok
@@ -507,6 +600,8 @@ function Energia.preparar()
 		texturas[name] = paint(384, 192, PALETAS[name], fn)
 	end
 	texturas.aneis = paint(256, 32, PALETAS.aneis, aneis)
+	texturas.ferro = paint(256, 128, PALETAS.ferro, ferro)
+	texturas.nuvem, texturas.nuvem_acesa = paint(256, 128, PALETAS.tormenta, tormenta(false)), paint(256, 128, PALETAS.tormenta_acesa, tormenta(true))
 	manter()
 end
 
@@ -578,6 +673,11 @@ function Energia.encarar(part: MeshPart, position: Vector3, size: number, roll: 
 end
 
 -- Raio com detalhe, que treme sozinho.
+-- A tinta escura que vai por baixo de cada cor: azul de tempestade sob o amarelo do trovao, roxo quase preto sob as outras
+function Energia.escura(palette: string): string
+	return if palette == "trovao" then "temporal" else "sombra"
+end
+
 function Energia.raio(parent: Instance, palette: string): MeshPart?
 	return Energia.peca(parent, "raio" .. math.random(1, BOLT_MESHES), "raio_" .. palette)
 end

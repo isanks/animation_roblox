@@ -33,7 +33,7 @@ Armas.Lanca = {
 
 -- lento, pesado, empurra mais
 Armas.Machado = {
-	nome = "Machado", estilos = { "Machado", "Minguante" }, porte = "PorteMachado", skills = { "Arranque", "Terremoto", "Mordaca", "Moinho", "JuizoDaMontanha" },
+	nome = "Machado", estilos = { "Machado", "Minguante", "Trovoada" }, porte = "PorteMachado", skills = { "Arranque", "Terremoto", "Mordaca", "Moinho", "JuizoDaMontanha" },
 	golpes = {
 		{ anim = "MachadoGolpe1", dura = 0.58, avanco = 18, som = "machado", visual = { corte = { roll = -14, from = -30, to = 205, escala = 1.1 } }, golpe = 15, dano = 15, empurrao = 30, duracao = 0.2, subida = 0, pausa = 0.09, reacao = 1 },
 		{ anim = "MachadoGolpe2", dura = 0.58, avanco = 18, som = "machado", visual = { corte = { roll = 14, from = 205, to = -30, escala = 1.1 } }, golpe = 15, dano = 17, empurrao = 30, duracao = 0.2, subida = 0, pausa = 0.09, reacao = 2 },
@@ -102,6 +102,16 @@ local function snip(index: number, dura: number, damage: number, visual: any): a
 		empurrao = if last then 32 else 14, duracao = if last then 0.24 else 0.16, subida = 0, pausa = if last then 0.13 elseif index == 2 then 0.08 else 0.06, reacao = ({ 1, 3, 2, 3 })[index],
 	}
 end
+-- o martelo: varrida, volta de baixo para cima, ariete e a martelada que desce do salto. batida = a onda que sai da cabeca quando ela acerta
+local function pound(index: number, dura: number, damage: number, cut: any): any
+	local last, ram = index == 4, index == 3
+	return {
+		anim = "MarteloGolpe" .. index, dura = dura, avanco = if last then 34 elseif ram then 32 else 20, som = if last then "marteloCrava" elseif ram then "marteloFrente" else "martelo",
+		visual = { corte = cut, fita = cut and "trovao" or nil, chao = last and "trovao" or nil, batida = { em = if ram then 0.07 else 0.1, lado = ({ V(0, -1, 0), V(0, 1, 0), V(0, 0, -1), V(0, -1, 0) })[index], tamanho = if last or ram then 1.5 else 1 } },
+		caixa = if last then V(13, 9, 14) elseif ram then V(8, 7, 16) else V(18, 7, 12), golpe = if last then 32 else 31, dano = damage,
+		empurrao = ({ 26, 22, 44, 36 })[index], duracao = if last or ram then 0.26 else 0.18, subida = 0, pausa = if last then 0.15 else 0.09, reacao = ({ 1, 2, 3, 3 })[index],
+	}
+end
 -- sons = nas habilidades da familia, o som que esta arma toca no lugar do som de sempre
 -- poder = o que a arma faz alem do golpe (modulo Poderes, no servidor); porte = como ela e carregada, no lugar do da familia
 local CHEST = "Lend\u{E1}ria: pode sair do ba\u{FA} de um chefe"
@@ -112,6 +122,12 @@ Armas.ESCONDIDAS = {
 		reap(3, 0.62, 14, { roll = -3, from = -70, to = 300, escala = 1.66, tempo = 0.3 }),
 		reap(4, 0.86, 22, { roll = 86, from = 172, to = -12, escala = 1.7 }),
 	}, cor = Color3.fromRGB(186, 130, 255), efeito = "Cada acerto acende uma fase da lua sobre o alvo. O \u{FA}ltimo golpe a derruba; a lua cheia estoura em volta." },
+	Trovoada = { dica = CHEST, golpes = { 31, 31, 31, 32 }, poder = "trovao", postura = "Martelo", skills = { "Arranque", "Terremoto", "Mordaca", "Moinho", "BigornaDoCeu" }, sons = { cargaSol = "marteloRonca", terremoto = "marteloTrovao", machado = "marteloMoinho" }, combo = {
+		pound(1, 0.64, 13, { roll = -4, from = -40, to = 222, escala = 1.45 }),
+		pound(2, 0.64, 14, { roll = 34, from = 218, to = -38, escala = 1.45 }),
+		pound(3, 0.62, 17, nil),
+		pound(4, 1.04, 27, { roll = 86, from = 172, to = -12, escala = 1.5 }),
+	}, cor = Color3.fromRGB(255, 216, 64), efeito = "Cada golpe acende um tambor atr\u{E1}s de voc\u{EA}, e o raio salta do alvo para quem estiver perto. O \u{FA}ltimo golpe toca todos: o c\u{E9}u cai em cada um que o raio tocou." },
 	Atropos = { dica = CHEST, golpes = { 29, 29, 29, 30 }, poder = "fio", postura = "Tesoura", skills = { "Eclipse", "Vortice", "Selo", "Laminas", "UltimoFio" }, sons = { carga = "abreTesoura", cargaLaminas = "abreTesoura", laminas = "tesouraRajada", laminasFim = "tesouraForte", selo = "agulha" }, combo = {
 		snip(1, 0.46, 10, { corte = { roll = -5, from = -45, to = 225, escala = 1.28 } }),
 		snip(2, 0.48, 11, { corte = { roll = 0, from = -20, to = 84, escala = 1.3, tempo = 0.1 }, corte2 = { roll = 0, from = 200, to = 96, escala = 1.3, tempo = 0.1 }, mordida = 7 }),
@@ -158,12 +174,12 @@ function Armas.combo(weapon: any, style: string?): { any }
 end
 
 -- nomes das skills com acento ou espaco; as outras usam o proprio nome
-Armas.NOMES_SKILLS = { UltimoFio = "\u{DA}ltimo Fio", NoiteCheia = "Noite Cheia", SoproBranco = "Sopro Branco", LuaBranca = "Lua Branca", Lotus = "L\u{F3}tus", DragaoDeNeve = "Drag\u{E3}o de Neve", AsasDoInverno = "Asas do Inverno", Vortice = "Vórtice", Laminas = "Lâminas", Ruina = "Ruína", MaosDaCova = "Mãos da Cova", Orbita = "Órbita", SemPeso = "Sem Peso", Constelacao = "Constelação", FimDoCeu = "Fim do Céu", Helice = "Hélice", MilAgulhas = "Mil Agulhas", QuedaDoFalcao = "Queda do Falcão", Mordaca = "Mordaça", JuizoDaMontanha = "Juízo da Montanha", CruzRubra = "Cruz Rubra", RodaDeFacas = "Roda de Facas", DancaDasSombras = "Dança das Sombras", SeteSombras = "Sete Sombras" }
+Armas.NOMES_SKILLS = { BigornaDoCeu = "Bigorna do C\u{E9}u", UltimoFio = "\u{DA}ltimo Fio", NoiteCheia = "Noite Cheia", SoproBranco = "Sopro Branco", LuaBranca = "Lua Branca", Lotus = "L\u{F3}tus", DragaoDeNeve = "Drag\u{E3}o de Neve", AsasDoInverno = "Asas do Inverno", Vortice = "Vórtice", Laminas = "Lâminas", Ruina = "Ruína", MaosDaCova = "Mãos da Cova", Orbita = "Órbita", SemPeso = "Sem Peso", Constelacao = "Constelação", FimDoCeu = "Fim do Céu", Helice = "Hélice", MilAgulhas = "Mil Agulhas", QuedaDoFalcao = "Queda do Falcão", Mordaca = "Mordaça", JuizoDaMontanha = "Juízo da Montanha", CruzRubra = "Cruz Rubra", RodaDeFacas = "Roda de Facas", DancaDasSombras = "Dança das Sombras", SeteSombras = "Sete Sombras" }
 
-Armas.NOMES = { Minguante = "Minguante", Atropos = "\u{C1}tropos", Sentenca = "Senten\u{E7}a", Geada = "Geada", Astral = "Cajado Astral", Lanterna = "Necromante Lanterna" }
+Armas.NOMES = { Trovoada = "Trovoada", Minguante = "Minguante", Atropos = "\u{C1}tropos", Sentenca = "Senten\u{E7}a", Geada = "Geada", Astral = "Cajado Astral", Lanterna = "Necromante Lanterna" }
 
 -- as armas da colecao (docs/colecao.md): saem dos baus dos chefes
-Armas.COLECAO = { "Minguante", "Atropos" }
+Armas.COLECAO = { "Minguante", "Atropos", "Trovoada" }
 
 -- na ordem das teclas 1, 2, 3...
 Armas.ORDEM = { "Espada", "Lanca", "Machado", "Cajado", "Necromante", "Adagas" }

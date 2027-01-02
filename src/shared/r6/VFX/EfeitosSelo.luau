@@ -95,7 +95,7 @@ function Selo.carga(character: Model, duration: number): () -> ()
 		util.dimArc(arc, if i == 1 then GOLD elseif i == 2 then AMBER else PALE)
 	end
 	local flare = Energia.peca(air, "plano", "estrela_" .. tint)
-	local strokes = { Energia.peca(air, "arco", "fita_" .. tint), Energia.peca(air, "arco", "fita_sombra") }
+	local strokes = { Energia.peca(air, "arco", "fita_" .. tint), Energia.peca(air, "arco", "fita_" .. Energia.escura(tint)) }
 	local pulled = {}
 	for i = 1, 16 do
 		pulled[i] = { s = util.newStreak(air, if i % 3 == 0 then WHITE else GOLD, AMBER), dir = random:NextUnitVector(), phase = rnd(0, 1), reach = rnd(2.2, 4.5), width = rnd(0.04, 0.11) }
@@ -161,10 +161,10 @@ function Selo.corrente(root: BasePart)
 	local anchor = newAnchor(CFrame.new(root.Position))
 	local chain = newChain(anchor, math.ceil(REACH / LINK), tint)
 	local flare, splash = Energia.peca(anchor, "plano", "estrela_" .. tint), Energia.peca(anchor, "plano", "estouro_" .. tint)
-	local trail = { Energia.peca(anchor, "tubo", "tubo_sombra"), Energia.peca(anchor, "tubo", "tubo_" .. tint) }
+	local trail = { Energia.peca(anchor, "tubo", "tubo_" .. Energia.escura(tint)), Energia.peca(anchor, "tubo", "tubo_" .. tint) }
 	local arcs = {}
 	for i = 1, 4 do
-		arcs[i] = Energia.raio(anchor, if i == 2 then "sombra" else tint)
+		arcs[i] = Energia.raio(anchor, if i == 2 then Energia.escura(tint) else tint)
 	end
 	local sparkle = newBurst(anchor, 22, 5, GOLD, AMBER)
 	local light = util.newLight(anchor, GOLD, 16)
@@ -244,10 +244,10 @@ function Selo.prender(model: Model)
 	for i = 1, 4 do
 		local angle = (i - 0.5) * math.pi / 2
 		local dir = Vector3.new(math.cos(angle), 0, math.sin(angle))
-		chains[i] = { links = newChain(air, 9, tint), dir = dir, height = if i % 2 == 0 then 0.7 else -0.5, bolt = Energia.raio(air, if i == 2 then "sombra" else tint) }
+		chains[i] = { links = newChain(air, 9, tint), dir = dir, height = if i % 2 == 0 then 0.7 else -0.5, bolt = Energia.raio(air, if i == 2 then Energia.escura(tint) else tint) }
 	end
 	local wraps = { newChain(air, 11, tint), newChain(air, 11, tint) }
-	local bands = { Energia.peca(air, "arco", "fita_" .. tint), Energia.peca(air, "arco", "fita_sombra") }
+	local bands = { Energia.peca(air, "arco", "fita_" .. tint), Energia.peca(air, "arco", "fita_" .. Energia.escura(tint)) }
 	local splash, flare = Energia.peca(air, "plano", "estouro_" .. tint), Energia.peca(air, "plano", "estrela_" .. tint)
 	local shatter = newBurst(air, 34, 9, GOLD, AMBER)
 	local light = util.newLight(air, GOLD, 15)

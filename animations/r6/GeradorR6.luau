@@ -2114,6 +2114,148 @@ do
 	end
 	NOITE = foice(rows)
 end
+-- Martelo. Parado e andando ele descansa no ombro direito, so com a mao direita, no fim do cabo. Para bater, a esquerda entra embaixo e a
+-- direita sobe ate perto da cabeca; no golpe ela escorrega pelo cabo e as duas se juntam, como quem racha lenha.
+-- Linha como a da foice. No lugar da ponta, para onde olha a pele que bate: "C" = por cima, da frente para o chao; "E" = a esquerda do
+-- cabo (na volta quem bate e a pele de tras). s = mao direita no cabo (a esquerda fica em -0.85); o = 1: so a mao direita (ai o terceiro
+-- valor e a palma dela) e la = braco esquerdo solto. Fica em M: o modulo esta perto do limite de variaveis locais.
+do
+	local H = { golpes = {} }
+	M.martelo = H
+	H.ombro = { torso = V(-3, 10, 0), palm = V(1.1, -0.3, -1.15), blade = V(0.17, 0.74, 0.65), ll = V(8, 12, -3), rl = V(-9, -14, 4), la = V(-5, 0, -12) }
+	local function marreta(rows)
+		local keys = {}
+		for i, r in rows do
+			local face = if r[5] == "E" then UP:Cross(r[4]) elseif r[5] == "C" then r[4]:Cross(V(1, 0, 0)) else r[5]
+			local blade, edge = aim(r[2], r[4], -face)
+			local s, o = r.s or 0.4, r.o or 0
+			keys[i] = {
+				t = r[1], torso = r[2], grip = r[3] + blade.Unit * (s + 0.85) / 2 * (1 - o), blade = blade, edge = edge, la = r.la or V(20, 0, -12), ll = r[6], rl = r[7], head = r[8] or ZERO, off = r[9] or ZERO,
+				mao = V(0, 0, -s), outra = V(0, 0, 0.85), extra = V(0, o, 0), corpo = { -2.8, 1.6 },
+			}
+		end
+		return keys
+	end
+	local function rest(t, turn, off)
+		local g = H.ombro
+		local torso = g.torso + V(0, turn or 0, 0)
+		local blade = ori(torso.X, torso.Y, torso.Z) * g.blade
+		return { t, torso, g.palm, blade, ori(torso.X, torso.Y, torso.Z) * V(0, 0.66, -0.75), g.ll + V(0, turn or 0, 0), g.rl + V(0, turn or 0, 0), V(0, turn or 0, 0), off, s = -0.3, o = 1, la = g.la }
+	end
+	-- 1. sai do ombro e varre da direita para a esquerda
+	H.golpes[1] = marreta({
+		rest(0),
+		{ 0.14, V(-5, -64, 6), V(0.78, 0.15, -0.8), round(150, 0.42), "E", V(26, 8, 0), V(-32, -30, 0), s = 0.85 },
+		{ 0.22, V(-12, -20, 2), V(0.4, -0.05, -1.3), round(78, 0.1), "E", V(38, 6, 0), V(-42, -28, 0), s = 0.6 },
+		{ 0.28, V(-18, 26, -3), V(0, -0.15, -1.6), round(-2, 0), "E", V(44, 6, 0), V(-47, -24, 0), s = 0.2 },
+		{ 0.34, V(-19, 58, -5), V(-0.3, -0.18, -1.4), round(-84, 0), "E", V(47, 8, 0), V(-49, -20, 0), s = 0.1 },
+		{ 0.48, V(-15, 72, -5), V(-0.45, -0.15, -1.15), round(-122, 0.08), "E", V(44, 10, 0), V(-46, -18, 0), s = 0.1 },
+		{ 0.68, V(-11, 62, -4), V(-0.42, -0.1, -1.12), round(-116, 0.16), "E", V(37, 10, 0), V(-39, -18, 0), s = 0.2 },
+		{ 0.9, V(-6, 22, 0), V(0.35, 0.15, -1.3), V(-0.1, 0.97, -0.15), V(-1, 0, -0.3), V(20, 10, 0), V(-22, -16, 0), s = 0.1, o = 0.2 },
+		rest(1.16),
+	})
+	-- 2. volta de baixo para cima, com a pele de tras, e termina no alto, a direita
+	H.golpes[2] = marreta({
+		{ 0, V(-14, 66, -4), V(-0.45, -0.15, -1.15), round(-118, 0.1), "E", V(36, 10, 0), V(-38, -18, 0), s = 0.2 },
+		{ 0.12, V(-22, 74, -8), V(-0.5, -0.4, -1.05), round(-128, -0.26), "E", V(30, 16, 0), V(-20, -10, 0), V(4, -10, 0), V(0, -0.35, 0), s = 0.5 },
+		{ 0.2, V(-15, 32, -2), V(-0.22, -0.32, -1.45), V(-0.74, -0.16, -0.65), V(-0.6, -0.35, 0.7), V(-20, 22, 0), V(26, -6, 0), V(0, 0, 0), V(0, -0.2, 0), s = 0.35 },
+		{ 0.26, V(-5, -6, 3), V(0.05, 0.05, -1.6), V(0, 0.22, -0.98), V(-0.82, -0.56, -0.1), V(-36, 24, 0), V(38, -8, 0), s = 0.15 },
+		{ 0.33, V(8, -34, 6), V(0.45, 0.55, -1.35), V(0.45, 0.72, -0.5), V(-0.55, -0.2, -0.8), V(-43, 25, 0), V(42, -10, 0), V(6, 0, 0), V(0, 0.2, 0), s = 0.1 },
+		{ 0.47, V(11, -46, 7), V(0.6, 0.8, -1.1), V(0.6, 0.8, 0.05), V(-0.1, 0, -1), V(-42, 25, 0), V(40, -12, 0), V(8, 0, 0), V(0, 0.25, 0), s = 0.1 },
+		{ 0.66, V(6, -38, 5), V(0.65, 0.6, -1.1), V(0.5, 0.84, 0.2), V(-0.1, 0, -1), V(-36, 25, 0), V(34, -12, 0), V(4, 0, 0), V(0, 0.1, 0), s = 0.1 },
+		{ 0.88, V(-2, -10, 1), V(0.95, 0.05, -1.15), V(0.24, 0.85, 0.46), "C", V(-8, 16, 0), V(6, -14, 0), s = -0.1, o = 0.5 },
+		rest(1.1),
+	})
+	-- 3. ariete: recolhe ao lado do corpo e empurra a cabeca para a frente, com a coroa de raios na ponta
+	H.golpes[3] = marreta({
+		{ 0, V(6, -38, 5), V(0.65, 0.6, -1.1), V(0.5, 0.84, 0.2), V(-0.1, 0, -1), V(-36, 25, 0), V(34, -12, 0), V(4, 0, 0), V(0, 0.1, 0), s = 0.1 },
+		{ 0.13, V(-6, -58, 4), V(0.8, -0.2, -0.75), V(0.1, 0.08, -0.99), "C", V(18, 10, 0), V(-30, -34, 0), V(0, 16, 0), V(0, -0.25, 0), s = 0.95 },
+		{ 0.2, V(-20, 0, 0), V(0.25, -0.12, -1.5), V(0.02, 0.04, -1), "C", V(46, 6, 0), V(-46, -18, 0), ZERO, V(0, -0.15, 0), s = 0.9 },
+		{ 0.25, V(-27, 24, -2), V(0, -0.08, -1.85), V(0, 0.02, -1), "C", V(54, 6, 0), V(-54, -16, 0), V(-4, 0, 0), s = 0.8 },
+		{ 0.4, V(-26, 26, -2), V(0, -0.08, -1.8), V(0, 0.03, -1), "C", V(52, 6, 0), V(-52, -16, 0), V(-4, 0, 0), s = 0.8 },
+		{ 0.6, V(-17, 10, 0), V(0.15, -0.1, -1.45), V(0.1, 0.2, -0.97), "C", V(38, 8, 0), V(-38, -18, 0), s = 0.6 },
+		{ 0.86, V(-5, -6, 0), V(0.75, 0.05, -1.2), V(0.2, 0.96, 0.1), "C", V(16, 10, 0), V(-18, -16, 0), s = 0.1, o = 0.4 },
+		rest(1.1),
+	})
+	-- 4. o trovao: salta com o martelo nas costas, para no alto e desce com tudo; a pele assenta no chao
+	H.golpes[4] = marreta({
+		{ 0, V(-17, 10, 0), V(0.15, -0.1, -1.45), V(0.1, 0.2, -0.97), "C", V(38, 8, 0), V(-38, -18, 0), s = 0.6 },
+		{ 0.13, V(-20, 12, 0), V(0.15, 0.2, -1.3), V(0.05, 0.78, -0.6), "C", V(54, 8, 0), V(-30, -14, 0), V(6, 0, 0), V(0, -0.5, 0), s = 0.75 },
+		{ 0.27, V(18, -4, 0), V(0.12, 1.35, -0.5), V(0.02, 0.25, 0.97), "C", V(-20, 6, 0), V(-52, -8, 0), V(-8, 0, 0), V(0, 2.6, 0), s = 0.7 },
+		{ 0.38, V(22, -2, 0), V(0.1, 1.42, -0.6), V(0, 0.45, 0.89), "C", V(20, 6, 0), V(-58, -10, 0), V(-12, 0, 0), V(0, 2.9, 0), s = 0.6 },
+		{ 0.45, V(-12, 2, 0), V(0.05, 0.9, -1.5), V(0, 0.76, -0.65), "C", V(46, 5, 0), V(-56, -14, 0), V(-8, 0, 0), V(0, 1.2, 0), s = 0.3 },
+		{ 0.49, V(-40, 4, 0), V(0, 0.1, -1.55), V(0, -0.02, -1), "C", V(62, 5, 0), V(-60, -18, 0), V(-4, 0, 0), s = 0.1 },
+		{ 0.6, V(-43, 4, 0), V(0, 0.08, -1.55), V(0, -0.03, -1), "C", V(64, 5, 0), V(-62, -18, 0), V(-4, 0, 0), s = 0.1 },
+		{ 0.8, V(-40, 4, 0), V(0, 0.08, -1.55), V(0, -0.02, -1), "C", V(61, 5, 0), V(-60, -18, 0), V(0, 0, 0), s = 0.1 },
+		{ 1, V(-22, -6, 0), V(0.25, 0, -1.35), V(0.12, 0.5, -0.86), "C", V(40, 6, 0), V(-40, -18, 0), V(4, 0, 0), s = 0.4 },
+		{ 1.2, V(-7, 0, 0), V(0.8, 0.05, -1.2), V(0.2, 0.97, 0.1), "C", V(18, 10, 0), V(-20, -16, 0), s = 0, o = 0.5 },
+		rest(1.42),
+	})
+	-- Bigorna do Ceu, a final. Abertura: a martelada que manda o raio correr pelo chao, em 0.34
+	local function slammed(t)
+		return { t, V(-40, 4, 0), V(0, 0.1, -1.55), V(0, -0.02, -1), "C", V(62, 5, 0), V(-60, -18, 0), V(4, 0, 0), s = 0.1 }
+	end
+	H.abre = marreta({
+		rest(0),
+		{ 0.16, V(16, -6, 0), V(0.14, 1.35, -0.55), V(0.03, 0.35, 0.94), "C", V(-14, 8, 0), V(-24, -14, 0), V(-4, 0, 0), V(0, 0.5, 0), s = 0.7 },
+		{ 0.27, V(-8, 2, 0), V(0.05, 0.95, -1.4), V(0, 0.84, -0.54), "C", V(40, 5, 0), V(-46, -14, 0), V(-4, 0, 0), V(0, 0.5, 0), s = 0.3 },
+		slammed(0.34), slammed(0.48), slammed(1.5),
+		rest(1.9),
+	})
+	-- A cena: ergue o martelo e chama a nuvem; tres batidas em tambores no ar (1.35, 1.8 e 2.25), a cabeca quica em cada um; salta ate a
+	-- nuvem, recebe o raio, cai sobre o alvo em 4.4, para, e o ceu responde em 5. Segundos iguais aos de EfeitosTrovao e de Cena.
+	H.ceu = marreta({
+		slammed(0), slammed(0.42),
+		{ 0.78, V(6, -6, 0), V(0.2, 1.1, -1.1), V(0.05, 0.99, -0.1), "C", V(12, 8, 0), V(-14, -18, 0), V(10, 0, 0), s = 0.2 },
+		{ 1.05, V(9, -8, 0), V(0.2, 1.2, -1.05), V(0.06, 1, -0.04), "C", V(12, 8, 0), V(-15, -18, 0), V(12, 0, 0), s = 0.1 },
+		{ 1.22, V(-4, -62, 6), V(0.78, 0.15, -0.8), round(142, 0.36), "E", V(30, 8, 0), V(-34, -26, 0), V(2, 10, 0), s = 0.8 },
+		{ 1.35, V(-18, 24, -3), V(0, 0, -1.6), round(-14, 0.06), "E", V(46, 8, 0), V(-46, -20, 0), s = 0.15 },
+		{ 1.45, V(-13, 6, -2), V(0.15, 0.1, -1.5), round(14, 0.16), "E", V(42, 8, 0), V(-42, -20, 0), s = 0.25 },
+		{ 1.66, V(-6, 60, -6), V(-0.45, 0.15, -1.05), round(-132, 0.34), "E", V(-30, 20, 0), V(30, -8, 0), V(2, -10, 0), s = 0.5 },
+		{ 1.8, V(-17, -18, 3), V(0.1, 0, -1.6), round(14, 0.06), "E", V(-44, 22, 0), V(44, -8, 0), s = 0.15 },
+		{ 1.9, V(-12, -4, 2), V(0, 0.12, -1.5), round(-12, 0.18), "E", V(-40, 22, 0), V(40, -8, 0), s = 0.25 },
+		{ 2.1, V(15, 0, 0), V(0.1, 1.38, -0.55), V(0, 0.45, 0.89), "C", V(-10, 8, 0), V(-26, -12, 0), V(-6, 0, 0), V(0, 0.9, 0), s = 0.7 },
+		{ 2.25, V(-26, 0, 0), V(0, 0.3, -1.65), V(0, 0.22, -0.98), "C", V(50, 6, 0), V(-50, -16, 0), V(2, 0, 0), s = 0.1 },
+		{ 2.35, V(-16, 0, 0), V(0, 0.6, -1.5), V(0, 0.55, -0.84), "C", V(44, 6, 0), V(-44, -16, 0), V(6, 0, 0), s = 0.25 },
+		{ 2.58, V(-36, 6, 0), V(0.4, -0.2, -1.2), V(0.3, 0.3, -0.9), "C", V(66, 8, 0), V(-38, -10, 0), V(24, 0, 0), V(0, -1, 0), s = 0.5 },
+		{ 2.74, V(4, 0, 0), V(0.3, 0.6, -1.2), V(0.2, 0.97, 0.1), "C", V(-12, 5, 0), V(-28, -6, 0), V(14, 0, 0), V(0, 4, 0), s = 0.3 },
+		{ 3.05, V(6, -6, 2), V(0.25, 1.25, -0.85), V(0.16, 0.98, 0.1), "C", V(30, 6, -5), V(-22, -6, 5), V(6, 0, 0), V(0, 11.4, 0), s = -0.1 },
+		{ 3.5, V(8, -8, 3), V(0.25, 1.3, -0.8), V(0.18, 0.97, 0.12), "C", V(36, 6, -5), V(-26, -6, 5), V(6, 0, 0), V(0, 12.6, 0), s = -0.1 },
+		{ 3.98, V(18, -6, 0), V(0.12, 1.4, -0.5), V(0.04, 0.32, 0.95), "C", V(44, 6, -5), V(-40, -6, 5), V(-4, 0, 0), V(0, 12.9, 0), s = 0.6 },
+		{ 4.16, V(0, 0, 0), V(0.05, 1.2, -1.1), V(0, 0.94, -0.34), "C", V(16, 6, 0), V(-52, -6, 0), V(-10, 0, 0), V(0, 10.4, -3), s = 0.3 },
+		{ 4.4, V(-44, 0, 0), V(0, 0.1, -1.6), V(0, -0.1, -1), "C", V(74, 6, 0), V(-24, -10, 0), V(4, 0, 0), V(0, 4.6, -7.4), s = 0.1 },
+		{ 4.54, V(-47, 0, 0), V(0, 0.08, -1.6), V(0, -0.12, -1), "C", V(78, 6, 0), V(-22, -10, 0), V(4, 0, 0), V(0, 4.45, -7.5), s = 0.1 },
+		{ 4.98, V(-46, 0, 0), V(0, 0.08, -1.6), V(0, -0.12, -1), "C", V(77, 6, 0), V(-22, -10, 0), V(4, 0, 0), V(0, 4.4, -7.5), s = 0.1 },
+		{ 5.2, V(10, -10, 0), V(0.4, 0.5, -1.2), V(0.2, 0.9, -0.3), "C", V(30, 8, 0), V(-30, -12, 0), V(-4, 0, 0), V(0, 3.4, -5.4), s = 0.2 },
+		{ 5.44, V(-26, -8, 0), V(0.5, -0.1, -1.2), V(0.25, 0.85, -0.3), "C", V(46, 8, 0), V(-44, -18, 0), V(12, 0, 0), V(0, -0.2, -4.6), s = 0.1 },
+		rest(5.76, 0, V(0, 0, -4.6)), rest(5.98, 0, V(0, 0, -4.6)),
+		{ 6.16, V(8, -6, 0), V(1.1, -0.3, -1.15), V(0.2, 0.78, 0.56), "C", V(30, 5, 0), V(-20, -10, 0), V(-6, 0, 0), V(0, 3, -2.4), s = -0.3, o = 1, la = V(30, 0, -40) },
+		{ 6.36, V(-22, -4, 0), V(1.1, -0.3, -1.15), V(0.15, 0.86, 0.42), "C", V(44, 5, 0), V(-40, -18, 0), V(8, 0, 0), ZERO, s = -0.3, o = 1, la = V(10, 0, -22) },
+		rest(6.7),
+	})
+	-- nas skills do machado a cabeca do martelo entraria no chao: o cabo sobe ate ela assentar
+	function H.assenta(P, grip, blade, edge)
+		local torso = P.torso.Rotation
+		local floor = solve(P).low - P.torso.Y + 0.08
+		local side = torso:VectorToObjectSpace((torso * blade):Cross(UP))
+		if side.Magnitude > 0.05 then
+			for _ = 1, 45 do
+				local tilt = math.abs((torso * edge).Y)
+				if (P.torso * (grip + blade * 3.35)).Y - 1.38 * tilt - 1.05 * math.sqrt(math.max(0, 1 - tilt * tilt)) >= floor then
+					break
+				end
+				local turn = CFrame.fromAxisAngle(side.Unit, math.rad(2))
+				blade, edge = turn * blade, turn * edge
+			end
+		end
+		return haft(P, grip, blade, edge, { mao = V(0, 0, -0.3), outra = V(0, 0, 0.75), corpo = { -2.8, 1.6 } })
+	end
+	-- postura: o martelo no ombro, a esquerda livre
+	function H.leva(P, drop, r)
+		local g = H.ombro
+		return haft(P, g.palm + V(0, drop, 0), r * g.blade, r * V(0, -0.66, 0.75), { mao = V(0, 0, 0.3), outra = V(0, 0, 0.85), solta = 1 })
+	end
+end
 -- uma animacao de uma mao refeita com as duas: o cabo vem para a frente do peito, ate a mao esquerda alcancar
 local function duas(def, long)
 	local copy = table.clone(def)
@@ -3217,6 +3359,50 @@ function M.definicoes()
 	end
 	for _, name in { "DashFrente", "DashFrente2", "DashTras", "DashEsq", "DashDir", "Eclipse", "Vortice", "Laminas", "RuinaRaio", "Ruina" } do
 		d[name .. "Duas"] = duas(d[name])
+	end
+	-- Martelo: no ombro, com a mao direita; o corpo cede ao peso, e de vez em quando um tranco o ajeita no lugar
+	local H = M.martelo
+	d.ParadoMartelo = {
+		length = 5, loop = true, priority = Enum.AnimationPriority.Idle, ground = "follow",
+		fn = function(t)
+			local a = TAU * t / 5
+			local b, w, late, slow = math.sin(2 * a), math.sin(a), math.sin(2 * a - 0.9), math.sin(a - 0.6)
+			local hitch = if t > 3 and t < 3.5 then math.sin((t - 3) / 0.5 * math.pi) ^ 2 else 0
+			local g = H.ombro
+			local P = {
+				torso = CFrame.new(-0.08 * w, 0, 0) * ori(g.torso.X - 1.6 * b + 3 * hitch, g.torso.Y + 3 * w, -2.5 - 1.8 * w + 2 * hitch),
+				head = ori(1.5 * b, 7 * slow, 1.5 + w), ll = ori(g.ll.X - 1.4 * w, g.ll.Y, g.ll.Z), rl = ori(g.rl.X - 1.4 * w, g.rl.Y, g.rl.Z),
+				la = ori(0, 0, g.la.Z - 2 * late) * ori(g.la.X + 3 * slow, 0, 0),
+			}
+			return H.leva(P, 0.03 * late + 0.16 * hitch, ori(1.2 * late + 7 * hitch, 0, 0))
+		end,
+	}
+	d.ArMartelo = {
+		length = 0.8, loop = true, priority = Enum.AnimationPriority.Movement, ground = "clamp",
+		fn = function(t)
+			local b = math.sin(TAU * t / 0.8)
+			local P = { torso = ori(-8, 8, 0), head = ori(-4, 0, 0), ll = ori(44 + 3 * b, 0, 0), rl = ori(-26 - 3 * b, 0, 0), liftL = V(0, 0.45, 0), la = ori(0, 0, -62 - 5 * b) * ori(16, 0, 0) }
+			return H.leva(P, 0.14 + 0.04 * b, ori(-6 + 2 * b, 0, 0))
+		end,
+	}
+	local function shouldered(P, sink, side)
+		return H.leva(P, -0.06 * sink, ori(-2.5 * sink, 0, 2 * side))
+	end
+	d.AndarMartelo = freeVariant(FREE_WALK, { torsoYaw = 6, twist = 9, lean = -6, peso = 0.15, longa = shouldered })
+	d.AndarMarteloEsq = freeVariant(FREE_WALK, { torsoYaw = 40, legYaw = 80, lean = -6, twist = 7, headYaw = 4, longa = shouldered })
+	d.AndarMarteloDir = freeVariant(FREE_WALK, { torsoYaw = -36, legYaw = -80, lean = -6, twist = 7, headYaw = -6, longa = shouldered })
+	d.CorrerMartelo = freeVariant(FREE_RUN, { torsoYaw = 4, twist = 12, lean = -22, braco = 60, longa = shouldered })
+	d.CorrerMarteloEsq = freeVariant(FREE_RUN, { torsoYaw = 50, legYaw = 84, lean = -18, headYaw = 12, twist = 10, longa = shouldered })
+	d.CorrerMarteloDir = freeVariant(FREE_RUN, { torsoYaw = -55, legYaw = -84, lean = -18, headYaw = -12, twist = 10, longa = shouldered })
+	for i, cut in { { 0.16, 0.42 }, { 0.16, 0.42 }, { 0.16, 0.3 }, { 0.4, 0.56 } } do
+		local def = action(H.golpes[i], cut[1], cut[2])
+		def.priority, def.fps, def.attrs.Volta = Enum.AnimationPriority.Action2, 60, true
+		d["MarteloGolpe" .. i] = def
+	end
+	d.BigornaAbre, d.BigornaDoCeu = action(H.abre), action(H.ceu)
+	d.BigornaAbre.priority, d.BigornaDoCeu.priority, d.BigornaDoCeu.fps = Enum.AnimationPriority.Action2, Enum.AnimationPriority.Action2, 60
+	for _, name in { "DashFrente", "DashFrente2", "DashTras", "DashEsq", "DashDir", "Arranque", "Terremoto", "Mordaca", "Moinho" } do
+		d[name .. "Martelo"] = duas(d[name], H.assenta)
 	end
 	-- o dash e as skills do machado com as duas maos na haste da foice
 	for _, name in { "DashFrente", "DashFrente2", "DashTras", "DashEsq", "DashDir", "Arranque", "Terremoto", "Mordaca", "Moinho" } do

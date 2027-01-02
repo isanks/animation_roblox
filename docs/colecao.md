@@ -34,7 +34,7 @@ andando, correndo, no dash e em cada golpe (campo `postura` em `Armas.ESCONDIDAS
 | # | Nome | Família | Poder no combo | Final | Situação |
 |---|------|---------|----------------|-------|----------|
 | 1 | Minguante, a foice da Véspera (violeta) | machado | **Fases da lua**: cada acerto acende uma fase sobre o alvo (até três); o último golpe a derruba e a cheia estoura em volta. Sai do baú de um chefe (60%) | Noite Cheia | pronta |
-| 2 | Martelo Trovoada (amarelo) | machado | raio em cadeia | Bigorna do Céu | |
+| 2 | Trovoada, o martelo de tambor (amarelo e azul) | machado | **Tambores**: cada acerto acende um tambor atrás de quem bate (até três) e um raio salta do alvo para mais dois inimigos (5 de dano, até 17 de distância); o último golpe toca todos, e cai um raio em cada inimigo ligado. Sai do baú de um chefe | Bigorna do Céu | pronta |
 | 3 | Tridente Maré Alta (azul petróleo) | lança | deixa o alvo lento | Redemoinho | |
 | 4 | Espadão de brasa (laranja) | espadão | queimadura | Dia em Chamas | |
 | 5 | Espada de vidro negro | espada | cacos que voam | Mil Reflexos | |
@@ -50,6 +50,7 @@ andando, correndo, no dash e em cada golpe (campo `postura` em `Armas.ESCONDIDAS
 | Arma | Parada e andando | Correndo | Golpe |
 |------|------------------|----------|-------|
 | Minguante | mãos afastadas no cabo, mais alto que a pessoa; lâmina no alto, atrás do ombro | arrasta a lâmina atrás do corpo | o cabo desliza na mão da frente; o corpo todo gira |
+| Trovoada | no ombro direito, só com a mão direita no cabo; a cabeça descansa atrás do ombro | igual, com o corpo mais deitado e o braço esquerdo livre | a esquerda entra no cabo e as duas batem; o peso da cabeça puxa o corpo, e o último golpe salta e crava no chão |
 | Átropos | fechada atrás do corpo, em uma mão só | na mesma mão, com as lâminas para trás | a outra mão entra na segunda argola: abre, morde e fecha |
 
 O motor fica em `GeradorR6` (`haft` e `grasp`: a mão é colocada no cabo e o braço é calculado a partir dela).
@@ -62,6 +63,8 @@ conferir a pegada sem entrar em partida.
   e se desfaz em fiapos; `acerto` é o risco afiado no ponto em que a lâmina pega; `fecha` são as duas linhas da tesoura que se cruzam.
 - A cor sai da arma: tabela `PALETTES` em `EfeitosCorte`. As pinturas (`rasgo0` a `rasgo2` e `risco`) estão em `Energia`. Arma com cor
   nova precisa entrar na lista de paletas de lá.
+- O martelo não corta: `VFX/EfeitosTrovao` desenha a batida, o acerto, o raio do céu, os tambores do poder e a final. As bordas escuras
+  dele usam a paleta `temporal` (azul) no lugar da `sombra` (roxa); quem escolhe é `Energia.escura`.
 - Luz dos efeitos: entre 0,7 e 1,2. Acima de 2 ela pinta o chão inteiro e deixa os personagens lavados.
 - Som próprio nas habilidades da família: campo `sons` em `Armas.ESCONDIDAS` (`Armas.som` troca um nome pelo outro).
 - Cor, número e som do acerto nas habilidades também são os da arma na mão (`Armas.acerto`, lido por `Impactos`).
@@ -87,6 +90,8 @@ conferir a pegada sem entrar em partida.
 
 - **Habilidade na cor errada.** O Selo, o Vórtice e as Lâminas tinham cor fixa. `EfeitosArmas.tinta` devolve as cores da arma na mão
   (tabela `TONES`), e as correntes ficam na cor de quem prendeu.
+- **Chefe que não aparecia.** `RefazMalhas` montava todos os modelos numa corrida só. Com o PC ocupado, ela passava do limite de tempo
+  do Roblox, a fila era cortada e os últimos (os chefes entre eles) nunca ficavam prontos. Agora há uma pausa entre um e outro.
 - **Textura que sumia.** O motor esquecia a textura de um efeito quando a última peça com ela saía de cena, e do segundo uso em
   diante nada aparecia. `Energia` agora deixa uma peça invisível de cada textura sempre viva (pasta `workspace.TexturasVivas`).
 - **Mochila sem fim.** Com várias peças pesadas pedidas ao mesmo tempo, `Mochila.vestir` marcava um pedido novo para cada uma, e

@@ -301,6 +301,69 @@ function WEAPON.fio(player, target, look, last)
 	end
 end
 
+-- Trovoada: cada golpe acende um tambor (ate tres) e o raio salta do alvo para os dois inimigos mais perto; quem o raio toca fica ligado
+-- por um tempo. O ultimo golpe toca os tambores: cai um raio em cada um dos ligados, mais forte quanto mais tambores acesos
+local LINK, JUMP = 5.3, 17
+type Storm = { count: number, till: number, beat: number, linked: { [any]: boolean } }
+local storms: { [Player]: Storm } = setmetatable({}, { __mode = "k" }) :: any
+function WEAPON.trovao(player, target, look, last)
+	local now = os.clock()
+	local m = storms[player]
+	if not m or now >= m.till then
+		m = { count = 0, till = 0, beat = 0, linked = {} }
+		storms[player] = m
+	end
+	if not last then
+		m.linked[target], m.till = true, now + LINK
+		if now - m.beat < 0.25 then -- o mesmo golpe acertou mais de um: um tambor so
+			return
+		end
+		m.count, m.beat = math.min(3, m.count + 1), now
+		local route, jumped, from = {}, {}, target
+		for _ = 1, 2 do
+			local near, best = nil, JUMP
+			for _, other in around(from.root.Position, JUMP) do
+				local far = (other.root.Position - from.root.Position).Magnitude
+				if other ~= target and not jumped[other] and not other.dead and far < best then
+					near, best = other, far
+				end
+			end
+			if not near then
+				break
+			end
+			jumped[near], m.linked[near], from = true, true, near
+			table.insert(route, near.root.Position)
+		end
+		show(player, "tambor", target.model, m.count, route)
+		for other in jumped do
+			task.delay(0.1, function()
+				if other.root.Parent and not other.dead then
+					game_.strike(player, look, other, blow(31, 5, 4, 0, 1))
+				end
+			end)
+		end
+	elseif m.count > 0 then
+		storms[player] = nil
+		local root = game_.living(player)
+		local list, models = { target }, { target.model }
+		for other in m.linked do
+			if other ~= target and #list < 6 and other.root.Parent and not other.dead and root and (other.root.Position - root.Position).Magnitude < 45 then
+				table.insert(list, other)
+				table.insert(models, other.model)
+			end
+		end
+		show(player, "dispara", models, m.count)
+		for i, other in list do
+			task.delay(0.2 + 0.06 * (i - 1), function()
+				if other.root.Parent and not other.dead then
+					local full = m.count == 3
+					game_.strike(player, look, other, blow(32, 8 * m.count + (if i == 1 then 4 else 0), 20, if full then 26 else 0, if full then 4 else 3))
+				end
+			end)
+		end
+	end
+end
+
 function Poderes.arma(player: Player, name: string, target: any, look: Vector3, last: boolean)
 	if WEAPON[name] and not target.dead and os.clock() >= target.downUntil and not target.model:GetAttribute("Dormindo") then
 		task.spawn(WEAPON[name], player, target, look, last)

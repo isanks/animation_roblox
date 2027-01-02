@@ -21,7 +21,7 @@ Teste no Studio nesta mesma sessão e faça commit e push ao fechar cada arma.
 
 ## O que já existe
 
-Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash, combo, guardar e sacar, 6 armas, 2 armas escondidas, a foice Minguante e a tesoura Átropos (saem dos baús dos chefes), armaduras que aparecem no corpo (seis conjuntos completos; a Véspera e a Forja Viva têm poder próprio), boneco que apanha e revida, efeitos e sons. Nos dois andares há dez tipos de inimigo, contando os dois chefes: o Rei Oco e Skarn, o Uivo Branco. Cada chefe tem uma cena de entrada, que dá para pular. São mais de 200 animações, contando as dos inimigos, todas geradas por código. Quem está perto também vê os efeitos.
+Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash, combo, guardar e sacar, 6 armas, 2 armas escondidas, a foice Minguante, a tesoura Átropos e o martelo Trovoada (saem dos baús dos chefes), armaduras que aparecem no corpo (seis conjuntos completos; a Véspera e a Forja Viva têm poder próprio), boneco que apanha e revida, efeitos e sons. Nos dois andares há dez tipos de inimigo, contando os dois chefes: o Rei Oco e Skarn, o Uivo Branco. Cada chefe tem uma cena de entrada, que dá para pular. São mais de 200 animações, contando as dos inimigos, todas geradas por código. Quem está perto também vê os efeitos.
 
 | Arma | Z | X | C (trava) | V | G (final com cena) | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -33,15 +33,16 @@ Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash,
 | Cajado | Meteoro | Órbita | Sem Peso | Constelação | Fim do Céu | pronta |
 | Necromante | Invocar | Colosso | Mãos da Cova | Almas | Cortejo | pronta |
 | Minguante (estilo do machado) | Arranque | Terremoto | Mordaça | Moinho | Noite Cheia | pronta |
+| Trovoada (estilo do machado) | Arranque | Terremoto | Mordaça | Moinho | Bigorna do Céu | pronta |
 | Átropos (estilo da espada) | Eclipse | Vórtice | Selo | Lâminas | Último Fio | pronta |
 
 Estilos prontos: cajado Astral e Necromante Lanterna (apertar 4 ou 5 de novo). Esqueletos: os seis estão lisos, feitos por código em `ModelosEsqueletos`, com andar e ataque próprios.
 
 ## Em aberto
 
-**Agora:** a coleção de 10 armaduras e 10 armas originais, cada uma com seu poder. Lista e situação em [colecao.md](colecao.md). Prontas as armaduras Véspera e Forja Viva, a foice Minguante e a tesoura Átropos (extra). A próxima é o martelo Trovoada: começar pelas referências de pegada de martelo de duas mãos.
+**Agora:** a coleção de 10 armaduras e 10 armas originais, cada uma com seu poder. Lista e situação em [colecao.md](colecao.md). Prontas as armaduras Véspera e Forja Viva, a foice Minguante, o martelo Trovoada e a tesoura Átropos (extra). A próxima é a armadura Maré Funda; depois, o tridente Maré Alta. Antes de cada arma, procurar referências da pegada.
 
-A foice cresceu, e a foice e a tesoura ganharam sons próprios; todas as armas de lâmina usam o corte e o acerto novos (`EfeitosCorte`, explicado em [colecao.md](colecao.md)). Falta ouvir os sons e dizer quais trocar.
+A foice cresceu, e a foice, a tesoura e o martelo têm sons próprios; todas as armas de lâmina usam o corte e o acerto novos (`EfeitosCorte`, explicado em [colecao.md](colecao.md)). Falta ouvir os sons e dizer quais trocar.
 
 Refazer o visual por referência. Prontos: as oito armas, os planetas das skills, os seis esqueletos e os sons (cada arma tem os seus: aço, vento, fogo, magia, almas; volumes medidos com `AudioAnalyzer`). Falta ouvir e dizer quais trocar.
 

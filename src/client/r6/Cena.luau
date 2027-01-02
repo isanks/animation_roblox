@@ -16,7 +16,7 @@ local character = script.Parent :: Model
 
 -- segundos desde o comeco da cena; o golpe sai em 4.4, como em Movimento e Combate
 local SURGE, LAUNCH, FACE, BURST, VICTIM, BLADE, SLAM, FALL = 0.08, 0.6, 1.35, 2.2, 3.1, 3.6, 4.2, 5.15
-local ENDS: { [string]: number } = { Ruina = 8, Cortejo = 8.3, FimDoCeu = 8.3, QuedaDoFalcao = 7.9, JuizoDaMontanha = 8.6, SeteSombras = 8.1, AsasDoInverno = 8.9, NoiteCheia = 6.9, UltimoFio = 7, ReiOco = 9.3, Uivo = 10.4 } -- quando o alvo termina de se levantar
+local ENDS: { [string]: number } = { Ruina = 8, Cortejo = 8.3, FimDoCeu = 8.3, QuedaDoFalcao = 7.9, JuizoDaMontanha = 8.6, SeteSombras = 8.1, AsasDoInverno = 8.9, NoiteCheia = 6.9, UltimoFio = 7, BigornaDoCeu = 7, ReiOco = 9.3, Uivo = 10.4 } -- quando o alvo termina de se levantar
 local BLEND = 0.7 -- volta para a camera normal: corta e assenta
 
 -- spot = onde o alvo estava quando o raio o pegou, no espaco do personagem. Na entrada de um chefe, base e o chefe, victim a cabeca
@@ -406,6 +406,40 @@ local function fate(t: number, s: State): (Vector3, Vector3, number)
 	local near = smooth(part(6, 7.3))
 	return v + Vector3.new(-12 + 5 * near, 1.2 - 1.1 * near, 4.5 - 7 * near), v + Vector3.new(0, -1.9 * near, 0), 62 - 8 * near
 end
+-- Bigorna do Ceu: a bigorna ergue o alvo, ele chama a nuvem, as tres batidas de lado, o salto, a silhueta debaixo da nuvem, a queda, do chao
+-- o martelo do ceu caindo, a coluna de raio de longe, queda.
+local function thunder(t: number, s: State): (Vector3, Vector3, number)
+	local function part(from: number, to: number): number
+		return math.clamp((t - from) / (to - from), 0, 1)
+	end
+	local v = s.base:PointToObjectSpace(s.seen)
+	if t < 0.72 then
+		local u = smooth(part(0, 0.72))
+		return Vector3.new(v.X + 8.2 - 0.8 * u, 0.9 + 0.5 * v.Y, v.Z + 8.6 - 0.8 * u), Vector3.new(v.X, v.Y - 1.3, v.Z), 62
+	elseif t < 1.16 then
+		local u = part(0.72, 1.16)
+		return Vector3.new(-3.4, -2.2, -7.4 - 0.4 * u), Vector3.new(0.6, 6.4 + 1.6 * u, -0.5), 82
+	elseif t < 2.5 then
+		local u = part(1.16, 2.5)
+		return Vector3.new(9.2 - 3.4 * u, 4.2 + 0.8 * u, 4.2 + 1.8 * u), Vector3.new(-0.5, 1.7 + 0.4 * u, -7), 70
+	elseif t < 2.94 then
+		local u = smooth(part(2.66, 2.94))
+		return Vector3.new(7, -2.2, 5.5), Vector3.new(0, 0.2 + 8 * u, -1), 70
+	elseif t < 4.04 then
+		local u = part(2.94, 4.04)
+		return Vector3.new(2.6 - 1.4 * u, 1 + 0.6 * u, -25 + 2 * u), Vector3.new(0, 13.4, 0), 50 - 5 * u
+	elseif t < 4.56 then
+		return Vector3.new(-18, 1.2, -10), Vector3.new(0, 5, -8.4), 68
+	elseif t < 5.06 then
+		local u = part(4.56, 5.06)
+		return Vector3.new(6.6 - 0.5 * u, -2.3, -20.5 + 0.5 * u), Vector3.new(-0.8, 7.6 - 1.6 * u, -10.6), 78
+	elseif t < 6.1 then
+		local out = 1 - (1 - part(5.06, 6.1)) ^ 3
+		return Vector3.new(15 + 7 * out, 1.4 + 2.4 * out, -2 + 5 * out), Vector3.new(0, 6.5 + 1 * out, -11), 70 + 6 * out
+	end
+	local near = smooth(part(6.1, 7.4))
+	return v + Vector3.new(-13 + 5 * near, 1.2 - 1.1 * near, 3.5 - 6 * near), v + Vector3.new(0, -1.9 * near, 0), 62 - 8 * near
+end
 -- Por cima do ombro da pessoa, com o chefe parado la no fundo: a camera avanca devagar.
 local function arrival(s: State, u: number, high: number): (Vector3, Vector3, number)
 	local back = (s.spot * FLAT).Unit
@@ -462,7 +496,7 @@ local function howler(t: number, s: State): (Vector3, Vector3, number)
 	local out = 1 - (1 - part(8.35, 10.4)) ^ 3
 	return Vector3.new(-3 - 1.4 * out, -2.6 + 0.4 * out, -7.2 - 3.6 * out) * k, Vector3.new(0, 1.9 + 0.3 * out, 0) * k, 62
 end
-local SHOTS: { [string]: (number, State) -> (Vector3, Vector3, number) } = { ReiOco = king, Uivo = howler, Ruina = shot, Cortejo = funeral, FimDoCeu = heaven, QuedaDoFalcao = falcon, JuizoDaMontanha = judgment, SeteSombras = shadows, AsasDoInverno = winter, NoiteCheia = moonlight, UltimoFio = fate }
+local SHOTS: { [string]: (number, State) -> (Vector3, Vector3, number) } = { ReiOco = king, Uivo = howler, Ruina = shot, Cortejo = funeral, FimDoCeu = heaven, QuedaDoFalcao = falcon, JuizoDaMontanha = judgment, SeteSombras = shadows, AsasDoInverno = winter, NoiteCheia = moonlight, UltimoFio = fate, BigornaDoCeu = thunder }
 
 -- Recebe o enquadramento normal e devolve o da cena (ou o proprio, fora dela).
 function Cena.enquadrar(normal: CFrame, normalFov: number, shake: CFrame, ignore: { Instance }): (CFrame, number)

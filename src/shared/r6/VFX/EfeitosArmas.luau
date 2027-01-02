@@ -20,9 +20,10 @@ local WHITE = Color3.new(1, 1, 1)
 local COLORS: { [string]: Color3 } = {
 	lamina = Color3.fromRGB(80, 205, 255), selo = Color3.fromRGB(255, 180, 60), ruina = Color3.fromRGB(255, 60, 60), brasa = Color3.fromRGB(255, 100, 34),
 	fio = Color3.fromRGB(255, 56, 146), vortice = Color3.fromRGB(170, 110, 255), alma = Color3.fromRGB(90, 255, 150), astral = Color3.fromRGB(255, 205, 100),
+	trovao = Color3.fromRGB(255, 212, 44),
 }
--- Armas que trocam a cor das habilidades da familia pela propria: rubi na Lua de Rubi, dourado no Astral, violeta na Minguante, rosa na Atropos
-local TONES: { [string]: { [string]: string } } = { Cajado = { lamina = "ruina" }, Astral = { lamina = "astral" }, Minguante = { selo = "vortice" }, Atropos = { selo = "fio", lamina = "fio", vortice = "fio" } }
+-- Armas que trocam a cor das habilidades da familia pela propria: rubi na Lua de Rubi, dourado no Astral, violeta na Minguante, rosa na Atropos, amarelo na Trovoada
+local TONES: { [string]: { [string]: string } } = { Cajado = { lamina = "ruina" }, Astral = { lamina = "astral" }, Minguante = { selo = "vortice" }, Trovoada = { selo = "trovao" }, Atropos = { selo = "fio", lamina = "fio", vortice = "fio" } }
 -- owner = personagem ou o nome da arma
 local function tone(owner: any, palette: string): string
 	local style = if typeof(owner) == "Instance" then owner:GetAttribute("Estilo") else owner
@@ -128,9 +129,9 @@ function Ataques.pancada(at: Vector3, size: number, color: string)
 		local angle = (i + rnd(-0.3, 0.3)) / 9 * math.pi * 2
 		local dir = Vector3.new(math.cos(angle), 0, math.sin(angle))
 		local middle = at + dir * size * rnd(0.4, 0.55) + dir:Cross(Vector3.yAxis) * rnd(-0.8, 0.8)
-		cracks[i] = { a = Energia.raio(anchor, if i % 3 == 0 then "sombra" else color), b = Energia.raio(anchor, color), middle = middle, tip = at + dir * size * rnd(0.8, 1.1) }
+		cracks[i] = { a = Energia.raio(anchor, if i % 3 == 0 then Energia.escura(color) else color), b = Energia.raio(anchor, color), middle = middle, tip = at + dir * size * rnd(0.8, 1.1) }
 	end
-	local splash, dark = Energia.peca(anchor, "plano", "estouro_" .. color), Energia.peca(anchor, "plano", "estouro_sombra")
+	local splash, dark = Energia.peca(anchor, "plano", "estouro_" .. color), Energia.peca(anchor, "plano", "estouro_" .. Energia.escura(color))
 	local rings = { Energia.peca(anchor, "plano", "anel_fumaca"), Energia.peca(anchor, "plano", "anel_fumaca") }
 	local rocks = {}
 	for i = 1, math.floor(8 + size) do
@@ -234,7 +235,7 @@ end
 local HEAD = 4.4 -- angulo em que a fita da malha "arco" termina
 function Ataques.fita(root: BasePart, cut: any, palette: string)
 	local anchor = newAnchor(root.CFrame)
-	local parts = { Energia.peca(anchor, "arco", "fita_sombra"), Energia.peca(anchor, "arco", "fita_" .. palette), Energia.peca(anchor, "arco", "fita_" .. palette) }
+	local parts = { Energia.peca(anchor, "arco", "fita_" .. Energia.escura(palette)), Energia.peca(anchor, "arco", "fita_" .. palette), Energia.peca(anchor, "arco", "fita_" .. palette) }
 	anchor.Parent = workspace
 	local from, to, pace = math.rad(cut.from), math.rad(cut.to), cut.tempo or 0.16
 	local left = to > from
@@ -303,6 +304,10 @@ function Ataques.golpe(root: BasePart, visual: any)
 	if visual.estocada then
 		Ataques.estocada(root, visual.estocada)
 	end
+	if visual.batida then -- a onda que sai da cabeca do martelo
+		local Trovao = require(script.Parent:WaitForChild("EfeitosTrovao") :: ModuleScript) :: any
+		Trovao.batida(root, visual.batida)
+	end
 	if visual.luas then -- meias-luas que saem em roda (a foice)
 		local Foice = require(script.Parent:WaitForChild("EfeitosFoice") :: ModuleScript) :: any
 		Foice.roda(root, visual.luas)
@@ -331,7 +336,7 @@ function Ataques.carga(given: string, tip: number, piece: string?): (Model, numb
 		local air = newAnchor(CFrame.identity)
 		local color = COLORS[palette]
 		local flare, halo = Energia.peca(air, "plano", "estrela_" .. palette), Energia.peca(air, "plano", "estouro_" .. palette)
-		local wrap = { Energia.peca(air, "tubo", "tubo_" .. palette), Energia.peca(air, "tubo", "tubo_sombra") }
+		local wrap = { Energia.peca(air, "tubo", "tubo_" .. palette), Energia.peca(air, "tubo", "tubo_" .. Energia.escura(palette)) }
 		local pulled = {}
 		for i = 1, 22 do
 			pulled[i] = { s = util.newStreak(air, if i % 3 == 0 then WHITE else color, color), dir = random:NextUnitVector(), phase = rnd(0, 1), reach = rnd(3, 7), width = rnd(0.05, 0.14) }

@@ -19,7 +19,7 @@ local Eclipse, Vortice, Ruina = load("EfeitosEclipse"), load("EfeitosVortice"), 
 local Selo, Laminas = load("EfeitosSelo"), load("EfeitosLaminas")
 local Ataques, Cova, Ceu = load("EfeitosArmas"), load("EfeitosCova"), load("EfeitosCeu")
 local Falcao, Montanha, Adagas = load("EfeitosFalcao"), load("EfeitosMontanha"), load("EfeitosAdagas")
-local Geada, Foice, Tesoura = load("EfeitosGeada"), load("EfeitosFoice"), load("EfeitosTesoura")
+local Geada, Foice, Tesoura, Trovao = load("EfeitosGeada"), load("EfeitosFoice"), load("EfeitosTesoura"), load("EfeitosTrovao")
 
 export type Opening = { solta: number, volta: number, somCarga: string, somSolta: string, lancar: (BasePart) -> (() -> ()) }
 export type Mark = { em: number, som: string, noAlvo: boolean?, tremor: number?, quadro: boolean? }
@@ -152,6 +152,27 @@ local Habilidades: { [string]: Skill } = {
 		},
 		carregar = Tesoura.destino,
 		soltar = Tesoura.cortar,
+	},
+	-- Trovoada, o martelo: a final
+	BigornaDoCeu = {
+		carga = 5, volta = 1.5, recarga = 20, erro = 5, somCarga = "trava", somSolta = "bigornaParte", tremor = 4,
+		abertura = {
+			solta = 0.34, volta = 0.35, somCarga = "martelo", somSolta = "marteloTrovao",
+			lancar = Trovao.lancar,
+		},
+		marcas = {
+			{ em = 0.12, som = "bigornaSobe", noAlvo = true, tremor = 1.6 },
+			{ em = 0.7, som = "nuvemForma" },
+			{ em = 1.2, som = "martelo" }, { em = 1.34, som = "batidaTrovao1", tremor = 1.5 },
+			{ em = 1.68, som = "martelo" }, { em = 1.79, som = "batidaTrovao2", tremor = 1.7 },
+			{ em = 2.12, som = "martelo" }, { em = 2.24, som = "batidaTrovao3", tremor = 2.2 },
+			{ em = 2.74, som = "furacao", tremor = 1 },
+			{ em = 3.5, som = "raioNoMartelo", tremor = 1.6 },
+			{ em = 4.4, som = "bigornaBate", tremor = 3, quadro = true },
+			{ em = 4.8, som = "marteloFrente" },
+		},
+		carregar = Trovao.tempestade,
+		soltar = Trovao.partir,
 	},
 	-- Minguante, a foice: a final
 	NoiteCheia = {

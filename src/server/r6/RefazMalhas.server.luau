@@ -69,7 +69,9 @@ local function onDemand(model: Instance, work: () -> ())
 	model:GetAttributeChangedSignal("Pedida"):Connect(ask)
 	ask()
 end
--- cada modelo na sua tarefa: quase todo o tempo e espera do Roblox, entao juntos levam metade. Pronta = ja se pode copiar
+-- cada modelo na sua tarefa: quase todo o tempo e espera do Roblox, entao juntos levam metade. Pronta = ja se pode copiar.
+-- O task.wait() no fim de cada volta nao e enfeite: sem ele o comeco de todos os modelos conta como uma corrida so, que num PC
+-- ocupado passa do limite de tempo do Roblox. A fila e cortada ali, e os que faltam (os chefes) nunca ficam prontos.
 local weapons = ReplicatedStorage:WaitForChild("ArmasModelos")
 for _, handle in weapons:GetChildren() do
 	local function make()
@@ -80,6 +82,7 @@ for _, handle in weapons:GetChildren() do
 		onDemand(handle, make)
 	else
 		task.spawn(make)
+		task.wait()
 	end
 end
 -- quem ganha uma arma da colecao ja a encontra pronta na mochila
@@ -116,6 +119,7 @@ for _, model in ReplicatedStorage:WaitForChild("ArmadurasModelos"):GetChildren()
 		end)
 	else
 		task.spawn(remake, model)
+		task.wait()
 	end
 end
 
@@ -128,6 +132,7 @@ for _, model in ReplicatedStorage:WaitForChild("PecasGeada"):GetChildren() do
 			warn("Malhas: nao consegui refazer " .. model.Name .. ": " .. tostring(why))
 		end
 	end)
+	task.wait()
 end
 
 -- as pecas lisas da Vila da Nevasca (neve, pinheiros, pingentes)
@@ -150,5 +155,6 @@ for folder, maker in { InvocadosModelos = Esqueletos, InimigosModelos = Ocos } :
 			end
 			model:SetAttribute("Pronta", true) -- no meio do trabalho o modelo fica em tamanho 1; ver Masmorra.liberar
 		end)
+		task.wait()
 	end
 end
