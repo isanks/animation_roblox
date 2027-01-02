@@ -109,6 +109,14 @@ Skills da Minguante (efeitos em `EfeitosLua`; sem mira automática):
 - Quatro Fases (V): três ceifas que crescem e a lâmina enorme que cai, 3 × 8 + 22. Não solta quem está preso.
 - Noite Cheia (G): a final.
 
+Skills da Trovoada (efeitos em `EfeitosTambor`; sem mira automática):
+
+- Ribombo (Z): bate num tambor gigante e a onda de som corre 34 studs, 42.
+- Para-raios (X): chama a nuvem e crava o martelo; os raios caem em roda, 15 studs, 30, e jogam para o alto. Com teto baixo não há nuvem, só os raios.
+- Gaiola (C): o raio corre pelo chão e quatro tambores prendem o alvo por 3 s.
+- Rufar (V): três batidas acendem três tambores e a quarta descarrega todos, 3 × 8 + 22. Não solta quem está preso.
+- Bigorna do Céu (G): a final.
+
 Skills da Geada (efeitos em `EfeitosGeada`; sem mira automática):
 
 - Sopro Branco (Z): um corte de baixo para cima solta uma onda de cristais de 34 studs, 42.

@@ -399,8 +399,8 @@ end
 
 -- Luar ------------------------------------------------------------------------
 
--- a meia-lua rasteira vai ate o alvo, ou ate o fim do alcance
-function Lua.busca(root: BasePart)
+-- ate onde vai o que corre pelo chao: o primeiro alvo no caminho, ou o fim do alcance
+local function reachOf(root: BasePart): number
 	local look = (root.CFrame.LookVector * FLAT).Unit
 	local reach = 34
 	for _, model in CollectionService:GetTagged("Alvo") do
@@ -413,8 +413,13 @@ function Lua.busca(root: BasePart)
 			end
 		end
 	end
-	task.delay(reach / 80, Foice.lancar(root))
+	return reach
 end
+function Lua.busca(root: BasePart) -- a meia-lua rasteira
+	task.delay(reachOf(root) / 80, Foice.lancar(root))
+end
+-- usadas tambem por EfeitosTambor
+Lua.util = { others = others, floorFinder = floorFinder, reachOf = reachOf }
 
 function Lua.luar(model: Model)
 	local body = model:FindFirstChild("HumanoidRootPart") :: BasePart?

@@ -98,6 +98,14 @@ local SKILLS: { [string]: Skill } = {
 		rajada = { golpes = 6, intervalo = 0.12, tempos = { 0.25, 0.41, 0.57, 0.73, 0.89, 1.05 }, fim = 1.18, corre = 44, blow = { golpe = 23, dano = 5, empurrao = 6, duracao = 0.08, subida = 0, pausa = 0.03, reacao = 1 } },
 	},
 	AsasDoInverno = { golpe = 24, dano = 80, empurrao = 30, duracao = 0.8, subida = 56, pausa = 0.14, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(16, 16, 24), giro = true, caido = 3.9, palco = 12, rota = { { 0.1, 0, 12, 30 }, { 4.15, 2.6, 12, 40 } }, raio = { alcance = 38, velocidade = 80, largura = 6, cena = 5.3, erro = 5 } },
+	-- Trovoada, o martelo
+	Ribombo = { golpe = 32, dano = 42, empurrao = 60, duracao = 0.55, subida = 36, pausa = 0.14, reacao = 4, espera = 0.6, recarga = 8, caixa = Vector3.new(11, 11, 36), atraso = 0.16 },
+	ParaRaios = { golpe = 32, dano = 30, empurrao = 26, duracao = 0.6, subida = 66, pausa = 0.14, reacao = 4, espera = 0.6, recarga = 12, caixa = Vector3.new(29, 12, 29), emVolta = true, redondo = 15, atraso = 0.16 },
+	Gaiola = { golpe = 31, dano = 8, empurrao = 0, duracao = 0.1, subida = 0, pausa = 0.06, reacao = 3, espera = 0.35, recarga = 12, caixa = Vector3.zero, trava = 3, prende = "Gaiola", raio = { alcance = 34, velocidade = 80, largura = 6, erro = 5 } },
+	Rufar = {
+		golpe = 32, dano = 22, empurrao = 46, duracao = 0.28, subida = 0, pausa = 0.12, reacao = 3, espera = 0.3, recarga = 10, caixa = Vector3.new(16, 11, 17),
+		rajada = { golpes = 3, intervalo = 0.24, tempos = { 0.08, 0.32, 0.56 }, fim = 1, blow = { golpe = 31, dano = 8, empurrao = 7, duracao = 0.08, subida = 0, pausa = 0.05, reacao = 1 } },
+	},
 	-- Minguante, a foice: o golpe da ida e o da volta, que recolhe
 	Crescente = {
 		golpe = 28, dano = 24, empurrao = 0, recolhe = 5, duracao = 0.36, subida = 0, pausa = 0.1, reacao = 3, espera = 0.5, recarga = 8, caixa = Vector3.new(11, 9, 33),

@@ -20,7 +20,7 @@ local Eclipse, Vortice, Ruina = load("EfeitosEclipse"), load("EfeitosVortice"), 
 local Selo, Laminas = load("EfeitosSelo"), load("EfeitosLaminas")
 local Ataques, Cova, Ceu, Planetas = load("EfeitosArmas"), load("EfeitosCova"), load("EfeitosCeu"), load("EfeitosPlanetas")
 local Falcao, Montanha, Adagas, Fenix = load("EfeitosFalcao"), load("EfeitosMontanha"), load("EfeitosAdagas"), load("EfeitosFenix")
-local Sentenca, Costura, Lua = load("EfeitosSentenca"), load("EfeitosCostura"), load("EfeitosLua")
+local Sentenca, Costura, Lua, Tambor = load("EfeitosSentenca"), load("EfeitosCostura"), load("EfeitosLua"), load("EfeitosTambor")
 local Geada, Foice, Tesoura, Trovao, Tridente = load("EfeitosGeada"), load("EfeitosFoice"), load("EfeitosTesoura"), load("EfeitosTrovao"), load("EfeitosTridente")
 -- uma habilidade da lanca que o tridente faz com agua
 local function wet(dry: (BasePart) -> (), own: (BasePart) -> ()): (BasePart) -> ()
@@ -195,7 +195,36 @@ local Habilidades: { [string]: Skill } = {
 		carregar = Tesoura.destino,
 		soltar = Tesoura.cortar,
 	},
-	-- Trovoada, o martelo: a final
+	-- Trovoada, o martelo: o tambor gigante cuja onda corre pelo chao; o martelo cravado que chama raios em roda; quatro tambores que prendem
+	-- por 3 s; tres batidas que acendem tambores e a quarta que descarrega todos
+	Ribombo = {
+		carga = 0.5, volta = 0.7, recarga = 8, somCarga = "marteloRonca", somSolta = "ribombo", quadro = true, tremor = 2.4,
+		carregar = Tambor.ribomboCarga,
+		soltar = Tambor.ribombo,
+	},
+	ParaRaios = {
+		carga = 0.6, volta = 0.8, recarga = 12, somCarga = "paraRaiosCarga", somSolta = "paraRaios", quadro = true, tremor = 3.4,
+		carregar = Tambor.raiosCarga,
+		soltar = Tambor.raios,
+	},
+	Gaiola = {
+		carga = 0.35, volta = 0.4, recarga = 12, erro = 5, somCarga = "marteloRonca", somSolta = "gaiolaCorre", tremor = 1,
+		carregar = Tambor.junta,
+		soltar = Tambor.busca,
+	},
+	Rufar = {
+		carga = 0.3, volta = 1.4, recarga = 10, somCarga = "marteloRonca", somSolta = "martelo", impulso = { 18, 0.13 }, tremor = 0.6,
+		carregar = Tambor.junta,
+		soltar = Tambor.rufar,
+		marcas = {
+			{ em = 0.37, som = "batidaTrovao1", tremor = 1 },
+			{ em = 0.5, som = "martelo", avanca = { 18, 0.13 } }, { em = 0.61, som = "batidaTrovao2", tremor = 1.2 },
+			{ em = 0.74, som = "martelo", avanca = { 18, 0.13 } }, { em = 0.85, som = "batidaTrovao3", tremor = 1.5 },
+			{ em = 1.06, som = "martelo", avanca = { 20, 0.2 } },
+			{ em = 1.3, som = "rufarFim", tremor = 3.4, quadro = true },
+		},
+	},
+	-- a final
 	BigornaDoCeu = {
 		carga = 5, volta = 1.5, recarga = 20, erro = 5, somCarga = "trava", somSolta = "bigornaParte", tremor = 4,
 		abertura = {

@@ -109,7 +109,8 @@ end
 
 -- O raio que cai do ceu: um fio desce procurando o chao e, quando toca, a descarga inteira volta por ele, pisca e pisca de novo.
 local LEAD = 0.14
-function Trovao.raio(at: Vector3, floor: number, power: number, ignore: { Instance })
+-- clarity = quanto da luz fica: abaixo de 1 quando muitos raios caem juntos
+function Trovao.raio(at: Vector3, floor: number, power: number, ignore: { Instance }, clarity: number?)
 	local anchor = newAnchor(CFrame.new(at))
 	local top = at + V(rnd(-3, 3), roof(at, 34, ignore), rnd(-3, 3))
 	local pieces = math.clamp(math.ceil((top - at).Magnitude / 9), 2, 4)
@@ -146,7 +147,7 @@ function Trovao.raio(at: Vector3, floor: number, power: number, ignore: { Instan
 		flat(glow, CFrame.new(ground) * CFrame.Angles(-PI / 2, 0, 0), 15 * power, 0.85 * (if since < 0 then 0.25 * t / LEAD else 1 - smooth(since / 0.7)))
 		local u = math.clamp(since / 0.5, 0, 1)
 		flat(ring, CFrame.new(ground + UP * 0.2) * CFrame.Angles(-PI / 2, 0, since * 2), 17 * power * easeOut(u), if since < 0 then 0 else 1 - smooth((u - 0.2) / 0.8))
-		light.Brightness = 1.5 * level + 0.5 * fade
+		light.Brightness = (1.5 * level + 0.5 * fade) * (clarity or 1)
 	end)
 	Debris:AddItem(anchor, 1.5)
 end
@@ -814,5 +815,8 @@ function Trovao.partir(root: BasePart)
 		hit()
 	end
 end
+
+-- pecas usadas tambem por EfeitosTambor, as outras quatro habilidades
+Trovao.util = { dust = dust, smoke = smoke, flat = flat, solid = solid, nearer = nearer, newBolt = newBolt, newDrum = newDrum, roof = roof, HEAD = HEAD }
 
 return Trovao

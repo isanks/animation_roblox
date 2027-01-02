@@ -148,6 +148,12 @@ Tudo gratuito da loja do Roblox, de duas contas oficiais: APM Music (músicas) e
 - Espada que cai do céu e camadas de fogo: [efeito sagrado, 80.lv](https://80.lv/articles/a-detailed-tutorial-on-how-to-create-enhanced-holy-vfx-effect-in-ue5), [CrocoWarrior, 80.lv](https://80.lv/articles/004adk-crocowarrior-vfx-breakdown), [combo inspirado em Elden Ring, 80.lv](https://80.lv/articles/vfx-artist-reveals-an-elden-ring-inspired-combo-attack-created-in-ue5/)
 - A fenda em linha, a estrela de sete pontas no chão, a grade de lâminas cruzadas e as poses são nossas (`EfeitosSentenca`); os espadões que caem são o nosso próprio modelo, maior.
 
+### Ribombo, Para-raios, Gaiola e Rufar (martelo Trovoada)
+
+- Área de raios em volta de quem ergue o martelo, e o salto que termina esmagando o chão: Thor em [Marvel Rivals, Liquipedia](https://liquipedia.net/marvelrivals/Thor) e [Dexerto](https://dexerto.com/gaming/marvel-rivals-thor-guide-2841715)
+- Martelada que cai do alto com o lugar marcado no chão antes: luta do Thor em God of War Ragnarök, [Gamer Guides](https://gamerguides.com/god-of-war-ragnarok/guide/bosses/strategies/thor-boss-fight)
+- O tambor gigante, a onda de som que corre, a gaiola de quatro tambores e o arco que descarrega junto são nossos (`EfeitosTambor`), com o mesmo tambor e o mesmo raio do poder da arma.
+
 ### Crescente, Lua Nova, Luar e Quatro Fases (foice Minguante)
 
 - Foice que gira inteira e empurra quem está em volta: [Scythe Spin, Guild Wars 2](https://wiki.guildwars2.com/wiki/Scythe_Spin)

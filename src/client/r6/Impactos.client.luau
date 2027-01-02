@@ -78,6 +78,7 @@ local EfeitosAdagas = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild
 local EfeitosCeu = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosCeu") :: ModuleScript) :: any
 local EfeitosCova = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosCova") :: ModuleScript) :: any
 local EfeitosGeada = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosGeada") :: ModuleScript) :: any
+local EfeitosTambor = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosTambor") :: ModuleScript) :: any
 local EfeitosLua = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosLua") :: ModuleScript) :: any
 local EfeitosCostura = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosCostura") :: ModuleScript) :: any
 local EfeitosSentenca = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosSentenca") :: ModuleScript) :: any
@@ -328,6 +329,8 @@ local function addView(instance: Instance)
 			EfeitosCostura.casulo(instance)
 		elseif instance:GetAttribute("Travado") == "Luar" then
 			EfeitosLua.luar(instance)
+		elseif instance:GetAttribute("Travado") == "Gaiola" then
+			EfeitosTambor.gaiola(instance)
 		elseif instance:GetAttribute("Travado") == "Maos" then
 			EfeitosCova.maos(instance)
 		elseif instance:GetAttribute("Travado") == "Sombra" then
