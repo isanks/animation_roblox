@@ -12,7 +12,7 @@ local V = Vector3.new
 local Armas: { [string]: any } = {}
 
 Armas.Espada = {
-	nome = "Espada", estilos = { "Espada", "Sentenca", "Geada", "Atropos" }, skills = { "Eclipse", "Vortice", "Selo", "Laminas", "Ruina" },
+	nome = "Espada", estilos = { "Espada", "Sentenca", "Geada", "Atropos", "Fogareu" }, skills = { "Eclipse", "Vortice", "Selo", "Laminas", "Ruina" },
 	golpes = {
 		{ anim = "Golpe1", dura = 0.38, avanco = 20, som = "corte", visual = { corte = 1 }, golpe = 1, dano = 8, empurrao = 20, duracao = 0.15, subida = 0, pausa = 0.05, reacao = 1 },
 		{ anim = "Golpe2", dura = 0.38, avanco = 20, som = "corte", visual = { corte = 2 }, golpe = 2, dano = 10, empurrao = 20, duracao = 0.15, subida = 0, pausa = 0.05, reacao = 2 },
@@ -122,6 +122,16 @@ local function wash(index: number, dura: number, damage: number, cut: any): any
 		empurrao = ({ 18, 16, 24, 30 })[index], duracao = if last then 0.24 else 0.16, subida = 0, pausa = if last then 0.13 else 0.06, reacao = ({ 3, 2, 1, 3 })[index],
 	}
 end
+-- o espadao de brasa: talho de cima, volta que sobe, encontrao de ombro e o salto que racha o chao. brasas = o que o fogo faz em cada um (EfeitosFogareu)
+local function scorch(index: number, dura: number, damage: number, cut: any): any
+	local last, ram = index == 4, index == 3
+	return {
+		anim = "BrasaGolpe" .. index, dura = dura, avanco = ({ 20, 18, 46, 32 })[index], som = ({ "fogareu", "fogareuVolta", "encontrao", "fogareuCrava" })[index],
+		visual = { corte = cut, fita = cut and "brasa" or nil, brasas = index },
+		caixa = if last then V(11, 9, 14) elseif ram then V(9, 7, 9) else V(18, 7, 11.5), golpe = if last then 36 else 35, dano = damage,
+		empurrao = ({ 22, 20, 38, 34 })[index], duracao = if last or ram then 0.26 else 0.18, subida = 0, pausa = if last then 0.15 elseif ram then 0.11 else 0.08, reacao = ({ 1, 2, 3, 3 })[index],
+	}
+end
 -- sons = nas habilidades da familia, o som que esta arma toca no lugar do som de sempre
 -- poder = o que a arma faz alem do golpe (modulo Poderes, no servidor); porte = como ela e carregada, no lugar do da familia
 local CHEST = "Lend\u{E1}ria: pode sair do ba\u{FA} de um chefe"
@@ -150,6 +160,12 @@ Armas.ESCONDIDAS = {
 		snip(3, 0.48, 12, { corte = { roll = 78, from = -25, to = 168, escala = 1.3 } }),
 		snip(4, 0.84, 20, { corte = { roll = 0, from = -50, to = 86, escala = 1.5, tempo = 0.1 }, corte2 = { roll = 0, from = 230, to = 94, escala = 1.5, tempo = 0.1 }, mordida = 8.5, chao = "fio" }),
 	}, cor = Color3.fromRGB(255, 120, 184), efeito = "Cada acerto passa uma linha em volta do alvo e guarda todo o dano que ele sofrer, de quem for. O \u{FA}ltimo golpe corta a linha: parte volta de uma vez." },
+	Fogareu = { dica = CHEST, golpes = { 35, 35, 35, 36 }, poder = "brasa", postura = "Brasa", skills = { "Rastilho", "Fogueira", "Braseiro", "Girandola", "DiaEmChamas" }, combo = {
+		scorch(1, 0.66, 14, { roll = 28, from = -42, to = 216, escala = 1.6 }),
+		scorch(2, 0.62, 15, { roll = 26, from = 220, to = -42, escala = 1.6 }),
+		scorch(3, 0.56, 14, nil),
+		scorch(4, 1.1, 30, { roll = 86, from = 172, to = -12, escala = 1.6 }),
+	}, cor = Color3.fromRGB(255, 132, 52), efeito = "Cada golpe que acerta esquenta a l\u{E2}mina: ela alcan\u{E7}a mais longe e o alvo sai queimando. Quem cai em chamas passa o fogo para quem est\u{E1} perto. Com a l\u{E2}mina branca, o \u{FA}ltimo golpe estoura." },
 	Sentenca = { dica = "Castelo dos Ocos: o tesouro do rei", golpes = { 25, 25, 25, 26 }, executa = 0.3, postura = "Duas", skills = { "Veredito", "Tribunal", "Carcere", "PenaTripla", "VooDaFenix" }, combo = {
 		swing(1, 0.54, 14, { roll = -5, from = -40, to = 222, escala = 1.5 }),
 		swing(2, 0.54, 15, { roll = 5, from = 222, to = -40, escala = 1.5 }),
@@ -199,12 +215,12 @@ function Armas.combo(weapon: any, style: string?): { any }
 end
 
 -- nomes das skills com acento ou espaco; as outras usam o proprio nome
-Armas.NOMES_SKILLS = { Lampiao = "Lampi\u{E3}o", BuracoNegro = "Buraco Negro", Sagitario = "Sagit\u{E1}rio", FundoDoMar = "Fundo do Mar", Tubarao = "Tubar\u{E3}o", ParaRaios = "Para-raios", LuaNova = "Lua Nova", QuatroFases = "Quatro Fases", LinhaDeCorte = "Linha de Corte", PontoCruz = "Ponto Cruz", Carcere = "C\u{E1}rcere", PenaTripla = "Pena Tripla", VooDaFenix = "Voo da F\u{EA}nix", BigornaDoCeu = "Bigorna do C\u{E9}u", UltimoFio = "\u{DA}ltimo Fio", NoiteCheia = "Noite Cheia", SoproBranco = "Sopro Branco", LuaBranca = "Lua Branca", Lotus = "L\u{F3}tus", DragaoDeNeve = "Drag\u{E3}o de Neve", AsasDoInverno = "Asas do Inverno", Vortice = "Vórtice", Laminas = "Lâminas", Ruina = "Ruína", MaosDaCova = "Mãos da Cova", Orbita = "Órbita", SemPeso = "Sem Peso", Constelacao = "Constelação", FimDoCeu = "Fim do Céu", Helice = "Hélice", MilAgulhas = "Mil Agulhas", QuedaDoFalcao = "Queda do Falcão", Mordaca = "Mordaça", JuizoDaMontanha = "Juízo da Montanha", CruzRubra = "Cruz Rubra", RodaDeFacas = "Roda de Facas", DancaDasSombras = "Dança das Sombras", SeteSombras = "Sete Sombras" }
+Armas.NOMES_SKILLS = { Girandola = "Gir\u{E2}ndola", DiaEmChamas = "Dia em Chamas", Lampiao = "Lampi\u{E3}o", BuracoNegro = "Buraco Negro", Sagitario = "Sagit\u{E1}rio", FundoDoMar = "Fundo do Mar", Tubarao = "Tubar\u{E3}o", ParaRaios = "Para-raios", LuaNova = "Lua Nova", QuatroFases = "Quatro Fases", LinhaDeCorte = "Linha de Corte", PontoCruz = "Ponto Cruz", Carcere = "C\u{E1}rcere", PenaTripla = "Pena Tripla", VooDaFenix = "Voo da F\u{EA}nix", BigornaDoCeu = "Bigorna do C\u{E9}u", UltimoFio = "\u{DA}ltimo Fio", NoiteCheia = "Noite Cheia", SoproBranco = "Sopro Branco", LuaBranca = "Lua Branca", Lotus = "L\u{F3}tus", DragaoDeNeve = "Drag\u{E3}o de Neve", AsasDoInverno = "Asas do Inverno", Vortice = "Vórtice", Laminas = "Lâminas", Ruina = "Ruína", MaosDaCova = "Mãos da Cova", Orbita = "Órbita", SemPeso = "Sem Peso", Constelacao = "Constelação", FimDoCeu = "Fim do Céu", Helice = "Hélice", MilAgulhas = "Mil Agulhas", QuedaDoFalcao = "Queda do Falcão", Mordaca = "Mordaça", JuizoDaMontanha = "Juízo da Montanha", CruzRubra = "Cruz Rubra", RodaDeFacas = "Roda de Facas", DancaDasSombras = "Dança das Sombras", SeteSombras = "Sete Sombras" }
 
-Armas.NOMES = { MareAlta = "Mar\u{E9} Alta", Trovoada = "Trovoada", Minguante = "Minguante", Atropos = "\u{C1}tropos", Sentenca = "Senten\u{E7}a", Geada = "Geada", Astral = "Cajado Astral", Lanterna = "Necromante Lanterna" }
+Armas.NOMES = { Fogareu = "Fogar\u{E9}u", MareAlta = "Mar\u{E9} Alta", Trovoada = "Trovoada", Minguante = "Minguante", Atropos = "\u{C1}tropos", Sentenca = "Senten\u{E7}a", Geada = "Geada", Astral = "Cajado Astral", Lanterna = "Necromante Lanterna" }
 
 -- as armas da colecao (docs/colecao.md): saem dos baus dos chefes
-Armas.COLECAO = { "Minguante", "Atropos", "Trovoada", "MareAlta" }
+Armas.COLECAO = { "Minguante", "Atropos", "Trovoada", "MareAlta", "Fogareu" }
 
 -- na ordem das teclas 1, 2, 3...
 Armas.ORDEM = { "Espada", "Lanca", "Machado", "Cajado", "Necromante", "Adagas" }

@@ -63,6 +63,7 @@ local SKILLS: { [string]: Skill } = {
 	UltimoFio = { golpe = 30, dano = 82, empurrao = 20, duracao = 0.7, subida = 34, pausa = 0.14, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(16, 18, 26), giro = true, caido = 3.9, palco = 12, rota = { { 0.1, 0.4, 12, 34 }, { 0.38, 3.4, 12, 22 } }, raio = { alcance = 36, velocidade = 80, largura = 6, cena = 5, erro = 5 } },
 	Redemoinho = { golpe = 34, dano = 84, empurrao = 34, duracao = 0.9, subida = 62, pausa = 0.16, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(18, 18, 26), giro = true, caido = 3.9, palco = 12, rota = { { 0.1, 0.1, 12, 30 }, { 1, 10, 12, 22 }, { 3.3, 11.5, 12, 8 }, { 4.24, 0.1, 12, 90 } }, raio = { alcance = 36, velocidade = 80, largura = 6, cena = 5, erro = 5 } },
 	BigornaDoCeu = { golpe = 32, dano = 86, empurrao = 40, duracao = 0.9, subida = 62, pausa = 0.16, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(17, 18, 26), giro = true, caido = 3.9, palco = 12, rota = { { 0.08, 3.3, 12, 60 } }, raio = { alcance = 36, velocidade = 80, largura = 6, cena = 5, erro = 5 } },
+	DiaEmChamas = { golpe = 36, dano = 86, empurrao = 36, duracao = 0.9, subida = 60, pausa = 0.16, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(16, 18, 28), giro = true, caido = 3.9, palco = 12, rota = { { 0.1, 0.1, 12, 30 }, { 3.5, 2.2, 12, 2.4 } }, raio = { alcance = 36, velocidade = 80, largura = 6, cena = 5, erro = 5 } },
 	NoiteCheia = { golpe = 28, dano = 82, empurrao = 34, duracao = 0.9, subida = 58, pausa = 0.14, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(16, 16, 26), giro = true, caido = 3.9, palco = 12, rota = { { 0.1, 1.6, 12, 30 } }, raio = { alcance = 36, velocidade = 80, largura = 6, cena = 5, erro = 5 } },
 	CruzRubra = { golpe = 22, dano = 36, empurrao = 70, duracao = 0.5, subida = 30, pausa = 0.12, reacao = 4, espera = 0.45, recarga = 7, caixa = Vector3.new(9, 8, 22) },
 	RodaDeFacas = { golpe = 22, dano = 28, empurrao = 14, duracao = 0.5, subida = 72, pausa = 0.1, reacao = 4, espera = 0.5, recarga = 10, caixa = Vector3.new(22, 9, 22), emVolta = true },
@@ -129,6 +130,14 @@ local SKILLS: { [string]: Skill } = {
 	Rufar = {
 		golpe = 32, dano = 22, empurrao = 46, duracao = 0.28, subida = 0, pausa = 0.12, reacao = 3, espera = 0.3, recarga = 10, caixa = Vector3.new(16, 11, 17),
 		rajada = { golpes = 3, intervalo = 0.24, tempos = { 0.08, 0.32, 0.56 }, fim = 1, blow = { golpe = 31, dano = 8, empurrao = 7, duracao = 0.08, subida = 0, pausa = 0.05, reacao = 1 } },
+	},
+	-- Fogareu, o espadao de brasa: no Rastilho o dano sai quando a linha inteira entra em erupcao
+	Rastilho = { golpe = 36, dano = 42, empurrao = 48, duracao = 0.55, subida = 42, pausa = 0.14, reacao = 4, espera = 0.5, recarga = 8, caixa = Vector3.new(10, 11, 36), atraso = 0.46 },
+	Fogueira = { golpe = 36, dano = 30, empurrao = 22, duracao = 0.6, subida = 68, pausa = 0.14, reacao = 4, espera = 0.6, recarga = 12, caixa = Vector3.new(29, 12, 29), emVolta = true, redondo = 15, atraso = 0.1 },
+	Braseiro = { golpe = 35, dano = 8, empurrao = 0, duracao = 0.1, subida = 0, pausa = 0.06, reacao = 3, espera = 0.35, recarga = 12, caixa = Vector3.zero, trava = 3, prende = "Braseiro", raio = { alcance = 34, velocidade = 72, largura = 6, erro = 5 } },
+	Girandola = {
+		golpe = 36, dano = 22, empurrao = 44, duracao = 0.28, subida = 0, pausa = 0.14, reacao = 3, espera = 0.3, recarga = 10, caixa = Vector3.new(24, 10, 24), emVolta = true,
+		rajada = { golpes = 3, intervalo = 0.29, tempos = { 0.12, 0.42, 0.7 }, fim = 1.14, blow = { golpe = 35, dano = 8, empurrao = 5, duracao = 0.08, subida = 0, pausa = 0.04, reacao = 1 } },
 	},
 	-- Minguante, a foice: o golpe da ida e o da volta, que recolhe
 	Crescente = {
@@ -392,7 +401,8 @@ local function knock(target: Target, direction: Vector3, push: Push)
 	end
 end
 
-local function strike(attacker: Player, direction: Vector3, target: Target, blow: Blow & { giro: boolean?, caido: number?, eco: boolean? })
+-- leve = fere sem atrapalhar quem levou: nao empurra, nao interrompe (o fogo que continua queimando)
+local function strike(attacker: Player, direction: Vector3, target: Target, blow: Blow & { giro: boolean?, caido: number?, eco: boolean?, leve: boolean? })
 	local now = os.clock()
 	if now < target.downUntil or target.dead or target.model:GetAttribute("Dormindo") then
 		return
@@ -403,7 +413,7 @@ local function strike(attacker: Player, direction: Vector3, target: Target, blow
 	local health = target.humanoid.Health - damage
 	local defeated = health <= 0
 	local launched = (defeated or blow.subida > 0) and not boss -- o chefe nao voa
-	local resisted = boss or target.armored and not launched -- leva o dano, mas nao para o golpe que esta dando
+	local resisted = boss or (target.armored or blow.leve == true) and not launched -- leva o dano, mas nao para o golpe que esta dando
 	if (launched or boss and blow.subida > 0) and target.release then
 		target.release() -- arrancado das correntes
 	end
@@ -782,6 +792,9 @@ strikeRemote.OnServerEvent:Connect(function(player: Player, index: unknown)
 	end
 	local full = blow.dano
 	local size = blow.caixa or HITBOX_SIZE
+	if hidden and hidden.poder and blow.caixa then
+		size += Poderes.alcance(player, hidden.poder) -- a lamina quente vai mais longe
+	end
 	local offsetBox = if blow.emVolta then CFrame.identity elseif blow.caixa then CFrame.new(0, 0, -size.Z / 2) else HITBOX_OFFSET
 	local push = blow.empurrao
 	for _, target in targetsIn(root.CFrame * offsetBox, size) do

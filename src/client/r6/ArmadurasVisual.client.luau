@@ -33,18 +33,47 @@ local FX: { [string]: Fx } = {
 }
 
 type Cloth = { hinge: Motor6D, front: boolean, side: number, angle: number, speed: number, roll: number, phase: number }
-type Worn = { model: Instance, cloths: { Cloth }, cores: { [BasePart]: Color3 }, light: PointLight?, emitters: { ParticleEmitter }, rates: { number }, power: number, heat: number }
+type Worn = { model: Instance, cloths: { Cloth }, cores: { [BasePart]: { copia: BasePart, cor: Color3 } }, light: PointLight?, emitters: { ParticleEmitter }, rates: { number }, power: number, heat: number }
 local worn: { [Instance]: Worn } = {}
+
+-- Mudar a cor de uma peca vestida obriga o Roblox a remontar o boneco inteiro: com a armadura completa, 20 ms de cada vez. Por isso quem
+-- pulsa e uma copia, presa no mesmo lugar mas fora do boneco; a original fica invisivel e as telas que copiam o boneco a mostram de novo.
+local outside = Instance.new("Folder")
+outside.Name, outside.Parent = "NucleosVivos", workspace
+local function lift(piece: BasePart): BasePart?
+	local joint = piece:WaitForChild("WeldConstraint", 5)
+	local limb = joint and joint:IsA("WeldConstraint") and joint.Part0
+	if not limb then
+		return nil
+	end
+	local copy = piece:Clone()
+	copy:ClearAllChildren()
+	copy.Anchored = false
+	local weld = Instance.new("Weld")
+	weld.Part0, weld.Part1, weld.C0, weld.Parent = limb, copy, limb.CFrame:ToObjectSpace(piece.CFrame), copy
+	copy.Parent = outside
+	piece.Transparency = 1
+	piece:SetAttribute("NucleoFora", true)
+	return copy
+end
 
 local function wear(model: Instance): Worn
 	local w: Worn = { model = model, cloths = {}, cores = {}, light = nil, emitters = {}, rates = {}, power = 0, heat = 0 }
 	worn[model] = w
 	model.Destroying:Once(function()
 		worn[model] = nil
+		for _, core in w.cores do
+			core.copia:Destroy()
+		end
 	end)
 	local function adopt(piece: Instance)
-		if piece:IsA("BasePart") and piece.Name == "Nucleo" then
-			w.cores[piece] = piece.Color
+		if piece:IsA("BasePart") and piece.Name == "Nucleo" and not w.cores[piece] then
+			local copy = lift(piece)
+			if copy and worn[model] == w then
+				w.cores[piece] = { copia = copy, cor = piece.Color }
+			elseif copy then
+				copy:Destroy()
+			end
 		elseif piece:IsA("BasePart") and piece.Name == "Pano" then
 			local hinge = piece:WaitForChild("Motor6D", 5)
 			if hinge and hinge:IsA("Motor6D") then
@@ -168,8 +197,9 @@ RunService.PreSimulation:Connect(function(dt)
 				w.heat += (charge - w.heat) * 0.16
 				local heat = w.heat
 				local beat = 0.5 + 0.5 * math.sin(now * (if charge > 0.6 then 7 else 2.6))
-				for core, color in w.cores do
-					core.Color = color:Lerp(Color3.new(), 0.3 * (1 - beat)):Lerp(WHITE, 0.12 * beat + 0.42 * heat)
+				for piece, core in w.cores do
+					core.copia.Color = core.cor:Lerp(Color3.new(), 0.3 * (1 - beat)):Lerp(WHITE, 0.12 * beat + 0.42 * heat)
+					core.copia.LocalTransparencyModifier = piece.LocalTransparencyModifier -- some junto quando uma cena esconde o boneco
 				end
 				if w.light then
 					w.light.Brightness = w.power * (0.55 + 0.45 * beat) * (1 + 1.2 * heat)

@@ -989,7 +989,7 @@ local function keyed(keys)
 		}
 		if keys[1].mao then
 			local extra = vec("extra")
-			return haft(P, vec("grip"), blade, vec("edge"), { mao = vec("mao"), outra = vec("outra"), abre = keys[1].tesoura and math.max(0, extra.X), solta = math.clamp(extra.Y, 0, 1), corpo = keys[1].corpo })
+			return (keys[1].assenta or haft)(P, vec("grip"), blade, vec("edge"), { mao = vec("mao"), outra = vec("outra"), abre = keys[1].tesoura and math.max(0, extra.X), solta = math.clamp(extra.Y, 0, 1), corpo = keys[1].corpo, fundo = extra.Z })
 		end
 		return if keys[1].grip then hands(P, vec("grip"), blade, vec("edge")) else P
 	end
@@ -2794,6 +2794,256 @@ do
 		return haft(P, g.palm + V(0, drop, 0), r * g.blade, r * V(0, -0.66, 0.75), { mao = V(0, 0, 0.3), outra = V(0, 0, 0.85), solta = 1 })
 	end
 end
+-- Fogareu, o espadao de brasa. Parado, a ponta fica enterrada no chao, ao lado; andando, ele vai deitado no ombro; correndo, a ponta risca
+-- o chao atras. Bate so com um dos lados (-Y). Linha: { t, tronco, palma direita (no tronco), lamina, fio, pernaE, pernaD, cabeca,
+-- deslocamento }. Lamina = graus no giro de um corte (negativo: ja passou da frente) e fio = a normal desse giro; ou duas direcoes do mundo.
+-- s = onde a direita segura; o = 1: so a direita (la = braco esquerdo); f = quanto a ponta pode entrar no chao.
+do
+	local F = { golpes = {}, skills = {} }
+	M.fogareu = F
+	local DOWN = -UP
+	local CORNERS = { V(0, -0.5, -7.25), V(0, -0.72, -4.6), V(0, 1.02, -5.4) } -- o que toca o chao primeiro: a ponta, o meio do fio e a ultima lasca
+	local H, L = UP, DOWN -- cortes deitados: da direita para a esquerda, e a volta
+	local K, R = V(-0.5, 0.866, 0), V(0.34, -0.94, 0) -- da direita, de cima para baixo; da esquerda, subindo
+	local T, S = V(-1, 0, 0), V(1, 0, 0) -- em pe: descendo, e subindo
+	local function giro(normal, angle)
+		local front, a = V(0, 0, -1), math.rad(angle)
+		return front * math.cos(a) - normal:Cross(front).Unit * math.sin(a)
+	end
+	-- o que passaria do chao sobe: a lamina se deita ate so `fundo` enterrar. planta = a ponta fica sempre no chao, mesmo que precise descer
+	function F.assenta(P, grip, blade, edge, o)
+		local tr = P.torso.Rotation
+		haft(P, grip, blade, edge, o)
+		for _ = 1, 5 do
+			local floor = solve(P).low - P.torso.Y - 0.1 - (o.fundo or 0)
+			local rot, palm = grasp(blade, edge, o), V(1, 0.5, 0) + P.ra * PALM
+			local gap, far = math.huge, 1
+			for _, c in CORNERS do
+				local y = (P.torso * (palm + rot * (c - o.mao))).Y - floor
+				if y < gap then
+					gap, far = y, (c - o.mao).Magnitude
+				end
+			end
+			local side = tr:VectorToObjectSpace((tr * blade):Cross(UP))
+			if math.abs(gap) < 0.02 or gap > 0 and not o.planta or side.Magnitude < 0.05 then
+				break
+			end
+			local turn = CFrame.fromAxisAngle(side.Unit, math.asin(math.clamp(-gap / far, -0.5, 0.5)))
+			blade, edge = turn * blade, turn * edge
+			haft(P, grip, blade, edge, o)
+		end
+		return P
+	end
+	local function talha(rows)
+		local keys = {}
+		for i, r in rows do
+			local dir, face = r[4], r[5]
+			if type(dir) == "number" then
+				dir = giro(r[5], dir)
+				face = r[5]:Cross(dir)
+			end
+			local blade, edge = aim(r[2], dir, -face)
+			keys[i] = {
+				t = r[1], torso = r[2], grip = r[3], blade = blade, edge = edge, la = r.la or V(20, 0, -12), ll = r[6], rl = r[7], head = r[8] or ZERO, off = r[9] or ZERO,
+				mao = V(0, 0, -(r.s or 0.35)), outra = V(0, 0, 0.6), extra = V(0, r.o or 0, r.f or 0), corpo = { -1.9, 0.8 }, assenta = F.assenta,
+			}
+		end
+		return keys
+	end
+	-- a guarda: joelhos abertos, lamina apontada para a direita, ponta enterrada
+	F.guarda = { torso = V(-6, 6, -2), palm = V(0.5, -0.74, -1.25), blade = round(62, -0.36), ll = V(-15, 24, -6), rl = V(13, -14, 7) }
+	local function rest(t, turn, off)
+		local g, yaw = F.guarda, V(0, turn or 0, 0)
+		return { t, g.torso + yaw, g.palm, ori(0, turn or 0, 0) * g.blade, DOWN, g.ll + yaw, g.rl + yaw, V(1, turn or 0, 0), off }
+	end
+	-- no ombro, com a mao direita (nos eixos do tronco): o fio para cima e para dentro, o dorso apoiado
+	F.ombro = { palm = V(1.2, 0.28, -1.42), blade = V(0.3, 0.64, 0.7), dorso = V(0.78, -0.58, 0), la = V(-5, 0, -13) }
+	local function shoulder(t, torso, ll, rl, head, off)
+		local r = ori(torso.X, torso.Y, torso.Z)
+		return { t, torso, F.ombro.palm, r * F.ombro.blade, r * -F.ombro.dorso, ll, rl, head, off, o = 1, la = F.ombro.la }
+	end
+	-- 1. arranca a ponta do chao, leva a lamina para tras do ombro e a deixa cair atravessada, da direita para a esquerda
+	F.golpes[1] = talha({
+		rest(0),
+		{ 0.14, V(5, -46, 7), V(0.85, 0.5, -0.85), 134, K, V(26, 8, 0), V(-32, -30, 0), V(0, 10, 0) },
+		{ 0.22, V(7, -57, 8), V(0.85, 0.75, -0.68), 152, K, V(28, 8, 0), V(-34, -32, 0), V(0, 12, 0) },
+		{ 0.29, V(-8, -18, 2), V(0.45, 0.3, -1.3), 78, K, V(38, 6, 0), V(-42, -28, 0) },
+		{ 0.34, V(-20, 18, -3), V(0.05, -0.2, -1.62), 6, K, V(45, 6, 0), V(-47, -24, 0) },
+		{ 0.4, V(-25, 46, -6), V(-0.32, -0.42, -1.36), -66, K, V(48, 8, 0), V(-49, -20, 0) },
+		{ 0.54, V(-22, 62, -6), V(-0.48, -0.5, -1.1), -102, K, V(46, 10, 0), V(-47, -18, 0) },
+		{ 0.74, V(-18, 57, -5), V(-0.46, -0.5, -1.1), -99, K, V(40, 10, 0), V(-42, -18, 0) },
+		-- a volta: a ponta vem riscando o chao, e ele muda os pes
+		{ 0.96, V(-14, 36, -3), V(-0.1, -0.6, -1.34), round(-40, -0.32), V(0.3, -0.95, 0), V(26, 14, -2), V(-24, -16, 2), V(2, -6, 0) },
+		{ 1.14, V(-9, 18, -2), V(0.25, -0.7, -1.34), round(22, -0.34), DOWN, V(4, 20, -4), V(-4, -14, 5), V(2, -2, 0) },
+		rest(1.36),
+	})
+	-- 2. vira os pulsos e varre de volta, subindo, com o corpo inteiro atras da lamina
+	F.golpes[2] = talha({
+		{ 0, V(-18, 57, -5), V(-0.46, -0.5, -1.1), -99, K, V(40, 10, 0), V(-42, -18, 0) },
+		{ 0.08, V(-19, 68, -6), V(-0.5, -0.46, -1.06), round(-112, -0.3), DOWN, V(32, 12, 0), V(-32, -14, 0), V(0, -6, 0), V(0, -0.1, 0) },
+		{ 0.16, V(-15, 76, -7), V(-0.5, -0.36, -1.02), 122, R, V(14, 16, 0), V(-12, -8, 0), V(0, -10, 0), V(0, -0.25, 0) },
+		{ 0.24, V(-16, 26, 1), V(-0.15, -0.22, -1.45), 68, R, V(-24, 22, 0), V(28, -6, 0) },
+		{ 0.3, V(-16, -14, 4), V(0.15, -0.1, -1.6), -8, R, V(-38, 24, 0), V(38, -8, 0) },
+		{ 0.36, V(-11, -46, 7), V(0.5, 0.12, -1.4), -88, R, V(-44, 25, 0), V(42, -10, 0) },
+		{ 0.49, V(-5, -66, 8), V(0.82, 0.26, -0.95), -136, R, V(-42, 25, 0), V(40, -12, 0) },
+		{ 0.7, V(-6, -62, 7), V(0.82, 0.14, -0.95), -131, R, V(-38, 25, 0), V(36, -12, 0) },
+		{ 0.92, V(-9, -34, 3), V(0.78, -0.4, -1.08), round(106, -0.14), V(0.1, -0.9, 0.3), V(-32, 24, -2), V(28, -12, 3), V(2, 6, 0) },
+		rest(1.2),
+	})
+	-- 3. o encontrao: esconde a lamina atras do corpo, agacha e entra com o ombro esquerdo
+	F.golpes[3] = talha({
+		{ 0, V(-6, -62, 7), V(0.82, 0.14, -0.95), -131, R, V(-38, 25, 0), V(36, -12, 0) },
+		{ 0.12, V(-16, -70, -9), V(0.92, -0.42, -0.86), round(146, -0.16), DOWN, V(32, -18, 0), V(-30, -44, 0), V(2, 24, 0), V(0, -0.3, 0) },
+		{ 0.2, V(-12, -78, 18), V(0.95, -0.4, -0.85), round(158, -0.14), DOWN, V(52, -14, 0), V(-52, -42, 0), V(0, 30, 0) },
+		{ 0.26, V(-9, -82, 29), V(0.95, -0.36, -0.85), round(165, -0.1), DOWN, V(61, -12, 0), V(-60, -40, 0), V(4, 36, 0) },
+		{ 0.4, V(-9, -81, 28), V(0.95, -0.34, -0.85), round(164, -0.1), DOWN, V(60, -12, 0), V(-59, -40, 0), V(4, 36, 0) },
+		{ 0.6, V(-7, -66, 14), V(0.88, -0.1, -0.9), round(150, -0.02), DOWN, V(44, -8, 0), V(-46, -36, 0), V(2, 22, 0) },
+		{ 0.84, V(-7, -30, 3), V(0.74, -0.5, -1.12), round(102, -0.24), DOWN, V(12, 12, -3), V(-16, -24, 4), V(1, 8, 0) },
+		rest(1.1),
+	})
+	-- 4. salta com a lamina atras da cabeca, para no alto e racha o chao
+	F.golpes[4] = talha({
+		{ 0, V(-7, -66, 14), V(0.88, -0.1, -0.9), round(150, -0.02), DOWN, V(44, -8, 0), V(-46, -36, 0), V(2, 22, 0) },
+		{ 0.13, V(-4, -38, 8), V(0.72, 0.55, -0.9), V(0.45, 0.42, 0.79), V(0.9, -0.1, -0.44), V(52, 2, 0), V(-34, -24, 0), V(4, 10, 0), V(0, -0.3, 0) },
+		{ 0.28, V(18, -8, 2), V(0.3, 1.45, -0.6), 140, T, V(-18, 6, 0), V(-50, -8, 0), V(-6, 0, 0), V(0, 2.3, 0) },
+		{ 0.43, V(24, -4, 0), V(0.25, 1.5, -0.55), 150, T, V(16, 6, 0), V(-60, -10, 0), V(-12, 0, 0), V(0, 3.1, 0) },
+		{ 0.49, V(6, 0, 0), V(0.15, 1.28, -1.02), 92, T, V(36, 5, 0), V(-58, -12, 0), V(-10, 0, 0), V(0, 2.3, 0) },
+		{ 0.54, V(-24, 4, 0), V(0.06, 0.25, -1.65), 26, T, V(54, 5, 0), V(-56, -16, 0), V(-6, 0, 0), V(0, 0.8, 0) },
+		{ 0.58, V(-48, 6, 0), V(0.05, -0.4, -1.5), -8, T, V(63, 5, 0), V(-61, -18, 0), V(-2, 0, 0), ZERO, f = 0.35 },
+		{ 0.66, V(-51, 6, 0), V(0.05, -0.45, -1.5), -9, T, V(65, 5, 0), V(-63, -18, 0), V(-4, 0, 0), ZERO, f = 0.4 },
+		{ 0.96, V(-47, 6, 0), V(0.05, -0.42, -1.5), -8, T, V(62, 5, 0), V(-60, -18, 0), V(4, 0, 0), ZERO, f = 0.4 },
+		{ 1.16, V(-22, 2, 0), V(0.2, -0.4, -1.45), round(18, -0.26), DOWN, V(34, 8, 0), V(-36, -18, 0), V(4, 0, 0), ZERO, f = 0.1 },
+		rest(1.5),
+	})
+	local function slammed(t)
+		return { t, V(-46, 6, 0), V(0.05, -0.42, -1.5), -8, T, V(62, 5, 0), V(-60, -18, 0), V(10, 0, 0), ZERO, f = 0.4 }
+	end
+	-- As habilidades. Rastilho: risca a ponta no chao como um fosforo e solta em 0.5. Fogueira: crava a lamina em 0.6. Braseiro: um tranco
+	-- que joga para a frente o carvao do cesto, em 0.35. Girandola: tres voltas cada vez mais rapidas e o salto que racha o chao em 1.44.
+	F.skills.Rastilho = talha({
+		rest(0),
+		{ 0.15, V(-18, -54, 8), V(0.85, -0.58, -0.92), round(124, -0.34), DOWN, V(38, 8, 0), V(-40, -32, 0), V(4, 14, 0), V(0, -0.15, 0) },
+		{ 0.33, V(-21, -66, 10), V(0.88, -0.6, -0.86), round(144, -0.34), DOWN, V(43, 8, 0), V(-45, -34, 0), V(4, 18, 0), V(0, -0.25, 0) },
+		{ 0.42, V(-21, -20, 4), V(0.45, -0.58, -1.34), round(66, -0.36), V(-0.5, -0.5, -0.7), V(48, 6, 0), V(-47, -26, 0), V(4, 6, 0) },
+		{ 0.47, V(-14, 12, -1), V(0.08, -0.36, -1.6), round(4, -0.3), V(-0.85, 0.35, -0.2), V(47, 6, 0), V(-47, -23, 0) },
+		{ 0.51, V(-2, 30, -4), V(-0.06, 0.15, -1.55), V(-0.14, 0.28, -0.95), V(-0.35, 0.9, 0.32), V(43, 8, 0), V(-45, -21, 0), V(2, 0, 0), V(0, 0.1, 0) },
+		{ 0.58, V(8, 43, -7), V(-0.1, 0.8, -1.2), V(-0.36, 0.91, -0.2), V(-0.2, 0.14, 0.97), V(36, 10, 0), V(-41, -18, 0), V(6, 0, 0), V(0, 0.2, 0) },
+		{ 0.92, V(10, 45, -7), V(-0.06, 0.95, -1.08), V(-0.36, 0.93, 0.1), V(-0.2, -0.18, 0.96), V(32, 10, 0), V(-37, -18, 0), V(8, -4, 0) },
+		{ 1.14, V(-2, 26, -3), V(0.15, 0.4, -1.34), V(0.1, 0.66, -0.74), V(0.5, 0.4, 0.6), V(14, 14, -2), V(-16, -16, 2), V(3, -4, 0) },
+		rest(1.42),
+	})
+	F.skills.Fogueira = talha({
+		rest(0),
+		{ 0.2, V(5, -6, 0), V(0.28, 0.95, -1.12), V(0.14, 0.18, -0.97), DOWN, V(14, 10, -3), V(-16, -18, 4), V(6, 0, 0) },
+		{ 0.46, V(16, 0, 0), V(0.12, 1.5, -0.78), V(0, -0.24, -0.97), DOWN, V(-6, 10, -4), V(-22, -18, 4), V(14, 0, 0), V(0, 0.9, 0) },
+		{ 0.54, V(2, 0, 0), V(0.08, 1.05, -1.28), V(0, -0.58, -0.81), V(0, -0.8, 0.58), V(28, 8, -2), V(-34, -14, 2), V(6, 0, 0), V(0, 0.45, 0), f = 1.5 },
+		{ 0.6, V(-22, 0, 0), V(0.06, 0.34, -1.55), V(0, -0.8, -0.6), V(0, -0.6, 0.8), V(66, 5, 0), V(-56, -8, 0), V(4, 0, 0), ZERO, f = 1.5 },
+		{ 0.72, V(-26, 0, 0), V(0.06, 0.22, -1.52), V(0, -0.82, -0.57), V(0, -0.57, 0.82), V(70, 5, 0), V(-58, -8, 0), V(8, 0, 0), ZERO, f = 1.6 },
+		{ 1.5, V(-21, 0, 0), V(0.06, 0.3, -1.52), V(0, -0.8, -0.6), V(0, -0.6, 0.8), V(65, 5, 0), V(-56, -8, 0), V(24, 0, 0), ZERO, f = 1.5 },
+		{ 1.72, V(4, 2, 0), V(0.14, 0.8, -1.3), V(0.16, -0.3, -0.94), DOWN, V(20, 12, -2), V(-22, -14, 3), V(8, 0, 0), ZERO, f = 0.5 },
+		rest(2.05),
+	})
+	F.skills.Braseiro = talha({
+		rest(0),
+		{ 0.17, V(-8, -58, 6), V(0.84, -0.16, -0.9), 126, H, V(32, 8, 0), V(-36, -32, 0), V(0, 16, 0), V(0, -0.15, 0) },
+		{ 0.28, V(-14, -22, 2), V(0.5, -0.1, -1.34), 66, H, V(42, 6, 0), V(-44, -28, 0), V(0, 6, 0) },
+		{ 0.35, V(-15, 16, -2), V(0.1, 0, -1.6), round(2, 0.12), V(-1, 0, 0), V(47, 6, 0), V(-47, -24, 0), V(-2, 0, 0) },
+		{ 0.41, V(-10, 24, -3), V(0.02, 0.1, -1.58), round(-12, 0.24), V(-0.97, 0.1, 0.2), V(45, 7, 0), V(-46, -22, 0), V(-2, 0, 0) },
+		{ 0.72, V(-9, 20, -2), V(0.05, 0.02, -1.58), round(-8, 0.18), V(-0.97, 0.1, 0.2), V(42, 8, 0), V(-43, -20, 0), V(0, 0, 0) },
+		rest(1.15),
+	})
+	do
+		local rows = {
+			rest(0),
+			{ 0.18, V(-10, -62, 6), V(0.84, -0.3, -0.9), 142, H, V(34, 8, 0), V(-38, -32, 0), V(0, 16, 0), V(0, -0.2, 0) },
+			{ 0.28, V(-12, -56, 5), V(0.82, -0.26, -0.94), 134, H, V(38, 6, 0), V(-42, -32, 0), V(0, 12, 0), V(0, -0.15, 0) },
+		}
+		-- uma volta por vez, cada uma mais curta: 0.34, 0.27 e 0.21 s; a lamina vai a frente do corpo, que se joga para tras
+		local t, yaw = 0.34, -34
+		for turn, time in { 0.34, 0.27, 0.21 } do
+			for k = 1, 6 do
+				local swing = math.sin((k + turn) * 1.9)
+				table.insert(rows, { t, V(4 - 2 * turn, yaw, -6), V(0.22, -0.12 + 0.05 * turn, -1.62), -yaw - 6, H, V(20 + 6 * swing, yaw + 6, -9), V(-16 - 6 * swing, yaw - 18, 9), V(0, yaw + 14, 0), V(0, 0.05 * k % 2, 0) })
+				t += time / 6
+				yaw += 60
+			end
+		end
+		local y = 1080 -- tres voltas: daqui em diante, tudo de frente outra vez
+		for _, row in {
+			{ 1.19, V(-10, y + 20, -3), V(0.2, 0.2, -1.45), V(-0.3, 0.45, -0.84), V(0.7, 0.6, 0), V(54, y + 4, 0), V(-34, y - 18, 0), V(4, y, 0), V(0, -0.25, 0) },
+			{ 1.3, V(20, y - 4, 2), V(0.3, 1.48, -0.58), 142, T, V(-10, y + 6, 0), V(-54, y - 8, 0), V(-8, y, 0), V(0, 2.5, 0) },
+			{ 1.36, V(14, y, 0), V(0.2, 1.4, -0.8), 112, T, V(28, y + 5, 0), V(-58, y - 10, 0), V(-10, y, 0), V(0, 2.3, 0) },
+			{ 1.4, V(-20, y + 4, 0), V(0.08, 0.3, -1.62), 32, T, V(52, y + 5, 0), V(-56, y - 16, 0), V(-6, y, 0), V(0, 0.8, 0) },
+		} do
+			table.insert(rows, row)
+		end
+		for _, time in { 1.44, 1.54, 1.86 } do
+			local row = slammed(time)
+			row[2], row[6], row[7], row[8] = row[2] + V(0, y, 0), row[6] + V(0, y, 0), row[7] + V(0, y, 0), row[8] + V(0, y, 0)
+			table.insert(rows, row)
+		end
+		table.insert(rows, { 2.04, V(-22, y + 2, 0), V(0.2, -0.4, -1.45), round(18, -0.26), DOWN, V(34, y + 8, 0), V(-36, y - 18, 0), V(4, y, 0), ZERO, f = 0.1 })
+		table.insert(rows, rest(2.35, y))
+		F.skills.Girandola = talha(rows)
+	end
+	-- Dia em Chamas, a final. Abertura: a pancada que manda o fogo correr pelo chao, em 0.34
+	F.abre = talha({
+		rest(0),
+		{ 0.15, V(14, -12, 2), V(0.32, 1.2, -0.85), 112, T, V(-8, 8, 0), V(-24, -16, 0), V(-4, 4, 0), V(0, 0.4, 0) },
+		{ 0.24, V(8, -2, 0), V(0.16, 1.3, -1), 92, T, V(28, 6, 0), V(-38, -14, 0), V(-6, 0, 0), V(0, 0.5, 0) },
+		{ 0.3, V(-24, 4, 0), V(0.06, 0.2, -1.65), 24, T, V(50, 5, 0), V(-52, -16, 0), V(-4, 0, 0), V(0, 0.2, 0) },
+		slammed(0.34), slammed(0.48), slammed(1.5),
+		rest(1.9),
+	})
+	-- A cena: ergue a lamina diante do rosto, salta e a crava no chao (1.4); o fogo fecha a volta em torno do alvo e ele puxa o calor para o
+	-- ferro; arranca a espada branca de tao quente (3.55), ergue-a com a labareda que sobe ao ceu e corta uma vez so, em 5. Depois a
+	-- leva ao ombro e espera o fogo baixar. Segundos iguais aos de EfeitosFogareu e de Cena.
+	F.dia = talha({
+		slammed(0), slammed(0.36),
+		{ 0.66, V(-4, -8, 0), V(0.3, 0.3, -1.38), V(0.06, 0.9, -0.42), V(0, -0.42, -0.9), V(16, 8, -2), V(-18, -18, 3), V(4, 0, 0) },
+		{ 0.84, V(2, -10, 0), V(0.34, 0.42, -1.3), V(0.04, 1, 0.02), V(0, 0, -1), V(12, 10, -3), V(-14, -20, 4), V(6, 2, 0) },
+		{ 1.02, V(4, -8, 0), V(0.3, 0.62, -1.28), V(0.03, 1, 0.04), V(0, 0, -1), V(12, 10, -3), V(-15, -20, 4), V(8, 2, 0) },
+		{ 1.2, V(15, 0, 0), V(0.12, 1.5, -0.8), V(0, 0.1, -1), V(0, -1, -0.1), V(-16, 8, -3), V(-34, -14, 3), V(10, 0, 0), V(0, 2, 0) },
+		-- em pe na frente dele, enterrada ate perto do guarda-mao: o cabo sobe diante do rosto e ele se apoia nela
+		{ 1.31, V(6, 0, 0), V(0.1, 1.5, -1.05), V(0, -0.7, -0.72), V(0, -0.72, 0.7), V(20, 8, -2), V(-46, -12, 2), V(4, 0, 0), V(0, 1.5, 0), f = 2 },
+		{ 1.4, V(-16, 0, 0), V(0.06, 1.25, -1.5), V(0, -0.96, -0.28), V(0, -0.28, 0.96), V(54, 5, 0), V(-46, -8, 0), V(-6, 0, 0), ZERO, f = 3.6 },
+		{ 1.56, V(-21, 0, 0), V(0.06, 1.1, -1.46), V(0, -0.97, -0.24), V(0, -0.24, 0.97), V(60, 5, 0), V(-50, -8, 0), V(-4, 0, 0), ZERO, f = 3.8 },
+		{ 2.1, V(-18, 0, 0), V(0.06, 1.18, -1.48), V(0, -0.965, -0.26), V(0, -0.26, 0.965), V(56, 5, 0), V(-48, -8, 0), V(14, 0, 0), ZERO, f = 3.7 },
+		{ 3.1, V(-16, 0, 0), V(0.06, 1.22, -1.48), V(0, -0.96, -0.28), V(0, -0.28, 0.96), V(54, 5, 0), V(-47, -8, 0), V(20, 0, 0), ZERO, f = 3.7 },
+		{ 3.42, V(-28, -4, 0), V(0.1, 0.95, -1.44), V(0, -0.96, -0.28), V(0, -0.28, 0.96), V(68, 5, 0), V(-54, -10, 0), V(10, 0, 0), V(0, -0.1, 0), f = 3.8 },
+		{ 3.55, V(-2, -6, 0), V(0.2, 0.7, -1.34), V(0.05, 0.3, -0.95), V(0, -0.95, -0.3), V(40, 8, 0), V(-42, -16, 0), V(4, 0, 0), V(0, 0.2, 0), f = 0.4 },
+		{ 3.72, V(13, -8, 2), V(0.28, 1.3, -0.86), 96, T, V(26, 10, 0), V(-32, -18, 0), V(4, 2, 0), V(0, 0.15, 0) },
+		{ 4.1, V(15, -9, 2), V(0.28, 1.38, -0.78), 101, T, V(28, 10, 0), V(-35, -18, 0), V(8, 4, 0), V(0, 0.1, 0) },
+		{ 4.55, V(19, -9, 2), V(0.26, 1.46, -0.64), 116, T, V(32, 10, 0), V(-42, -18, 0), V(-2, 4, 0) },
+		{ 4.86, V(24, -8, 2), V(0.25, 1.5, -0.55), 132, T, V(34, 8, 0), V(-48, -16, 0), V(-10, 2, 0) },
+		{ 4.94, V(4, 0, 0), V(0.14, 1.2, -1.1), 84, T, V(48, 5, 0), V(-54, -14, 0), V(-8, 0, 0), V(0, 0, -1.1) },
+		{ 5, V(-30, 4, 0), V(0.05, 0, -1.62), 14, T, V(58, 5, 0), V(-58, -16, 0), V(-4, 0, 0), V(0, 0, -2) },
+		{ 5.06, V(-50, 6, 0), V(0.05, -0.44, -1.5), -9, T, V(65, 5, 0), V(-62, -18, 0), V(0, 0, 0), V(0, 0, -2.3), f = 0.4 },
+		{ 5.7, V(-46, 6, 0), V(0.05, -0.42, -1.5), -8, T, V(62, 5, 0), V(-60, -18, 0), V(14, 0, 0), V(0, 0, -2.3), f = 0.4 },
+		{ 6.05, V(-14, -4, 0), V(0.3, 0.1, -1.42), V(0.1, 0.5, -0.86), V(0, -0.86, -0.5), V(30, 8, 0), V(-34, -18, 0), V(6, 0, 0), V(0, 0, -1.9) },
+		{ 6.34, V(0, -14, 0), V(0.9, 0.5, -1.3), V(0.22, 0.97, 0.1), V(0.2, 0.05, -1), V(12, 10, -3), V(-14, -18, 4), V(2, 6, 0), V(0, 0, -1), o = 0.5 },
+		shoulder(6.6, V(-4, -8, -3), V(8, 12, -5), V(-10, -16, 6), V(2, 6, 0), V(0, 0, -0.3)),
+		shoulder(7.6, V(-1, -6, -2), V(7, 12, -5), V(-9, -16, 6), V(5, 6, 0)),
+		{ 7.9, V(-5, 2, -2), V(0.95, 0.1, -1.3), V(0.72, 0.66, -0.2), V(0.5, -0.5, -0.4), V(-6, 18, -5), V(4, -14, 6), V(3, 2, 0), o = 0.5 },
+		rest(8.3),
+	})
+	-- as posturas
+	function F.planta(P, palm, blade)
+		local tr = P.torso.Rotation
+		return F.assenta(P, palm, tr:VectorToObjectSpace(blade), tr:VectorToObjectSpace(UP), { mao = V(0, 0, -0.35), outra = V(0, 0, 0.6), corpo = { -1.9, 0.8 }, planta = true, fundo = 0.12 })
+	end
+	function F.leva(P, drop, r)
+		local g = F.ombro
+		return haft(P, g.palm + V(0, drop, 0), r * g.blade, r * g.dorso, { mao = V(0, 0, -0.35), outra = V(0, 0, 0.85), solta = 1 })
+	end
+	function F.arrasta(P, palm, blade, back) -- correndo: numa mao so, a ponta no chao atras; back = para onde olha o dorso
+		local tr = P.torso.Rotation
+		return F.assenta(P, palm, tr:VectorToObjectSpace(blade), tr:VectorToObjectSpace(back), { mao = V(0, 0, -0.35), outra = V(0, 0, 0.85), solta = 1, planta = true })
+	end
+	function F.segura(P, grip, blade, edge) -- as duas maos, nas animacoes que ja existiam (dash)
+		return F.assenta(P, grip, blade, edge, { mao = V(0, 0, -0.35), outra = V(0, 0, 0.6), corpo = { -1.9, 0.8 } })
+	end
+end
 -- Tridente. Parado ele fica em pe ao lado, com o pe do cabo no chao e so a mao direita, como as sentinelas. Para bater, a esquerda
 -- entra na frente, longe da direita, e a haste corre por dentro dela. Linha: { t, tronco, palma direita (no tronco), lamina, dentes,
 -- pernaE, pernaD, cabeca, deslocamento }. Dentes: "H" = deitados no plano do chao; "L" = abertos de lado a lado. m e e = onde a
@@ -4110,7 +4360,7 @@ function M.definicoes()
 			return haft(P, grip - across / 2, blade, edge, o)
 		end)
 	end
-	for _, set in { SENTENCA, TESOURA.skills, FOICE.skills, M.martelo.skills, M.tridente.skills, M.astral, M.lanterna } do
+	for _, set in { SENTENCA, TESOURA.skills, FOICE.skills, M.martelo.skills, M.fogareu.skills, M.tridente.skills, M.astral, M.lanterna } do
 		for name, rows in set do
 			d[name] = action(rows)
 			d[name].priority, d[name].fps = Enum.AnimationPriority.Action2, 60
@@ -4174,6 +4424,57 @@ function M.definicoes()
 	d.BigornaAbre.priority, d.BigornaDoCeu.priority, d.BigornaDoCeu.fps = Enum.AnimationPriority.Action2, Enum.AnimationPriority.Action2, 60
 	for _, name in { "DashFrente", "DashFrente2", "DashTras", "DashEsq", "DashDir", "Arranque", "Terremoto", "Mordaca", "Moinho" } do
 		d[name .. "Martelo"] = duas(d[name], H.assenta)
+	end
+	-- Fogareu: a ponta fica onde foi enterrada e o corpo respira em volta dela; de vez em quando ele ajeita a pegada
+	do
+		local F = M.fogareu
+		d.ParadoBrasa = {
+			length = 6, loop = true, priority = Enum.AnimationPriority.Idle, ground = "follow",
+			fn = function(t)
+				local a = TAU * t / 6
+				local b, w, late, slow = math.sin(2 * a), math.sin(a), math.sin(2 * a - 0.9), math.sin(a - 0.6)
+				local shrug = if t > 4 and t < 4.7 then math.sin((t - 4) / 0.7 * math.pi) ^ 2 else 0
+				local g = F.guarda
+				local P = {
+					torso = CFrame.new(-0.08 * w, 0, 0) * ori(g.torso.X - 2 * b + 3 * shrug, g.torso.Y + 3 * w, g.torso.Z - 1.6 * w + 2 * shrug),
+					head = ori(1 + 1.6 * b, 7 * slow, 0.8 * w), ll = ori(g.ll.X - 1.4 * w, g.ll.Y, g.ll.Z), rl = ori(g.rl.X - 1.4 * w, g.rl.Y, g.rl.Z),
+				}
+				return F.planta(P, g.palm + V(0.03 * slow, 0.07 * late + 0.16 * shrug, 0.02 * slow), g.blade)
+			end,
+		}
+		d.ArBrasa = {
+			length = 0.8, loop = true, priority = Enum.AnimationPriority.Movement, ground = "clamp",
+			fn = function(t)
+				local b = math.sin(TAU * t / 0.8)
+				local P = { torso = ori(-9, -16, 0), head = ori(-4, 0, 0), ll = ori(42 + 3 * b, 0, 0), rl = ori(-28 - 3 * b, 0, 0), liftL = V(0, 0.45, 0) }
+				return haft(P, V(0.62, 0.3 + 0.05 * b, -1.15), P.torso:VectorToObjectSpace(round(128, 0.4)), P.torso:VectorToObjectSpace(UP), { mao = V(0, 0, -0.35), outra = V(0, 0, 0.6), corpo = { -1.9, 0.8 } })
+			end,
+		}
+		local function resting(P, sink, side) -- deitado no ombro: quica um pouco depois de cada passo
+			return F.leva(P, -0.05 * sink, ori(-2.2 * sink, 0, 1.6 * side))
+		end
+		d.AndarBrasa = freeVariant(FREE_WALK, { torsoYaw = 5, twist = 9, lean = -6, peso = 0.15, longa = resting })
+		d.AndarBrasaEsq = freeVariant(FREE_WALK, { torsoYaw = 40, legYaw = 80, lean = -6, twist = 7, headYaw = 4, longa = resting })
+		d.AndarBrasaDir = freeVariant(FREE_WALK, { torsoYaw = -36, legYaw = -80, lean = -6, twist = 7, headYaw = -6, longa = resting })
+		local function scraping(yaw)
+			return function(P, sink, side, arms)
+				local turn = ori(0, -yaw * 0.3, 0) * ori(0, 5 * side, 0)
+				return F.arrasta(P, V(1.55, -0.72 + 0.05 * sink, 0.4 + 0.1 * arms), P.torso.Rotation * (turn * V(0.34, -0.1, 0.94)), ori(0, 4 * side, 0) * V(-0.72, 0.69, 0))
+			end
+		end
+		d.CorrerBrasa = freeVariant(FREE_RUN, { torsoYaw = -16, twist = 14, lean = -25, longa = scraping(0) })
+		d.CorrerBrasaEsq = freeVariant(FREE_RUN, { torsoYaw = 50, legYaw = 84, lean = -20, headYaw = 12, twist = 10, longa = scraping(50) })
+		d.CorrerBrasaDir = freeVariant(FREE_RUN, { torsoYaw = -55, legYaw = -84, lean = -20, headYaw = -12, twist = 10, longa = scraping(-55) })
+		for i, cut in { { 0.24, 0.46 }, { 0.18, 0.42 }, { 0.17, 0.32 }, { 0.46, 0.64 } } do
+			local def = action(F.golpes[i], cut[1], cut[2])
+			def.priority, def.fps, def.attrs.Volta = Enum.AnimationPriority.Action2, 60, true
+			d["BrasaGolpe" .. i] = def
+		end
+		d.DiaAbre, d.DiaEmChamas = action(F.abre), action(F.dia)
+		d.DiaAbre.priority, d.DiaEmChamas.priority, d.DiaEmChamas.fps = Enum.AnimationPriority.Action2, Enum.AnimationPriority.Action2, 60
+		for _, name in { "DashFrente", "DashFrente2", "DashTras", "DashEsq", "DashDir" } do
+			d[name .. "Brasa"] = duas(d[name], F.segura)
+		end
 	end
 	-- Tridente: em pe, apoiado no chao; de vez em quando a pessoa o ergue um palmo e bate o pe do cabo
 	local T = M.tridente

@@ -287,7 +287,104 @@ function M.garra() -- a ponta do dedo
 	return d
 end
 
-M.NOMES = { "pedra1", "pedra2", "pedra3", "pedra4", "lasca1", "lasca2", "laje1", "laje2", "laje3", "bloco", "coluna1", "coluna2", "coluna3", "parede", "palma", "dedo", "garra" }
+-- a costela de ferro do Braseiro (Fogareu): nasce do chao, abre a barriga e fecha por cima do alvo, com a brasa correndo por dentro.
+-- O pe fica na origem, +X e para dentro, 6 de alto
+function M.costela()
+	local d = Malhas.novo()
+	local spine = { V(0.1, -0.8, 0), V(-0.36, 0.7, 0), V(-0.52, 2.2, 0), V(-0.2, 3.7, 0), V(0.72, 5, 0), V(1.95, 5.86, 0), V(2.8, 5.9, 0), V(3.3, 5.5, 0) }
+	local thick = { 0.46, 0.42, 0.37, 0.33, 0.27, 0.2, 0.12, 0.02 }
+	d:tubo(ROCHA, spine, thick, { lados = 8, passo = 4, chato = 0.74, cima = Vector3.zAxis, tom = function(f)
+		return 0.8 + 0.25 * f
+	end })
+	local vein, thin = {}, {}
+	for i = 1, 7 do -- a brasa aparece no lado de dentro
+		local way = (spine[math.min(#spine, i + 1)] - spine[math.max(1, i - 1)]).Unit
+		local into = way:Cross(Vector3.zAxis)
+		vein[i], thin[i] = spine[i] + into * thick[i] * 0.74, thick[i] * 0.42
+	end
+	d:tubo(VEIO, vein, thin, { lados = 6, passo = 4 })
+	for _, y in { 0.95, 2.75, 4.35 } do -- as cintas batidas e, em cada uma, um espinho para fora
+		local best, near = spine[1], 99
+		for _, at in Malhas.spline(spine, 12) do
+			if math.abs(at.Y - y) < near then
+				best, near = at, math.abs(at.Y - y)
+			end
+		end
+		local up = if y > 4 then V(0.6, 0.8, 0) else UP
+		d:tubo(ROCHA, { best - up * 0.17, best + up * 0.17 }, { 0.5, 0.5 }, { lados = 8, passo = 1, chato = 0.8, cima = Vector3.zAxis, tom = function()
+			return 1.15
+		end })
+		d:tubo(ROCHA, { best + V(-0.3, 0, 0), best + V(-0.75, 0.16, 0), best + V(-1.06, 0.62, 0) }, { 0.2, 0.13, 0.015 }, { lados = 6 })
+	end
+	return d
+end
+
+-- a tora carbonizada da Fogueira (Fogareu): a casca partida em placas de carvao, a brasa acesa nas fendas, a ponta quebrada e um toco de
+-- galho. O pe fica na origem, 10 de alto
+local function tora(seed)
+	local d, r = Malhas.novo(), Random.new(seed)
+	local ROWS, PLATES, HIGH = 9, 7, 10
+	local turn, sway = r:NextNumber(0, TAU), r:NextNumber(0.14, 0.3)
+	local function mid(y)
+		local f = y / HIGH
+		return V(math.sin(f * 4 + turn) * sway, y, math.cos(f * 3.1 + turn) * sway)
+	end
+	local function thick(y)
+		local f = y / HIGH
+		return (1.02 - 0.34 * f) * (1 + 0.05 * math.sin(f * 9 + turn))
+	end
+	local core, size = {}, {}
+	for i = 0, 6 do
+		core[i + 1], size[i + 1] = mid(HIGH * 0.965 * i / 6), thick(HIGH * i / 6) * 0.84
+	end
+	size[7] *= 0.72
+	d:tubo(VEIO, core, size, { lados = 12, passo = 2 })
+	local rows = {}
+	for k = 1, ROWS do -- cada fileira de placas: onde comeca, quanto gira, e o relevo de cada placa
+		local row = { shift = r:NextNumber(0, TAU), plates = {}, bend = r:NextNumber(0, TAU), tilt = r:NextNumber(0.16, 0.34), at = (k - 1 + (if k > 1 then r:NextNumber(-0.22, 0.22) else 0)) / ROWS * HIGH }
+		for p = 1, PLATES do
+			row.plates[p] = { out = r:NextNumber(-0.04, 0.1), lift = r:NextNumber(-0.05, 0.05), slip = r:NextNumber(-0.16, 0.16), tone = r:NextNumber(0.72, 1.12), tall = if k == ROWS then r:NextNumber(-0.5, 0.75) else 0 }
+		end
+		rows[k] = row
+	end
+	local function crack(k, a) -- a altura da fenda de baixo da fileira k, torta em volta da tora
+		local row = rows[k]
+		return if not row then HIGH else row.at + (if k > 1 then row.tilt * (math.sin(a * 2 + row.bend) + 0.6 * math.sin(a * 5 + row.bend * 3)) else 0)
+	end
+	-- em volta: fenda, beirada, meio e beirada de cada placa; para cima: fenda, beirada, meio e beirada
+	d:grade(ROCHA, PLATES * 4, ROWS * 4, true, function(i, j)
+		local k = math.min(ROWS, j // 4 + 1)
+		local part, row = if j == ROWS * 4 then 4 else j % 4, rows[k]
+		local p, q = i // 4 + 1, i % 4
+		local plate = row.plates[p]
+		local a = row.shift + (p - 1 + ({ [0] = 0, 0.1, 0.5, 0.9 })[q]) / PLATES * TAU
+		a += (if q == 0 then 0 else plate.slip) * 0.5 / PLATES * TAU * (if part == 0 or part == 4 then 0 else 1)
+		local below, above = crack(k, a), crack(k + 1, a)
+		local y = below + (above - below) * ({ [0] = 0, 0.08, 0.5, 0.92, 1 })[part]
+		local deep = q == 0 or part == 0 or part == 4
+		if not deep then
+			y += plate.lift + plate.tall * (if part == 3 then 1 elseif part == 2 then 0.5 else 0)
+		end
+		local wide = thick(y) * (if deep then 0.74 else 1 + plate.out + (if q == 2 and part == 2 then 0.015 else 0))
+		return mid(y) + V(math.cos(a), 0, math.sin(a)) * wide, if deep then 0.35 else plate.tone * (if q == 2 and part == 2 then 1.1 else 0.92)
+	end)
+	local y, a = HIGH * r:NextNumber(0.42, 0.62), r:NextNumber(0, TAU) -- o toco de galho
+	local out = V(math.cos(a), 0, math.sin(a))
+	local from = mid(y) + out * thick(y) * 0.6
+	d:tubo(ROCHA, { from, from + out * 0.75 + UP * 0.3, from + out * 1.25 + UP * 0.85 }, { 0.36, 0.28, 0.22 }, { lados = 7, passo = 2, tom = function()
+		return 0.9
+	end })
+	d:bola(VEIO, from + out * 1.3 + UP * 0.93, V(0.34, 0.34, 0.34))
+	return d
+end
+function M.tora1()
+	return tora(71)
+end
+function M.tora2()
+	return tora(72)
+end
+
+M.NOMES = { "costela", "tora1", "tora2", "pedra1", "pedra2", "pedra3", "pedra4", "lasca1", "lasca2", "laje1", "laje2", "laje3", "bloco", "coluna1", "coluna2", "coluna3", "parede", "palma", "dedo", "garra" }
 
 -- Faz (ou refaz) as malhas de `model`, em volta de uma peca invisivel chamada Base. Devolve os triangulos.
 function M.montar(model)

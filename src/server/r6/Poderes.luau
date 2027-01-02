@@ -420,6 +420,115 @@ function WEAPON.correnteza(player, target, look, last)
 	end
 end
 
+-- Fogareu: cada golpe que acerta esquenta a lamina um ponto (ate quatro; esfria sozinha, um por vez, depois de um tempo sem acertar). Quente, ela
+-- alcanca mais longe; no branco, o ultimo golpe estoura em volta e gasta o calor. Quem ela fere sai queimando, e quem cai em chamas passa o fogo
+local KEEP, COOL, BURN, TICK, CATCH = 4, 0.9, 3.4, 0.7, 11
+type Heat = { count: number, till: number, beat: number, cooling: boolean }
+local heats: { [Player]: Heat } = setmetatable({}, { __mode = "k" }) :: any
+type Burn = { till: number, power: number, by: Player }
+local burns: { [any]: Burn } = setmetatable({}, { __mode = "k" }) :: any
+local function warm(player: Player, m: Heat, count: number)
+	m.count = count
+	if player.Character then
+		player.Character:SetAttribute("Calor", count / 4) -- ArmasVisual e AuraVisual acendem a lamina
+	end
+end
+local function cool(player: Player, m: Heat)
+	while m.count > 0 and player.Parent do
+		task.wait(0.2)
+		if os.clock() > m.till then
+			m.till = os.clock() + COOL
+			warm(player, m, m.count - 1)
+		end
+	end
+	m.cooling = false
+end
+function WEAPON.brasa(player, target, _look, last)
+	local now = os.clock()
+	local m = heats[player]
+	if not m then
+		m = { count = 0, till = 0, beat = 0, cooling = false }
+		heats[player] = m
+	end
+	m.till = now + KEEP
+	if now - m.beat < 0.25 then -- o mesmo golpe acertou mais de um: esquenta uma vez so
+		return
+	end
+	m.beat = now
+	if last and m.count >= 4 then
+		warm(player, m, 1)
+		local at = target.root.Position
+		show(player, "brancaEstoura", at)
+		task.wait(0.12)
+		burst(player, at, 12, blow(36, 26, 40, 28, 4))
+	else
+		warm(player, m, math.min(4, m.count + 1))
+	end
+	if not m.cooling then
+		m.cooling = true
+		task.spawn(cool, player, m)
+	end
+end
+
+local function fallen(target: any): boolean
+	return target.dead == true or target.model:GetAttribute("Derrotado") == true
+end
+local ignite: (Player, any, number) -> ()
+local function spread(player: Player, target: any, power: number)
+	burns[target] = nil
+	if not target.root.Parent then
+		return
+	end
+	local from, models, list = target.root.Position, {}, {}
+	for _, other in around(from, CATCH) do
+		if other ~= target and not fallen(other) and not other.model:GetAttribute("Dormindo") then
+			table.insert(list, other)
+			table.insert(models, other.model)
+		end
+	end
+	show(player, "alastra", from, models)
+	task.delay(0.3, function() -- o tempo de a chama chegar
+		for _, other in list do
+			if other.root.Parent and not fallen(other) then
+				ignite(player, other, power)
+			end
+		end
+	end)
+end
+function ignite(player, target, power)
+	local m = burns[target]
+	local fresh = m == nil
+	if not m then
+		m = { till = 0, power = 0, by = player }
+		burns[target] = m
+	end
+	m.till, m.power, m.by = os.clock() + BURN, math.max(m.power, power), player
+	show(player, "queima", target.model, BURN)
+	if fresh then
+		task.spawn(function()
+			while os.clock() < m.till do
+				task.wait(TICK)
+				if burns[target] ~= m or not target.root.Parent then
+					return
+				end
+				local tick = blow(37, m.power, 0, 0, 1)
+				tick.leve, tick.pausa = true, 0
+				game_.strike(m.by, V(0, 0, -1), target, tick)
+				if fallen(target) then
+					spread(m.by, target, m.power)
+					return
+				end
+			end
+			burns[target] = nil
+		end)
+	end
+end
+-- quanto a caixa do golpe cresce com o poder da arma
+function Poderes.alcance(player: Player, name: string): Vector3
+	local m = if name == "brasa" then heats[player] else nil
+	return if m then V(0.8, 0, 1.1) * m.count else Vector3.zero
+end
+
 function Poderes.arma(player: Player, name: string, target: any, look: Vector3, last: boolean)
 	if WEAPON[name] and not target.dead and os.clock() >= target.downUntil and not target.model:GetAttribute("Dormindo") then
 		task.spawn(WEAPON[name], player, target, look, last)
@@ -445,6 +554,15 @@ function Poderes.acertou(player: Player, target: any, damage: number)
 	local m = threads[target]
 	if m and os.clock() < m.till then
 		m.stored += damage
+	end
+	local hot = player.Character ~= nil and player.Character:GetAttribute("Estilo") == "Fogareu"
+	local burn, heat = burns[target], heats[player]
+	if fallen(target) then
+		if burn or hot then -- caiu em chamas
+			spread(if burn then burn.by else player, target, if burn then burn.power else 3)
+		end
+	elseif hot then
+		ignite(player, target, 2 + (if heat then heat.count else 0))
 	end
 	local act, root = ask(HIT, player)
 	if act and root then

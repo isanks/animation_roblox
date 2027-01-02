@@ -22,6 +22,7 @@ local Ataques, Cova, Ceu, Planetas = load("EfeitosArmas"), load("EfeitosCova"), 
 local Falcao, Montanha, Adagas, Fenix = load("EfeitosFalcao"), load("EfeitosMontanha"), load("EfeitosAdagas"), load("EfeitosFenix")
 local Sentenca, Costura, Lua, Tambor, Tubarao = load("EfeitosSentenca"), load("EfeitosCostura"), load("EfeitosLua"), load("EfeitosTambor"), load("EfeitosTubarao")
 local Astral = load("EfeitosAstral")
+local Fogareu, Dia = load("EfeitosFogareu"), load("EfeitosDia")
 local Lanterna = load("EfeitosLanterna")
 local Geada, Foice, Tesoura, Trovao, Tridente = load("EfeitosGeada"), load("EfeitosFoice"), load("EfeitosTesoura"), load("EfeitosTrovao"), load("EfeitosTridente")
 -- uma habilidade da lanca que o tridente faz com agua
@@ -263,6 +264,54 @@ local Habilidades: { [string]: Skill } = {
 		},
 		carregar = Trovao.tempestade,
 		soltar = Trovao.partir,
+	},
+	-- Fogareu, o espadao de brasa: a ponta riscada no chao como um fosforo e a linha que explode; a espada que vira o meio de uma fogueira;
+	-- o carvao que fecha um cesto de ferro em volta do alvo por 3 s; tres voltas de roda de fogos e o salto
+	Rastilho = {
+		carga = 0.5, volta = 0.85, recarga = 8, somCarga = "riscaFosforo", somSolta = "rastilhoCorre", tremor = 1,
+		carregar = Fogareu.risca,
+		soltar = Fogareu.rastilho,
+	},
+	Fogueira = {
+		carga = 0.6, volta = 1.2, recarga = 12, somCarga = "fogueiraCarga", somSolta = "fogueira", quadro = true, tremor = 3.4,
+		carregar = Fogareu.fogueiraCarga,
+		soltar = Fogareu.fogueira,
+	},
+	Braseiro = {
+		carga = 0.35, volta = 0.45, recarga = 12, erro = 5, somCarga = "brasaJunta", somSolta = "braseiroLanca", tremor = 1,
+		carregar = Fogareu.junta,
+		soltar = Fogareu.arremessa,
+	},
+	Girandola = {
+		carga = 0.3, volta = 1.65, recarga = 10, somCarga = "brasaJunta", somSolta = "girandola1", tremor = 0.6,
+		carregar = Fogareu.junta,
+		soltar = Fogareu.girandola,
+		marcas = {
+			{ em = 0.36, som = "brasaJunta", avanca = { 16, 0.24 } },
+			{ em = 0.64, som = "girandola2", tremor = 0.8, avanca = { 18, 0.22 } },
+			{ em = 0.92, som = "girandola3", tremor = 1, avanca = { 18, 0.18 } },
+			{ em = 1.44, som = "girandolaFim", tremor = 3.4, quadro = true },
+		},
+	},
+	-- a final
+	DiaEmChamas = {
+		carga = 5, volta = 1.8, recarga = 20, erro = 5, somCarga = "diaPrende", somSolta = "diaCorta", tremor = 4,
+		abertura = {
+			solta = 0.34, volta = 0.35, somCarga = "fogareu", somSolta = "diaCorre",
+			lancar = Dia.lancar,
+		},
+		marcas = {
+			{ em = 0.78, som = "diaLamina" },
+			{ em = 1.12, som = "fogareu" },
+			{ em = 1.4, som = "diaCrava", tremor = 2 },
+			{ em = 1.58, som = "diaCirculo", tremor = 0.8 },
+			{ em = 2.5, som = "diaPuxa", tremor = 0.6 },
+			{ em = 3.55, som = "diaArranca", tremor = 1.8, quadro = true },
+			{ em = 3.74, som = "diaSobe", tremor = 1.2 },
+			{ em = 5, som = "diaFenda", quadro = true },
+		},
+		carregar = Dia.emChamas,
+		soltar = Dia.corta,
 	},
 	-- Mare Alta, o tridente: a final
 	Redemoinho = {

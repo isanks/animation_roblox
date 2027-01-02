@@ -1162,7 +1162,7 @@ end }
 
 Armas.NOMES = { "Espada", "Sentenca", "Geada", "Lanca", "Machado", "Cajado", "Astral", "Necromante", "Lanterna", "Adagas" }
 -- As armas da colecao (docs/colecao.md) ficam uma por arquivo, em modulos filhos. RefazMalhas so as monta quando alguem as pega.
-Armas.PESADAS = { "Minguante", "Atropos", "Trovoada", "MareAlta" }
+Armas.PESADAS = { "Minguante", "Atropos", "Trovoada", "MareAlta", "Fogareu" }
 local T = { p = p, at = at, core = core, arco = arco, braid = braid, ring = ring, shaft = shaft, claw = claw, wrap = wrap, turned = turned, disc = disc, curl = curl, sideways = sideways, toward = toward, onBack = onBack, FLIP = FLIP, Malhas = Malhas }
 for _, name in Armas.PESADAS do
 	Armas[name] = require(script:WaitForChild(name))(T)

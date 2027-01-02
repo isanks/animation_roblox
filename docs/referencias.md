@@ -93,12 +93,16 @@ Tudo gratuito da loja do Roblox, de duas contas oficiais: APM Music (músicas) e
 - [Hyorinmaru](https://fandomwire.com/bleach-thousand-year-blood-war-the-calamity-toshiro-hitsugaya-complete-bankai-explained/)
 - Gelo: [espinhos](https://80.lv/articles/ice-spikes-vfx-production-tips-and-tricks), [rachaduras](https://80.lv/articles/check-out-this-simple-trick-for-deep-ice-cracks-in-3d), [feitiço de inverno](https://forums.unrealengine.com/t/odd-jelly-games-winter-light-frost-spell-vfx/2875294.md), [habilidade de geada](https://www.ui-skills.com/skills/mengto/ice-frost-skill-vfx), [pacote de efeitos](https://www.fab.com/listings/4e5b6aea-948d-4f7e-ba14-99c43204f3f3)
 
-### Espadão de brasa (pesquisa feita, peça ainda por fazer)
+### Fogaréu, o espadão de brasa
 
 - Buscas de imagens: [espadões de lava](https://duckduckgo.com/?q=molten+lava+greatsword+fantasy+weapon+concept+art+broken+blade+ember&iax=images&ia=images), [como se carrega um espadão](https://duckduckgo.com/?q=character+carrying+greatsword+on+shoulder+pose+reference+fantasy+concept+art&iax=images&ia=images), [cortes de fogo](https://duckduckgo.com/?q=anime+fire+sword+slash+vfx+flame+arc+stylized+game+effect&iax=images&ia=images)
 - Modelo: [Inferno Rift](https://forums.unrealengine.com/t/mmyc-inferno-rift-greatsword/2703622), [Emberrune](https://forums.unrealengine.com/t/dark-flame-emberrune-skull-greatsword/2841776), [Fire Great Sword](https://www.cgtrader.com/3d-models/military/melee/fire-great-sword)
+- Mais modelos, vistos antes de desenhar (crosta que se solta, veios de lava, guarda em garras, corrente no pomo): [Emberfang](https://forums.unrealengine.com/t/lbig-dz17-emberfang-infernal-greatblade-game-ready-fantasy-fire-sword/2845954), [Vhalzareth](https://forums.unrealengine.com/t/spideyfr-vhalzareth-the-emberbound-greatsword/2846749), [Fab](https://www.fab.com/listings/a14d45e6-cf94-413b-9048-a37c13e8f0e1), [Magma Blade](https://www.cgtrader.com/3d-models/military/melee/phoenix-rising-magma-blade), [Lava Demon Sword](https://www.cgtrader.com/3d-models/military/melee/lava-demon-sword-3d-model-dark-fantasy-weapon), [Infernal Great Sword](https://www.cgtrader.com/3d-models/military/other/infernal-great-sword)
+- Golpes de espadão pesado (peso que puxa o corpo, encontrão de ombro, golpe carregado): [GamesRadar](https://www.gamesradar.com/games/monster-hunter/monster-hunter-wilds-great-sword), [Kiranico](https://mhworld.kiranico.com/guide/great-sword), [PC Gamer](https://www.pcgamer.com/uk/monster-hunters-greatsword-has-the-best-videogame-animation-since-chris-redfield-punched-a-boulder), [fórum da Fatshark](https://forums.fatsharkgames.com/t/making-the-greatsword-great-animated-moveset-concept/48388), [Mobalytics](https://mobalytics.gg/mhw/great-sword-guide)
 - Pegada e golpes: [montante](https://wikipedia.com/wiki/Montante), [como usar uma zweihander](https://www.historicaleuropeanmartialarts.com/?p=15797), [meia-espada](https://www.wikipedia.org/wiki/Halfsword)
 - Fogo: [Fire Magic VFX](https://forums.unrealengine.com/t/mythforge-games-fire-magic-vfx/2855802.md), [Ignis Flare](https://sprwtv.artstation.com/projects/L4Bv85), [rastro e impacto](https://80.lv/articles/trail-impact-vfx-production)
+- Sons (Pro Sound Effects): [fósforos]($loja/9120930385), estouros de fogo [1]($loja/9114432334), [2]($loja/9114429845), [3]($loja/9114429292), [bola de fogo passando]($loja/9114428740), [fogo no vento]($loja/9112906396), [machadada surda]($loja/9113225734), [algemas]($loja/9116460378)
+- O modelo, o pavio que corre, a fogueira de toras, o cesto de ferro e a final que parte o círculo são nossos (`Fogareu`, `EfeitosFogareu`, `EfeitosDia`).
 
 ### Armas de anime pesquisadas para as portas secretas
 
@@ -126,6 +130,12 @@ Tudo gratuito da loja do Roblox, de duas contas oficiais: APM Music (músicas) e
 - Explosão: [lava que racha o chão](https://realtimevfx.com/t/groundbreaking-lava-attack-vfx-breakdown/17186), [crítica de uma explosão](https://realtimevfx.com/t/looking-for-feedback-on-explosion-vfx/29528), [explosão estilizada](https://80.lv/articles/creating-league-of-legends-inspired-explosion-vfx-with-ue5), [explosões em jogos](https://www.pcgamer.com/uk/how-great-game-explosions-are-made/)
 
 ## Efeitos e finais refeitos
+
+### Aura das armas e armaduras lendárias
+
+- Como uma aura é montada (círculo no chão, forma em volta do corpo, partículas): [radiância do Guan Yu](https://hellhades.com/godforge/news/godforge-how-guan-yus-radiance-vfx-was-brought-to-life/), auras de anime [1](https://forums.unrealengine.com/t/released-anime-aura-vfx/733724.md), [2](https://forums.unrealengine.com/t/anime-style-auras/2679755), [VSQUAD](https://vsquadstudio.artstation.com/projects/a0e6QL), [World of Warcraft, 80.lv](https://80.lv/articles/world-of-warcraft-vfx-overview-from-luis-aguas/), [efeito sagrado, 80.lv](https://80.lv/articles/a-detailed-tutorial-on-how-to-create-enhanced-holy-vfx-effect-in-ue5)
+- Misturar malha e imagem, e manter a pessoa legível no meio do efeito: [Blightbound](https://www.gamedeveloper.com/art/vfx-breakdown-combining-2d-and-3d-in-blightbound), [guia do League of Legends](https://nexus.leagueoflegends.com/wp-content/uploads/2017/10/VFX_Styleguide_final_public_hidpjqwx7lqyx0pjj3ss.pdf), [lança azul, Real Time VFX](https://realtimevfx.com/t/vfx-blue-fire-burst-with-spear/24180)
+- As formas, as cores e o encontro da arma com a armadura são nossos (`Aura`, `FormasAura`).
 
 ### Pedras e crateras (no lugar dos blocos quadrados)
 

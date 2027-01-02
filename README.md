@@ -59,7 +59,7 @@ Para ter mais bonecos, duplique `Workspace.BonecoTreino`. Os valores ficam em `B
 
 1. Copie `GeradorR6.luau`, `Malhas.luau`, `ModelosArmas.luau`, `ModelosArmaduras.luau`, `ModelosConjuntos.luau`, `ModelosGeada.luau`, `ModelosCristais.luau`, `ModelosEsqueletos.luau`, `ModelosInimigos.luau`, `ModelosMobs.luau`, `ModelosMobsGelo.luau` e `ModelosChefes.luau` para ModuleScripts com os mesmos nomes em `ServerStorage`. Todos os de `conjuntos` ficam dentro de `ModelosConjuntos`.
 2. Em `StarterPlayer.StarterCharacterScripts`: `Movimento`, `CameraOmbro` e `Animate` como LocalScript e `Cena` como ModuleScript.
-3. Em `StarterPlayer.StarterPlayerScripts`: `Impactos`, `Vizinhos`, `BarraSkills`, `InvocadosVisual`, `MiraVisual`, `ArmasVisual`, `ArmadurasVisual`, `PoderesVisual`, `Molejo`, `Passos` e `FogoVisual` como LocalScript. Em `ServerScriptService`: `Combate` como Script, `Invocados` e `Poderes` como ModuleScript. Em `ReplicatedStorage`: `Sons`, `Energia`, `Armas` e `Mira` como ModuleScript e uma pasta `VFX` com os módulos de `src/shared/r6/VFX`. O `Combate` também precisa dos módulos da dungeon, e as telas de `src/client/ui` vão em `StarterPlayerScripts`; a tabela está em [docs/dungeons.md](docs/dungeons.md).
+3. Em `StarterPlayer.StarterPlayerScripts`: `Impactos`, `Vizinhos`, `BarraSkills`, `InvocadosVisual`, `MiraVisual`, `ArmasVisual`, `ArmadurasVisual`, `PoderesVisual`, `Molejo`, `Passos`, `FogoVisual` e `AuraVisual` como LocalScript. Em `ServerScriptService`: `Combate` como Script, `Invocados` e `Poderes` como ModuleScript. Em `ReplicatedStorage`: `Sons`, `Energia`, `Armas` e `Mira` como ModuleScript e uma pasta `VFX` com os módulos de `src/shared/r6/VFX`. O `Combate` também precisa dos módulos da dungeon, e as telas de `src/client/ui` vão em `StarterPlayerScripts`; a tabela está em [docs/dungeons.md](docs/dungeons.md).
 4. Na barra de comando do Studio, rode:
 
    ```lua
@@ -115,6 +115,14 @@ Skills da Maré Alta (efeitos em `EfeitosTridente` e `EfeitosTubarao`; sem mira 
 - Fundo do Mar (C): uma bola de água voa 34 studs e prende o alvo por 3 s numa esfera, boiando.
 - Tubarão (V): três barbatanas cortam e o tubarão salta de baixo e morde, 3 × 8 + 22. Não solta quem está preso.
 - Redemoinho (G): a final.
+
+Skills do Fogaréu (efeitos em `EfeitosFogareu` e `EfeitosDia`; sem mira automática):
+
+- Rastilho (Z): a ponta risca o chão como um fósforo, a faísca corre e a linha toda entra em erupção, 42.
+- Fogueira (X): a espada crava e toras em brasa sobem em volta, com uma onda de fogo, 30.
+- Braseiro (C): um carvão arremessado vira um cesto de ferro que prende o alvo, 8 + 2 a cada 0,7 s.
+- Girândola (V): três voltas que soltam fogo e um salto, 3 × 8 + 22.
+- Dia em Chamas (G): a final.
 
 Skills da Trovoada (efeitos em `EfeitosTambor`; sem mira automática):
 

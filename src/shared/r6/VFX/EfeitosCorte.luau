@@ -15,7 +15,7 @@ local rnd, show, face = util.rnd, util.show, util.face
 local V, PI, WHITE = Vector3.new, math.pi, Color3.new(1, 1, 1)
 -- paleta do corte de cada modelo de arma; quem nao esta aqui (cajados) nao corta
 local PALETTES: { [string]: string } = {
-	Espada = "vortice", Sentenca = "ruina", Geada = "lamina", Lanca = "lamina", Machado = "selo", Minguante = "vortice", Atropos = "fio", Trovoada = "trovao", MareAlta = "mare", Adagas = "brasa",
+	Espada = "vortice", Sentenca = "ruina", Geada = "lamina", Lanca = "lamina", Machado = "selo", Minguante = "vortice", Atropos = "fio", Trovoada = "trovao", MareAlta = "mare", Adagas = "brasa", Fogareu = "brasa",
 }
 local COLORS: { [string]: Color3 } = {
 	vortice = Color3.fromRGB(150, 84, 255), ruina = Color3.fromRGB(255, 52, 62), lamina = Color3.fromRGB(80, 205, 255), selo = Color3.fromRGB(255, 180, 60),

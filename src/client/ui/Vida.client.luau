@@ -69,6 +69,8 @@ local function portrait(character: Model)
 	for _, d in copy:GetDescendants() do
 		if d:IsA("LuaSourceContainer") or d:IsA("ParticleEmitter") or d:IsA("Trail") or d:IsA("Beam") or d:IsA("Highlight") or d:IsA("Light") then
 			d:Destroy()
+		elseif d:IsA("BasePart") and d:GetAttribute("NucleoFora") then -- escondida no boneco (ArmadurasVisual); aqui aparece
+			d.Transparency = 0
 		end
 	end
 	local weapon = copy:FindFirstChild("Espada")

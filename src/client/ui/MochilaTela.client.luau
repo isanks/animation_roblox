@@ -221,6 +221,9 @@ local function dress()
 			d:Destroy()
 		elseif d:IsA("BasePart") then
 			d.Anchored = true
+			if d:GetAttribute("NucleoFora") then -- no boneco ela fica escondida: quem aparece e a copia que pulsa (ArmadurasVisual)
+				d.Transparency = 0
+			end
 		end
 	end
 	copy.PrimaryPart = copy:FindFirstChild("Torso") :: BasePart? -- gira pelo peito

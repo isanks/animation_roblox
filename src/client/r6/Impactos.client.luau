@@ -56,12 +56,16 @@ local STYLES: { Style } = {
 	{ cor = Color3.fromRGB(255, 206, 36), tamanho = 2.1, tremor = 2.4, forte = true, som = "acertoMarteloForte" }, -- 32 = Trovoada forte, o raio
 	{ cor = Color3.fromRGB(150, 242, 236), tamanho = 1.05, tremor = 0.6, forte = false, som = "acertoTridente" }, -- 33 = Mare Alta
 	{ cor = Color3.fromRGB(64, 218, 214), tamanho = 1.9, tremor = 2, forte = true, som = "acertoTridenteForte" }, -- 34 = Mare Alta forte, o jato
+	{ cor = Color3.fromRGB(255, 150, 72), tamanho = 1.2, tremor = 0.9, forte = false, som = "acertoFogareu" }, -- 35 = Fogareu
+	{ cor = Color3.fromRGB(255, 104, 30), tamanho = 2.1, tremor = 2.2, forte = true, som = "acertoFogareuForte" }, -- 36 = Fogareu forte
+	{ cor = Color3.fromRGB(255, 128, 48), tamanho = 0.7, tremor = 0, forte = false, som = "queima" }, -- 37 = o fogo que continua queimando
 }
 -- golpes de lamina: a cor do risco que fica no ponto do acerto (EfeitosCorte). Magia e alma tem os proprios efeitos
 local SLASHES: { [number]: string } = {
 	"vortice", "vortice", "vortice", "vortice", "eclipse", [7] = "ruina", [8] = "vortice", [9] = "ruina", [11] = "lamina", [12] = "lamina", [13] = "lamina", [14] = "lamina", [15] = "selo", [16] = "selo",
-	[21] = "brasa", [22] = "brasa", [23] = "lamina", [24] = "lamina", [25] = "ruina", [26] = "ruina", [27] = "vortice", [28] = "vortice", [29] = "fio", [30] = "fio",
+	[21] = "brasa", [22] = "brasa", [23] = "lamina", [24] = "lamina", [25] = "ruina", [26] = "ruina", [27] = "vortice", [28] = "vortice", [29] = "fio", [30] = "fio", [35] = "brasa", [36] = "brasa",
 }
+local BURN = 37 -- so o numero e o chiado: nao trava, nao treme e nao solta risco
 local SLANT = { 0.3, -0.3, 1.25, 1.05 } -- inclinacao do risco na tela, pela reacao: da direita, da esquerda, de baixo, para o alto
 
 local player = Players.LocalPlayer
@@ -79,6 +83,7 @@ local EfeitosCeu = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("E
 local EfeitosCova = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosCova") :: ModuleScript) :: any
 local EfeitosGeada = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosGeada") :: ModuleScript) :: any
 local EfeitosTambor = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosTambor") :: ModuleScript) :: any
+local EfeitosFogareu = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosFogareu") :: ModuleScript) :: any
 local EfeitosLua = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosLua") :: ModuleScript) :: any
 local EfeitosCostura = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosCostura") :: ModuleScript) :: any
 local EfeitosSentenca = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosSentenca") :: ModuleScript) :: any
@@ -349,6 +354,8 @@ local function addView(instance: Instance)
 			EfeitosLua.luar(instance)
 		elseif instance:GetAttribute("Travado") == "Gaiola" then
 			EfeitosTambor.gaiola(instance)
+		elseif instance:GetAttribute("Travado") == "Braseiro" then
+			EfeitosFogareu.braseiro(instance)
 		elseif instance:GetAttribute("Travado") == "Maos" then
 			EfeitosCova.maos(instance)
 		elseif instance:GetAttribute("Travado") == "Sombra" then
@@ -660,8 +667,16 @@ impactRemote.OnClientEvent:Connect(function(model: Model?, impact: Impact)
 	if model == player.Character then
 		localHurt(model, impact)
 	end
-	flash(model, if view then nil else Color3.fromRGB(255, 70, 70))
 	local blow = STYLES[impact.golpe]
+	if impact.golpe == BURN then
+		flash(model, blow.cor)
+		Sons.tocar(blow.som, impact.ponto)
+		if impact.dano > 0 then
+			damageNumber(impact.ponto, impact.dano, BURN, blow.cor)
+		end
+		return
+	end
+	flash(model, if view then nil else Color3.fromRGB(255, 70, 70))
 	local attacker = impact.atacante and impact.atacante.Character
 	local look = Armas.acerto(attacker and attacker:GetAttribute("Estilo"), impact.golpe, blow.forte) -- cor e som de quem bateu
 	local color = STYLES[look].cor
@@ -672,7 +687,7 @@ impactRemote.OnClientEvent:Connect(function(model: Model?, impact: Impact)
 	elseif look == 33 or look == 34 then -- tridente: tres furos lado a lado
 		EfeitosTridente.acerto(impact.ponto, blow.forte, (SLANT[impact.reacao] or 0.3) + random:NextNumber(-0.2, 0.2))
 	elseif SLASHES[impact.golpe] then
-		EfeitosCorte.acerto(impact.ponto, SLASHES[look], blow.forte, (SLANT[impact.reacao] or 0.3) + random:NextNumber(-0.2, 0.2), look >= 29)
+		EfeitosCorte.acerto(impact.ponto, SLASHES[look], blow.forte, (SLANT[impact.reacao] or 0.3) + random:NextNumber(-0.2, 0.2), look == 29 or look == 30)
 	end
 	if impact.golpe == 23 or impact.golpe == 24 then
 		EfeitosGelo.acerto(impact.ponto, impact.golpe == 24)

@@ -37,7 +37,7 @@ andando, correndo, no dash e em cada golpe (campo `postura` em `Armas.ESCONDIDAS
 | 1 | Minguante, a foice da Véspera (violeta) | machado | **Fases da lua**: cada acerto acende uma fase sobre o alvo (até três); o último golpe a derruba e a cheia estoura em volta. Sai do baú de um chefe (60%) | Noite Cheia | pronta |
 | 2 | Trovoada, o martelo de tambor (amarelo e azul) | machado | **Tambores**: cada acerto acende um tambor atrás de quem bate (até três) e um raio salta do alvo para mais dois inimigos (5 de dano, até 17 de distância); o último golpe toca todos, e cai um raio em cada inimigo ligado. Sai do baú de um chefe | Bigorna do Céu | pronta |
 | 3 | Maré Alta, o tridente (azul petróleo, coral e espuma) | lança | **Correnteza**: cada acerto prende um anel de água nas pernas do alvo (até três), e cada anel tira 20% da velocidade dele (10% num chefe) por 4 s; o último golpe faz os anéis subirem num jato (7 de dano por anel), que com os três respinga um anel em quem estiver perto. Sai do baú de um chefe | Redemoinho | pronta |
-| 4 | Espadão de brasa (laranja) | espadão | queimadura | Dia em Chamas | |
+| 4 | Fogaréu, o espadão de brasa (carvão e laranja) | espada | **Brasa**: cada acerto esquenta a lâmina um ponto (até quatro; 4 s sem acertar e ela esfria). Quente, ela pega fogo e alcança mais longe, e o alvo sai queimando por 3,4 s. Quem cai em chamas passa o fogo para quem estiver a até 11. Com a lâmina branca, o último golpe estoura em volta (26 de dano, raio 12). Sai do baú de um chefe | Dia em Chamas | pronta |
 | 5 | Espada de vidro negro | espada | cacos que voam | Mil Reflexos | |
 | 6 | Cajado Raiz-Mestra (verde) | cajado | prende no chão | Floresta Engole | |
 | 7 | Adagas Ponteiros (latão) | adagas | desacelera | Meia-Noite em Ponto | |
@@ -46,12 +46,25 @@ andando, correndo, no dash e em cada golpe (campo `postura` em `Armas.ESCONDIDAS
 | 10 | Lança Aurora (prisma) | lança | cada golpe muda de cor | Sétimo Raio | |
 | extra | Átropos, a tesoura (rosa e preto) | espada | **Fio**: cada acerto enrola uma volta de linha no alvo (até três), que guarda o dano que ele sofrer de qualquer pessoa; o último golpe corta a linha e devolve 40% (de 8 a 70). Sai do baú de um chefe | Último Fio | pronta |
 
-## Próxima: espadão de brasa (proposta)
+## A aura das lendárias
 
-- **Cara**: lâmina larga de ferro negro, rachada por dentro, com a brasa aparecendo nas frestas. Laranja, para não se confundir com a Sentença, que é vermelha.
-- **Pegada**: parado, a ponta fincada no chão e as duas mãos no cabo; andando, deitado no ombro; correndo, a ponta risca o chão atrás e solta fagulhas.
-- **Poder**: cada acerto esquenta a própria lâmina (preta, laranja, branca) e põe fogo no alvo. Quente, o corte de fogo vai mais longe; sem acertar, ela esfria. Se o alvo cai queimando, o fogo passa para quem estiver perto.
-- **Final, Dia em Chamas**: a espada entra no chão, um círculo de fogo fecha em volta do alvo e um corte só parte o círculo ao meio.
+Quem empunha uma arma lendária ou veste uma couraça lendária tem uma aura: círculo aceso no chão, a forma do tema em volta do corpo e
+faíscas que sobem. A arma dá metade da força, a couraça um terço, o elmo e a capa do mesmo conjunto um pouco cada. **Arma e armadura que
+combinam levam a aura ao máximo.** Ela some na cena de uma final, de longe e com a arma guardada (a parte da arma).
+
+| Tema | Forma | Arma | Armadura |
+|------|-------|------|----------|
+| brasa | línguas de fogo que sobem em volta do corpo | Fogaréu | Forja Viva |
+| trovão | raios que saltam do chão | Trovoada | Tempestade |
+| maré | água que gira | Maré Alta | Maré Funda |
+| lua | luas e névoa violeta | Minguante | Véspera |
+| seiva | folhas | | Espinheiro |
+| ruína, gelo, ouro, fio | variações | Sentença, Geada, Átropos | Ordem, Nevasca, Alvorada |
+
+- `VFX/FormasAura` tem as malhas e `VFX/Aura` os temas (cores, tamanho, para onde sobe); `AuraVisual` decide quem acende. Arma ou armadura
+  nova: pôr o nome nas tabelas `ARMA` ou `COURACA` de `AuraVisual`.
+- **Cor de peça vestida não pode mudar o tempo todo.** Cada mudança faz o Roblox remontar o boneco inteiro: com a Forja Viva o jogo caía de 60
+  para 40 quadros por segundo. Por isso `ArmadurasVisual` põe uma cópia de cada gema fora do boneco (`workspace.NucleosVivos`) e só ela pulsa.
 
 ## Pegadas
 
@@ -60,6 +73,7 @@ andando, correndo, no dash e em cada golpe (campo `postura` em `Armas.ESCONDIDAS
 | Minguante | mãos afastadas no cabo, mais alto que a pessoa; lâmina no alto, atrás do ombro | arrasta a lâmina atrás do corpo | o cabo desliza na mão da frente; o corpo todo gira |
 | Trovoada | no ombro direito, só com a mão direita no cabo; a cabeça descansa atrás do ombro | igual, com o corpo mais deitado e o braço esquerdo livre | a esquerda entra no cabo e as duas batem; o peso da cabeça puxa o corpo, e o último golpe salta e crava no chão |
 | Maré Alta | em pé ao lado do corpo, só com a mão direita, o pé do cabo no chão como cajado de guarda | deitado ao lado do quadril, na mesma mão, com os dentes para a frente | as duas mãos bem afastadas no cabo: estoca da cintura, varre, roda em volta do corpo e salta para cravar |
+| Fogaréu | a ponta encostada no chão ao lado do corpo, a mão direita junto da guarda; andando, deitado no ombro | a ponta risca o chão atrás e solta fagulhas | talho de cima, volta que sobe, encontrão de ombro com a espada atrás e um salto que racha o chão |
 | Átropos | fechada atrás do corpo, em uma mão só | na mesma mão, com as lâminas para trás | a outra mão entra na segunda argola: abre, morde e fecha |
 
 O motor fica em `GeradorR6` (`haft` e `grasp`: a mão é colocada no cabo e o braço é calculado a partir dela).

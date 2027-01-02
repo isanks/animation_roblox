@@ -76,6 +76,13 @@ local FENIX = {
 	grito = "rbxassetid://9117890479", chamado = "rbxassetid://9117889959", chamados = { { "rbxassetid://9117890142", 0.38 }, { "rbxassetid://9117890291", 0.38 } },
 	asas = "rbxassetid://9117234408", lava = "rbxassetid://9112823552", arrasta = "rbxassetid://9116816796", tanque = "rbxassetid://9116892875",
 }
+-- Fogareu: fosforo que risca e acende, rajada de fogo que sobe, rajada que ronca e deixa cauda, bola de fogo que passa, fogo batido pelo vento
+-- (sem parar, baixo), pancada surda de machado enorme e algemas de ferro. Picos: risco do fosforo no inicio e a chama dele em 4.4 e 5.4 s (bem
+-- baixos); 1.2 a 1.7 s; 0.5 a 0.8 s; 1.8 s (alto); 0.9 a 2.2 s; 1.5 s em diante; 0.1 s (alto); no inicio (alto)
+local BRASA = {
+	fosforo = "rbxassetid://9120930385", sobe = "rbxassetid://9114432334", ronca = "rbxassetid://9114429845", queima = "rbxassetid://9114429292",
+	passa = "rbxassetid://9114428740", vento = "rbxassetid://9112906396", surda = "rbxassetid://9113225734", algema = "rbxassetid://9116460378",
+}
 local RATTLE, DRAW = "rbxassetid://9120924561", "rbxassetid://9119742466" -- madeira e osso chocalhando / espada saindo
 
 local ICE, GLASS = "rbxassetid://9114858583", "rbxassetid://9116938119" -- gelo rachando / espelho que se parte
@@ -755,6 +762,158 @@ local LISTA: { [string]: { Som } } = {
 		{ id = THUNDER, volume = 1.9, inicio = 0.3, tom = { 0.85, 0.85 }, some = { 1.5, 1.4 } },
 		{ id = SLEDGE, volume = 0.9, tom = { 0.4, 0.4 } },
 		{ id = RUBBLE, volume = 0.35, inicio = 0.7, tom = { 0.95, 0.95 }, atraso = 0.7 },
+	},
+	-- Fogareu: ferro largo e pesado que corta com uma labareda atras; cada habilidade comeca num som de verdade do fogo (o fosforo, o fole, a fogueira)
+	fogareu = {
+		{ id = AIRCUT, volume = 1.1, inicio = 0.07, tom = { 0.48, 0.54 } },
+		{ id = FLAME, volume = 1.2, inicio = 0.4, tom = { 0.78, 0.88 }, some = { 0.3, 0.35 } },
+		{ id = GUST_LOW, volume = 0.5, inicio = 0.45, tom = { 1, 1.1 }, some = { 0.25, 0.25 } },
+	},
+	fogareuVolta = {
+		{ id = AIRCUT, volume = 1.1, inicio = 0.07, tom = { 0.56, 0.62 } },
+		{ id = FLAME, volume = 1.2, inicio = 0.4, tom = { 0.92, 1.02 }, some = { 0.3, 0.35 } },
+		{ id = RINGING, volume = 0.22, inicio = 0.15, tom = { 0.66, 0.72 }, some = { 0.25, 0.3 } },
+	},
+	encontrao = { -- o ombro: placas de armadura, o corpo e o ar
+		{ id = GUST, volume = 0.8, inicio = 0.55, tom = { 1, 1.1 }, some = { 0.25, 0.2 } },
+		{ id = PLATE, volume = 0.8, inicio = 0.5, tom = { 0.85, 0.95 }, some = { 0.3, 0.25 } },
+		{ id = BRASA.surda, inicio = 0.07, volume = 0.6, tom = { 0.8, 0.88 }, atraso = 0.05 },
+		{ id = FLAME, volume = 0.9, inicio = 0.42, tom = { 1.05, 1.15 }, atraso = 0.05, some = { 0.25, 0.3 } },
+	},
+	fogareuCrava = { -- o salto: o ar e, 0.1 s depois, o chao
+		{ id = AIRCUT, volume = 1.2, inicio = 0.07, tom = { 0.42, 0.46 } },
+		{ id = BRASA.surda, inicio = 0.07, volume = 0.85, tom = { 0.6, 0.66 }, atraso = 0.08 },
+		{ id = BLAST, volume = 1, tom = { 0.82, 0.88 }, atraso = 0.08, some = { 0.4, 0.5 } },
+		{ id = FLAME, volume = 1.5, inicio = 0.42, tom = { 0.68, 0.74 }, atraso = 0.1, some = { 0.6, 0.5 } },
+		{ id = RUBBLE, volume = 0.4, inicio = 0.05, tom = { 1, 1.1 }, atraso = 0.2 },
+	},
+	queima = { { id = SEAR, volume = 0.35, tom = { 1.3, 1.6 }, some = { 0.15, 0.25 } }, { id = FLAME, volume = 0.45, inicio = 0.42, tom = { 1.3, 1.5 }, some = { 0.12, 0.2 } } },
+	queimaPega = { { id = BRASA.passa, volume = 0.9, inicio = 0.95, tom = { 1.5, 1.7 }, some = { 0.4, 0.3 } }, { id = FLAME, volume = 1, inicio = 0.42, tom = { 1, 1.15 }, some = { 0.4, 0.4 } } },
+	brasaBranca = { -- o combo inteiro volta de uma vez
+		{ id = SUCK, volume = 0.5, inicio = 1.3, tom = { 1, 1 }, some = { 0.1, 0.08 } },
+		{ id = BLAST, volume = 1.7, tom = { 0.66, 0.7 }, atraso = 0.1, some = { 0.6, 0.6 } },
+		{ id = BRASA.queima, inicio = 1.72, volume = 0.7, tom = { 0.95, 1 }, atraso = 0.1, some = { 1.1, 0.8 } },
+		{ id = SUB, volume = 1, tom = { 0.62, 0.66 }, atraso = 0.1 },
+	},
+	riscaFosforo = {
+		{ id = BRASA.fosforo, volume = 5, tom = { 0.8, 0.86 }, atraso = 0.16, some = { 0.2, 0.1 } },
+		{ id = BRASA.fosforo, inicio = 4.38, volume = 6, tom = { 0.9, 0.96 }, atraso = 0.28, some = { 0.3, 0.15 } },
+		{ id = FENIX.arrasta, volume = 0.8, inicio = 0.3, tom = { 1.1, 1.2 }, some = { 0.38, 0.1 } },
+	},
+	rastilhoCorre = { -- o pavio
+		{ id = AIRCUT, volume = 0.8, inicio = 0.07, tom = { 0.52, 0.58 } },
+		{ id = BRASA.fosforo, inicio = 5.36, volume = 6, tom = { 1.25, 1.35 }, some = { 0.4, 0.1 } },
+		{ id = BRASA.passa, volume = 1, inicio = 1, tom = { 1.3, 1.4 }, some = { 0.36, 0.12 } },
+	},
+	rastilhoSobe = {
+		{ id = BLAST, volume = 1.5, tom = { 0.74, 0.8 }, some = { 0.5, 0.6 } },
+		{ id = BRASA.sobe, inicio = 1.12, volume = 2, tom = { 1, 1.06 }, some = { 1, 0.8 } },
+		{ id = ROCK, volume = 0.55, inicio = 0.09, tom = { 0.76, 0.82 }, some = { 0.5, 0.4 } },
+		{ id = RUBBLE, volume = 0.45, inicio = 0.05, tom = { 0.9, 0.96 }, atraso = 0.3 },
+	},
+	brasaJunta = {
+		{ id = SUCK, volume = 0.45, inicio = 1, tom = { 1.1, 1.15 }, some = { 0.3, 0.1 } },
+		{ id = FLAME, volume = 0.9, inicio = 0.25, tom = { 0.72, 0.78 }, some = { 0.3, 0.2 } },
+	},
+	fogueiraCarga = {
+		{ id = SUCK, volume = 0.6, inicio = 0.85, tom = { 1, 1 }, some = { 0.55, 0.1 } },
+		{ id = BRASA.vento, volume = 4, inicio = 1.5, tom = { 1, 1.1 }, some = { 0.5, 0.2 } },
+		{ id = RINGING, volume = 0.28, inicio = 0.15, tom = { 0.6, 0.64 }, some = { 0.35, 0.3 } },
+	},
+	fogueira = {
+		{ id = BRASA.surda, inicio = 0.07, volume = 0.85, tom = { 0.55, 0.6 } },
+		{ id = BLAST, volume = 1.5, tom = { 0.68, 0.74 }, some = { 0.6, 0.6 } },
+		{ id = BRASA.ronca, inicio = 0.48, volume = 1.5, tom = { 1, 1.05 }, some = { 1.1, 0.9 } },
+		{ id = SPLINTER, volume = 0.5, inicio = 0.45, tom = { 0.8, 0.86 }, atraso = 0.06, some = { 0.8, 0.5 } },
+		{ id = DEEP_LONG, volume = 0.6, tom = { 0.9, 0.9 } },
+	},
+	braseiroLanca = {
+		{ id = BRASA.algema, volume = 0.25, tom = { 0.8, 0.86 }, some = { 0.25, 0.2 } },
+		{ id = BRASA.passa, volume = 1.3, inicio = 0.95, tom = { 1.05, 1.15 }, some = { 0.6, 0.4 } },
+		{ id = FLAME, volume = 1, inicio = 0.42, tom = { 1, 1.1 }, some = { 0.35, 0.3 } },
+	},
+	braseiroFecha = {
+		{ id = ROCKS, volume = 0.5, tom = { 1, 1.1 }, some = { 0.35, 0.3 } },
+		{ id = BRASA.algema, volume = 0.4, tom = { 0.62, 0.68 }, atraso = 0.08, some = { 0.9, 0.5 } },
+		{ id = SLEDGE, outros = SLEDGES, volume = 0.45, tom = { 0.6, 0.66 }, atraso = 0.24 },
+		{ id = CHAIN_HIT, volume = 0.5, tom = { 0.66, 0.7 }, atraso = 0.24, some = { 0.5, 0.5 } },
+		{ id = FLAME, volume = 1.2, inicio = 0.42, tom = { 0.8, 0.86 }, atraso = 0.26, some = { 0.5, 0.4 } },
+	},
+	foleSopra = { { id = GUST_LOW, volume = 0.5, inicio = 0.3, tom = { 1.1, 1.2 }, some = { 0.3, 0.2 } }, { id = FLAME, volume = 0.8, inicio = 0.36, tom = { 0.9, 1 }, some = { 0.3, 0.3 } } },
+	braseiroAbre = {
+		{ id = BLAST, volume = 0.9, tom = { 1, 1.08 }, some = { 0.4, 0.4 } },
+		{ id = BRASA.algema, volume = 0.32, tom = { 0.9, 1 }, some = { 0.8, 0.5 } },
+		{ id = GROAN, volume = 0.3, tom = { 0.8, 0.86 }, some = { 0.35, 0.3 } },
+	},
+	girandola1 = { { id = AIRCUT, volume = 1.1, inicio = 0.07, tom = { 0.5, 0.5 } }, { id = BRASA.passa, volume = 1.1, inicio = 0.95, tom = { 1.1, 1.1 }, some = { 0.4, 0.3 } } },
+	girandola2 = { { id = AIRCUT, volume = 1.15, inicio = 0.07, tom = { 0.58, 0.58 } }, { id = BRASA.passa, volume = 1.2, inicio = 0.95, tom = { 1.25, 1.25 }, some = { 0.35, 0.3 } }, { id = FLAME, volume = 0.9, inicio = 0.4, tom = { 0.95, 0.95 }, some = { 0.25, 0.3 } } },
+	girandola3 = { { id = AIRCUT, volume = 1.2, inicio = 0.07, tom = { 0.68, 0.68 } }, { id = BRASA.passa, volume = 1.3, inicio = 0.95, tom = { 1.42, 1.42 }, some = { 0.3, 0.3 } }, { id = FLAME, volume = 1.1, inicio = 0.4, tom = { 1.1, 1.1 }, some = { 0.25, 0.3 } } },
+	girandolaFim = {
+		{ id = BRASA.surda, inicio = 0.07, volume = 0.9, tom = { 0.56, 0.6 } },
+		{ id = BLAST, volume = 1.5, tom = { 0.7, 0.76 }, some = { 0.5, 0.6 } },
+		{ id = BRASA.queima, inicio = 1.72, volume = 0.65, tom = { 1, 1.06 }, some = { 0.9, 0.7 } },
+		{ id = RUBBLE, volume = 0.45, inicio = 0.05, tom = { 0.92, 1 }, atraso = 0.25 },
+	},
+	-- Dia em Chamas: a volta que se acende e corre, o calor puxado como um folego, o silencio, e o corte que e um so estrondo
+	diaCorre = {
+		{ id = BRASA.surda, inicio = 0.07, volume = 0.7, tom = { 0.66, 0.7 } },
+		{ id = BRASA.passa, volume = 1.5, inicio = 0.95, tom = { 1, 1.05 }, some = { 0.6, 0.4 } },
+		{ id = FLAME, volume = 1.3, inicio = 0.42, tom = { 0.76, 0.82 }, some = { 0.5, 0.4 } },
+	},
+	diaPrende = {
+		{ id = FLAME, volume = 1.3, inicio = 0.4, tom = { 0.7, 0.7 }, some = { 0.6, 0.5 } },
+		{ id = DEEP_LONG, volume = 0.5, tom = { 0.8, 0.8 } },
+	},
+	diaLamina = { -- o aco que canta diante do rosto
+		{ id = SHING, volume = 0.5, inicio = 0.08, tom = { 0.62, 0.62 }, some = { 0.5, 0.9 } },
+		{ id = BRASA.fosforo, inicio = 5.36, volume = 5, tom = { 0.8, 0.8 }, some = { 0.5, 0.3 } },
+	},
+	diaCrava = {
+		{ id = BRASA.surda, inicio = 0.07, volume = 0.9, tom = { 0.52, 0.52 } },
+		{ id = SLEDGE, outros = SLEDGES, volume = 0.5, tom = { 0.5, 0.54 } },
+		{ id = ROCK, volume = 0.6, inicio = 0.09, tom = { 0.76, 0.76 }, some = { 0.5, 0.4 } },
+	},
+	diaCirculo = {
+		{ id = BRASA.ronca, inicio = 0.48, volume = 1.6, tom = { 0.9, 0.9 }, some = { 1.1, 0.9 } },
+		{ id = BRASA.passa, volume = 1.2, inicio = 0.7, tom = { 0.8, 0.8 }, some = { 0.9, 0.5 } },
+		{ id = FENIX.lava, volume = 0.35, inicio = 1, tom = { 1, 1 }, some = { 1.6, 0.5 } },
+	},
+	diaPuxa = {
+		{ id = SUCK_BIG, volume = 0.9, inicio = 1.15, tom = { 1, 1 }, some = { 1, 0.06 } },
+		{ id = BRASA.vento, volume = 4.5, inicio = 1.5, tom = { 0.8, 0.8 }, some = { 0.9, 0.15 } },
+		{ id = RINGING, volume = 0.3, inicio = 0.15, tom = { 0.5, 0.5 }, some = { 0.8, 0.3 } },
+	},
+	diaArranca = {
+		{ id = DRAW, volume = 1, tom = { 0.7, 0.7 } },
+		{ id = BLAST, volume = 1.1, tom = { 0.9, 0.9 }, some = { 0.4, 0.4 } },
+		{ id = SEAR, volume = 0.6, tom = { 0.8, 0.8 }, some = { 0.6, 0.5 } },
+	},
+	diaSobe = {
+		{ id = BRASA.sobe, inicio = 1, volume = 2.2, tom = { 0.8, 0.8 }, some = { 1, 0.24 } },
+		{ id = FENIX.lava, volume = 0.4, inicio = 1, tom = { 1.35, 1.35 }, some = { 1, 0.2 } },
+		{ id = BELL, volume = 0.3, inicio = 0.1, tom = { 0.5, 0.5 }, some = { 0.9, 0.3 } },
+	},
+	diaCorta = {
+		{ id = AIRCUT, volume = 1.5, inicio = 0.07, tom = { 0.36, 0.36 } },
+		{ id = BLAST, volume = 2.1, tom = { 0.56, 0.56 }, some = { 0.8, 0.9 } },
+		{ id = BRASA.ronca, inicio = 0.48, volume = 1.9, tom = { 0.8, 0.8 }, some = { 1.6, 1.4 } },
+		{ id = SUB, volume = 1.2, tom = { 0.5, 0.5 } },
+	},
+	diaFenda = {
+		{ id = RINGING, volume = 0.5, inicio = 0.15, tom = { 0.44, 0.44 }, some = { 0.8, 1.2 } },
+		{ id = ROCKS, volume = 0.7, tom = { 0.72, 0.72 }, atraso = 0.06 },
+		{ id = RUBBLE, volume = 0.5, inicio = 0.7, tom = { 0.85, 0.85 }, atraso = 0.7 },
+	},
+	acertoFogareu = { -- ferro largo: o baque primeiro, a carne que chia depois
+		{ id = BONE, outros = BONES, volume = 1.5, tom = { 0.7, 0.8 } },
+		{ id = FLESH, outros = FLESHES, volume = 1.8, inicio = 0.07, tom = { 0.72, 0.8 } },
+		{ id = FLAME, volume = 0.9, inicio = 0.44, tom = { 1.1, 1.25 }, some = { 0.2, 0.25 } },
+	},
+	acertoFogareuForte = {
+		{ id = BRASA.surda, inicio = 0.07, volume = 0.65, tom = { 0.7, 0.76 } },
+		{ id = SUB, volume = 1, tom = { 0.72, 0.8 } },
+		{ id = CRACK, volume = 0.8, inicio = 0.06, tom = { 0.68, 0.76 } },
+		{ id = FLAME, volume = 1.3, inicio = 0.44, tom = { 0.86, 0.96 }, some = { 0.35, 0.35 } },
 	},
 	acertoMartelo = { -- pancada: osso, pele de tambor e um estalo eletrico
 		{ id = TIMPANI, volume = 0.9, inicio = 0.1, tom = { 0.95, 1.1 } },

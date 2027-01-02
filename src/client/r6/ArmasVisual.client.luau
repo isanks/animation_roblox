@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Energia = require(ReplicatedStorage:WaitForChild("Energia") :: ModuleScript) :: any
+local Brasa = (require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosFogareu") :: ModuleScript) :: any).util
 
 local rgb = Color3.fromRGB
 local WHITE = Color3.new(1, 1, 1)
@@ -17,7 +18,8 @@ local FAR = 90 -- alem disso, so as pedras giram
 local SWING = 42 -- velocidade da ponta, em relacao ao corpo, que liga o rastro
 
 -- sobe: aceleracao das faiscas; nevoa: cor da fumaca, se houver
-type Style = { cor: Color3, paleta: string, halo: number, taxa: number, tamanho: number, sobe: number, nevoa: Color3?, ritmo: number, giro: number? }
+-- quente: a cor do nucleo com o calor no maximo (atributo Calor); a lamina tambem pega fogo e risca o chao
+type Style = { cor: Color3, paleta: string, halo: number, taxa: number, tamanho: number, sobe: number, nevoa: Color3?, ritmo: number, giro: number?, quente: Color3? }
 local STYLES: { [string]: Style } = {
 	Espada = { cor = rgb(124, 108, 255), paleta = "vortice", halo = 1, taxa = 3, tamanho = 0.16, sobe = 0.6, ritmo = 1.6 },
 	Sentenca = { cor = rgb(255, 52, 58), paleta = "ruina", halo = 1.5, taxa = 7, tamanho = 0.17, sobe = 2.2, nevoa = rgb(48, 12, 18), ritmo = 1.2 },
@@ -32,6 +34,7 @@ local STYLES: { [string]: Style } = {
 	Astral = { cor = rgb(255, 196, 84), paleta = "astral", halo = 2.9, taxa = 8, tamanho = 0.2, sobe = -0.8, ritmo = 1.2, giro = 1.8 },
 	Necromante = { cor = rgb(90, 255, 150), paleta = "alma", halo = 1.4, taxa = 9, tamanho = 0.15, sobe = 2, nevoa = rgb(70, 190, 120), ritmo = 0.9 },
 	Lanterna = { cor = rgb(90, 255, 150), paleta = "alma", halo = 1.7, taxa = 6, tamanho = 0.15, sobe = 2.4, nevoa = rgb(70, 190, 120), ritmo = 1.3 },
+	Fogareu = { cor = rgb(255, 110, 36), paleta = "brasa", halo = 1.5, taxa = 7, tamanho = 0.17, sobe = 2.4, nevoa = rgb(40, 16, 14), ritmo = 1.2, quente = rgb(255, 176, 156) },
 	Adagas = { cor = rgb(255, 96, 28), paleta = "brasa", halo = 0.9, taxa = 3, tamanho = 0.12, sobe = 0.8, nevoa = rgb(34, 16, 26), ritmo = 2.2 },
 }
 
@@ -40,12 +43,18 @@ type Blade = {
 	sparks: { ParticleEmitter }, trail: Trail?, tip: Attachment?, last: Vector3?, cores: { [BasePart]: Color3 }, stones: { [Weld]: CFrame },
 	halos: { [BasePart]: number }, jaws: { Motor6D }, flow: { Beam }, ribbons: { { a: Attachment, b: Attachment, trail: Trail } },
 	lit: number, flash: number, drawn: boolean, rush: number,
+	heat: number, fire: ((number, number) -> ())?, nest: Folder?, scratch: ParticleEmitter?,
 	hung: { Motor6D }, bob: Vector3?, bobSpeed: Vector3, -- o que pende da arma e a ponta do pendulo no mundo
 }
 local blades: { [BasePart]: Blade } = {}
 local folder = Instance.new("Folder")
 folder.Name = "BrilhoArmas"
 folder.Parent = workspace
+
+local function smooth(x: number): number
+	x = math.clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
 
 local function point(handle: BasePart, name: string, at: Vector3): Attachment
 	local a = Instance.new("Attachment")
@@ -97,7 +106,7 @@ local function wake(handle: BasePart, style: Style): Blade
 	local glow = point(handle, "Brilho", center)
 	local light = Instance.new("PointLight")
 	light.Color, light.Range, light.Brightness, light.Shadows, light.Parent = style.cor, 7, 0, false, glow
-	local blade: Blade = { handle = handle, style = style, glow = glow, light = light, halo = nil, sparks = {}, cores = {}, stones = {}, halos = {}, jaws = {}, flow = {}, ribbons = {}, lit = 0, flash = 1, drawn = false, rush = 0, hung = {}, bob = nil, bobSpeed = Vector3.zero }
+	local blade: Blade = { handle = handle, style = style, glow = glow, light = light, halo = nil, sparks = {}, cores = {}, stones = {}, halos = {}, jaws = {}, flow = {}, ribbons = {}, lit = 0, flash = 1, drawn = false, rush = 0, heat = 0, hung = {}, bob = nil, bobSpeed = Vector3.zero }
 	if from and to then
 		for i = 0, 2 do -- faiscas ao longo do fio
 			table.insert(blade.sparks, newSparks(point(handle, "Faisca", from:Lerp(to, 0.1 + i * 0.4)), style, style.taxa / 3 * 1.4))
@@ -163,6 +172,9 @@ local function wake(handle: BasePart, style: Style): Blade
 		if blade.halo then
 			blade.halo:Destroy()
 		end
+		if blade.nest then
+			blade.nest:Destroy()
+		end
 	end)
 	return blade
 end
@@ -192,8 +204,34 @@ local function sway(blade: Blade, center: Vector3, dt: number): Vector3
 end
 
 local turns, nextPulse = 0, 0
+-- A lamina de brasa: o calor acumulado vira chama ao longo do fio, e a ponta arrastada na corrida solta faisca do chao.
+local function smoulder(blade: Blade, character: Model, root: BasePart, drawn: boolean, dt: number)
+	local scene = character:GetAttribute("CalorCena") :: number?
+	local goal = if not drawn then 0 else math.max((character:GetAttribute("Calor") :: number?) or 0, scene or 0)
+	blade.heat += (goal - blade.heat) * (1 - math.exp(-6 * dt))
+	local tip = blade.tip
+	if not tip or not Energia.pronta then
+		return
+	end
+	if not blade.fire then
+		local nest = Instance.new("Folder")
+		nest.Parent = folder
+		blade.nest, blade.fire = nest, Brasa.bladeFire(character, nest, 6)
+		blade.scratch = Brasa.embers(tip, 130, 17)
+	end
+	local power = if scene or not drawn then 0 else smooth((blade.heat - 0.12) / 0.7)
+	;(blade.fire :: any)(power, os.clock() % 1000)
+	local v = root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+	local scratch = blade.scratch
+	if scratch then
+		scratch.Enabled = drawn and not scene and v.Magnitude > 15 and tip.WorldPosition.Y < root.Position.Y - 2.2
+	end
+end
 local function update(blade: Blade, character: Model, root: BasePart, drawn: boolean, dt: number, pulse: boolean)
 	local handle, style = blade.handle, blade.style
+	if style.quente then
+		smoulder(blade, character, root, drawn, dt)
+	end
 	for weld, base in blade.stones do
 		-- cada pedra sobe e desce um pouco enquanto gira
 		local drift = math.min(1, Vector2.new(base.X, base.Y).Magnitude) -- aneis centrados no cabo so giram
@@ -281,7 +319,8 @@ local function update(blade: Blade, character: Model, root: BasePart, drawn: boo
 		for _, e in blade.sparks do
 			e.Enabled = drawn and shown
 		end
-		for core, color in blade.cores do
+		for core, base in blade.cores do
+			local color = if style.quente then base:Lerp(style.quente, 0.85 * blade.heat) else base
 			core.Color = color:Lerp(Color3.new(), 0.45 * (1 - math.min(power, 1))):Lerp(WHITE, math.clamp(blade.flash * 0.6 + blade.rush * 0.3, 0, 0.7))
 		end
 	end

@@ -149,7 +149,7 @@ local function update(b: Body, dt: number)
 	local held = joints.Espada and joints.Espada.motor.Enabled
 	-- com as duas maos no cabo os bracos nao balancam: sempre no espadao e na foice, so durante os golpes na tesoura, no martelo e no tridente
 	local style = b.model:GetAttribute("Estilo")
-	local both = held and (style == "Sentenca" or style == "Minguante" or (style == "Atropos" or style == "Trovoada" or style == "MareAlta") and os.clock() - ((b.model:GetAttribute("GolpeEm") :: number?) or 0) < 0.8)
+	local both = held and (style == "Sentenca" or style == "Minguante" or style == "Fogareu" or (style == "Atropos" or style == "Trovoada" or style == "MareAlta") and os.clock() - ((b.model:GetAttribute("GolpeEm") :: number?) or 0) < 0.8)
 	if not both then
 		local swing, out = math.rad(b.arms.x * k), math.rad(b.flare.x * k)
 		local right = if held then 0.3 else 1

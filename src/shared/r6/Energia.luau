@@ -700,8 +700,8 @@ type Ponto = { at: Vector3, uv: Vector2, alpha: number }
 type Malha = { part: MeshPart, mesh: EditableMesh, uvs: { { id: number, uv: Vector2 } }, flow: Vector2, salto: number?, emCena: number, viva: { ids: { number }, tiras: { Tira }, vez: number }? }
 -- Malha viva: brilha sozinha (neon, com a cor em cada ponto) e muda de forma a cada quadro. E um feixe de tiras; linha(g, t) devolve o
 -- meio da tira em g (0 a 1) e dois eixos. Com `lados` 2 e uma pena: borda, haste (no segundo eixo) e borda; com mais, e um tubo.
--- cor recebe a volta e o comprimento, de 0 a 1
-type Tira = { lados: number, linhas: number, linha: (number, number) -> (Vector3, Vector3, Vector3), cor: (number, number) -> Color3 }
+-- cor recebe a volta e o comprimento, de 0 a 1, e pode devolver tambem a opacidade daquele ponto
+type Tira = { lados: number, linhas: number, linha: (number, number) -> (Vector3, Vector3, Vector3), cor: (number, number) -> (Color3, number?) }
 local malhas: { [string]: Malha } = {}
 local texturas: { [string]: Content } = {}
 
@@ -798,7 +798,8 @@ local function buildViva(name: string, vez: number, tiras: { Tira }, matte: bool
 		local n, m = tira.lados, tira.linhas
 		for j = 0, m do
 			for i = 0, n do
-				colors[first + j * (n + 1) + i + 1] = mesh:AddColor(tira.cor(i / n, j / m), 1)
+				local tone, full = tira.cor(i / n, j / m)
+				colors[first + j * (n + 1) + i + 1] = mesh:AddColor(tone, full or 1)
 			end
 		end
 		for j = 0, m - 1 do
@@ -1220,6 +1221,10 @@ function Energia.preparar()
 		buildViva("negro" .. i, i, chama(9 + i, CALOR.negro), true)
 	end
 	buildViva("petala_negra", -1, petala(CALOR.negro), true)
+	local Formas = require(script.Parent:WaitForChild("VFX"):WaitForChild("FormasAura") :: ModuleScript) :: any
+	for name, item in Formas.malhas do
+		buildViva("aura_" .. name, item.vez, item.tiras)
+	end
 	-- a agua so e de quem veste a Mare Funda: nao atrasa os golpes de todos
 	texturas.vaga_corpo, texturas.vaga_fios, texturas.vaga_espuma = paint(256, 128, PALETAS.mare, vagaCorpo), paint(256, 192, PALETAS.mare, vagaFios), paint(512, 256, PALETAS.mare, vagaEspuma)
 	texturas.rastro_mare, texturas.respingo_mare = paint(256, 256, PALETAS.mare, rastro), paint(192, 256, PALETAS.mare, respingo())

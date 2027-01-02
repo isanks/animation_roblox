@@ -316,6 +316,10 @@ function Ataques.golpe(root: BasePart, visual: any)
 		local Tridente = require(script.Parent:WaitForChild("EfeitosTridente") :: ModuleScript) :: any
 		Tridente.golpe(root, visual.agua)
 	end
+	if visual.brasas then -- o fogo do espadao de brasa
+		local Fogareu = require(script.Parent:WaitForChild("EfeitosFogareu") :: ModuleScript) :: any
+		Fogareu.golpe(root, visual.brasas)
+	end
 	if visual.luas then -- meias-luas que saem em roda (a foice)
 		local Foice = require(script.Parent:WaitForChild("EfeitosFoice") :: ModuleScript) :: any
 		Foice.roda(root, visual.luas)

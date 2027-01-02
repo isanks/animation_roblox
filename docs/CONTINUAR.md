@@ -33,6 +33,7 @@ Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash,
 | Cajado | Meteoro | Órbita | Sem Peso | Constelação | Fim do Céu | pronta |
 | Necromante | Invocar | Colosso | Mãos da Cova | Almas | Cortejo | pronta |
 | Minguante (estilo do machado) | Crescente | Lua Nova | Luar | Quatro Fases | Noite Cheia | pronta |
+| Fogaréu (estilo da espada) | Rastilho | Fogueira | Braseiro | Girândola | Dia em Chamas | pronta |
 | Trovoada (estilo do machado) | Ribombo | Para-raios | Gaiola | Rufar | Bigorna do Céu | pronta |
 | Maré Alta (estilo da lança) | Perfurar | Hélice | Fundo do Mar | Tubarão | Redemoinho | pronta |
 | Sentença (estilo da espada) | Veredito | Tribunal | Cárcere | Pena Tripla | Voo da Fênix | pronta |
@@ -42,9 +43,13 @@ Estilos prontos: cajado Astral e Necromante Lanterna (apertar 4 ou 5 de novo). E
 
 ## Em aberto
 
+**Foco pedido depois, ainda em 02/01/2027:** voltar às armas e armaduras novas, agora com mais efeito, aura e modelos mais detalhados. Feito: a aura das lendárias (`Aura`, `FormasAura`, `AuraVisual`) e o espadão Fogaréu, par da Forja Viva. A seguir, a armadura Tempestade, par da Trovoada.
+
+**Deixado para depois, a pedido:** o tempo de preparo ao entrar. As texturas vivas levam uns 30 a 40 s, pintadas em fatias pequenas para não travar (`SLICE` em `Energia`). Ideia: preparar primeiro as da arma em uso.
+
 **Foco pedido em 02/01/2027:** melhorar o que já existe antes de criar peças novas. Feito: pedras e lajes de malha no lugar dos blocos (`Pedras`, `ModelosPedras`) e a final do cajado, com os planetas indo um a um até o alvo (`EfeitosPlanetas`); final própria da Sentença, o Voo da Fênix (`EfeitosFenix`); o sol na final do machado (`EfeitosSol`); música de fundo em cada lugar e em cada chefe, eco, passos por tipo de chão e sons ao longe (`Trilhas`, `Musica`, `Passos`). Habilidades próprias das lendárias, uma por vez: prontas Sentença (`EfeitosSentenca`), Átropos (`EfeitosCostura`), Minguante (`EfeitosLua`), Trovoada (`EfeitosTambor`), Maré Alta (`EfeitosTubarao`), Astral (`EfeitosAstral`) e Lanterna (`EfeitosLanterna`). Depois disso: fogo com volume em todo o jogo (`Fogo`, `FogoVisual`), a fênix remodelada e solta por um golpe largo (`AveFenix`, `EfeitosFenix`), a caminhada pesada do machado em cima da pedra, as sombras das adagas sem quadrados (`CorpoSombra`) e sons novos nessas três finais. Um estilo que todos têm desde o começo ganha habilidades próprias em `Armas.PROPRIAS`; uma arma escondida, no campo `skills` dela em `Armas.ESCONDIDAS`.
 
-**Agora:** a coleção de 10 armaduras e 10 armas originais, cada uma com seu poder. Lista e situação em [colecao.md](colecao.md). Prontas as armaduras Véspera, Forja Viva, Maré Funda e Espinheiro, a foice Minguante, o martelo Trovoada, o tridente Maré Alta e a tesoura Átropos (extra). Faltam seis armaduras e sete armas. Antes de cada arma, procurar modelos e ataques daquela mesma arma.
+**Agora:** a coleção de 10 armaduras e 10 armas originais, cada uma com seu poder. Lista e situação em [colecao.md](colecao.md). Prontas as armaduras Véspera, Forja Viva, Maré Funda e Espinheiro, a foice Minguante, o martelo Trovoada, o tridente Maré Alta, o espadão Fogaréu e a tesoura Átropos (extra). Faltam seis armaduras e seis armas. Antes de cada arma, procurar modelos e ataques daquela mesma arma.
 
 A foice cresceu, e a foice, a tesoura, o martelo, o tridente e as raízes do Espinheiro têm sons próprios; todas as armas de lâmina usam o corte e o acerto novos (`EfeitosCorte`, explicado em [colecao.md](colecao.md)). Falta ouvir os sons e dizer quais trocar.
 
