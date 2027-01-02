@@ -1,0 +1,117 @@
+# Fontes e referências
+
+De onde veio a pesquisa de cada peça: modelo, pegada, golpes, efeitos e sons. **Toda peça nova ganha um bloco aqui, no mesmo commit dela.**
+
+As fontes servem de estudo (como a arma é segurada, como o corpo se move, como o efeito nasce e some). Os modelos, as animações e os
+efeitos do jogo são feitos do zero, por código: nada destes sites é copiado, porque o jogo é publicado. Os sons são gravações liberadas da
+loja do Roblox.
+
+## Onde procurar
+
+| Lugar | Bom para | Observação |
+|---|---|---|
+| [Sketchfab](https://sketchfab.com) | modelos 3D que dá para girar, e personagens com andar e correr animados | mostra a licença de cada modelo |
+| [ArtStation](https://www.artstation.com) | desenho de armas e armaduras em alta qualidade | algumas páginas pedem login |
+| [CGTrader](https://www.cgtrader.com) | armas e armaduras vistas de vários lados | só olhar |
+| [Pinterest](https://www.pinterest.com) | juntar muitas ideias de um tema | pede login; a busca de imagens do [DuckDuckGo](https://duckduckgo.com) mostra quase o mesmo |
+| [80.lv](https://80.lv) e [Real Time VFX](https://realtimevfx.com) | como um efeito é montado, camada por camada | |
+| [Fórum da Unreal](https://forums.unrealengine.com) | vídeos de efeitos por elemento (gelo, raiz, água) | |
+| [AnimSchool](https://blog.animschool.edu) e [Animation Mentor](https://www.animationmentor.com/blog/) | poses e ritmo de animação | |
+| [Muybridge, na National Gallery of Art](https://www.nga.gov/artworks/166508-plate-number-4-walking) | fotos em sequência de gente andando e correndo | fotos de estudo de 1887, algumas sem roupa |
+| [Fórum de criadores do Roblox](https://devforum.roblox.com) | o que funciona no R6 | |
+| [Loja do Roblox, áudio](https://create.roblox.com/store/audio) | sons | usar ProSoundEffects, APM e os gratuitos; nunca sons tirados de outros jogos |
+
+## Movimento
+
+### Andar e correr sem arma
+
+- [O ciclo de caminhada](https://en.wikipedia.org/wiki/Walk_cycle) e [12 passos de uma caminhada](https://www.pluralsight.com/blog/tutorials/12-steps-walk-cycle-animation): pisar, afundar, cruzar, subir
+- [As poses da corrida](https://blog.animschool.edu/2024/04/10/the-key-poses-of-a-run-cycle/): o ponto mais baixo é com um pé no chão; o mais alto, no ar. Os quadros são de Richard Williams
+- [Corridas com dinâmica](https://www.animationmentor.com/blog/animating-dynamic-run-cycles/)
+- [Corrida em velocidade máxima, Muybridge](https://www.nga.gov/artworks/181201-plate-number-63-running-full-speed) e [caminhada, Muybridge](https://www.nga.gov/artworks/166508-plate-number-4-walking)
+- [Como as pessoas andam](https://pressbooks.calstate.edu/humanneuromechanics/?p=48) e [como correm](https://www.physio-pedia.com/Running_Biomechanics): andando, cada pé fica uns 60% do tempo no chão; correndo, menos da metade
+- [Personagem low poly com andar e correr](https://sketchfab.com/3d-models/lowpoly-boy-base-character-rigged-animation-pack-23f0eab8c1084c64a06bec119a47207c)
+- Buscas de imagens: [poses de caminhada](https://duckduckgo.com/?q=walk+cycle+chart+contact+down+passing+up+side+front+view+hips+shoulders+rotation&iax=images&ia=images), [poses de corrida](https://duckduckgo.com/?q=run+cycle+key+poses+side+view+contact+down+passing+up+character+animation+reference+chart&iax=images&ia=images)
+- [Andar e correr em R6](https://devforum.roblox.com/t/r6-run-walk-animations/2484804) e [conselhos sobre uma corrida em R6](https://devforum.roblox.com/t/feedback-on-my-running-animation/315329)
+
+O que foi aproveitado, com os números, está em [referencia-andar-correr.md](referencia-andar-correr.md).
+
+### Dash
+
+- [Dash sem o pé escorregar](https://www.youtube.com/shorts/fzAGCxGOFEg) e [efeito de dash](https://www.youtube.com/shorts/xMybWUghySg)
+
+### Golpes de todas as armas
+
+- [Guia de animação de armas brancas](https://mocaponline.com/blogs/mocap-news/sword-melee-animation-guide)
+- [O que faz um golpe parecer pesado](https://exputer.com/features/what-makes-combat-hits-feel-heavy-action-games/)
+- [Sons de armas em jogos](https://splice.com/blog/design-weapon-sound-video-games/)
+
+## Armas
+
+### Tridente Maré Alta
+
+- Modelo: [1](https://www.artstation.com/artwork/Bk9Yq9), [2](https://www.artstation.com/artwork/JvObrn), [Poseidon](https://sketchfab.com/3d-models/poseidon-trident-mythic-ocean-weapon-d363c2d0d17f4e5583618af593694fc2), [Atlântida](https://www.cgtrader.com/3d-models/watercraft/other/legendary-trident-of-atlantis-3d-model-v03), [arma principal](https://www.cgtrader.com/3d-models/character/fantasy-character/trident-poseidon-primary-weapon)
+- Buscas de imagens: [desenhos de tridente](https://duckduckgo.com/?q=trident+weapon+concept+art+ocean+fantasy+game+weapon+design&iax=images&ia=images), [gente segurando um](https://duckduckgo.com/?q=character+holding+trident+combat+pose+two+hands+concept+art&iax=images&ia=images), [golpes](https://duckduckgo.com/?q=trident+attack+animation+thrust+spin+poses+sheet&iax=images&ia=images)
+- Pegada e golpes: [dangpa, o tridente coreano](https://en.wikipedia.org/wiki/Dangpa), [forma de dangpa](https://taekwondopreschool.com/muyesinbo_dangpa.html), [pose de ataque](https://posemy.art/demon-poses/dynamic-demon-attack-pose/1699/), [lança com uma mão](https://forums.funcom.com/t/one-handed-spear/78843), [tridente em jogo](https://github-wiki-see.page/m/UQdeco2800/2022-studio-2/wiki/Trident)
+
+### Martelo Trovoada
+
+- [Animações de martelo gigante](https://superhivemarket.com/products/giant-hammer-animations---motion-cast18-vol), [martelo no Monster Hunter Wilds](https://pcgamer.com/games/action/monster-hunter-wilds-hammer-builds), [martelos de raio](https://br.pinterest.com/search/pins/?q=lightning%20war%20hammer%20fantasy%20weapon%20design), [poses com martelo de duas mãos](https://duckduckgo.com/?q=two+handed+giant+war+hammer+character+pose+concept+art+thunder&iax=images&ia=images)
+- Sons: [tímpano](https://create.roblox.com/store/asset/1842312794), [rufo de tímpanos](https://create.roblox.com/store/asset/1840207747)
+
+### Foice Minguante
+
+- [Postura da foice em Dark Souls 3](https://darksouls3.wiki.fextralife.com/Elfriede's+Stance), [foice de guerra](https://en.wikipedia.org/wiki/War_scythe), [tamanho de uma foice de batalha](https://cyberpost.co/how-big-is-a-scythe-weapon/), [foices no Warframe](https://forums.warframe.com/topic/948883-scythes-feedback-on-the-dev-stream-changes)
+- Buscas de imagens: [foices gigantes na mão](https://duckduckgo.com/?q=giant+fantasy+scythe+weapon+concept+art+anime+character+holding&iax=images&ia=images), [folhas de desenho](https://duckduckgo.com/?q=scythe+weapon+design+sheet+full+length+giant+blade+game+art&iax=images&ia=images), [corte em lua](https://duckduckgo.com/?q=stylized+slash+vfx+crescent+scythe+purple+game+effect+breakdown&iax=images&ia=images)
+- Som: [lâmina grande](https://create.roblox.com/store/asset/9119076604)
+
+### Tesoura Átropos
+
+- [Como a Gwen foi criada](https://www.leagueoflegends.com/en-us/news/dev/champion-insights-gwen/) e [habilidades dela](https://euw.leagueoflegends.com/en-gb/event/gwen-abilities-rundown/)
+- Sons: [tesourão](https://create.roblox.com/store/asset/9125934168), [tesoura de poda](https://create.roblox.com/store/asset/9114794521), [fio no fio](https://create.roblox.com/store/asset/9125901929)
+
+### Espadão Sentença
+
+- [Wolf's Gravestone](https://genshin-impact.fandom.com/wiki/Wolf%27s_Gravestone) e [sobre a arma](https://www.sportskeeda.com/esports/wolfs-gravestone-genshin-impact)
+
+### Geada, a espada de gelo
+
+- [Hyorinmaru](https://fandomwire.com/bleach-thousand-year-blood-war-the-calamity-toshiro-hitsugaya-complete-bankai-explained/)
+- Gelo: [espinhos](https://80.lv/articles/ice-spikes-vfx-production-tips-and-tricks), [rachaduras](https://80.lv/articles/check-out-this-simple-trick-for-deep-ice-cracks-in-3d), [feitiço de inverno](https://forums.unrealengine.com/t/odd-jelly-games-winter-light-frost-spell-vfx/2875294.md), [habilidade de geada](https://www.ui-skills.com/skills/mengto/ice-frost-skill-vfx), [pacote de efeitos](https://www.fab.com/listings/4e5b6aea-948d-4f7e-ba14-99c43204f3f3)
+
+### Armas de anime pesquisadas para as portas secretas
+
+- [Nuvem Divertida](https://sportskeeda.com/anime/jujutsu-kaisen-what-playful-cloud-the-famous-cursed-tool-explained), [arma do Gyomei](https://www.koimoi.com/television/demon-slayer-everything-to-know-about-gyomei-himejimas-stone-breathing-style-his-unique-nichirin-sword/)
+
+## Armaduras
+
+### Espinheiro
+
+- Armadura: [Lady of Thorns](https://gamesartist.co.uk/lady-of-thorns), [Forest Guardian](https://www.cgtrader.com/3d-models/various/various-models/forest-guardian-suit-1), [ArtStation](https://www.artstation.com/a/54928338), [Sylloren](https://www.worldanvil.com/w/tanaria-alikzanderwulfe/a/sylloren-species), [Patreon](https://www.patreon.com/posts/47085254)
+- Buscas de imagens: [armaduras de casca e raiz](https://duckduckgo.com/?q=wooden+bark+armor+knight+roots+thorns+flowers+concept+art&iax=images&ia=images), [elmos com galhada](https://duckduckgo.com/?q=treant+knight+helmet+antlers+branches+moss+fantasy+armor+helm&iax=images&ia=images), [raízes que prendem](https://duckduckgo.com/?q=entangling+roots+spell+vfx+game+thorns+ground+stylized&iax=images&ia=images)
+- Raízes: [efeito de raiz](https://realtimevfx.com/t/harry-halis-alisavakis-sketch-25-root/9683), [Wild Roots](https://forums.unrealengine.com/t/ugurvfx-wild-roots-spell-vfx/2442445), [magia de natureza](https://forums.unrealengine.com/t/mythforge-games-nature-magic-vfx/2855801), [feitiço de druida](https://forums.unrealengine.com/t/odd-jelly-games-natures-light-druid-spell-vfx/2875262.md), [Hampus Helin](https://hampushelin.artstation.com/projects/a0BK92)
+- Sons: [madeira lascando](https://create.roblox.com/store/asset/9120963881), [aperto](https://create.roblox.com/store/asset/9125407239), [rangido](https://create.roblox.com/store/asset/9126282474), [folhagem](https://create.roblox.com/store/asset/9114576220), [folhas](https://create.roblox.com/store/asset/9114518577)
+
+### Maré Funda
+
+- Armadura: [busca de imagens](https://duckduckgo.com/?q=deep+sea+knight+armor+concept+art+shell+pauldron+scales&iax=images&ia=images), [Abyssal Pelagic Armor](https://ericscottpfeiffer.com), [Alex Labella](https://alexlabella.artstation.com/projects/NG0rXd), [Jarold Sng](https://jaroldsng.artstation.com/projects/0va88), [Fab](https://www.fab.com/listings/758cab8f-df84-4ccb-a4eb-211879757c0a)
+- Mais buscas: [armaduras do fundo do mar](https://duckduckgo.com/?q=abyssal+ocean+armor+set+game+helmet+fin+crest+nautilus&iax=images&ia=images), [ondas](https://duckduckgo.com/?q=stylized+water+wave+vfx+game+texture+foam+anime+tsunami+skill&iax=images&ia=images)
+- Água: [desenhar água estilizada](https://www.vfxapprentice.com/blog/how-to-draw-stylized-water), [água em camadas](https://80.lv/articles/making-layered-water-vfx-inspired-by-avatar-the-last-airbender), [água estilizada](https://80.lv/articles/how-to-build-stylized-water-shader-design-implementation-for-nimue), [ondas do mar](https://bitreal.github.io/Technical-Art-Blog/2026/03/04/ocean_waves_shader.html)
+- Sons de água: [1](https://create.roblox.com/store/asset/9120610532), [2](https://create.roblox.com/store/asset/9120617236), [3](https://create.roblox.com/store/asset/9119476512), [4](https://create.roblox.com/store/asset/9119481909)
+
+### Forja Viva
+
+- [Cavaleiro de brasa](https://creativepool.com/asheesbasnet/projects/crimson-ember-knight-dark-fantasy-character)
+- Explosão: [lava que racha o chão](https://realtimevfx.com/t/groundbreaking-lava-attack-vfx-breakdown/17186), [crítica de uma explosão](https://realtimevfx.com/t/looking-for-feedback-on-explosion-vfx/29528), [explosão estilizada](https://80.lv/articles/creating-league-of-legends-inspired-explosion-vfx-with-ue5), [explosões em jogos](https://www.pcgamer.com/uk/how-great-game-explosions-are-made/)
+
+## Inimigos e chefes
+
+- Mobs de gelo: [Ice Golem](https://terraria.wiki.gg/wiki/Ice_Golems), [Yeti](https://tds.fandom.com/wiki/Yeti), [Yuki-onna](https://www.dndbeyond.com/monsters/858200-yuki-onna), [Frozum](https://www.kidicaruswiki.org/wiki/Frozum), [busca de imagens](https://www.bing.com/images/search?q=ice+knight+golem+frost+wraith+enemy+concept+art+stylized+game)
+- Rei Oco: [Igris](https://www.bing.com/images/search?q=igris+blood+red+commander+solo+leveling+armor+full+body)
+- Skarn: [wendigo de gelo](https://www.bing.com/images/search?q=wendigo+ice+boss+concept+art+antlers+skull+fur+full+body), [dragão menor de gelo](https://gamedev.net/blogs/entry/2267886-fragments-moonrise-22-the-lesser-dragon-of-frost)
+- Lutas de chefe: [Evil Wizard](https://unity.com/blog/games/how-rubber-duck-games-developed-evil-wizard-boss-fight), [Endgame & QoL](https://endgame-and-qol.gitbook.io/endgame-and-qol-wiki/bosses)
+
+## O que falta registrar
+
+As primeiras peças (Espada, Lança, Machado, Adagas, Cajado, Necromante, armadura Véspera e os esqueletos) foram feitas antes deste
+documento, e não achei as fontes delas nas conversas guardadas. Anotar aqui quando forem refeitas.

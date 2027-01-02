@@ -49,7 +49,7 @@ Refazer o visual por referência. Prontos: as oito armas, os planetas das skills
 
 A seguir:
 
-Andar e correr de mãos livres já são próprios (`freeGait` no gerador): os dois braços balançam, o corpo vira para onde anda e deita na curva. Com a arma na mão, o corpo mira pela câmera.
+Andar e correr de mãos livres foram refeitos pelas poses de referência (`strideGait` no gerador, explicado em [referencia-andar-correr.md](referencia-andar-correr.md)): os dois braços balançam, o corpo vira para onde anda e deita na curva. As passadas com arma (`freeGait`) ainda têm o balanço antigo. Com a arma na mão, o corpo mira pela câmera.
 
 1. 1º andar: falta a sala secreta com o puzzle das velas, para onde vai a Sentença (hoje ela sai do baú do rei), e as habilidades próprias dela (ver [abismo.md](abismo.md));
 2. salvar itens e armas de cada pessoa entre uma partida e outra;
@@ -99,6 +99,7 @@ Recomendação: fechar os esqueletos e então fazer as skills acertarem outros j
 - Barra de skills simples. Andar e correr próprios com a arma guardada.
 - Mira automática só no cajado e no necromante.
 - Vídeos servem de referência de ritmo e estilo; nada é copiado.
+- Toda peça nova registra as fontes dela em [referencias.md](referencias.md), no mesmo commit.
 
 ## Padrão das skills
 

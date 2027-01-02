@@ -478,7 +478,7 @@ local function wave(want, n)
 	return out
 end
 
--- def: length, loop, priority, fn(t) -> P, ground ("follow" | "clamp"), air(t), attrs, so (partes que ela move),
+-- def: length, loop, priority, fn(t) -> P, ground ("follow" | "clamp" | "dado": fn ja poe os pes no chao), air(t), attrs, so (partes que ela move),
 -- liso (passada com altura em onda), fps
 local function bake(name, def)
 	local FPS = def.fps or FPS
@@ -489,7 +489,7 @@ local function bake(name, def)
 		local s = solve(P)
 		poses[i] = P
 		local need = GROUND - s.low
-		shift[i] = if def.ground == "clamp" then math.max(0, need) else need + P.torso.Y
+		shift[i] = if def.ground == "dado" then 0 elseif def.ground == "clamp" then math.max(0, need) else need + P.torso.Y
 	end
 	local smooth = {}
 	for i = 0, n do
@@ -837,6 +837,101 @@ local function freeVariant(base, extra)
 	end
 	local def = gaitDef(o, freeGait(o))
 	def.liso = true
+	return def
+end
+
+-- Passada de maos livres, pelas poses de Richard Williams (fontes em docs/referencias.md): pisa, afunda logo depois, cruza as pernas,
+-- sobe, e pisa de novo. Aqui a altura do corpo e escolhida e a perna se ajusta a ela, encolhendo para dentro do quadril no lugar do
+-- joelho que o R6 nao tem; por isso o pe de apoio fica parado no chao.
+-- o: cycle, duty (parte do ciclo com o pe no chao), pisa e larga (distancia do pe a frente e atras do quadril),
+-- vai e alto (chaves do pe no ar: distancia e altura), coxa (o topo da perna avanca ao cruzar), encolhe (limite), junta (pes para o meio),
+-- base, onda e fundo (altura do corpo, quanto balanca, e quando fica mais baixo), lean, aceno, twist, roll, peso, frente (corpo adiante),
+-- bracoFrente, bracoTras, bracoBase, atraso, cruza, abre, ombro (o braco recolhe no lugar do cotovelo), torsoYaw, legYaw, headYaw,
+-- folga (o ciclo pode ser este tanto mais lento que o chao)
+local function strideGait(o)
+	local swingTime = 1 - o.duty
+	local rate = -(o.pisa + o.larga) / o.duty * swingTime -- o pe sai do chao na velocidade em que vinha
+	local legs = ori(0, o.legYaw or 0, 0)
+	local ahead, aside = legs * V(0, 0, -1), legs * V(1, 0, 0)
+	local rest = CFrame.new(ahead * (o.frente or 0)) * legs * ori(o.lean, 0, 0) * legs:Inverse() * ori(0, o.torsoYaw or 0, 0)
+	local function path(ph) -- distancia, altura, avanco da coxa
+		ph %= 1
+		if ph < o.duty then
+			return o.pisa - (o.pisa + o.larga) * ph / o.duty, 0, 0
+		end
+		local u = (ph - o.duty) / swingTime
+		return curve(o.vai, u, rate * 0.55, rate * 0.3), math.max(0, curve(o.alto, u, o.alto[2][2] * 2.5, -o.alto[#o.alto - 1][2] * 4)), o.coxa * math.sin(math.pi * u ^ 1.35) ^ 2
+	end
+	local function limb(torso, side, ph)
+		local far, up, thigh = path(ph)
+		local hip = torso * V(side * 0.5, -1, 0) + ahead * thigh
+		local home = rest * V(side * 0.5, -1, 0)
+		far += (home - hip):Dot(ahead)
+		local out = (home - hip):Dot(aside) - side * o.junta
+		local tall, pitch = hip.Y - GROUND - up, 0
+		for _ = 1, 10 do -- o canto do pe toca antes do meio
+			pitch = math.atan2(far, math.max(0.2, tall - 0.5 * math.abs(math.sin(pitch))))
+		end
+		local long = V(far, tall - 0.5 * math.abs(math.sin(pitch)), 0).Magnitude
+		local rot = legs * CFrame.Angles(0, 0, math.atan2(out, long)) * CFrame.Angles(pitch, 0, 0)
+		return rot, rot * V(0, math.clamp(2 - long, -0.14, o.encolhe), 0) + ahead * thigh
+	end
+	local function arm(side, swing)
+		local fore, back = math.max(0, swing), math.max(0, -swing)
+		local rot = ori(0, side * o.cruza * (0.35 + 0.65 * fore), side * (o.abre + 5 * back)) * ori(o.bracoBase + o.bracoFrente * fore - o.bracoTras * back, 0, 0)
+		return CFrame.new(rot * V(0, o.ombro * swing * swing, 0)) * rot
+	end
+	return function(t)
+		local p = t / o.cycle
+		local trunk = math.cos(TAU * (p - 0.02)) -- positivo: perna esquerda e ombro direito na frente
+		local arms = hang(math.cos(TAU * (p - o.atraso)))
+		local support = math.cos(TAU * (p - o.duty / 2)) -- positivo: peso na perna esquerda
+		local dip = math.cos(2 * TAU * (p - o.fundo)) -- 1 no ponto mais baixo
+		local lean = legs * ori(o.lean - o.aceno * dip, 0, 0) * legs:Inverse()
+		local at = ahead * (o.frente or 0) - aside * (o.peso * support) + V(0, o.base - o.onda * dip, 0)
+		local torso = CFrame.new(at) * lean * ori(0, (o.torsoYaw or 0) + o.twist * trunk, o.roll * support)
+		local ll, liftL = limb(torso, -1, p)
+		local rl, liftR = limb(torso, 1, p + 0.5)
+		local right = arm(1, arms)
+		return {
+			torso = torso,
+			-- o olhar fica firme: a cabeca desfaz quase tudo e acena um pouco depois do corpo
+			head = lean:Lerp(CFrame.identity, 0.72) * ori(-1.6 * math.cos(2 * TAU * (p - o.fundo - 0.07)), (o.headYaw or 0) + o.twist * 0.12 * trunk, 0),
+			la = arm(-1, -arms),
+			ra = right,
+			blade = rotOf(right) * V(0, 0, -1),
+			ll = ll,
+			rl = rl,
+			liftL = liftL,
+			liftR = liftR,
+		}
+	end
+end
+
+local STRIDE_WALK = {
+	cycle = 0.65, duty = 0.54, pisa = 1.12, larga = 1.36, folga = 1.08,
+	vai = { { 0, -1.36 }, { 0.16, -1.42 }, { 0.5, -0.05 }, { 0.82, 1.14 }, { 1, 1.12 } },
+	alto = { { 0, 0 }, { 0.24, 0.24 }, { 0.52, 0.2 }, { 0.8, 0.14 }, { 1, 0 } },
+	coxa = 0.2, encolhe = 0.7, junta = 0.05,
+	base = -0.13, onda = 0.1, fundo = 0.1, lean = -4, aceno = 1.2, twist = 8, roll = 1.6, peso = 0.09,
+	bracoFrente = 30, bracoTras = 27, bracoBase = 3, atraso = 0.07, cruza = 14, abre = 5, ombro = 0.05,
+}
+local STRIDE_RUN = {
+	cycle = 29 / 60, duty = 0.27, pisa = 0.85, larga = 1.5,
+	vai = { { 0, -1.5 }, { 0.15, -1.72 }, { 0.5, -0.1 }, { 0.78, 1.12 }, { 1, 0.85 } },
+	alto = { { 0, 0 }, { 0.2, 0.5 }, { 0.48, 0.62 }, { 0.78, 0.42 }, { 1, 0 } },
+	coxa = 0.34, encolhe = 0.85, junta = 0.06,
+	base = -0.27, onda = 0.17, fundo = 0.12, lean = -15, aceno = 2.5, twist = 13, roll = 2.2, peso = 0.06, frente = 0.12,
+	bracoFrente = 52, bracoTras = 56, bracoBase = 4, atraso = 0.045, cruza = 30, abre = 9, ombro = 0.2,
+}
+local function strideVariant(base, extra)
+	local o = table.clone(base)
+	for k, v in extra do
+		o[k] = v
+	end
+	local def = gaitDef(o, strideGait(o))
+	def.ground, def.fps = "dado", 60
+	def.attrs.Velocidade *= o.folga or 1
 	return def
 end
 
@@ -2979,12 +3074,12 @@ function M.definicoes()
 	d.CorrerEsq = freeVariant(FREE_RUN, { espada = RUN_SWORD, torsoYaw = 55, legYaw = 84, lean = -20, twist = 9, headYaw = 12 })
 	d.CorrerDir = freeVariant(FREE_RUN, { espada = RUN_SWORD, torsoYaw = -55, legYaw = -84, lean = -20, twist = 9, headYaw = -12 })
 	-- com a arma guardada, os dois bracos balancam
-	d.AndarLivre = freeVariant(FREE_WALK, {})
-	d.AndarLivreEsq = freeVariant(FREE_WALK, { torsoYaw = 40, legYaw = 80, braco = 24, headYaw = 6 })
-	d.AndarLivreDir = freeVariant(FREE_WALK, { torsoYaw = -40, legYaw = -80, braco = 24, headYaw = -6 })
-	d.CorrerLivre = freeVariant(FREE_RUN, {})
-	d.CorrerLivreEsq = freeVariant(FREE_RUN, { torsoYaw = 55, legYaw = 84, twist = 11, headYaw = 12 })
-	d.CorrerLivreDir = freeVariant(FREE_RUN, { torsoYaw = -55, legYaw = -84, twist = 11, headYaw = -12 })
+	d.AndarLivre = strideVariant(STRIDE_WALK, {})
+	d.AndarLivreEsq = strideVariant(STRIDE_WALK, { torsoYaw = 40, legYaw = 80, bracoFrente = 20, bracoTras = 20, headYaw = 6 })
+	d.AndarLivreDir = strideVariant(STRIDE_WALK, { torsoYaw = -40, legYaw = -80, bracoFrente = 20, bracoTras = 20, headYaw = -6 })
+	d.CorrerLivre = strideVariant(STRIDE_RUN, {})
+	d.CorrerLivreEsq = strideVariant(STRIDE_RUN, { torsoYaw = 55, legYaw = 84, twist = 9, headYaw = 12 })
+	d.CorrerLivreDir = strideVariant(STRIDE_RUN, { torsoYaw = -55, legYaw = -84, twist = 9, headYaw = -12 })
 	d.Sacar, d.Guardar = reach(LOOSE, REST), reach(REST, LOOSE)
 	-- frente: 1 lanca a perna esquerda com a espada a frente; 2 lanca a direita com a espada atras
 	d.DashFrente = stride("ll", 8, {

@@ -28,7 +28,7 @@ O poder fica na couraça (campo `poder` em `Itens`). O elmo e a capa só somam n
 
 Cada uma é um estilo novo de uma família que já existe, com cor, poder no combo e habilidade final só dela.
 
-Antes de desenhar uma arma nova, procurar modelos e ataques daquela mesma arma (tridente para tridente, adaga para adaga) e ver como ela é
+As fontes de cada peça ficam em [referencias.md](referencias.md). Antes de desenhar uma arma nova, procurar modelos e ataques daquela mesma arma (tridente para tridente, adaga para adaga) e ver como ela é
 segurada e como bate. Cada uma tem a própria pegada: parada,
 andando, correndo, no dash e em cada golpe (campo `postura` em `Armas.ESCONDIDAS`).
 
