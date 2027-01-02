@@ -1,4 +1,5 @@
 -- As pedras que os efeitos copiam: pedacos soltos, lascas, lajes do chao, o bloco do Arranque, as colunas, a parede e a mao do machado.
+-- Tambem as toras do Fogareu e a Ave do Trovao da Tempestade.
 -- GeradorR6 monta ReplicatedStorage.PecasPedra com elas; VFX.Pedras copia e pinta. Destino: ServerStorage
 -- Cada pedra e um solido de faces grandes com as quinas amaciadas (um plano a mais em cada quina, mais claro, como borda gasta).
 -- Os tons vao na malha em cinza: a cor e a da peca, entao a mesma pedra serve a qualquer chao.
@@ -384,7 +385,115 @@ function M.tora2()
 	return tora(72)
 end
 
-M.NOMES = { "costela", "tora1", "tora2", "pedra1", "pedra2", "pedra3", "pedra4", "lasca1", "lasca2", "laje1", "laje2", "laje3", "bloco", "coluna1", "coluna2", "coluna3", "parede", "palma", "dedo", "garra" }
+---------------------------------------------------------------- a Ave do Trovao (VFX.EfeitosAve): plumagem escura, nervura e fio de raio
+
+-- pena chata de `a` ate `b`, deitada no plano de normal `n`. bend = quanto entorta de lado; lit = com raio na nervura e a ponta acesa
+local function pluma(d, a, b, n, wide, bend, lit, tone)
+	local way = (b - a).Unit
+	local side, long = way:Cross(n).Unit, (b - a).Magnitude
+	local function at(x, t, lift)
+		local half = wide * (math.sin(math.min(1, t * 1.25 + 0.16) * math.pi * 0.5) ^ 0.7) * (1 - math.max(0, (t - 0.55) / 0.45) ^ 1.7)
+		-- dois dentes na borda de tras
+		half *= if x > 0 and ((t > 0.5 and t < 0.62) or (t > 0.72 and t < 0.84)) then 0.72 else 1
+		return a + way * long * t + side * (x * half + bend * t * t) + n * (lift or 0)
+	end
+	d:pano(ROCHA, 2, 7, function(u, v)
+		local x = u * 2 - 1
+		return at(x, v, 0.02 - 0.02 * math.abs(x)), (tone or 1) * (0.5 + 0.5 * v) * (if math.abs(x) < 0.5 then 0.72 else 1.15)
+	end, 0.03)
+	if lit then
+		local line, fat = {}, {}
+		for i = 0, 6 do
+			line[i + 1] = at((if i == 0 or i == 6 then 0 elseif i % 2 == 0 then 0.3 else -0.3), 0.06 + 0.9 * i / 6)
+			fat[i + 1] = wide * 0.11 * (1 - 0.8 * i / 6)
+		end
+		d:prisma(VEIO, line, fat, 4, 0.5)
+		for _, x in { -1, 1 } do -- o fio aceso, so na metade da ponta
+			d:prisma(VEIO, { (at(x, 0.5)), (at(x, 0.68)), (at(x, 0.86)), (at(0, 1)) }, { 0.004, 0.022, 0.026, 0.006 }, 3)
+		end
+	end
+end
+
+-- o corpo, com o bico para -Z: cranio, gola de penas, cauda em leque e as garras
+function M.ave()
+	local d = Malhas.novo()
+	local cuts = { { 1.3, 0.04, 0.05, 0.04 }, { 0.95, 0.04, 0.24, 0.17 }, { 0.5, 0.02, 0.41, 0.34 }, { 0, 0, 0.5, 0.45 }, { -0.5, 0.07, 0.45, 0.42 }, { -0.86, 0.2, 0.3, 0.31 }, { -1.12, 0.3, 0.27, 0.28 }, { -1.36, 0.3, 0.24, 0.23 }, { -1.52, 0.27, 0.03, 0.03 } }
+	d:grade(ROCHA, 14, #cuts - 1, true, function(i, j)
+		local c, a = cuts[j + 1], i / 14 * TAU
+		return V(math.cos(a) * c[3], c[2] + math.sin(a) * c[4], c[1]), 0.72 + 0.3 * math.sin(a)
+	end)
+	d:tubo(VEIO, { V(0, 0.28, -1.42), V(0, 0.3, -1.66), V(0, 0.22, -1.86), V(0, 0.02, -1.94) }, { 0.15, 0.13, 0.075, 0.005 }, { lados = 8, passo = 3 }) -- o bico
+	d:tubo(VEIO, { V(0, 0.14, -1.4), V(0, 0.09, -1.6), V(0, 0.08, -1.74) }, { 0.1, 0.07, 0.005 }, { lados = 6, passo = 2 })
+	for s = -1, 1, 2 do
+		d:bola(VEIO, V(0.215 * s, 0.37, -1.3), V(0.1, 0.13, 0.17))
+		d:tubo(ROCHA, { V(0.1 * s, 0.46, -1.5), V(0.22 * s, 0.49, -1.34), V(0.3 * s, 0.56, -1.06), V(0.36 * s, 0.74, -0.72) }, { 0.03, 0.06, 0.05, 0.004 }, { lados = 6, passo = 2, tom = function()
+			return 1.25
+		end }) -- sobrancelha que vira crista
+		-- perna dobrada para a frente e quatro garras abertas
+		local foot = V(0.3 * s, -0.78, -0.42)
+		d:tubo(ROCHA, { V(0.24 * s, -0.24, 0.22), V(0.29 * s, -0.56, 0.02), foot }, { 0.2, 0.13, 0.09 }, { lados = 8, passo = 3 })
+		for _, q in { { -0.16, -0.34 }, { 0, -0.42 }, { 0.17, -0.34 }, { 0.02, 0.26 } } do
+			local tip = foot + V(q[1], -0.02, q[2])
+			d:tubo(VEIO, { foot, foot + V(q[1] * 0.6, 0.07, q[2] * 0.6), tip, tip + V(q[1] * 0.2, -0.22, q[2] * 0.12) }, { 0.055, 0.06, 0.045, 0.004 }, { lados = 5, passo = 2 })
+		end
+	end
+	for q = 2, 0, -1 do -- gola: tres voltas de penas da nuca ao peito
+		for i = 0, 6 do
+			local a = (i + (q % 2) * 0.5) / 7 * TAU
+			local out = V(math.cos(a), math.sin(a), 0)
+			local from = V(0, 0.26 - 0.07 * q, -0.98 + 0.3 * q) + out * (0.22 + 0.07 * q)
+			pluma(d, from, from + V(0, 0, 0.62 + 0.08 * q) + out * (0.2 + 0.03 * q), out, 0.15 + 0.02 * q, 0, q == 1 and i % 2 == 0, 1.15)
+		end
+	end
+	for i = -3, 3 do -- cauda
+		local a = i * 0.17
+		local from = V(0.05 * i, 0.06 - 0.012 * math.abs(i), 0.9)
+		pluma(d, from, from + V(math.sin(a), 0.02, math.cos(a)) * (2.1 - 0.13 * math.abs(i)), UP, 0.2, 0.05 * i, true)
+	end
+	return d
+end
+
+-- A asa, em duas partes que dobram no meio. Igual por cima e por baixo: a esquerda e a mesma peca virada. Cada uma nasce na origem e vai para +X
+local function asa(reach, count, short, long, from, to, bone)
+	local d = Malhas.novo()
+	d:tubo(ROCHA, bone, { 0.17, 0.15, 0.09 }, { lados = 8, passo = 3, tom = function(t)
+		return 1.15 - 0.2 * t
+	end })
+	local line = Malhas.spline(bone, 12)
+	local function root(t)
+		return line[math.clamp(math.floor(t * (#line - 1) + 0.5) + 1, 1, #line)]
+	end
+	for i = 0, count - 1 do -- as longas
+		local t = i / (count - 1)
+		local a = from + (to - from) * t ^ 1.15
+		local base = root(0.04 + 0.94 * t) + UP * (0.012 * (i % 2))
+		pluma(d, base, base + V(math.sin(a), 0, math.cos(a)) * (short + (long - short) * math.sin(math.min(1, t * 1.1) * math.pi * 0.5)), UP, 0.235, 0.1, true)
+	end
+	for s = -1, 1, 2 do -- duas fileiras curtas por cima e por baixo
+		for q = 1, 0, -1 do
+			for i = 0, count - 2 do
+				local t = (i + 0.5) / (count - 1)
+				local a = from + (to - from) * t ^ 1.15
+				local base = root(0.04 + 0.94 * t) + UP * s * (0.1 - 0.03 * q)
+				pluma(d, base, base + V(math.sin(a), -0.05 * s, math.cos(a)) * (short * (0.34 + 0.27 * q)), UP * s, 0.19, 0.04, false, 1.2 - 0.2 * q)
+			end
+		end
+	end
+	return d
+end
+function M.aveasa()
+	return asa(1.9, 7, 1.45, 1.75, -0.12, 0.3, { V(0, 0, 0), V(0.95, 0.02, -0.34), V(1.9, 0, -0.16) })
+end
+function M.aveponta()
+	return asa(1.5, 8, 1.7, 2.5, 0.3, 1.42, { V(0, 0, 0), V(0.72, 0.02, -0.16), V(1.45, 0, 0.06) })
+end
+function M.avepena() -- uma pena solta
+	local d = Malhas.novo()
+	pluma(d, V(0, 0, -0.6), V(0, 0, 0.6), UP, 0.17, 0.08, true, 1.1)
+	return d
+end
+
+M.NOMES = { "ave", "aveasa", "aveponta", "avepena", "costela", "tora1", "tora2", "pedra1", "pedra2", "pedra3", "pedra4", "lasca1", "lasca2", "laje1", "laje2", "laje3", "bloco", "coluna1", "coluna2", "coluna3", "parede", "palma", "dedo", "garra" }
 
 -- Faz (ou refaz) as malhas de `model`, em volta de uma peca invisivel chamada Base. Devolve os triangulos.
 function M.montar(model)

@@ -29,6 +29,8 @@ local FX: { [string]: Fx } = {
 	elmomare = { membro = "Head", em = Vector3.new(0, 0.86, -1.75), cor = rgb(150, 255, 240), taxa = 5, tamanho = 0.12, sobe = 0.8, luz = 0.8 }, -- a isca ilumina o caminho
 	espinheiro = { membro = "Torso", em = Vector3.new(0, 0.36, -1), cor = rgb(186, 255, 92), taxa = 6, tamanho = 0.15, sobe = 1.2, luz = 0.6 }, -- o polen da rosa
 	elmoespinheiro = { membro = "Head", em = Vector3.new(0, 1.3, 0), cor = rgb(255, 226, 120), taxa = 4, tamanho = 0.12, sobe = -0.9, luz = 0.25 },
+	tempestade = { membro = "Torso", em = Vector3.new(0, 0.34, -1), cor = rgb(255, 200, 60), taxa = 7, tamanho = 0.14, sobe = 1.6, luz = 0.7, nevoa = rgb(40, 44, 82) },
+	elmotempestade = { membro = "Head", em = Vector3.new(0, 1.2, 0.6), cor = rgb(255, 216, 90), taxa = 4, tamanho = 0.12, sobe = 2.6, luz = 0.25 },
 	mantorei = { membro = "Torso", em = Vector3.new(0, 0.64, -0.95), cor = rgb(255, 74, 60), taxa = 1.5, tamanho = 0.12, sobe = 1.5, luz = 0 },
 }
 

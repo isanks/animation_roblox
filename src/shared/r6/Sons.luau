@@ -719,6 +719,22 @@ local LISTA: { [string]: { Som } } = {
 	tambor2 = { { id = TIMPANI, volume = 0.95, inicio = 0.1, tom = { 1.07, 1.07 } }, { id = ZAP_DRY, volume = 0.3, tom = { 1.4, 1.4 } } },
 	tambor3 = { { id = TIMPANI, volume = 1, inicio = 0.1, tom = { 1.35, 1.35 } }, { id = ZAP_DRY, volume = 0.35, tom = { 1.5, 1.5 } }, { id = ARC_SHORT, volume = 0.25, inicio = 0.6, tom = { 1, 1 } } },
 	raioSalta = { { id = ZAP_DRY, volume = 1, tom = { 1.1, 1.25 } } },
+	-- a Ave do Trovao (armadura Tempestade): o grito ao sair do ombro, o chiado eletrico do voo, a garra em cada inimigo e o trovao de longe no fim
+	aveSolta = {
+		{ id = FENIX.chamado, outros = FENIX.chamados, volume = 1.7, tom = { 1.5, 1.6 }, atraso = 0.05 },
+		{ id = WINGS, volume = 0.8, inicio = 0.25, tom = { 1.15, 1.25 } },
+		{ id = ZAP_DRY, volume = 0.6, tom = { 0.85, 0.95 } },
+	},
+	aveVoa = { { id = "rbxassetid://9125548297", volume = 0.5, inicio = 1, tom = { 1, 1.05 }, some = { 0.9, 0.4 } } }, -- nuvem eletrica que passa: pico em 1.5 s, na hora do mergulho
+	aveBate = {
+		{ id = ZAP_DRY, volume = 1, tom = { 1.05, 1.2 } },
+		{ id = FLICK, outros = FLICKS, volume = 0.8, tom = { 0.8, 0.9 } },
+		{ id = TIMPANI, volume = 0.5, inicio = 0.1, tom = { 1.2, 1.25 } },
+	},
+	aveSome = {
+		{ id = WINGS, volume = 0.5, inicio = 0.25, tom = { 1, 1.1 } },
+		{ id = THUNDER, volume = 0.7, inicio = 0.3, tom = { 1.2, 1.3 }, some = { 0.7, 0.9 } },
+	},
 	trovaoCai = {
 		{ id = TIMPANI, volume = 0.9, inicio = 0.1, tom = { 1.35, 1.35 } },
 		{ id = TIMPANI, volume = 0.9, inicio = 0.1, tom = { 1.07, 1.07 }, atraso = 0.08 },

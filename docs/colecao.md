@@ -15,7 +15,7 @@ O poder fica na couraça (campo `poder` em `Itens`). O elmo e a capa só somam n
 | 2 | Forja Viva | crosta de ferro negro partida com lava nas frestas, boca de forno no peito, canos de fumaça, coroa de vidro negro | **Fornalha**: cada golpe levado esquenta a armadura; no quarto, ela explode em volta (40 de dano, raio 13) | pronta |
 | 3 | Maré Funda | escamas do azul petróleo ao verde-água, bronze comido pelo sal, caramujo em um ombro, conchas e coral no outro, elmo de peixe do fundo com dentes e isca acesa, capa de água-viva | **Maré**: a cada quatro golpes dados, uma onda corre 27 para a frente, derruba e arrasta quem estiver no caminho (20 de dano, 14 de largura) | pronta |
 | 4 | Espinheiro | placas de casca com fendas, rosa acesa no peito, toco com musgo em um ombro e espinhos no outro, máscara de madeira com galhada em flor, capa de folhas do verde ao outono | **Raízes**: ao levar um golpe, o inimigo mais perto (até 16) fica preso por 2,2 s (descanso de 7 s); depois de 4 s sem apanhar, flores nascem em volta e curam 2% da vida por segundo | pronta |
-| 5 | Tempestade | grafite e amarelo, penas de trovão | **Raio**: salta de um inimigo para outro, a cada 2,5 s | poder escrito |
+| 5 | Tempestade | penas de metal grafite e azul-noite com ouro, águia com a asa erguida em um ombro, elmo com bico e sobrancelhas que viram chifres, garras nas mãos e nos pés, capa de penas com raios | **Ave do Trovão**: um golpe solta do ombro uma águia de raio, que mergulha no alvo e passa para mais três inimigos (15 de dano em cada, até 19 de um para o outro), a cada 3,4 s; no fim ela sobe e se desfaz em penas | pronta |
 | 6 | Ossário | osso e verde | **Costelas**: seguram um golpe inteiro e se partem; voltam em 11 s | poder escrito |
 | 7 | Relojoeiro | latão e turquesa | **Relógio**: com pouca vida, o tempo para em volta por 3 s | poder escrito |
 | 8 | Lua Rubra | carmesim e prata | **Sede**: parte do dano volta como vida | poder escrito |
@@ -65,6 +65,8 @@ combinam levam a aura ao máximo.** Ela some na cena de uma final, de longe e co
   nova: pôr o nome nas tabelas `ARMA` ou `COURACA` de `AuraVisual`.
 - **Cor de peça vestida não pode mudar o tempo todo.** Cada mudança faz o Roblox remontar o boneco inteiro: com a Forja Viva o jogo caía de 60
   para 40 quadros por segundo. Por isso `ArmadurasVisual` põe uma cópia de cada gema fora do boneco (`workspace.NucleosVivos`) e só ela pulsa.
+  A pedra acesa da **arma** tinha o mesmo problema: agora `ArmasVisual` só troca a cor dela quando a diferença se vê (acerto, rastro, lâmina
+  quente), e quem pulsa parado é o brilho de fora. Medido com a Tempestade na mão da Trovoada: de 24 para 40 a 50 quadros por segundo.
 
 ## Pegadas
 

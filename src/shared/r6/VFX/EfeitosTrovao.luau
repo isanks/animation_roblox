@@ -710,7 +710,7 @@ function Trovao.tempestade(character: Model, _duration: number, victim: BasePart
 		face(flare, tip, 7 + 1.2 * math.sin(t * 40) + 16 * math.exp(-7 * math.max(0, charge)), 0, 0.9 * loaded)
 		local dark = smooth((t - 2.95) / 0.2) * (1 - smooth((t - 4.02) / 0.1))
 		local white = if charge > 0 then math.exp(-9 * charge) else 0
-		shape.FillColor = INK:Lerp(PALE, white)
+		shape.OutlineColor = YELLOW:Lerp(WHITE, white) -- o corpo fica escuro: contra a nuvem acesa, claro ele sumia
 		shape.FillTransparency, shape.OutlineTransparency = 1 - 0.97 * dark, 1 - dark
 
 		-- 5. a queda e o toque do ferro

@@ -228,6 +228,10 @@ Poderes.mare, Poderes.mareBate = Mare.onda, Mare.bate
 local Raizes = require(script.Parent:WaitForChild("EfeitosRaizes") :: ModuleScript) :: any
 Poderes.raizes, Poderes.floresce = Raizes.corre, Raizes.floresce
 
+---------------------------------------------------------------- Tempestade: a Ave do Trovao
+
+Poderes.raio = (require(script.Parent:WaitForChild("EfeitosAve") :: ModuleScript) :: any).voa
+
 ---------------------------------------------------------------- as armas: cada uma tem o proprio modulo de efeitos
 
 local Foice = require(script.Parent:WaitForChild("EfeitosFoice") :: ModuleScript) :: any

@@ -152,12 +152,13 @@ function HURT.raizes(player, root)
 	return nil
 end
 
--- Trovoada: um golpe a cada 2,5 s solta um raio que salta de um inimigo para outro
+-- Tempestade: um golpe a cada 3,4 s solta a Ave do Trovao, que voa de um inimigo para outro (tempos iguais aos de EfeitosAve)
+local CHEGA, SALTO = 0.6, 0.32
 function HIT.raio(player, root, target)
-	if not rested(player, "raio", 2.5) then
+	if not rested(player, "raio", 3.4) then
 		return
 	end
-	local route, used, from = { root.Position, target.root.Position }, { [target] = true }, target
+	local route, used, from = { target.root }, { [target] = true }, target
 	local list = { target }
 	for _ = 1, 3 do
 		local near, best = nil, 19
@@ -171,14 +172,16 @@ function HIT.raio(player, root, target)
 			break
 		end
 		used[near], from = true, near
-		table.insert(route, near.root.Position)
+		table.insert(route, near.root)
 		table.insert(list, near)
 	end
 	show(player, "raio", route)
 	for i, other in list do
-		task.delay(0.08 * i, function()
-			if other.root.Parent then
-				game_.strike(player, V(0, 0, -1), other, blow(15, 14, 0))
+		task.delay(CHEGA + SALTO * (i - 1), function()
+			local before = if i > 1 then list[i - 1].root else root
+			if other.root.Parent and not other.dead then
+				local way = (other.root.Position - before.Position) * FLAT
+				game_.strike(player, if way.Magnitude > 0.3 then way.Unit else V(0, 0, -1), other, blow(15, 16, 14))
 			end
 		end)
 	end

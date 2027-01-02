@@ -110,6 +110,13 @@ Tudo gratuito da loja do Roblox, de duas contas oficiais: APM Music (músicas) e
 
 ## Armaduras
 
+### Tempestade
+
+- Armadura de penas: [Phoenix Queen](https://www.cgtrader.com/3d-models/character/woman/phoenix-queen-base-mesh-winged-solar-guardian-female-knight), [ombreiras de corvo](https://www.cgtrader.com/3d-print-models/fashion/other/raven-pauldrons-feathered-fantasy-shoulder-armor), [Feathered Embrace](https://cgtrader.com/3d-models/character/clothing/feathered-embrace-armor)
+- Cavaleiro de tempestade: [Storm Knight](https://www.myminifactory.com/object/3d-print-spear-shield-storm-knight-thunder-spearhead-a-all-variants-806148)
+- O que ficou da pesquisa: armadura escura com filete dourado, penas em camadas como escamas, elmo com asas e um halo de raios.
+- Sons: [voo elétrico](https://create.roblox.com/store/asset/9125548297); o grito e as asas vêm das mesmas gravações da [fênix](#voo-da-fênix-espadão-sentença)
+
 ### Espinheiro
 
 - Armadura: [Lady of Thorns](https://gamesartist.co.uk/lady-of-thorns), [Forest Guardian](https://www.cgtrader.com/3d-models/various/various-models/forest-guardian-suit-1), [ArtStation](https://www.artstation.com/a/54928338), [Sylloren](https://www.worldanvil.com/w/tanaria-alikzanderwulfe/a/sylloren-species), [Patreon](https://www.patreon.com/posts/47085254)

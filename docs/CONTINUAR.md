@@ -21,7 +21,7 @@ Teste no Studio nesta mesma sessão e faça commit e push ao fechar cada arma.
 
 ## O que já existe
 
-Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash, combo, guardar e sacar, 6 armas, 2 armas escondidas, a foice Minguante, a tesoura Átropos, o martelo Trovoada e o tridente Maré Alta (saem dos baús dos chefes), armaduras que aparecem no corpo (oito conjuntos completos; a Véspera, a Forja Viva, a Maré Funda e o Espinheiro têm poder próprio), boneco que apanha e revida, efeitos e sons. Nos dois andares há dez tipos de inimigo, contando os dois chefes: o Rei Oco e Skarn, o Uivo Branco. Cada chefe tem uma cena de entrada, que dá para pular. São mais de 200 animações, contando as dos inimigos, todas geradas por código. Quem está perto também vê os efeitos.
+Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash, combo, guardar e sacar, 6 armas, 2 armas escondidas, a foice Minguante, a tesoura Átropos, o martelo Trovoada e o tridente Maré Alta (saem dos baús dos chefes), armaduras que aparecem no corpo (nove conjuntos completos; a Véspera, a Forja Viva, a Maré Funda, o Espinheiro e a Tempestade têm poder próprio), boneco que apanha e revida, efeitos e sons. Nos dois andares há dez tipos de inimigo, contando os dois chefes: o Rei Oco e Skarn, o Uivo Branco. Cada chefe tem uma cena de entrada, que dá para pular. São mais de 200 animações, contando as dos inimigos, todas geradas por código. Quem está perto também vê os efeitos.
 
 | Arma | Z | X | C (trava) | V | G (final com cena) | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -43,13 +43,13 @@ Estilos prontos: cajado Astral e Necromante Lanterna (apertar 4 ou 5 de novo). E
 
 ## Em aberto
 
-**Foco pedido depois, ainda em 02/01/2027:** voltar às armas e armaduras novas, agora com mais efeito, aura e modelos mais detalhados. Feito: a aura das lendárias (`Aura`, `FormasAura`, `AuraVisual`) e o espadão Fogaréu, par da Forja Viva. A seguir, a armadura Tempestade, par da Trovoada.
+**Foco pedido depois, ainda em 02/01/2027:** voltar às armas e armaduras novas, agora com mais efeito, aura e modelos mais detalhados. Feito: a aura das lendárias (`Aura`, `FormasAura`, `AuraVisual`), o espadão Fogaréu, par da Forja Viva, e a armadura Tempestade, par da Trovoada, com a Ave do Trovão (`EfeitosAve`). A seguir, a próxima da lista em [colecao.md](colecao.md).
 
 **Deixado para depois, a pedido:** o tempo de preparo ao entrar. As texturas vivas levam uns 30 a 40 s, pintadas em fatias pequenas para não travar (`SLICE` em `Energia`). Ideia: preparar primeiro as da arma em uso.
 
 **Foco pedido em 02/01/2027:** melhorar o que já existe antes de criar peças novas. Feito: pedras e lajes de malha no lugar dos blocos (`Pedras`, `ModelosPedras`) e a final do cajado, com os planetas indo um a um até o alvo (`EfeitosPlanetas`); final própria da Sentença, o Voo da Fênix (`EfeitosFenix`); o sol na final do machado (`EfeitosSol`); música de fundo em cada lugar e em cada chefe, eco, passos por tipo de chão e sons ao longe (`Trilhas`, `Musica`, `Passos`). Habilidades próprias das lendárias, uma por vez: prontas Sentença (`EfeitosSentenca`), Átropos (`EfeitosCostura`), Minguante (`EfeitosLua`), Trovoada (`EfeitosTambor`), Maré Alta (`EfeitosTubarao`), Astral (`EfeitosAstral`) e Lanterna (`EfeitosLanterna`). Depois disso: fogo com volume em todo o jogo (`Fogo`, `FogoVisual`), a fênix remodelada e solta por um golpe largo (`AveFenix`, `EfeitosFenix`), a caminhada pesada do machado em cima da pedra, as sombras das adagas sem quadrados (`CorpoSombra`) e sons novos nessas três finais. Um estilo que todos têm desde o começo ganha habilidades próprias em `Armas.PROPRIAS`; uma arma escondida, no campo `skills` dela em `Armas.ESCONDIDAS`.
 
-**Agora:** a coleção de 10 armaduras e 10 armas originais, cada uma com seu poder. Lista e situação em [colecao.md](colecao.md). Prontas as armaduras Véspera, Forja Viva, Maré Funda e Espinheiro, a foice Minguante, o martelo Trovoada, o tridente Maré Alta, o espadão Fogaréu e a tesoura Átropos (extra). Faltam seis armaduras e seis armas. Antes de cada arma, procurar modelos e ataques daquela mesma arma.
+**Agora:** a coleção de 10 armaduras e 10 armas originais, cada uma com seu poder. Lista e situação em [colecao.md](colecao.md). Prontas as armaduras Véspera, Forja Viva, Maré Funda, Espinheiro e Tempestade, a foice Minguante, o martelo Trovoada, o tridente Maré Alta, o espadão Fogaréu e a tesoura Átropos (extra). Faltam cinco armaduras e seis armas. Antes de cada arma, procurar modelos e ataques daquela mesma arma.
 
 A foice cresceu, e a foice, a tesoura, o martelo, o tridente e as raízes do Espinheiro têm sons próprios; todas as armas de lâmina usam o corte e o acerto novos (`EfeitosCorte`, explicado em [colecao.md](colecao.md)). Falta ouvir os sons e dizer quais trocar.
 
@@ -71,6 +71,8 @@ O estilo de mapas e luz segue as sete camadas do fim de [abismo.md](abismo.md).
 Cada arma tem a sua cor de efeito: espada roxo-azulado, lança ciano, machado dourado, cajado rubi, Astral azul e ouro, necromante verde, adagas brasa, Sentença negro e rubro, Geada azul-gelo.
 
 **Regra combinada, por fazer:** ao vestir armadura, a skin do jogador vira o corpo padrão, para a armadura caber; ao tirar, a skin volta. Está em [dungeons.md](dungeons.md), na parte das armaduras.
+
+Ainda não medido: a pedra acesa dos inimigos (`InimigosVisual`) e dos esqueletos invocados (`InvocadosVisual`) também muda de cor o tempo todo dentro do corpo, o que no jogador custava metade dos quadros por segundo.
 
 Ainda não testado:
 

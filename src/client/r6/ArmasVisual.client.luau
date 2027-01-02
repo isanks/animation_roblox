@@ -227,6 +227,13 @@ local function smoulder(blade: Blade, character: Model, root: BasePart, drawn: b
 		scratch.Enabled = drawn and not scene and v.Magnitude > 15 and tip.WorldPosition.Y < root.Position.Y - 2.2
 	end
 end
+-- Trocar a cor de uma peca do boneco obriga o Roblox a remontar ele inteiro (20 ms com armadura completa): so troca quando a diferenca se ve.
+local function repaint(piece: BasePart, color: Color3)
+	local now = piece.Color
+	if math.abs(now.R - color.R) + math.abs(now.G - color.G) + math.abs(now.B - color.B) > 0.15 then
+		piece.Color = color
+	end
+end
 local function update(blade: Blade, character: Model, root: BasePart, drawn: boolean, dt: number, pulse: boolean)
 	local handle, style = blade.handle, blade.style
 	if style.quente then
@@ -313,15 +320,19 @@ local function update(blade: Blade, character: Model, root: BasePart, drawn: boo
 			beam.Enabled = visible
 			beam.Brightness = 1.2 + 1.2 * beat + 3 * (blade.flash + blade.rush)
 		end
+		local steady = blade.lit * 0.8 + blade.flash * blade.lit + blade.rush * 0.8 -- sem a batida: quem pulsa o tempo todo e o brilho de fora
 		for piece, base in blade.halos do
-			piece.Transparency = math.clamp(base + (1 - base) * 0.6 * (1 - math.min(power, 1)) - 0.2 * blade.flash, 0, 1)
+			local value = math.clamp(base + (1 - base) * 0.6 * (1 - math.min(steady, 1)) - 0.2 * blade.flash, 0, 1)
+			if math.abs(piece.Transparency - value) > 0.06 then
+				piece.Transparency = value
+			end
 		end
 		for _, e in blade.sparks do
 			e.Enabled = drawn and shown
 		end
 		for core, base in blade.cores do
 			local color = if style.quente then base:Lerp(style.quente, 0.85 * blade.heat) else base
-			core.Color = color:Lerp(Color3.new(), 0.45 * (1 - math.min(power, 1))):Lerp(WHITE, math.clamp(blade.flash * 0.6 + blade.rush * 0.3, 0, 0.7))
+			repaint(core, color:Lerp(Color3.new(), 0.45 * (1 - math.min(steady, 1))):Lerp(WHITE, math.clamp(blade.flash * 0.6 + blade.rush * 0.3, 0, 0.7)))
 		end
 	end
 end
