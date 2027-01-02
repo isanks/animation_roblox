@@ -1,6 +1,6 @@
 --!strict
 -- VFX do machado: Arranque (bloco arrancado do chao), Mordaca (lajes), Moinho (rastro que esquenta) e Juizo da
--- Montanha, a final. Pedra, poeira e brasa nas rachaduras.
+-- Montanha, a final, com o sol de EfeitosSol. Pedra, poeira e brasa nas rachaduras.
 -- Destino: ReplicatedStorage.VFX
 
 local Lighting = game:GetService("Lighting")
@@ -11,6 +11,7 @@ local Energia = require(ReplicatedStorage:WaitForChild("Energia") :: ModuleScrip
 local Ataques = require(script.Parent:WaitForChild("EfeitosArmas") :: ModuleScript) :: any
 local Falcao = require(script.Parent:WaitForChild("EfeitosFalcao") :: ModuleScript) :: any
 local Pedras = require(script.Parent:WaitForChild("Pedras") :: ModuleScript) :: any
+local Sol = require(script.Parent:WaitForChild("EfeitosSol") :: ModuleScript) :: any
 local base = (require(script.Parent:WaitForChild("Efeitos") :: ModuleScript) :: any).util
 local util = (require(script.Parent:WaitForChild("EfeitosEclipse") :: ModuleScript) :: any).util
 local newAnchor, animate, easeOut, smooth = base.newAnchor, base.animate, base.easeOut, base.smooth
@@ -363,7 +364,7 @@ end
 
 -- Juizo da Montanha --------------------------------------------------------------
 -- segundos desde o acerto; iguais a Combate, Cena e a animacao
-local CLOSE, RISE, TOP, WALK, EDGE, HEAT, SLASH, OPEN = 0.5, 0.95, 1.6, 1.75, 2.7, 2.9, 4.4, 5
+local CLOSE, RISE, TOP, WALK, EDGE, HEAT, SLASH, OPEN = 0.5, 0.95, 1.6, 1.75, 2.7, 6.5, 7.45, 8.05
 local FAR, HIGH = 12, 7
 local active: { [Model]: () -> () } = {}
 
@@ -392,8 +393,8 @@ local function newHand(parent: Instance): (CFrame, number, number) -> ()
 	end
 end
 
--- Um quadro desenhado em preto e branco que se parte no lugar do golpe: as metades escorregam e voltam.
-local function splitFrame(actors: { Instance }, scenery: { Instance }, cut: Vector3)
+-- Um quadro desenhado em preto e branco que se parte no lugar do golpe: as metades escorregam e voltam. O sol vira um disco atras deles.
+local function splitFrame(actors: { Instance }, scenery: { Instance }, cut: Vector3, sun: Vector3, wide: number)
 	local camera = workspace.CurrentCamera
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	if not camera or not playerGui then
@@ -429,6 +430,13 @@ local function splitFrame(actors: { Instance }, scenery: { Instance }, cut: Vect
 	end
 	for _, item in scenery do
 		copy(item)
+	end
+	for i = 1, 2 do -- o contorno preto e, na frente dele, o disco cinza
+		local disc = Instance.new("Part")
+		local away = sun - camera.CFrame.Position
+		disc.Shape, disc.Size, disc.Anchored, disc.Material = Enum.PartType.Ball, Vector3.one * wide * (if i == 1 then 1.44 else 1.3), true, Enum.Material.SmoothPlastic
+		disc.Position, disc.Color = sun + away.Unit * wide * (if i == 1 then 1.15 else 1), if i == 1 then Color3.new() else Color3.fromRGB(206, 206, 206)
+		table.insert(copies, disc)
 	end
 	local ports = {}
 	for i = 0, 1 do
@@ -508,9 +516,22 @@ function Montanha.juizo(character: Model, _duration: number, victim: BasePart?):
 	end
 	local slash = block(folder, Vector3.new(0.1, 18, 5), WHITE, true)
 	local light = util.newLight(anchor, EMBER, 26)
+	local sun = Sol.novo(folder)
+	local streams = {} -- o calor em volta corre para a palma
+	for i = 1, 40 do
+		streams[i] = { s = util.newStreak(anchor, if i % 3 == 0 then WHITE else EMBER, EMBER), a = rnd(0, TAU), r = rnd(9, 22), y = rnd(-4, 26), late = rnd(0, 0.9), width = rnd(0.06, 0.22) }
+	end
 	local tone = Instance.new("ColorCorrectionEffect")
+	-- o ceu fica laranja enquanto ele existe
+	local air = Lighting:FindFirstChildOfClass("Atmosphere")
+	local made = not air
+	local sky: Atmosphere = air or Instance.new("Atmosphere")
+	if made then
+		sky.Density, sky.Haze, sky.Glare = 0, 0, 0
+	end
+	local was = { Density = sky.Density, Haze = sky.Haze, Glare = sky.Glare, Color = sky.Color, Decay = sky.Decay }
 	if mine then
-		tone.Parent = Lighting
+		tone.Parent, sky.Parent = Lighting, Lighting
 	end
 	folder.Parent = workspace
 
@@ -521,11 +542,19 @@ function Montanha.juizo(character: Model, _duration: number, victim: BasePart?):
 		if not finished then
 			finished = true
 			tone:Destroy()
+			if made then
+				sky:Destroy()
+			elseif mine then
+				for name, value in was :: any do
+					(sky :: any)[name] = value
+				end
+			end
 			folder:Destroy()
 			active[character] = nil
 		end
 	end
-	animate(8, function(t)
+	local sunAt, sunSize = stage * Vector3.new(0, 5, -FAR), 10
+	animate(OPEN + 3, function(t)
 		if finished then
 			return
 		end
@@ -555,12 +584,12 @@ function Montanha.juizo(character: Model, _duration: number, victim: BasePart?):
 			place(at * CFrame.Angles(0, if s > 0 then math.pi else 0, 0.25 * (1 - curl) + 1.25 * fall), curl * (1 - 0.8 * fall), if t < 0.05 then 0 else 1 - smooth((since - 0.7) / 0.4))
 		end
 		-- pilar
-		local lift = smooth((t - RISE) / (TOP - RISE)) * (1 - smooth((t - 5.1) / 0.6))
+		local lift = smooth((t - RISE) / (TOP - RISE)) * (1 - smooth((t - OPEN - 0.1) / 0.6))
 		if t > RISE and not raised then
 			raised = true
 			Ataques.pancada(ground + UP * 0.1, 9, "selo")
 		end
-		if t > 5.1 and not fallen then
+		if t > OPEN + 0.1 and not fallen then
 			fallen = true
 			shatter(stage * Vector3.new(0, 3, -2), floor, 24, 1.5, Vector3.zero, true)
 		end
@@ -579,7 +608,7 @@ function Montanha.juizo(character: Model, _duration: number, victim: BasePart?):
 			s.s.beam.Width0, s.s.beam.Width1 = 0, s.width * 0.6
 			fadeTo(s.s.beam, 0, drag * (1 - u))
 		end
-		local heat = smooth((t - HEAT) / 0.9) * (1 - smooth((t - OPEN - 0.3) / 0.6))
+		local heat = smooth((t - HEAT) / 0.5) * (1 - smooth((t - OPEN - 0.3) / 0.6))
 		for _, h in hot do
 			h.part.CFrame, h.part.Transparency = weapon.CFrame * h.off, 1 - heat
 		end
@@ -588,8 +617,32 @@ function Montanha.juizo(character: Model, _duration: number, victim: BasePart?):
 		face(halo, tip, 4.5 * heat * pulse, t * 2, 0.5 * heat)
 		face(star, tip, 7.5 * heat * pulse, t * 0.6, 0.8 * heat * (1 - smooth((t - SLASH) / 0.2)))
 		light.Brightness = 0.8 * heat + 0.35 * drag
-		local dark = smooth((t - HEAT) / 0.5) * (1 - smooth((t - OPEN) / 0.5))
-		tone.Brightness, tone.Contrast, tone.Saturation = -0.16 * dark, 0.25 * dark, -0.2 * dark
+		-- o sol
+		if not struck then
+			local at, size = Sol.lugar(t, stage:PointToObjectSpace(seen))
+			sunAt, sunSize = stage * at, size
+		end
+		sun(sunAt, sunSize, t, if struck then 0 else smooth((t - Sol.NASCE) / 0.25))
+		for _, item in streams do
+			local from = t - Sol.NASCE + 0.1 - item.late
+			local u = from % 0.7 / 0.7
+			local function spot(x: number): Vector3
+				x = math.clamp(x, 0, 1)
+				local far = item.r * (1 - x) ^ 0.8
+				return sunAt + Vector3.new(math.cos(item.a + 2 * x) * far, (item.y - 10) * (1 - x), math.sin(item.a + 2 * x) * far)
+			end
+			local x = 0.3 * easeOut(u) + 0.7 * u * u
+			item.s.a.WorldPosition, item.s.b.WorldPosition = spot(x), spot(x - 0.15)
+			item.s.beam.Width0, item.s.beam.Width1 = item.width * (1 - 0.5 * u), 0
+			fadeTo(item.s.beam, if from > 0 and t - u * 0.7 < Sol.CHEIO - 0.6 then smooth(u / 0.15) else 0, 0)
+		end
+		local dark = smooth((t - Sol.NASCE) / 1.2) * (1 - smooth((since - 0.3) / 1.3))
+		tone.Brightness, tone.Contrast, tone.Saturation = (if struck then 0.22 * (1 - smooth(since / 0.6)) else -0.08 * dark), 0.16 * dark, 0.1 * dark
+		tone.TintColor = WHITE:Lerp(Color3.fromRGB(255, 220, 186), dark)
+		if mine then
+			sky.Density, sky.Haze, sky.Glare = was.Density + (math.max(was.Density, 0.38) - was.Density) * dark, was.Haze + (2.6 - was.Haze) * dark, was.Glare + (0.4 - was.Glare) * dark
+			sky.Color, sky.Decay = was.Color:Lerp(Color3.fromRGB(255, 142, 62), dark), was.Decay:Lerp(Color3.fromRGB(150, 34, 6), dark)
+		end
 		for _, e in embers do
 			local u = (t * 0.45 + e.phase) % 1
 			e.part.CFrame = stage * CFrame.new(e.at + Vector3.new(math.sin(t * 2 + e.sway), 13 * u, 0))
@@ -603,7 +656,7 @@ function Montanha.juizo(character: Model, _duration: number, victim: BasePart?):
 		if cut >= 0.03 and not split then
 			split = true
 			if mine then
-				splitFrame({ character, victim and victim.Parent } :: any, rocks:GetDescendants(), stage * Vector3.new(0, 4, -FAR))
+				splitFrame({ character, victim and victim.Parent } :: any, rocks:GetDescendants(), stage * Vector3.new(0, 4, -FAR), sunAt, sunSize)
 			end
 		end
 	end)
@@ -612,6 +665,7 @@ function Montanha.juizo(character: Model, _duration: number, victim: BasePart?):
 			struck = now
 			local at = stage * Vector3.new(0, 0.1, -FAR)
 			Ataques.pancada(at, 14, "selo")
+			Sol.partir(CFrame.lookAt(sunAt, sunAt + look), sunSize, floor)
 			for _, s in { -1, 1 } do
 				shatter(at + stage.RightVector * s * 2 + UP * 3, floor, 20, 1.7, stage.RightVector * s * 16, true)
 			end

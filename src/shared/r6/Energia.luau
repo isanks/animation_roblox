@@ -22,6 +22,7 @@ local PALETAS: { [string]: { Color3 } } = {
 	ruina = { Color3.fromRGB(120, 0, 34), Color3.fromRGB(255, 42, 62), Color3.fromRGB(255, 246, 240) },
 	brasa = { Color3.fromRGB(118, 16, 0), Color3.fromRGB(255, 92, 24), Color3.fromRGB(255, 240, 214) },
 	fenix = { Color3.fromRGB(86, 4, 8), Color3.fromRGB(206, 30, 8), Color3.fromRGB(255, 112, 18), Color3.fromRGB(255, 204, 70), Color3.fromRGB(255, 251, 220) },
+	sol = { Color3.fromRGB(132, 22, 0), Color3.fromRGB(226, 74, 4), Color3.fromRGB(255, 142, 20), Color3.fromRGB(255, 208, 84), Color3.fromRGB(255, 250, 216) },
 	selo = { Color3.fromRGB(150, 70, 0), Color3.fromRGB(255, 184, 40), Color3.fromRGB(255, 252, 226) },
 	lamina = { Color3.fromRGB(0, 70, 140), Color3.fromRGB(70, 205, 255), Color3.fromRGB(244, 254, 255) },
 	trovao = { Color3.fromRGB(182, 94, 0), Color3.fromRGB(255, 220, 34), Color3.fromRGB(255, 255, 230) },
@@ -167,6 +168,33 @@ local function lava(u: number, v: number): (number, number)
 	local crack = clamp(1 - math.abs(nuvem(x * 1.9, y * 1.9 + 7, z * 1.9)) * 7, 0, 1)
 	local pool = smooth((nuvem(x * 1.3 + 30, y * 1.3, z * 1.3) - 0.28) / 0.16)
 	return 0.2 + 0.25 * nuvem(x * 6, y * 6, z * 6) + 0.8 * math.max(crack ^ 1.5, pool * 0.8), 1
+end
+-- Sol, para o machado: graos claros numa rede escura, fios em brasa e manchas
+local function sol(u: number, v: number): (number, number)
+	local x, y, z = esfera(u, v)
+	local flow = nuvem(x * 2.6, y * 2.6 + 3, z * 2.6)
+	local grain = noise(x * 13 + flow * 3, y * 13, z * 13) + 0.6 * noise(x * 27, y * 27 + flow * 4, z * 27)
+	local thread = clamp(1 - math.abs(nuvem(x * 1.7 + 8, y * 1.7, z * 1.7)) * 8, 0, 1)
+	local spot = smooth((nuvem(x * 1.5 + 21, y * 2.1, z * 1.5) - 0.24) / 0.2)
+	return clamp(0.5 + 0.34 * flow + 0.34 * grain + 0.42 * thread ^ 2 - 0.42 * spot, 0.03, 1), 1
+end
+-- a coroa em volta dele: a bola ocupa o meio (raio 0.44) e as linguas saem da borda
+local function corona(seed: number): Pintura
+	local R = 0.44
+	return function(u, v)
+		local x, y = u * 2 - 1, v * 2 - 1
+		local r = math.sqrt(x * x + y * y)
+		local far = (r - R) / (1 - R)
+		if far < 0 then
+			return 1, smooth((r - R + 0.08) / 0.08)
+		end
+		local c, s = x / r, y / r
+		local big = noise(c * 2.6 + seed, s * 2.6, far * 1.6)
+		local thin = noise(c * 9, s * 9 + seed, far * 3 + big * 2)
+		local reach = 0.16 + 0.75 * clamp(0.3 + big * 0.9 + thin * 0.65, 0, 1)
+		local tongue = smooth((reach - far) / (0.1 + 0.25 * reach))
+		return 1.02 - far * 1.55 + 0.25 * thin, clamp(tongue * (1 - 0.6 * far) + 0.55 * math.exp(-far * 6), 0, 1) * smooth((1 - r) / 0.12)
+	end
 end
 -- Fases da lua, para a foice: disco escuro com a parte acesa crescendo da direita (0 = nova, 4 = cheia) e o brilho em volta
 local function fase(k: number): Pintura
@@ -858,6 +886,7 @@ function Energia.preparar()
 	texturas.ferro = paint(256, 128, PALETAS.ferro, ferro)
 	texturas.nuvem, texturas.nuvem_acesa = paint(256, 128, PALETAS.tormenta, tormenta(false)), paint(256, 128, PALETAS.tormenta_acesa, tormenta(true))
 	texturas.asa_fenix, texturas.peito_fenix = paint(512, 320, PALETAS.fenix, asaFenix), paint(192, 256, PALETAS.fenix, peitoFenix)
+	texturas.sol, texturas.corona_1, texturas.corona_2 = paint(512, 256, PALETAS.sol, sol), paint(320, 320, PALETAS.sol, corona(2)), paint(320, 320, PALETAS.sol, corona(9))
 	manter()
 end
 

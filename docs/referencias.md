@@ -127,9 +127,10 @@ O que foi aproveitado, com os números, está em [referencia-andar-correr.md](re
 - Fênix do Diluc: [KQM](https://keqingmains.com/diluc/), [biblioteca do KQM](https://library.keqingmains.com/characters/pyro/diluc), [Icy Veins](https://www.icy-veins.com/genshin-impact/diluc-profile-talents-constellations)
 - O caminho dela no céu, a pose empinada, as penas e os planos de câmera são nossos; asa, corpo e escamas são malhas e texturas feitas em `Energia`.
 
-### Sol do machado (pesquisa feita, peça a seguir)
+### Juízo da Montanha com o sol (machado)
 
 - Sol do Escanor: [Cruel Sun](https://7dsgc.fandom.com/wiki/Blue_%22The_One%22_Escanor?oldid=7419), [Sunshine](https://all-worlds-alliance.fandom.com/wiki/Sunshine_(Seven_Deadly_Sins)?oldid=6143)
+- Das referências vieram a bola laranja manchada, a borda clara e o gesto de erguê-la com uma mão só. O pilar, as mãos de pedra, o salto e o corte que a parte ao meio são nossos (`EfeitosSol`, `EfeitosMontanha`).
 
 ## Inimigos e chefes
 

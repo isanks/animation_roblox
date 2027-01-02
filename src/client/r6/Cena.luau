@@ -13,13 +13,14 @@ local Cena = {}
 
 local Planetas = require(game:GetService("ReplicatedStorage"):WaitForChild("VFX"):WaitForChild("EfeitosPlanetas") :: ModuleScript) :: any
 local Fenix = require(game:GetService("ReplicatedStorage"):WaitForChild("VFX"):WaitForChild("EfeitosFenix") :: ModuleScript) :: any
+local Sol = require(game:GetService("ReplicatedStorage"):WaitForChild("VFX"):WaitForChild("EfeitosSol") :: ModuleScript) :: any
 
 local player = Players.LocalPlayer
 local character = script.Parent :: Model
 
 -- segundos desde o comeco da cena; o golpe sai em 4.4, como em Movimento e Combate
 local SURGE, LAUNCH, FACE, BURST, VICTIM, BLADE, SLAM, FALL = 0.08, 0.6, 1.35, 2.2, 3.1, 3.6, 4.2, 5.15
-local ENDS: { [string]: number } = { Ruina = 8, VooDaFenix = 10.9, Cortejo = 8.3, FimDoCeu = 11.8, QuedaDoFalcao = 7.9, JuizoDaMontanha = 8.6, SeteSombras = 8.1, AsasDoInverno = 8.9, NoiteCheia = 6.9, UltimoFio = 7, BigornaDoCeu = 7, Redemoinho = 7, ReiOco = 9.3, Uivo = 10.4 } -- quando o alvo termina de se levantar
+local ENDS: { [string]: number } = { Ruina = 8, VooDaFenix = 10.9, Cortejo = 8.3, FimDoCeu = 11.8, QuedaDoFalcao = 7.9, JuizoDaMontanha = 11.65, SeteSombras = 8.1, AsasDoInverno = 8.9, NoiteCheia = 6.9, UltimoFio = 7, BigornaDoCeu = 7, Redemoinho = 7, ReiOco = 9.3, Uivo = 10.4 } -- quando o alvo termina de se levantar
 local BLEND = 0.7 -- volta para a camera normal: corta e assenta
 
 -- spot = onde o alvo estava quando o raio o pegou, no espaco do personagem. Na entrada de um chefe, base e o chefe, victim a cabeca
@@ -342,17 +343,24 @@ local function judgment(t: number, s: State): (Vector3, Vector3, number)
 	elseif t < 2.72 then
 		local u = part(1.75, 2.7)
 		return Vector3.new(7.2, 5, -2 - 4.2 * u), Vector3.new(0, 5.9, 0.6 - 4.6 * u), 62
-	elseif t < 3.45 then
-		return v + Vector3.new(2.3, 0.9, -5.4), Vector3.new(0, 7, -5), 62 - 6 * part(2.72, 3.45)
-	elseif t < 4.14 then
-		local u = part(3.45, 4.14)
-		return Vector3.new(-2.6 + 0.5 * u, 6.2, -10.2 + 0.6 * u), Vector3.new(0.2, 8.6, -4.6), 56
-	elseif t < 5.9 then
-		local out = 1 - (1 - part(5, 5.9)) ^ 3
-		return Vector3.new(-17 - 5 * out, 1 + 3 * out, -9 - 1 * out), Vector3.new(0, 2.6 + 1.5 * out, -10.5 - 2 * out), 62 + 8 * out
+	elseif t < 3.6 then -- a mao se ergue e o sol nasce nela
+		local u = smooth(part(2.9, 3.5))
+		return Vector3.new(3.4, 6, -12.4), Vector3.new(-0.2, 8 + 1.8 * u, -4.7), 60
+	elseif t < 5.05 then -- de tras do alvo: ele cresce la em cima
+		local u = smooth(part(3.6, 4.9))
+		return Vector3.new(-13 + 1.5 * u, -1.6, -26.5 + u), Vector3.new(-0.5, 5.6 + 4.8 * u, -8), 66 + 7 * u
+	elseif t < 5.55 then -- o braco desce
+		return Vector3.new(-9.5, 7, -11.5), Vector3.new(0, 10.2, -5.6), 78
+	elseif t < 6.2 then -- o que o alvo ve
+		return v + Vector3.new(2, -1.7, -6.4), v:Lerp(Sol.lugar(t, v + FOOT) - FOOT, 0.5), 82
+	elseif t < 6.98 then -- encosta nele
+		return v + Vector3.new(-13 - 1.5 * part(6.5, 6.98), -1.4, -1.5 + 1.5 * part(6.2, 6.98)), v + Vector3.new(0, 2.6, 0), 70
+	elseif t < 8.95 then -- de lado: o machado erguido, o salto, o corte e a explosao
+		local out = 1 - (1 - part(8.05, 8.95)) ^ 3
+		return Vector3.new(-21 - 9 * out, 1 + 4 * out, -9 - 1 * out), Vector3.new(0, 3 + 2.5 * out, -10.5 - 1.5 * out), 64 + 8 * out
 	end
-	local near = smooth(part(5.9, 7.2))
-	return v + Vector3.new(-16 + 8 * near, 1.4 - 1.2 * near, 3.5 - 8 * near), v + Vector3.new(0, -1.9 * near + 1.8 * smooth(part(7.2, 8.2)), 0), 64 - 8 * near
+	local near = smooth(part(8.95, 10.25))
+	return v + Vector3.new(-16 + 8 * near, 1.4 - 1.2 * near, 3.5 - 8 * near), v + Vector3.new(0, -1.9 * near + 1.8 * smooth(part(10.25, 11.25)), 0), 64 - 8 * near
 end
 -- Sete Sombras: o jogador some, a roda de olhos, os cortes vistos do alto, ele de costas guardando as laminas, o estouro, queda.
 local function shadows(t: number, s: State): (Vector3, Vector3, number)

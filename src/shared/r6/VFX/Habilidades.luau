@@ -127,7 +127,7 @@ local Habilidades: { [string]: Skill } = {
 		},
 	},
 	JuizoDaMontanha = {
-		carga = 5, volta = 1.5, recarga = 20, erro = 5, somCarga = "terremoto", somSolta = "ruina", tremor = 3.4,
+		carga = 8.05, volta = 1.5, recarga = 20, erro = 5, somCarga = "terremoto", somSolta = "solExplode", tremor = 4.4,
 		abertura = {
 			solta = 0.34, volta = 0.35, somCarga = "cargaSol", somSolta = "terremoto",
 			lancar = Montanha.fenda,
@@ -136,8 +136,10 @@ local Habilidades: { [string]: Skill } = {
 			{ em = 0.48, som = "caixaoFecha", noAlvo = true, tremor = 1.6 },
 			{ em = 0.95, som = "terremoto", tremor = 2 },
 			{ em = 1.8, som = "batida" }, { em = 1.99, som = "aviso" }, { em = 2.18, som = "batida" }, { em = 2.37, som = "aviso" }, { em = 2.56, som = "batida" },
-			{ em = 2.95, som = "acende" },
-			{ em = 4.4, som = "machado", tremor = 1 },
+			{ em = 3.05, som = "solNasce", tremor = 0.8 },
+			{ em = 5.15, som = "solDesce", tremor = 1.4 },
+			{ em = 6.66, som = "solEncosta", noAlvo = true, tremor = 3 },
+			{ em = 7.42, som = "machado", tremor = 1 },
 		},
 		carregar = Montanha.juizo,
 		soltar = Montanha.partir,

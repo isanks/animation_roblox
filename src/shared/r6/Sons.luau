@@ -774,6 +774,35 @@ local LISTA: { [string]: { Som } } = {
 		{ id = ROCK, volume = 0.6, inicio = 0.09, tom = { 0.7, 0.7 } },
 		{ id = RUBBLE, volume = 0.4, inicio = 0.05, tom = { 0.95, 0.95 }, atraso = 0.45 },
 	},
+	-- o sol do Juizo da Montanha: cresce por 2 s, desce por 1.5 s (rufo e cometa chegam juntos), ferve no alvo e explode
+	solNasce = {
+		{ id = FLAME, volume = 1.5, inicio = 0.3, tom = { 0.55, 0.55 }, some = { 1.5, 0.6 } },
+		{ id = FLAME, volume = 1.3, inicio = 0.3, tom = { 0.7, 0.7 }, atraso = 0.9, some = { 1, 0.6 } },
+		{ id = SUCK_BIG, volume = 0.8, inicio = 0.25, tom = { 1, 1 }, some = { 1.9, 0.3 } },
+		{ id = BELL, volume = 0.5, tom = { 0.5, 0.5 }, atraso = 0.1, some = { 1.8, 1 } },
+		{ id = DEEP_LONG, volume = 0.5, tom = { 0.6, 0.6 } },
+	},
+	solDesce = {
+		{ id = COMET, volume = 1.2, tom = { 0.53, 0.53 }, some = { 1.5, 0.4 } },
+		{ id = FLAME, volume = 1.5, inicio = 0.2, tom = { 0.48, 0.48 }, some = { 1.5, 0.4 } },
+		{ id = ROLL, volume = 0.6, inicio = 2.3, tom = { 1, 1 }, some = { 1.5, 0.15 } },
+		{ id = DEEP_LONG, volume = 0.7, tom = { 0.5, 0.5 } },
+	},
+	solEncosta = {
+		{ id = FLAME, volume = 1.9, inicio = 0.4, tom = { 0.7, 0.7 }, some = { 0.7, 0.3 } },
+		{ id = SEAR, volume = 0.8, tom = { 0.6, 0.6 }, some = { 0.7, 0.3 } },
+		{ id = THUNDER, volume = 1.2, inicio = 0.1, tom = { 0.6, 0.6 }, some = { 0.7, 0.3 } },
+		{ id = SUCK, volume = 0.6, inicio = 0.72, tom = { 1, 1 }, some = { 0.72, 0.08 } },
+	},
+	solExplode = {
+		{ id = BLAST, volume = 2.6, tom = { 0.48, 0.48 } },
+		{ id = FLAME, volume = 2.2, inicio = 0.4, tom = { 0.5, 0.5 } },
+		{ id = SUB, volume = 1, tom = { 0.5, 0.5 } },
+		{ id = BELL, volume = 0.6, tom = { 0.42, 0.42 }, some = { 1.6, 1.2 } },
+		{ id = THUNDER, volume = 1.5, inicio = 0.1, tom = { 0.7, 0.7 }, some = { 1.5, 1.5 } },
+		{ id = ROCKS, volume = 0.6, tom = { 0.7, 0.7 } },
+		{ id = RUBBLE, volume = 0.4, inicio = 0.05, tom = { 0.9, 0.9 }, atraso = 0.6 },
+	},
 	-- Fim do Ceu: os tempos contam ate o planeta chegar (0.9 a 1 s; o ultimo, 1.55 s, com o rufo ate o estalo em 2.25 s)
 	planetaSai = {
 		{ id = COMET, volume = 0.9, tom = { 0.8, 0.86 }, some = { 0.95, 0.3 } },
