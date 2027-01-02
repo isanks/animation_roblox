@@ -29,11 +29,14 @@ local function puff(parent: Instance, texture: string, count: number, set: (Part
 	e:Emit(count)
 end
 
--- Copia uma peca de gelo. Devolve a funcao que a poe num lugar, com um tamanho e uma opacidade.
+-- Copia uma peca de gelo (ou de raiz, para EfeitosRaizes). Devolve a funcao que a poe num lugar, com um tamanho e uma opacidade.
 type Place = (CFrame, number | Vector3, number) -> ()
 local function piece(parent: Instance, name: string): Place
-	local source = ReplicatedStorage:FindFirstChild("PecasGeada")
-	local model = source and source:FindFirstChild(name)
+	local model: Instance? = nil
+	for _, place in { "PecasGeada", "PecasRaizes" } do
+		local source = ReplicatedStorage:FindFirstChild(place)
+		model = model or (source and source:FindFirstChild(name))
+	end
 	local core = model and model:FindFirstChild("Base")
 	local list = {}
 	for _, item in if core then core:GetChildren() else {} do

@@ -83,7 +83,36 @@ local WHALE, WHALES = "rbxassetid://9120653862", { { "rbxassetid://9120653665", 
 local SHOCK, SHOCK_BIG = "rbxassetid://9120351586", "rbxassetid://9120352001"
 local GEYSER, GUSH, BUBBLES = "rbxassetid://9114588063", "rbxassetid://9120559990", "rbxassetid://9113603907"
 
+-- mato: tabua que se parte em lascas (estalos em 0.5, 1.1 e 2.6 s), arco de madeira esticado ate ranger (0.2 a 0.8 s), madeira pesada sob esforco
+-- (range de 0.6 a 4 s), folhas grandes (0.2 a 0.5 s) e um tufo de folhas ao vento (0.5 a 1.3 s)
+local SPLINTER, BOW, BOWS = "rbxassetid://9120963881", "rbxassetid://9125407239", { { "rbxassetid://9125407481", 0.12 } }
+local STRAIN = "rbxassetid://9126282474"
+local FOLIAGE, LEAVES = "rbxassetid://9114576220", "rbxassetid://9114518577"
+
 local LISTA: { [string]: { Som } } = {
+	-- a armadura do espinheiro: a raiz corre pela terra, se enrola no alvo e murcha; e a cura
+	raizCorre = {
+		{ id = SPLINTER, volume = 0.6, inicio = 0.44, tom = { 0.82, 0.9 }, some = { 0.4, 0.35 } },
+		{ id = FOLIAGE, volume = 0.45, inicio = 0.18, tom = { 0.9, 1 } },
+		{ id = ROCKS, volume = 0.3, tom = { 0.8, 0.9 }, some = { 0.4, 0.3 } },
+	},
+	raizSobe = {
+		{ id = SPLINTER, volume = 0.8, inicio = 1, tom = { 0.68, 0.74 }, some = { 0.55, 0.4 } },
+		{ id = BOW, outros = BOWS, volume = 1.3, inicio = 0.15, tom = { 0.72, 0.8 }, atraso = 0.2 }, -- o aperto
+		{ id = FOLIAGE, volume = 0.5, inicio = 0.18, tom = { 0.8, 0.86 } },
+		{ id = DEEP, volume = 0.35, tom = { 1, 1.1 } },
+		{ id = STRAIN, volume = 0.8, inicio = 0.7, tom = { 1, 1.1 }, atraso = 0.55, some = { 1, 0.5 } }, -- range enquanto segura
+	},
+	raizSolta = {
+		{ id = SPLINTER, volume = 0.45, inicio = 2.52, tom = { 1.05, 1.15 }, some = { 0.4, 0.4 } },
+		{ id = BOW, outros = BOWS, volume = 0.7, inicio = 0.1, tom = { 0.56, 0.62 }, some = { 0.5, 0.5 } },
+		{ id = LEAVES, volume = 1.6, inicio = 0.45, tom = { 0.95, 1.05 }, some = { 0.6, 0.5 } },
+	},
+	floresce = {
+		{ id = LEAVES, volume = 1.8, inicio = 0.42, tom = { 1.1, 1.2 }, some = { 0.8, 0.6 } },
+		{ id = TWIRL, volume = 0.3, tom = { 0.9, 0.95 }, some = { 1, 0.8 } },
+		{ id = GLOW, volume = 0.35, tom = { 1.1, 1.15 }, some = { 0.9, 0.7 } },
+	},
 	-- a armadura da mare
 	mareSobe = {
 		{ id = SWELL, volume = 3.8, inicio = 0.5, tom = { 1.25, 1.35 }, some = { 0.7, 0.5 } },

@@ -26,6 +26,7 @@ local PALETAS: { [string]: { Color3 } } = {
 	trovao = { Color3.fromRGB(182, 94, 0), Color3.fromRGB(255, 220, 34), Color3.fromRGB(255, 255, 230) },
 	astral = { Color3.fromRGB(30, 40, 150), Color3.fromRGB(255, 196, 84), Color3.fromRGB(255, 250, 232) },
 	alma = { Color3.fromRGB(0, 84, 50), Color3.fromRGB(60, 240, 140), Color3.fromRGB(240, 255, 246) },
+	seiva = { Color3.fromRGB(38, 78, 6), Color3.fromRGB(150, 226, 40), Color3.fromRGB(250, 255, 206) }, -- o verde-folha da armadura Espinheiro
 	sombra = { Color3.fromRGB(6, 0, 14), Color3.fromRGB(26, 4, 44), Color3.fromRGB(150, 40, 200) },
 	breu = { Color3.fromRGB(6, 5, 12), Color3.fromRGB(26, 20, 38), Color3.fromRGB(78, 66, 104) }, -- a borda escura dos cortes, que serve a qualquer cor
 	planeta_mar = { Color3.fromRGB(34, 78, 190), Color3.fromRGB(60, 132, 236), Color3.fromRGB(130, 214, 246), Color3.fromRGB(226, 206, 146), Color3.fromRGB(112, 176, 92), Color3.fromRGB(74, 134, 76), Color3.fromRGB(150, 140, 126), Color3.fromRGB(246, 250, 255) },
@@ -777,6 +778,7 @@ function Energia.preparar()
 	texturas.vaga_corpo, texturas.vaga_fios, texturas.vaga_espuma = paint(256, 128, PALETAS.mare, vagaCorpo), paint(256, 192, PALETAS.mare, vagaFios), paint(512, 256, PALETAS.mare, vagaEspuma)
 	texturas.rastro_mare, texturas.respingo_mare = paint(256, 256, PALETAS.mare, rastro), paint(192, 256, PALETAS.mare, respingo())
 	texturas.fita_mare, texturas.brilho_mare = paint(512, 128, PALETAS.mare, fita), paint(128, 128, PALETAS.mare, brilho)
+	texturas.fita_seiva = paint(512, 128, PALETAS.seiva, fita)
 	manter()
 	-- o tridente Mare Alta corta, fura e gira com ela
 	texturas.tubo_mare, texturas.estrela_mare, texturas.estouro_mare = paint(256, 256, PALETAS.mare, tubo), paint(128, 128, PALETAS.mare, estrela), paint(256, 256, PALETAS.mare, estouro)

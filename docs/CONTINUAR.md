@@ -21,7 +21,7 @@ Teste no Studio nesta mesma sessão e faça commit e push ao fechar cada arma.
 
 ## O que já existe
 
-Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash, combo, guardar e sacar, 6 armas, 2 armas escondidas, a foice Minguante, a tesoura Átropos, o martelo Trovoada e o tridente Maré Alta (saem dos baús dos chefes), armaduras que aparecem no corpo (sete conjuntos completos; a Véspera, a Forja Viva e a Maré Funda têm poder próprio), boneco que apanha e revida, efeitos e sons. Nos dois andares há dez tipos de inimigo, contando os dois chefes: o Rei Oco e Skarn, o Uivo Branco. Cada chefe tem uma cena de entrada, que dá para pular. São mais de 200 animações, contando as dos inimigos, todas geradas por código. Quem está perto também vê os efeitos.
+Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash, combo, guardar e sacar, 6 armas, 2 armas escondidas, a foice Minguante, a tesoura Átropos, o martelo Trovoada e o tridente Maré Alta (saem dos baús dos chefes), armaduras que aparecem no corpo (oito conjuntos completos; a Véspera, a Forja Viva, a Maré Funda e o Espinheiro têm poder próprio), boneco que apanha e revida, efeitos e sons. Nos dois andares há dez tipos de inimigo, contando os dois chefes: o Rei Oco e Skarn, o Uivo Branco. Cada chefe tem uma cena de entrada, que dá para pular. São mais de 200 animações, contando as dos inimigos, todas geradas por código. Quem está perto também vê os efeitos.
 
 | Arma | Z | X | C (trava) | V | G (final com cena) | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -41,9 +41,9 @@ Estilos prontos: cajado Astral e Necromante Lanterna (apertar 4 ou 5 de novo). E
 
 ## Em aberto
 
-**Agora:** a coleção de 10 armaduras e 10 armas originais, cada uma com seu poder. Lista e situação em [colecao.md](colecao.md). Prontas as armaduras Véspera, Forja Viva e Maré Funda, a foice Minguante, o martelo Trovoada, o tridente Maré Alta e a tesoura Átropos (extra). A próxima é a armadura Espinheiro. Antes de cada arma, procurar modelos e ataques daquela mesma arma.
+**Agora:** a coleção de 10 armaduras e 10 armas originais, cada uma com seu poder. Lista e situação em [colecao.md](colecao.md). Prontas as armaduras Véspera, Forja Viva, Maré Funda e Espinheiro, a foice Minguante, o martelo Trovoada, o tridente Maré Alta e a tesoura Átropos (extra). Faltam seis armaduras e sete armas. Antes de cada arma, procurar modelos e ataques daquela mesma arma.
 
-A foice cresceu, e a foice, a tesoura, o martelo e o tridente têm sons próprios; todas as armas de lâmina usam o corte e o acerto novos (`EfeitosCorte`, explicado em [colecao.md](colecao.md)). Falta ouvir os sons e dizer quais trocar.
+A foice cresceu, e a foice, a tesoura, o martelo, o tridente e as raízes do Espinheiro têm sons próprios; todas as armas de lâmina usam o corte e o acerto novos (`EfeitosCorte`, explicado em [colecao.md](colecao.md)). Falta ouvir os sons e dizer quais trocar.
 
 Refazer o visual por referência. Prontos: as oito armas, os planetas das skills, os seis esqueletos e os sons (cada arma tem os seus: aço, vento, fogo, magia, almas; volumes medidos com `AudioAnalyzer`). Falta ouvir e dizer quais trocar.
 

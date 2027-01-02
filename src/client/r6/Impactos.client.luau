@@ -73,6 +73,7 @@ local Sons = require(ReplicatedStorage:WaitForChild("Sons") :: ModuleScript) :: 
 local Inimigos = require(ReplicatedStorage:WaitForChild("Inimigos") :: ModuleScript) :: any
 local EfeitosFalcao = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosFalcao") :: ModuleScript) :: any
 local EfeitosMontanha = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosMontanha") :: ModuleScript) :: any
+local EfeitosRaizes = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosRaizes") :: ModuleScript) :: any
 local EfeitosAdagas = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosAdagas") :: ModuleScript) :: any
 local EfeitosCeu = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosCeu") :: ModuleScript) :: any
 local EfeitosCova = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosCova") :: ModuleScript) :: any
@@ -274,13 +275,17 @@ local function addView(instance: Instance)
 	end)
 	-- acorrentado pelo Selo: de pe, fazendo forca; as reacoes aos golpes tocam por cima
 	local chained = load("BonecoTravado")
+	local rooted = false -- a raiz murcha com o proprio som, sem o da corrente
 	local chainConnection = instance:GetAttributeChangedSignal("Travado"):Connect(function()
 		if not instance:GetAttribute("Travado") then
 			chained:Stop(0.15)
 			held:Stop(0.15)
-			Sons.tocar("destrava", root.Position)
+			if not rooted then
+				Sons.tocar("destrava", root.Position)
+			end
 			return
 		end
+		rooted = instance:GetAttribute("Travado") == "Raizes"
 		local view = views[instance]
 		if view then
 			view.token += 1 -- cancela a queda ou o golpe que estava em andamento
@@ -311,6 +316,8 @@ local function addView(instance: Instance)
 			EfeitosMontanha.lajes(instance)
 		elseif instance:GetAttribute("Travado") == "Facas" then
 			EfeitosAdagas.facas(instance)
+		elseif instance:GetAttribute("Travado") == "Raizes" then
+			EfeitosRaizes.prender(instance)
 		else
 			EfeitosSelo.prender(instance)
 		end

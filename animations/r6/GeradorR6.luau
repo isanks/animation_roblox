@@ -219,23 +219,29 @@ local function buildArmors()
 end
 M.armaduras = buildArmors
 
--- As pecas de gelo das habilidades da Geada, em ReplicatedStorage.PecasGeada (EfeitosGeada copia).
-local function buildFrost()
-	local old = ReplicatedStorage:FindFirstChild("PecasGeada")
+-- As pecas que os efeitos copiam: em ReplicatedStorage, as de gelo da Geada (PecasGeada) e as raizes do Espinheiro (PecasRaizes).
+local function buildPieces(place, maker)
+	local old = ReplicatedStorage:FindFirstChild(place)
 	if old then
 		old:Destroy()
 	end
 	local folder = Instance.new("Folder")
-	folder.Name = "PecasGeada"
-	for _, name in Gelos.NOMES do
+	folder.Name = place
+	for _, name in maker.NOMES do
 		local model = Instance.new("Model")
 		model.Name, model.Parent = name, folder
-		Gelos.montar(model)
+		maker.montar(model)
 		task.wait()
 	end
 	folder.Parent = ReplicatedStorage
 end
-M.gelos = buildFrost
+local function buildFrost()
+	buildPieces("PecasGeada", Gelos)
+end
+local function buildRoots()
+	buildPieces("PecasRaizes", require(game:GetService("ServerStorage").ModelosRaizes:Clone()))
+end
+M.gelos, M.raizes = buildFrost, buildRoots
 
 local function addLimbTrails(character)
 	for _, name in { "Left Arm", "Right Arm", "Left Leg", "Right Leg" } do

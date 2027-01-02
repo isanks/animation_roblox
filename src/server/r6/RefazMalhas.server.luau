@@ -123,16 +123,18 @@ for _, model in ReplicatedStorage:WaitForChild("ArmadurasModelos"):GetChildren()
 	end
 end
 
--- as pecas de gelo das habilidades da Geada
-local Gelos = require(ServerStorage:WaitForChild("ModelosGeada") :: ModuleScript) :: any
-for _, model in ReplicatedStorage:WaitForChild("PecasGeada"):GetChildren() do
-	task.spawn(function()
-		local ok, why = pcall(Gelos.montar, model)
-		if not ok then
-			warn("Malhas: nao consegui refazer " .. model.Name .. ": " .. tostring(why))
-		end
-	end)
-	task.wait()
+-- as pecas que os efeitos copiam: o gelo da Geada e as raizes do Espinheiro
+for place, source in { PecasGeada = "ModelosGeada", PecasRaizes = "ModelosRaizes" } do
+	local Pecas = require(ServerStorage:WaitForChild(source) :: ModuleScript) :: any
+	for _, model in ReplicatedStorage:WaitForChild(place):GetChildren() do
+		task.spawn(function()
+			local ok, why = pcall(Pecas.montar, model)
+			if not ok then
+				warn("Malhas: nao consegui refazer " .. model.Name .. ": " .. tostring(why))
+			end
+		end)
+		task.wait()
+	end
 end
 
 -- as pecas lisas da Vila da Nevasca (neve, pinheiros, pingentes)

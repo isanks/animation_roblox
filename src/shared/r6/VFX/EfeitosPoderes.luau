@@ -226,6 +226,11 @@ end
 local Mare = require(script.Parent:WaitForChild("EfeitosMare") :: ModuleScript) :: any
 Poderes.mare, Poderes.mareBate = Mare.onda, Mare.bate
 
+---------------------------------------------------------------- Espinheiro: as raizes e as flores tambem
+
+local Raizes = require(script.Parent:WaitForChild("EfeitosRaizes") :: ModuleScript) :: any
+Poderes.raizes, Poderes.floresce = Raizes.corre, Raizes.floresce
+
 ---------------------------------------------------------------- as armas: cada uma tem o proprio modulo de efeitos
 
 local Foice = require(script.Parent:WaitForChild("EfeitosFoice") :: ModuleScript) :: any

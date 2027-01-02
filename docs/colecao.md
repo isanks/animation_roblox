@@ -14,7 +14,7 @@ O poder fica na couraça (campo `poder` em `Itens`). O elmo e a capa só somam n
 | 1 | Véspera | roxa, lua minguante no ombro, crina acesa | **Vulto**: o dash deixa uma sombra que golpeia quem estiver em volta (18 de dano, raio 9,5, a cada 2,4 s) | pronta |
 | 2 | Forja Viva | crosta de ferro negro partida com lava nas frestas, boca de forno no peito, canos de fumaça, coroa de vidro negro | **Fornalha**: cada golpe levado esquenta a armadura; no quarto, ela explode em volta (40 de dano, raio 13) | pronta |
 | 3 | Maré Funda | escamas do azul petróleo ao verde-água, bronze comido pelo sal, caramujo em um ombro, conchas e coral no outro, elmo de peixe do fundo com dentes e isca acesa, capa de água-viva | **Maré**: a cada quatro golpes dados, uma onda corre 27 para a frente, derruba e arrasta quem estiver no caminho (20 de dano, 14 de largura) | pronta |
-| 4 | Espinheiro | madeira, musgo e flores | **Raízes**: quem bate fica preso; fora de perigo, cura devagar | poder escrito |
+| 4 | Espinheiro | placas de casca com fendas, rosa acesa no peito, toco com musgo em um ombro e espinhos no outro, máscara de madeira com galhada em flor, capa de folhas do verde ao outono | **Raízes**: ao levar um golpe, o inimigo mais perto (até 16) fica preso por 2,2 s (descanso de 7 s); depois de 4 s sem apanhar, flores nascem em volta e curam 2% da vida por segundo | pronta |
 | 5 | Tempestade | grafite e amarelo, penas de trovão | **Raio**: salta de um inimigo para outro, a cada 2,5 s | poder escrito |
 | 6 | Ossário | osso e verde | **Costelas**: seguram um golpe inteiro e se partem; voltam em 11 s | poder escrito |
 | 7 | Relojoeiro | latão e turquesa | **Relógio**: com pouca vida, o tempo para em volta por 3 s | poder escrito |
@@ -88,6 +88,10 @@ conferir a pegada sem entrar em partida.
   também para o tridente Maré Alta, que tem ainda `correnteza`, `coroa` e `redemoinho`. Gota grande parece neve e coroa esticada parece
   cristal: gotas até 0,3 e coroas mais largas do que altas. Elas são feitas depois das dos golpes comuns, para não atrasar a entrada de quem não usa água.
 - Os tempos da onda se repetem em `Poderes` e em `EfeitosMare` e precisam ser iguais.
+- As raízes do Espinheiro são peças de verdade (`ModelosRaizes`, guardadas em `ReplicatedStorage.PecasRaizes` e refeitas a cada partida por
+  `RefazMalhas`); `VFX/EfeitosRaizes` faz correrem, prenderem, murcharem e florescerem. Quem veste a armadura já carrega uma cópia
+  invisível de cada peça (`Raizes.preparar`), senão a primeira vez atrasa mais de um segundo. `ALTURA` e `VOLTAS` se repetem nos dois arquivos.
+- Tingir uma peça com textura de `Energia` não muda a cor: a cor vem pintada. Para outra cor, criar uma paleta (foi assim com `fita_seiva`).
 - O poder de uma arma fica no campo `poder` em `Armas.ESCONDIDAS`; a regra, em `WEAPON`, dentro de `Poderes`. Os modelos pesados
   (`Armas.PESADAS`) só são montados quando alguém ganha a arma. As que saem dos baús estão em `Armas.COLECAO`.
 

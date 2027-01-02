@@ -4,7 +4,9 @@
 -- Destino: StarterPlayer.StarterPlayerScripts
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local EfeitosRaizes = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosRaizes") :: ModuleScript) :: any
 
 local rgb, WHITE = Color3.fromRGB, Color3.new(1, 1, 1)
 local SPARK, SMOKE = "rbxasset://textures/particles/sparkles_main.dds", "rbxasset://textures/particles/smoke_main.dds"
@@ -25,6 +27,8 @@ local FX: { [string]: Fx } = {
 	elmoforja = { membro = "Head", em = Vector3.new(0, 1.1, 0), cor = rgb(255, 130, 40), taxa = 6, tamanho = 0.13, sobe = 4, luz = 0.3 },
 	mare = { membro = "Torso", em = Vector3.new(0, 0.4, -0.95), cor = rgb(70, 226, 214), taxa = 7, tamanho = 0.16, sobe = 2, luz = 0.7 },
 	elmomare = { membro = "Head", em = Vector3.new(0, 0.86, -1.75), cor = rgb(150, 255, 240), taxa = 5, tamanho = 0.12, sobe = 0.8, luz = 0.8 }, -- a isca ilumina o caminho
+	espinheiro = { membro = "Torso", em = Vector3.new(0, 0.36, -1), cor = rgb(186, 255, 92), taxa = 6, tamanho = 0.15, sobe = 1.2, luz = 0.6 }, -- o polen da rosa
+	elmoespinheiro = { membro = "Head", em = Vector3.new(0, 1.3, 0), cor = rgb(255, 226, 120), taxa = 4, tamanho = 0.12, sobe = -0.9, luz = 0.25 },
 	mantorei = { membro = "Torso", em = Vector3.new(0, 0.64, -0.95), cor = rgb(255, 74, 60), taxa = 1.5, tamanho = 0.12, sobe = 1.5, luz = 0 },
 }
 
@@ -52,6 +56,9 @@ local function wear(model: Instance): Worn
 	model.DescendantAdded:Connect(adopt)
 	for _, d in model:GetDescendants() do
 		task.spawn(adopt, d)
+	end
+	if model:GetAttribute("Item") == "espinheiro" then
+		EfeitosRaizes.preparar()
 	end
 	local fx = FX[(model:GetAttribute("Item") :: string?) or ""]
 	local limb = fx and model:WaitForChild(fx.membro, 5)

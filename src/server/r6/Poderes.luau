@@ -18,12 +18,12 @@ for _, item in Itens.LISTA do
 	byId[item.id] = item
 end
 
-type Memory = { ready: { [string]: number }, count: { [string]: number }, hurt: number }
+type Memory = { ready: { [string]: number }, count: { [string]: number }, hurt: number, healing: boolean }
 local memory: { [Player]: Memory } = setmetatable({}, { __mode = "k" }) :: any
 local function of(player: Player): Memory
 	local m = memory[player]
 	if not m then
-		m = { ready = {}, count = {}, hurt = 0 }
+		m = { ready = {}, count = {}, hurt = 0, healing = false }
 		memory[player] = m
 	end
 	return m
@@ -466,9 +466,13 @@ function Poderes.iniciar(lent: any, event: RemoteEvent)
 			task.wait(1)
 			for _, player in Players:GetPlayers() do
 				local _, humanoid = lent.living(player)
-				if humanoid and using(player) == "raizes" and os.clock() - of(player).hurt > 4 and humanoid.Health < humanoid.MaxHealth then
+				local m = of(player)
+				local heal = humanoid ~= nil and using(player) == "raizes" and os.clock() - m.hurt > 4 and humanoid.Health < humanoid.MaxHealth
+				if heal then
 					humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + humanoid.MaxHealth * 0.02)
+					show(player, "floresce", not m.healing) -- no primeiro segundo, mais flores e o som
 				end
+				m.healing = heal
 			end
 		end
 	end)

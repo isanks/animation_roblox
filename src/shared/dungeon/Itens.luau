@@ -54,6 +54,9 @@ Itens.LISTA = {
 	{ id = "mare", nome = "Coura\u{E7}a da Mar\u{E9} Funda", onde = "Couraca", raridade = 4, vida = 55, dano = 0.06, poder = "mare", frase = "Mar\u{E9}: a cada quatro golpes, uma onda corre para a frente e leva quem estiver no caminho." },
 	{ id = "elmomare", nome = "Elmo da Mar\u{E9} Funda", onde = "Coroa", raridade = 4, vida = 20, dano = 0.1, fechado = true },
 	{ id = "mantomare", nome = "Manto da Mar\u{E9} Funda", onde = "Manto", raridade = 4, guarda = 0.1, vida = 15, recuo = 0.5 },
+	{ id = "espinheiro", nome = "Coura\u{E7}a do Espinheiro", onde = "Couraca", raridade = 4, vida = 70, guarda = 0.04, poder = "raizes", frase = "Ra\u{ED}zes: quem te acerta fica preso no ch\u{E3}o por um instante. Longe da luta, a armadura floresce e te cura." },
+	{ id = "elmoespinheiro", nome = "Elmo do Espinheiro", onde = "Coroa", raridade = 4, vida = 30, dano = 0.06, fechado = true },
+	{ id = "mantoespinheiro", nome = "Manto do Espinheiro", onde = "Manto", raridade = 4, guarda = 0.1, vida = 20, recuo = 0.5 },
 	{ id = "presa", nome = "Presa do Uivo Branco", onde = "Fio", raridade = 4, dano = 0.24, furto = 4, unico = true, dica = "Cai de Skarn, no covil atr\u{E1}s da gruta da Vila da Nevasca." },
 }
 
