@@ -17,7 +17,7 @@ local function load(name: string): any
 end
 local Eclipse, Vortice, Ruina = load("EfeitosEclipse"), load("EfeitosVortice"), load("EfeitosRuina")
 local Selo, Laminas = load("EfeitosSelo"), load("EfeitosLaminas")
-local Ataques, Cova, Ceu = load("EfeitosArmas"), load("EfeitosCova"), load("EfeitosCeu")
+local Ataques, Cova, Ceu, Planetas = load("EfeitosArmas"), load("EfeitosCova"), load("EfeitosCeu"), load("EfeitosPlanetas")
 local Falcao, Montanha, Adagas = load("EfeitosFalcao"), load("EfeitosMontanha"), load("EfeitosAdagas")
 local Geada, Foice, Tesoura, Trovao, Tridente = load("EfeitosGeada"), load("EfeitosFoice"), load("EfeitosTesoura"), load("EfeitosTrovao"), load("EfeitosTridente")
 -- uma habilidade da lanca que o tridente faz com agua
@@ -303,19 +303,26 @@ local Habilidades: { [string]: Skill } = {
 		marcas = { { em = 0.99, som = "estrelas" } },
 	},
 	FimDoCeu = {
-		carga = 4.7, volta = 1.2, recarga = 20, erro = 5, somCarga = "aviso", somSolta = "ruina", quadro = true, tremor = 3.4,
+		carga = 8.2, volta = 1.2, recarga = 20, erro = 5, somCarga = "aviso", somSolta = "planetaQuebra", quadro = true, tremor = 4,
 		abertura = {
 			solta = 0.34, volta = 0.35, somCarga = "cargaMagia", somSolta = "magiaLeve",
 			lancar = Ceu.estrela,
 		},
 		marcas = {
 			{ em = 0.9, som = "vortice", tremor = 1.6 },
-			{ em = 2.3, som = "acende" },
-			{ em = 3.2, som = "laminaCresce", tremor = 1.2 },
-			{ em = 4.45, som = "aviso" },
+			{ em = 1.85, som = "acende" },
+			-- cada planeta sai com um som e bate com outro, mais pesado a cada vez
+			{ em = 2.97, som = "planetaSai" },
+			{ em = 4, som = "planetaBate", noAlvo = true, tremor = 1.8 },
+			{ em = 4.02, som = "planetaSai" },
+			{ em = 4.9, som = "planetaBate", noAlvo = true, tremor = 2.2 },
+			{ em = 4.95, som = "planetaSai" },
+			{ em = 5.8, som = "planetaBateForte", noAlvo = true, tremor = 2.8, quadro = true },
+			{ em = 5.95, som = "planetaDesce", tremor = 0.8 },
+			{ em = 7.5, som = "planetaEsmaga", noAlvo = true, tremor = 2 },
 		},
-		carregar = Ceu.fim,
-		soltar = Ceu.estalo,
+		carregar = Planetas.fim,
+		soltar = Planetas.estalo,
 	},
 	-- maos de osso prendem o alvo por 3 s
 	MaosDaCova = {

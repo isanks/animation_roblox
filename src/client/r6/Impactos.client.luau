@@ -181,6 +181,8 @@ local function healthBar(model: Model, humanoid: Humanoid, head: BasePart): () -
 	end
 end
 
+local flash: (model: Model, color: Color3?) -> ()
+
 local function addView(instance: Instance)
 	if views[instance] or not instance:IsA("Model") or not instance:IsDescendantOf(workspace) then
 		return
@@ -273,6 +275,15 @@ local function addView(instance: Instance)
 			held:Play(0.12)
 		end
 	end)
+	-- pancada no meio de uma cena: pisca, o corpo responde e depois volta a boiar
+	local knockConnection = instance:GetAttributeChangedSignal("Pancada"):Connect(function()
+		local knock = instance:GetAttribute("Pancada")
+		if knock then
+			flash(instance)
+			reactions[knock]:Play(0.03)
+			reactions[knock].TimePosition = 0.03
+		end
+	end)
 	-- acorrentado pelo Selo: de pe, fazendo forca; as reacoes aos golpes tocam por cima
 	local chained = load("BonecoTravado")
 	local rooted = false -- a raiz murcha com o proprio som, sem o da corrente
@@ -336,6 +347,7 @@ local function addView(instance: Instance)
 		clean = function()
 			heldConnection:Disconnect()
 			liftConnection:Disconnect()
+			knockConnection:Disconnect()
 			chainConnection:Disconnect()
 			cleanBar()
 		end,
@@ -539,7 +551,7 @@ local function sparks(position: Vector3, index: number, color: Color3)
 	Debris:AddItem(anchor, 0.6)
 end
 
-local function flash(model: Model, color: Color3?)
+function flash(model: Model, color: Color3?)
 	local highlight = Instance.new("Highlight")
 	highlight.FillColor, highlight.OutlineTransparency = color or Color3.new(1, 1, 1), 1
 	highlight.DepthMode, highlight.Adornee = Enum.HighlightDepthMode.Occluded, model

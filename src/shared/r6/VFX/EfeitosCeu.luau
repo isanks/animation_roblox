@@ -1,9 +1,7 @@
 --!strict
--- VFX do cajado: Orbita, Sem Peso (bolha), Constelacao e Fim do Ceu, a final.
+-- VFX do cajado: Orbita, Sem Peso (bolha), Constelacao. Os planetas daqui servem tambem a final (EfeitosPlanetas).
 -- Destino: ReplicatedStorage.VFX
 
-local Lighting = game:GetService("Lighting")
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Mira = require(ReplicatedStorage:WaitForChild("Mira") :: ModuleScript) :: any
@@ -35,7 +33,7 @@ local function solid(parent: Instance, shape: Enum.PartType, size: Vector3, colo
 end
 
 -- Planeta: superficie pintada, atmosfera que acende na borda e, conforme o planeta, aneis ou uma lua.
-local function newPlanet(parent: Instance, kind: { pele: string, ar: Color3, anel: boolean?, lua: boolean? }): (Vector3, number, number, number) -> ()
+local function newPlanet(parent: Instance, kind: { pele: string, ar: Color3, anel: boolean?, lua: boolean? }, tilt: CFrame?): (Vector3, number, number, number) -> ()
 	local ball: BasePart = Energia.peca(parent, "planeta", kind.pele) or solid(parent, Enum.PartType.Ball, Vector3.one, kind.ar, Enum.Material.SmoothPlastic)
 	local air = solid(parent, Enum.PartType.Ball, Vector3.one, kind.ar, Enum.Material.ForceField)
 	local glow = Energia.peca(parent, "plano", "estouro_astral")
@@ -43,7 +41,7 @@ local function newPlanet(parent: Instance, kind: { pele: string, ar: Color3, ane
 	local moon = if kind.lua then solid(parent, Enum.PartType.Ball, Vector3.one, Color3.fromRGB(196, 190, 184), Enum.Material.Slate) else nil
 	return function(at, size, turn, alpha)
 		size = math.max(size, 0.05)
-		local axis = CFrame.new(at) * CFrame.Angles(0.4, 0, 0.35)
+		local axis = CFrame.new(at) * (tilt or CFrame.Angles(0.4, 0, 0.35))
 		local clear = if alpha > 0.97 then 0 else 1 - alpha
 		ball.Size, ball.CFrame, ball.Transparency = Vector3.one * size, axis * CFrame.Angles(0, turn * 0.35, 0), clear
 		air.Size, air.Position, air.Transparency = Vector3.one * size * 1.1, at, 1 - 0.75 * alpha
@@ -264,137 +262,7 @@ function Ceu.constelacao(root: BasePart)
 	task.delay(1.85, anchor.Destroy, anchor)
 end
 
--- Fim do Ceu -------------------------------------------------------------------
--- segundos desde o acerto; iguais a Combate, Cena e a animacao
-local FALL, ALIGN, PULL, SNAP = 0.9, 2.3, 3.2, 4.7
-local FAR, HIGH, LOW = 15, 15, 8
-local active: { [Model]: () -> () } = {}
-
-function Ceu.fim(character: Model, _duration: number, victim: BasePart?): () -> ()
-	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart
-	local way = ((if victim then victim.Position else root.Position + root.CFrame.LookVector * FAR) - root.Position) * FLAT
-	local look = if way.Magnitude > 0.5 then way.Unit else root.CFrame.LookVector
-	local floor = util.groundY(root)
-	local ground = Vector3.new(root.Position.X, floor, root.Position.Z)
-	local stage = CFrame.lookAt(ground, ground + look)
-	local mine = Players:GetPlayerFromCharacter(character) == Players.LocalPlayer
-	local tint = Ataques.tom(character, "lamina")
-
-	local folder = Instance.new("Folder")
-	folder.Name = "Efeito"
-	local anchor = newAnchor(stage)
-	anchor.Parent = folder
-	-- o chao vira ceu: um disco escuro com estrelas; a noite so cai para quem usa
-	local disc = solid(folder, Enum.PartType.Cylinder, Vector3.new(0.1, 1, 1), Color3.fromRGB(6, 8, 30), Enum.Material.SmoothPlastic)
-	local stars = {}
-	for i = 1, 90 do
-		local a, r, size = rnd(0, TAU), 4 + 66 * math.sqrt(rnd(0, 1)), rnd(0.12, 0.4)
-		stars[i] = { part = solid(folder, Enum.PartType.Ball, Vector3.one * size, if i % 4 == 0 then GOLD else PALE, Enum.Material.Neon), at = Vector3.new(math.cos(a) * r, if i % 3 == 0 then 0.1 else rnd(1, 30), math.sin(a) * r), far = r }
-	end
-	local planets = {}
-	for i, kind in PLANETS do
-		planets[i] = { move = newPlanet(folder, kind), size = ({ 9, 5, 6.5, 3.5 })[i], home = ({ Vector3.new(-17, 13, -24), Vector3.new(14, 7, -19), Vector3.new(18, 21, -30), Vector3.new(-8, 23, -14) })[i], line = Vector3.new(0, 11 + i * 1.5, -FAR - 4 - i * 6) }
-	end
-	local hole = solid(folder, Enum.PartType.Ball, Vector3.one, Color3.new(), Enum.Material.SmoothPlastic)
-	local rim, spark = Energia.peca(anchor, "plano", "estouro_" .. tint), Energia.peca(anchor, "plano", "estrela_astral")
-	local swirls = {}
-	for i = 1, 5 do
-		swirls[i] = Energia.peca(anchor, "arco", if i % 2 == 0 then "fita_sombra" else "fita_astral")
-	end
-	local shock = Energia.peca(anchor, "plano", "anel_fumaca")
-	local light = util.newLight(anchor, GOLD, 50)
-	local tone = Instance.new("ColorCorrectionEffect")
-	local clock = Lighting.ClockTime
-	if mine then
-		tone.Parent = Lighting
-	end
-	folder.Parent = workspace
-
-	local finished, night = false, false
-	local snapped: number? = nil
-	local now = 0
-	local function day()
-		if night then
-			night = false
-			Lighting.ClockTime = clock
-		end
-	end
-	local function finish()
-		if not finished then
-			finished = true
-			day()
-			tone:Destroy()
-			folder:Destroy()
-			active[character] = nil
-		end
-	end
-	animate(8, function(t)
-		if finished then
-			return
-		end
-		now = t
-		local since = if snapped then t - snapped else 0
-		if since > 1.4 or (not snapped and t > SNAP + 2) then
-			finish()
-			return
-		end
-		if t > FALL and mine and not night and not snapped then
-			night = true
-			Lighting.ClockTime = 0
-		end
-		local open, pull = easeOut((t - FALL) / 0.5), smooth((t - PULL) / (SNAP - 0.35 - PULL))
-		local core = if victim and victim.Parent and not snapped then victim.Position else stage * Vector3.new(0, LOW, -FAR)
-		local sky = if snapped then 0 else 1
-		local wide = math.max(0.1, 150 * open * (1 - pull))
-		disc.Size, disc.CFrame = Vector3.new(0.1, wide, wide), CFrame.new(ground:Lerp(stage * Vector3.new(0, 0, -FAR), pull) + UP * 0.06) * CFrame.Angles(0, 0, math.pi / 2)
-		disc.Transparency = if t < FALL then 1 else 1 - sky
-		for _, s in stars do
-			local at = stage * s.at
-			local u = smooth((pull * 1.6 - s.far / 120))
-			s.part.Position = at:Lerp(core, u) + Vector3.new(math.cos(u * 6), 0, math.sin(u * 6)) * 5 * u * (1 - u)
-			s.part.Transparency = if t > FALL and s.far < wide / 2 + 60 * pull and u < 0.97 then 1 - sky else 1
-		end
-		local line = smooth((t - ALIGN) / 0.7)
-		for i, p in planets do
-			local u = smooth((t - PULL - 0.5 + 0.12 * i) / 0.6)
-			local home = stage * (p.home:Lerp(p.line, line) + Vector3.new(0, 0.6 * math.sin(t * 1.3 + i), 0))
-			local a = u * 5 + i
-			p.move(home:Lerp(core, u) + Vector3.new(math.cos(a), math.sin(a), 0) * 7 * u * (1 - u), p.size * easeOut((t - FALL - 0.1 * i) / 0.5) * (1 - u), t * 0.8 + i, if t > FALL + 0.1 * i and u < 0.98 then sky else 0)
-		end
-		local eat = smooth((t - PULL) / 0.5) * sky
-		hole.Position, hole.Size, hole.Transparency = core + look * 2.2, Vector3.one * (0.1 + 5 * eat * (1 - smooth((t - SNAP + 0.35) / 0.25))), 1 - eat
-		face(rim, core + look * 2.5, 11 * eat, -t * 7, 0.9 * eat)
-		for i, part in swirls do
-			local r = (6 + i * 4.5) * (1.3 - 0.7 * pull)
-			show(part, CFrame.new(core + look * 2.2) * stage.Rotation * CFrame.Angles(1.2, 0, 0.3) * CFrame.Angles(0, t * (9 - i), 0), Vector3.new(r, 0.9, r), 0.85 * eat * (1 - smooth((t - SNAP + 0.3) / 0.25)))
-		end
-		-- estalo: clarao, anel de luz e o dia de volta
-		local boom = if snapped then 1 - smooth(since / 0.7) else 0
-		face(spark, core, 46 * easeOut(since / 0.2), since * 2, boom)
-		local ring = 70 * easeOut(since / 0.8)
-		show(shock, CFrame.new(core) * CFrame.Angles(math.pi / 2, 0, since), Vector3.new(ring, ring, 0.05), if snapped then 1 - smooth(since / 0.9) else 0)
-		anchor.Position = core
-		light.Brightness = if snapped then 6 * boom else 1.5 * open
-		if t < FALL then
-			tone.Brightness, tone.Saturation = -0.3 * smooth(t / 0.3), -0.7 * smooth(t / 0.3)
-		else
-			tone.Brightness, tone.Saturation = 0.25 * boom, -pull * sky
-		end
-	end)
-	active[character] = function()
-		if not snapped then
-			snapped = now
-			day()
-			Ataques.pancada(stage * Vector3.new(0, 0.1, -FAR), 12, tint)
-		end
-	end
-	return finish
-end
-function Ceu.estalo(root: BasePart)
-	local snap = active[root.Parent :: Model]
-	if snap then
-		snap()
-	end
-end
+-- a final, Fim do Ceu, fica em EfeitosPlanetas
+Ceu.util = { newPlanet = newPlanet, PLANETS = PLANETS, solid = solid }
 
 return Ceu

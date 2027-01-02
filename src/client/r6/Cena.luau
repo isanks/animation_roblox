@@ -11,12 +11,14 @@ local TweenService = game:GetService("TweenService")
 
 local Cena = {}
 
+local Planetas = require(game:GetService("ReplicatedStorage"):WaitForChild("VFX"):WaitForChild("EfeitosPlanetas") :: ModuleScript) :: any
+
 local player = Players.LocalPlayer
 local character = script.Parent :: Model
 
 -- segundos desde o comeco da cena; o golpe sai em 4.4, como em Movimento e Combate
 local SURGE, LAUNCH, FACE, BURST, VICTIM, BLADE, SLAM, FALL = 0.08, 0.6, 1.35, 2.2, 3.1, 3.6, 4.2, 5.15
-local ENDS: { [string]: number } = { Ruina = 8, Cortejo = 8.3, FimDoCeu = 8.3, QuedaDoFalcao = 7.9, JuizoDaMontanha = 8.6, SeteSombras = 8.1, AsasDoInverno = 8.9, NoiteCheia = 6.9, UltimoFio = 7, BigornaDoCeu = 7, Redemoinho = 7, ReiOco = 9.3, Uivo = 10.4 } -- quando o alvo termina de se levantar
+local ENDS: { [string]: number } = { Ruina = 8, Cortejo = 8.3, FimDoCeu = 11.8, QuedaDoFalcao = 7.9, JuizoDaMontanha = 8.6, SeteSombras = 8.1, AsasDoInverno = 8.9, NoiteCheia = 6.9, UltimoFio = 7, BigornaDoCeu = 7, Redemoinho = 7, ReiOco = 9.3, Uivo = 10.4 } -- quando o alvo termina de se levantar
 local BLEND = 0.7 -- volta para a camera normal: corta e assenta
 
 -- spot = onde o alvo estava quando o raio o pegou, no espaco do personagem. Na entrada de um chefe, base e o chefe, victim a cabeca
@@ -217,7 +219,9 @@ local function funeral(t: number, s: State): (Vector3, Vector3, number)
 	local near = smooth(part(5.7, 6.9))
 	return v + Vector3.new(-16 + 8 * near, 1.4 - 1.2 * near, 3.5 - 8 * near), v + Vector3.new(0, -1.9 * near + 1.8 * smooth(part(6.9, 7.9)), 0), 64 - 8 * near
 end
--- Fim do Ceu: silencio, queda para cima, a mao que fecha, planetas alinhados, o alvo puxado, o estalo.
+-- Fim do Ceu: silencio, queda para cima, os planetas em fila atras da mao que fecha; a camera vai com cada um ate o alvo, o maior o
+-- leva ao chao, e o estalo.
+local FOOT = Vector3.new(0, 3, 0) -- Planetas.lugar conta a partir do chao
 local function heaven(t: number, s: State): (Vector3, Vector3, number)
 	local function part(from: number, to: number): number
 		return math.clamp((t - from) / (to - from), 0, 1)
@@ -225,24 +229,37 @@ local function heaven(t: number, s: State): (Vector3, Vector3, number)
 	local v = s.base:PointToObjectSpace(s.seen)
 	if t < 0.9 then
 		return s.spot + Vector3.new(4.6, 0.4, 7.5 - part(0, 0.9)), s.spot + Vector3.new(0, 0.4, 0), 56
-	elseif t < 2.1 then
+	elseif t < 1.6 then
 		return v * FLAT + Vector3.new(5, -2.2, 9), v, 82
-	elseif t < 2.9 then
-		local u = part(2.1, 2.9)
-		return polar(-26 + 12 * u, 7.4 - 1.2 * u, 0.6), Vector3.new(0.1, 1.5, 0), 52
-	elseif t < 3.9 then
-		local u = part(2.9, 3.9)
-		return Vector3.new(-27 + 4 * u, 4 + 2 * u, -2), Vector3.new(0, 9 - 2 * u, -19 + 3 * u), 72
-	elseif t < 4.35 then
-		return v + Vector3.new(4.5, 0.6, 7.5 - 1.5 * part(3.9, 4.35)), v, 58
-	elseif t < 4.62 then
-		return polar(20, 3.9, 1.5), Vector3.new(0, 1.5, 0), 48
-	elseif t < 5.7 then
-		local out = 1 - (1 - part(4.62, 5.7)) ^ 3
-		return Vector3.new(-22 - 4 * out, 1 + 2 * out, -4 - 3 * out), Vector3.new(0, 6 - 2 * out, -14 - 3 * out), 74
+	elseif t < 2.95 then -- de baixo: os quatro param atras de quem usa
+		local u = smooth(part(1.6, 2.95))
+		return Vector3.new(1.4 - 0.9 * u, -2.4, -9.6 + 1.4 * u), Vector3.new(0.4, 6, 3), 86
 	end
-	local near = smooth(part(5.7, 6.9))
-	return v + Vector3.new(-16 + 8 * near, 1.4 - 1.2 * near, 3.5 - 8 * near), v + Vector3.new(0, -1.9 * near + 1.8 * smooth(part(6.9, 7.9)), 0), 64 - 8 * near
+	local function planet(i: number): Vector3
+		return Planetas.lugar(i, t, v + FOOT) - FOOT
+	end
+	if t < 4.25 then -- ao lado do primeiro, ate bater
+		local at = planet(1)
+		return at + Vector3.new(4.6, 3.2, 8.6), at:Lerp(v, 0.45), 70
+	elseif t < 5.1 then -- das costas do alvo: o segundo cresce na tela
+		return v + Vector3.new(-6.6, 1.6, -4), v:Lerp(planet(2), 0.45), 64
+	elseif t < 6.05 then -- do chao: o terceiro sobe e despenca
+		return v * FLAT + Vector3.new(9, 1, 10), v:Lerp(planet(3), 0.45), 82
+	elseif t < 6.8 then -- o maior passa por cima de quem usa
+		return Vector3.new(-3.4, -2.3, -8.4), Vector3.new(0, 2, 0):Lerp(planet(4), 0.25 + 0.5 * smooth(part(6.05, 6.8))), 84
+	elseif t < 7.6 then -- e toma o ceu inteiro em cima do alvo
+		return v + Vector3.new(4.2, -6 + 1.5 * part(6.8, 7.6), 6.6), v:Lerp(planet(4), 0.4), 76
+	elseif t < 8.03 then
+		local u = part(7.6, 8.03)
+		return Vector3.new(-25 + 2 * u, 0.5, -7), Vector3.new(0, 12 - 4 * u, -14), 70
+	elseif t < 8.17 then
+		return polar(20, 4.8, 2.2), Vector3.new(0, 2.1, 0), 52
+	elseif t < 9.3 then
+		local out = 1 - (1 - part(8.17, 9.3)) ^ 3
+		return Vector3.new(-31 - 7 * out, 2 + 3 * out, -5 - 4 * out), Vector3.new(0, 8 - 3 * out, -15 - 2 * out), 74
+	end
+	local near = smooth(part(9.3, 10.4))
+	return v + Vector3.new(-16 + 8 * near, 6 - 5.8 * near, 3.5 - 8 * near), v + Vector3.new(0, -1.9 * near + 1.8 * smooth(part(10.4, 11.4)), 0), 64 - 8 * near
 end
 -- Queda do Falcao: arrasto, o dono reaparece, subida contra o sol, asas no alto, mergulho, impacto, queda.
 local function falcon(t: number, s: State): (Vector3, Vector3, number)

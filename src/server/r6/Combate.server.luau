@@ -36,11 +36,11 @@ local Poderes = require(script.Parent:WaitForChild("Poderes") :: ModuleScript) :
 -- prende = qual efeito segura o alvo na trava (sem isso, as correntes). raio.mira = o raio sai na direcao do alvo da mira.
 -- palco = a cena nao ergue o alvo: ele e puxado para tras e depois levado para essa distancia a frente do jogador.
 type Raio = { alcance: number, velocidade: number, largura: number, cena: number?, erro: number, mira: boolean? }
-type Rota = { { number } } -- caminho do alvo na cena: segundo, altura, studs a frente, velocidade
+type Rota = { { number } } -- caminho do alvo na cena: segundo, altura, studs a frente, velocidade e, se levou uma pancada ali, a reacao
 -- congela = segundos no gelo para quem foi pego. redondo = alcance em circulo, menor que os cantos da caixa. reto = vale a direcao de quando soltou, mesmo se o jogador virar.
 -- corre (na rajada) = a skill avanca a essa velocidade: so fere quem ela ja alcancou.
 type Rajada = { golpes: number, intervalo: number, tempos: { number }?, fim: number, blow: Blow, corre: number? }
-type Skill = Blow & { espera: number, recarga: number, caixa: Vector3, emVolta: boolean?, raio: Raio?, giro: boolean?, caido: number?, trava: number?, rajada: Rajada?, distancia: number?, atraso: number?, invoca: { string }?, almas: number?, mira: number?, invocaEstilo: { [string]: { string } }?, prende: string?, palco: number?, ceu: boolean?, rota: Rota?, noAr: boolean?, congela: number?, reto: boolean?, redondo: number? }
+type Skill = Blow & { espera: number, recarga: number, caixa: Vector3, emVolta: boolean?, raio: Raio?, giro: boolean?, caido: number?, trava: number?, rajada: Rajada?, distancia: number?, atraso: number?, invoca: { string }?, almas: number?, mira: number?, invocaEstilo: { [string]: { string } }?, prende: string?, palco: number?, rota: Rota?, noAr: boolean?, congela: number?, reto: boolean?, redondo: number? }
 local SKILLS: { [string]: Skill } = {
 	-- espera = tempo de carga ate o feixe sair, igual ao da animacao
 	Eclipse = { golpe = 5, dano = 45, empurrao = 88, duracao = 0.85, subida = 44, pausa = 0.12, reacao = 4, espera = 0.8, recarga = 8, caixa = Vector3.new(9, 9, 36) },
@@ -78,7 +78,7 @@ local SKILLS: { [string]: Skill } = {
 	Orbita = { golpe = 18, dano = 32, empurrao = 20, duracao = 0.65, subida = 74, pausa = 0.1, reacao = 4, espera = 0.55, recarga = 10, caixa = Vector3.new(25, 10, 25), emVolta = true },
 	SemPeso = { golpe = 17, dano = 8, empurrao = 0, duracao = 0.1, subida = 0, pausa = 0.06, reacao = 3, espera = 0.35, recarga = 12, caixa = Vector3.zero, trava = 3, prende = "Bolha", raio = { alcance = 36, velocidade = 75, largura = 7, erro = 5, mira = true } },
 	Constelacao = { golpe = 17, dano = 7, empurrao = 6, duracao = 0.1, subida = 0, pausa = 0.03, reacao = 1, espera = 0.4, recarga = 9, caixa = Vector3.zero, almas = 6 },
-	FimDoCeu = { golpe = 18, dano = 80, empurrao = 50, duracao = 0.9, subida = 40, pausa = 0.14, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(16, 24, 30), giro = true, caido = 3.9, palco = 15, ceu = true, raio = { alcance = 40, velocidade = 45, largura = 7, cena = 4.7, erro = 5, mira = true } },
+	FimDoCeu = { golpe = 18, dano = 80, empurrao = 50, duracao = 0.9, subida = 40, pausa = 0.14, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(16, 24, 30), giro = true, caido = 3.9, palco = 15, rota = { { 0.8, 11, 15, 22 }, { 4, 13, 17, 60, 1 }, { 4.2, 11.5, 15.5, 10 }, { 4.9, 14, 14, 60, 2 }, { 5.1, 12, 15, 10 }, { 5.8, 7.5, 15.5, 60, 3 }, { 6.05, 11, 15, 8 }, { 7.5, 0.6, 15, 17, 1 } }, raio = { alcance = 40, velocidade = 45, largura = 7, cena = 8.2, erro = 5, mira = true } },
 	Helice = { golpe = 14, dano = 30, empurrao = 12, duracao = 0.65, subida = 80, pausa = 0.08, reacao = 4, espera = 0.5, recarga = 10, caixa = Vector3.new(22, 10, 22), emVolta = true },
 	Cravar = { golpe = 13, dano = 8, empurrao = 0, duracao = 0.1, subida = 0, pausa = 0.06, reacao = 3, espera = 0.35, recarga = 12, caixa = Vector3.zero, trava = 3, prende = "Sombra", raio = { alcance = 34, velocidade = 85, largura = 6, erro = 5 } },
 	MilAgulhas = {
@@ -578,7 +578,7 @@ end
 -- Prende os alvos onde eles estao; em LAUNCH_AT a descarga os joga para cima e a energia os segura no ar.
 -- Atributos para os clientes: "Preso" = quem prendeu, "Erguido" = ja esta fora do chao.
 -- Devolve a funcao que solta todos.
-local function hold(player: Player, from: CFrame, list: { Target }, duration: number, stage: number?, sky: boolean?, route: Rota?): () -> ()
+local function hold(player: Player, from: CFrame, list: { Target }, duration: number, stage: number?, route: Rota?): () -> ()
 	local ropes: { AlignPosition } = {}
 	local held = true
 	local params = RaycastParams.new()
@@ -623,20 +623,12 @@ local function hold(player: Player, from: CFrame, list: { Target }, duration: nu
 					if step[2] > 0.3 then
 						target.model:SetAttribute("Erguido", true)
 					end
+					if step[5] then
+						target.model:SetAttribute("Pancada", step[5])
+						task.delay(0.15, target.model.SetAttribute, target.model, "Pancada", nil)
+					end
 					rope.MaxVelocity, rope.Responsiveness = step[4], 25
 					rope.Position = (from * CFrame.new(side, step[2], -step[3])).Position
-				end
-			end)
-			continue
-		elseif stage and sky then -- Fim do Ceu: cai para cima, depois e puxado para baixo, para o ponto preto
-			rope.Position = Vector3.new(at.X, from.Y, at.Z)
-			task.delay(0.8, function()
-				if held then
-					target.model:SetAttribute("Erguido", true)
-					rope.MaxVelocity, rope.Responsiveness = 24, 8
-					rope.Position = (from * CFrame.new(side, 12, -stage)).Position
-					task.wait(2.4)
-					rope.Position = (from * CFrame.new(side, 5, -stage)).Position
 				end
 			end)
 			continue
@@ -779,7 +771,7 @@ local function castRay(player: Player, root: BasePart, name: string, skill: Skil
 	resultRemote:FireClient(player, name, true, first.model)
 	show(player, "fim", name)
 	show(player, "carga", name, first.model)
-	local release = hold(player, from, held, scene, skill.palco, skill.ceu, skill.rota)
+	local release = hold(player, from, held, scene, skill.palco, skill.rota)
 	while os.clock() - start < scene and living(player) == root do
 		task.wait()
 	end

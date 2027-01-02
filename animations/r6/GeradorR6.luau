@@ -219,7 +219,7 @@ local function buildArmors()
 end
 M.armaduras = buildArmors
 
--- As pecas que os efeitos copiam: em ReplicatedStorage, as de gelo da Geada (PecasGeada) e as raizes do Espinheiro (PecasRaizes).
+-- As pecas que os efeitos copiam: em ReplicatedStorage, as pedras (PecasPedra), o gelo da Geada (PecasGeada) e as raizes do Espinheiro (PecasRaizes).
 local function buildPieces(place, maker)
 	local old = ReplicatedStorage:FindFirstChild(place)
 	if old then
@@ -241,7 +241,10 @@ end
 local function buildRoots()
 	buildPieces("PecasRaizes", require(game:GetService("ServerStorage").ModelosRaizes:Clone()))
 end
-M.gelos, M.raizes = buildFrost, buildRoots
+local function buildStones()
+	buildPieces("PecasPedra", require(game:GetService("ServerStorage").ModelosPedras:Clone()))
+end
+M.gelos, M.raizes, M.pedras = buildFrost, buildRoots, buildStones
 
 local function addLimbTrails(character)
 	for _, name in { "Left Arm", "Right Arm", "Left Leg", "Right Leg" } do
@@ -1742,13 +1745,33 @@ local CEU = world({
 	{ 0.5, V(-2, -10, 0), V(0.45, -0.6, -0.5), V(0, 1, 0), V(14, 0, -10), V(8, 5, 0), V(-10, -16, 0) },
 	{ 0.85, V(-4, -10, 0), V(0.45, -0.6, -0.5), V(0, 1, 0), V(30, 0, -14), V(8, 5, 0), V(-10, -16, 0), V(-10, 0, 0) },
 	{ 1.15, V(10, -6, 0), V(0.7, -0.3, -0.4), V(0.1, 1, 0), V(168, 0, -20), V(-6, 6, -4), V(-16, -12, 4), V(26, 0, 0), V(0, 1, 0) },
-	{ 2.2, V(8, -6, 0), V(0.7, -0.3, -0.4), V(0.1, 1, 0), V(160, 0, -26), V(-10, 6, -4), V(-12, -12, 4), V(24, 0, 0), V(0, 1.3, 0) },
-	{ 2.45, V(-4, -16, 0), V(0.65, -0.4, -0.4), V(0.1, 1, 0), V(96, 12, 0), V(4, 6, -4), V(-14, -12, 4), V(4, 0, 0), V(0, 1.2, 0) },
-	{ 3.3, V(2, 8, 0), V(0.65, -0.4, -0.4), V(0.1, 1, 0), V(84, 34, 0), V(-6, 6, -4), V(-18, -12, 4), V(6, 0, 0), V(0, 1.2, 0) },
-	{ 4.45, V(-4, -14, 0), V(0.65, -0.4, -0.4), V(0.1, 1, 0), V(112, 8, 0), V(2, 6, -4), V(-14, -12, 4), V(2, 0, 0), V(0, 1, 0) },
-	{ 4.68, V(8, -34, 0), V(0.9, 0, -0.3), V(0.3, 0.95, 0), V(84, 0, -74), V(18, 6, -4), V(-22, -12, 4), V(6, 0, 0), V(0, 0.4, 0) },
-	{ 5.5, V(4, -30, 0), V(0.85, -0.1, -0.3), V(0.25, 0.96, 0), V(70, 0, -66), V(18, 6, 0), V(-22, -14, 0) },
-	rest(6),
+	{ 1.65, V(8, -6, 0), V(0.7, -0.3, -0.4), V(0.1, 1, 0), V(160, 0, -26), V(-10, 6, -4), V(-12, -12, 4), V(24, 0, 0), V(0, 1.3, 0) },
+	-- fecha a mao: os planetas param em fila
+	{ 1.95, V(-4, -16, 0), V(0.65, -0.4, -0.4), V(0.1, 1, 0), V(96, 12, 0), V(4, 6, -4), V(-14, -12, 4), V(4, 0, 0), V(0, 1.2, 0) },
+	{ 2.6, V(-2, -10, 0), V(0.65, -0.4, -0.4), V(0.1, 1, 0), V(92, 22, 0), V(2, 6, -4), V(-16, -12, 4), V(4, 0, 0), V(0, 1.2, 0) },
+	-- o primeiro: joga a mao da esquerda para a frente
+	{ 2.85, V(8, 26, 0), V(0.6, -0.45, -0.3), V(0.1, 1, 0), V(136, 0, -58), V(-8, 6, -4), V(6, -12, 4), V(8, 0, 0), V(0, 1.3, 0) },
+	{ 3.1, V(-16, -24, 0), V(0.75, -0.3, -0.1), V(0.2, 0.97, 0), V(88, 24, 0), V(20, 6, -4), V(-30, -12, 4), V(6, 0, 0), V(0, 1.1, 0) },
+	{ 3.8, V(-12, -20, 0), V(0.75, -0.3, -0.1), V(0.2, 0.97, 0), V(84, 18, 0), V(16, 6, -4), V(-26, -12, 4), V(4, 0, 0), V(0, 1.2, 0) },
+	-- o segundo: vem de tras do corpo, pela direita
+	{ 4, V(4, -40, 0), V(0.75, -0.2, 0.2), V(0.2, 0.97, 0), V(78, 52, 0), V(6, 6, -4), V(-16, -12, 4), V(4, 0, 0), V(0, 1.3, 0) },
+	{ 4.22, V(-10, 18, 0), V(0.6, -0.45, -0.4), V(0.1, 1, 0), V(92, 0, -44), V(-22, 6, -4), V(18, -12, 4), V(6, 0, 0), V(0, 1.1, 0) },
+	{ 4.75, V(-8, 14, 0), V(0.6, -0.45, -0.4), V(0.1, 1, 0), V(88, 0, -38), V(-18, 6, -4), V(14, -12, 4), V(4, 0, 0), V(0, 1.2, 0) },
+	-- o terceiro: do alto para baixo
+	{ 4.95, V(14, 0, 0), V(0.65, -0.4, -0.3), V(0.1, 1, 0), V(176, 0, -14), V(-14, 6, -4), V(-10, -12, 4), V(22, 0, 0), V(0, 1.5, 0) },
+	{ 5.3, V(12, 0, 0), V(0.65, -0.4, -0.3), V(0.1, 1, 0), V(170, 0, -14), V(-12, 6, -4), V(-10, -12, 4), V(20, 0, 0), V(0, 1.6, 0) },
+	{ 5.52, V(-24, -10, 0), V(0.75, -0.3, -0.1), V(0.2, 0.97, 0), V(56, 10, 0), V(30, 6, -4), V(-36, -12, 4), V(-4, 0, 0), V(0, 1, 0) },
+	{ 5.85, V(-20, -8, 0), V(0.7, -0.35, -0.2), V(0.15, 0.98, 0), V(50, 6, -6), V(26, 6, -4), V(-32, -12, 4), V(-2, 0, 0), V(0, 1, 0) },
+	-- o ultimo: cajado e mao erguidos, o corpo todo puxando o peso para cima
+	{ 6.3, V(16, -4, 0), V(0.45, 0.85, -0.2), V(0.15, 0.98, -0.1), V(168, 0, -30), V(-16, 6, -4), V(-22, -12, 4), V(28, 0, 0), V(0, 1.9, 0) },
+	{ 7.25, V(18, -4, 0), V(0.45, 0.88, -0.1), V(0.1, 0.98, 0.1), V(174, 0, -26), V(-18, 6, -4), V(-24, -12, 4), V(26, 0, 0), V(0, 2.2, 0) },
+	-- desce a mao devagar, com o planeta em cima do alvo
+	{ 7.55, V(-8, -12, 0), V(0.7, -0.1, -0.4), V(0.1, 1, 0), V(118, 8, 0), V(8, 6, -4), V(-18, -12, 4), V(2, 0, 0), V(0, 1.4, 0) },
+	{ 7.98, V(-10, -14, 0), V(0.65, -0.35, -0.4), V(0.1, 1, 0), V(104, 8, 0), V(8, 6, -4), V(-18, -12, 4), V(0, 0, 0), V(0, 0.8, 0) },
+	-- o estalo
+	{ 8.18, V(8, -34, 0), V(0.9, 0, -0.3), V(0.3, 0.95, 0), V(84, 0, -74), V(18, 6, -4), V(-22, -12, 4), V(6, 0, 0), V(0, 0.4, 0) },
+	{ 9, V(4, -30, 0), V(0.85, -0.1, -0.3), V(0.25, 0.96, 0), V(70, 0, -66), V(18, 6, 0), V(-22, -14, 0) },
+	rest(9.5),
 })
 -- aponta a mao para o chao e fecha o punho: as maos saem da cova
 local MAOS = world({

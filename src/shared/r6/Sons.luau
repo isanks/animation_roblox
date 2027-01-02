@@ -731,6 +731,45 @@ local LISTA: { [string]: { Som } } = {
 		{ id = GLOW, volume = 2.6, inicio = 0.05, tom = { 1.3, 1.3 }, atraso = 0.2 },
 		{ id = GLOW, volume = 2.6, inicio = 0.05, tom = { 1.6, 1.6 }, atraso = 0.35 },
 	},
+	-- Fim do Ceu: os tempos contam ate o planeta chegar (0.9 a 1 s; o ultimo, 1.55 s, com o rufo ate o estalo em 2.25 s)
+	planetaSai = {
+		{ id = COMET, volume = 0.9, tom = { 0.8, 0.86 }, some = { 0.95, 0.3 } },
+		{ id = GUST_LOW, volume = 0.7, tom = { 0.65, 0.7 }, some = { 0.9, 0.3 } },
+	},
+	planetaBate = {
+		{ id = BLAST, volume = 1.4, tom = { 0.8, 0.9 }, some = { 0.5, 0.5 } },
+		{ id = GLASS, volume = 0.5, tom = { 0.5, 0.56 } },
+		{ id = ROCK, volume = 0.5, inicio = 0.09, tom = { 0.8, 0.9 } },
+		{ id = DEEP, volume = 0.5, tom = { 0.95, 1.05 } },
+	},
+	planetaBateForte = {
+		{ id = BLAST, volume = 2, tom = { 0.65, 0.65 }, some = { 0.7, 0.5 } },
+		{ id = GLASS, volume = 0.7, tom = { 0.42, 0.42 } },
+		{ id = SUB, volume = 0.7, tom = { 0.7, 0.7 } },
+		{ id = ROCK, volume = 0.6, inicio = 0.09, tom = { 0.72, 0.72 } },
+		{ id = RUBBLE, volume = 0.35, inicio = 0.05, tom = { 1, 1 }, atraso = 0.25 },
+	},
+	planetaDesce = {
+		{ id = SUCK_BIG, volume = 0.9, inicio = 0.65, tom = { 1, 1 }, some = { 1.6, 0.3 } },
+		{ id = COMET, volume = 1, tom = { 0.5, 0.5 }, some = { 1.6, 0.5 } },
+		{ id = DEEP_LONG, volume = 0.7, tom = { 0.55, 0.55 } },
+		{ id = ROLL, volume = 0.6, inicio = 1.55, tom = { 1, 1 }, some = { 2.2, 0.15 } },
+	},
+	planetaEsmaga = {
+		{ id = THUNDER, volume = 1.3, inicio = 0.1, tom = { 0.6, 0.6 }, some = { 0.7, 0.3 } },
+		{ id = ROCKS, volume = 0.6, tom = { 0.6, 0.6 } },
+		{ id = SUCK, volume = 0.6, inicio = 0.75, tom = { 1, 1 }, some = { 0.62, 0.08 } },
+	},
+	planetaQuebra = {
+		{ id = BLAST, volume = 2.6, tom = { 0.5, 0.5 } },
+		{ id = GLASS, volume = 1, tom = { 0.45, 0.45 } },
+		{ id = SUB, volume = 1, tom = { 0.5, 0.5 } },
+		{ id = DEEP_LONG, volume = 0.9, tom = { 0.6, 0.6 } },
+		{ id = THUNDER, volume = 1.8, inicio = 0.1, tom = { 0.7, 0.7 }, some = { 1.6, 1.6 } },
+		{ id = ROCK, volume = 0.7, inicio = 0.09, tom = { 0.65, 0.65 } },
+		{ id = RINGING, volume = 0.4, inicio = 0.18, tom = { 0.4, 0.4 }, some = { 0.8, 1 } },
+		{ id = RUBBLE, volume = 0.5, inicio = 0.05, tom = { 0.9, 0.9 }, atraso = 0.5 },
+	},
 	meteoro = {
 		{ id = BLAST, volume = 2.4, tom = { 0.65, 0.65 } },
 		{ id = ROCK, volume = 0.6, inicio = 0.09, tom = { 0.75, 0.75 } },

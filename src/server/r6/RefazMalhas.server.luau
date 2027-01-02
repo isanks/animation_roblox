@@ -123,8 +123,8 @@ for _, model in ReplicatedStorage:WaitForChild("ArmadurasModelos"):GetChildren()
 	end
 end
 
--- as pecas que os efeitos copiam: o gelo da Geada e as raizes do Espinheiro
-for place, source in { PecasGeada = "ModelosGeada", PecasRaizes = "ModelosRaizes" } do
+-- as pecas que os efeitos copiam: as pedras, o gelo da Geada e as raizes do Espinheiro
+for place, source in { PecasPedra = "ModelosPedras", PecasGeada = "ModelosGeada", PecasRaizes = "ModelosRaizes" } do
 	local Pecas = require(ServerStorage:WaitForChild(source) :: ModuleScript) :: any
 	for _, model in ReplicatedStorage:WaitForChild(place):GetChildren() do
 		task.spawn(function()

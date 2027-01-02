@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Energia = require(ReplicatedStorage:WaitForChild("Energia") :: ModuleScript) :: any
 local Ataques = require(script.Parent:WaitForChild("EfeitosArmas") :: ModuleScript) :: any
 local Falcao = require(script.Parent:WaitForChild("EfeitosFalcao") :: ModuleScript) :: any
+local Pedras = require(script.Parent:WaitForChild("Pedras") :: ModuleScript) :: any
 local base = (require(script.Parent:WaitForChild("Efeitos") :: ModuleScript) :: any).util
 local util = (require(script.Parent:WaitForChild("EfeitosEclipse") :: ModuleScript) :: any).util
 local newAnchor, animate, easeOut, smooth = base.newAnchor, base.animate, base.easeOut, base.smooth
@@ -25,18 +26,15 @@ local function hue(character: Instance?): string
 	EMBER = if palette == "selo" then Color3.fromRGB(255, 132, 44) else Ataques.CORES[palette]
 	return palette
 end
-local STONES = { Color3.fromRGB(126, 118, 114), Color3.fromRGB(104, 97, 98), Color3.fromRGB(148, 138, 130) }
+local STONES = { Color3.fromRGB(176, 164, 156), Color3.fromRGB(150, 140, 138), Color3.fromRGB(196, 184, 172) }
 local random = Random.new()
 
 local function stone(): Color3
 	return STONES[random:NextInteger(1, #STONES)]
 end
-local function block(parent: Instance, size: Vector3, color: Color3, hot: boolean?): Part
-	local p = Instance.new("Part")
-	p.Size, p.Color, p.Material = size, color, if hot then Enum.Material.Neon else Enum.Material.Slate
-	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+local function block(parent: Instance, size: Vector3, color: Color3, hot: boolean?, kind: string?): BasePart
+	local p = Pedras.solta(parent, size, kind, color, hot)
 	p.Transparency = 1
-	p.Parent = parent
 	return p
 end
 local function tumble(): CFrame
@@ -46,28 +44,10 @@ local function ahead(root: BasePart): CFrame
 	return CFrame.lookAt(root.Position, root.Position + root.CFrame.LookVector * FLAT)
 end
 
--- Pecas que andam juntas. place(cframe, opacidade)
-type Place = (CFrame, number) -> ()
-type Piece = { part: Part, off: CFrame }
-local function group(list: { Piece }): Place
-	return function(at, alpha)
-		for _, p in list do
-			p.part.CFrame, p.part.Transparency = at * p.off, 1 - alpha
-		end
-	end
-end
--- pedra irregular com brasa nas rachaduras
+type Place = (CFrame, number) -> () -- lugar e opacidade
+-- pedra irregular com brasa nas quinas
 local function newBoulder(parent: Instance, size: number): Place
-	local list: { Piece } = { { part = block(parent, Vector3.new(0.8, 0.66, 0.74) * size, stone()), off = CFrame.identity } }
-	for _ = 1, 8 do
-		local dir = random:NextUnitVector()
-		table.insert(list, { part = block(parent, Vector3.new(rnd(0.3, 0.62), rnd(0.3, 0.55), rnd(0.3, 0.62)) * size, stone()), off = CFrame.new(dir * size * 0.28) * tumble() })
-	end
-	for _ = 1, 6 do
-		local dir = random:NextUnitVector()
-		table.insert(list, { part = block(parent, Vector3.new(0.05, 0.05, rnd(0.3, 0.6)) * size, EMBER, true), off = CFrame.lookAt(dir * size * 0.47, dir * size * 0.47 + dir:Cross(random:NextUnitVector())) })
-	end
-	return group(list)
+	return Pedras.grupo(parent, "bloco", size, stone(), EMBER)
 end
 
 -- Lascas que voam de `at`, quicam uma vez e assentam antes de sumir.
@@ -217,7 +197,7 @@ local function crack(root: BasePart, reach: number, speed: number, size: number)
 	for i = 1, math.floor(span / 1.1) do
 		local side = if i % 2 == 0 then 1 else -1
 		local s = size * rnd(0.6, 1.2)
-		shards[i] = { part = block(anchor, Vector3.new(s * 0.9, s * 1.7, s * 0.5), stone()), far = i * 1.1, off = CFrame.new(side * rnd(0.4, 0.9), 0, 0) * CFrame.Angles(rnd(-0.3, 0.3), rnd(-0.6, 0.6), -side * rnd(0.3, 0.7)), tall = s * 1.7 }
+		shards[i] = { part = block(anchor, Vector3.new(s * 1.1, s * 1.9, s * 0.7), stone(), false, "lasca"), far = i * 1.1, off = CFrame.new(side * rnd(0.4, 0.9), 0, 0) * CFrame.Angles(rnd(-0.3, 0.3), rnd(-0.6, 0.6), -side * rnd(0.3, 0.7)), tall = s * 1.7 }
 	end
 	local head = Energia.peca(anchor, "plano", "estouro_" .. tint)
 	local light = util.newLight(anchor, EMBER, 16)
@@ -271,19 +251,7 @@ function Montanha.lajes(model: Model)
 	local anchor = newAnchor(frame)
 	local slabs = {}
 	for i = 1, 2 do
-		local list: { Piece } = {}
-		local function add(size: Vector3, off: CFrame, hot: boolean?)
-			table.insert(list, { part = block(anchor, size, if hot then EMBER else stone(), hot), off = off })
-		end
-		add(Vector3.new(0.9, 3.6, 3.1), CFrame.identity)
-		add(Vector3.new(0.8, 1.5, 1.5), CFrame.new(0, 2, -0.6) * CFrame.Angles(0.5, 0, 0))
-		add(Vector3.new(0.7, 1.2, 1.1), CFrame.new(0.05, 1.9, 0.9) * CFrame.Angles(-0.3, 0, 0))
-		add(Vector3.new(1.3, 1.4, 1.5), CFrame.new(0.3, -1.1, 0.9) * CFrame.Angles(0.2, 0.3, 0.4))
-		add(Vector3.new(1.2, 1.1, 1.3), CFrame.new(0.35, -1.2, -0.9) * CFrame.Angles(-0.4, 0.2, 0.5))
-		for k = 1, 4 do
-			add(Vector3.new(0.94, 0.1, rnd(0.7, 1.4)), CFrame.new(0, -1 + 0.75 * k, rnd(-0.8, 0.8)) * CFrame.Angles(rnd(-0.9, 0.9), 0, 0), true)
-		end
-		slabs[i] = group(list)
+		slabs[i] = Pedras.grupo(anchor, "parede", 1, stone(), EMBER)
 	end
 	local ring, glow = Energia.peca(anchor, "plano", "anel_fumaca"), Energia.peca(anchor, "plano", "estouro_selo")
 	anchor.Parent = workspace
@@ -401,27 +369,15 @@ local active: { [Model]: () -> () } = {}
 
 -- Mao de pedra: o punho sai do chao e os dedos fecham para +X. curl de 0 (aberta) a 1 (fechada)
 local function newHand(parent: Instance): (CFrame, number, number) -> ()
-	local palm: { Piece } = {}
-	local function add(size: Vector3, off: CFrame, hot: boolean?)
-		table.insert(palm, { part = block(parent, size, if hot then EMBER else stone(), hot), off = off })
-	end
-	add(Vector3.new(1.9, 2.6, 2.5), CFrame.new(-0.2, 0, 0) * CFrame.Angles(0, 0.2, 0))
-	add(Vector3.new(1.2, 2.7, 3.4), CFrame.new(0, 2.3, 0))
-	add(Vector3.new(1, 1.3, 1.5), CFrame.new(-0.4, 2.6, 0.7) * CFrame.Angles(0.3, 0.2, 0.3))
-	add(Vector3.new(0.9, 1.4, 1.3), CFrame.new(-0.4, 1.8, -0.9) * CFrame.Angles(-0.4, 0, 0.2))
-	add(Vector3.new(2, 0.14, 2.6), CFrame.new(-0.15, 1.15, 0) * CFrame.Angles(0.12, 0, 0.06), true)
-	for k = 1, 3 do
-		add(Vector3.new(1.26, 0.9, 0.1), CFrame.new(0, 2.9, (k - 2) * 0.84) * CFrame.Angles(rnd(-0.2, 0.2), 0, 0), true)
-	end
-	local place = group(palm)
+	local color = stone()
+	local place = Pedras.grupo(parent, "palma", 1, color, EMBER)
 	local fingers = {}
 	for k = 1, 5 do
 		local thumb = k == 5
 		fingers[k] = {
 			at = if thumb then CFrame.new(0.2, 2.2, 1.9) * CFrame.Angles(0.35, 0, -0.3) else CFrame.new(0.05, 3.55, (k - 2.5) * 0.85),
 			late = 0.07 * (if k % 2 == 0 then k else 0),
-			a = block(parent, Vector3.new(0.82, 1.5, 0.76), stone()), b = block(parent, Vector3.new(0.7, 1.35, 0.68), stone()),
-			seam = block(parent, Vector3.new(0.6, 0.16, 0.6), EMBER, true), knuckle = block(parent, Vector3.new(0.95, 0.5, 0.84), stone()),
+			a = Pedras.grupo(parent, "dedo", 1, color, EMBER), b = Pedras.grupo(parent, "garra", 1, color, EMBER),
 		}
 	end
 	return function(at, curl, alpha)
@@ -430,11 +386,8 @@ local function newHand(parent: Instance): (CFrame, number, number) -> ()
 			local c = smooth(curl * (1 + f.late) - f.late)
 			local one = at * f.at * CFrame.Angles(0, 0, 0.35 - 1.25 * c)
 			local two = one * CFrame.new(0, 1.5, 0) * CFrame.Angles(0, 0, 0.1 - 1.15 * c)
-			f.a.CFrame, f.b.CFrame = one * CFrame.new(0, 0.72, 0), two * CFrame.new(0, 0.7, 0)
-			f.seam.CFrame, f.knuckle.CFrame = two, one * CFrame.new(-0.05, 1.45, 0)
-			for _, p in { f.a, f.b, f.seam, f.knuckle } do
-				p.Transparency = 1 - alpha
-			end
+			f.a(one * CFrame.new(0, 0.72, 0), alpha)
+			f.b(two * CFrame.new(0, 0.7, 0), alpha)
 		end
 	end
 end
@@ -531,10 +484,7 @@ function Montanha.juizo(character: Model, _duration: number, victim: BasePart?):
 		for iz = 0, 4 do
 			local drop = if ix == 0 then 0 else rnd(0.1, 1.4)
 			local off = CFrame.new(ix * 2 + (if ix == 0 then 0 else rnd(-0.2, 0.2)), 0, 2 - iz * 2) * CFrame.Angles(0, if ix == 0 then 0 else rnd(-0.25, 0.25), 0)
-			table.insert(columns, { part = block(rocks, Vector3.new(rnd(2.05, 2.5), 10, rnd(2.05, 2.4)), stone()), off = off, drop = drop })
-			if ix ~= 0 then
-				table.insert(columns, { part = block(rocks, Vector3.new(0.14, rnd(2, 4), 0.14), EMBER, true), off = off * CFrame.new(ix * 1.22, 0, rnd(-0.7, 0.7)) * CFrame.Angles(rnd(-0.3, 0.3), 0, 0), drop = drop + rnd(0, 4) })
-			end
+			table.insert(columns, { place = Pedras.grupo(rocks, "coluna" .. random:NextInteger(1, 3), 1, stone(), EMBER), off = off, drop = drop })
 		end
 	end
 	local weapon = character:FindFirstChild("Espada") :: BasePart
@@ -616,8 +566,7 @@ function Montanha.juizo(character: Model, _duration: number, victim: BasePart?):
 		end
 		local quake = if lift > 0.01 and lift < 0.99 then 0.07 * math.sin(t * 80) else 0
 		for _, c in columns do
-			c.part.CFrame = stage * c.off * CFrame.new(quake, HIGH * lift - c.part.Size.Y / 2 - c.drop - 0.02, 0)
-			c.part.Transparency = if lift > 0.005 then 0 else 1
+			c.place(stage * c.off * CFrame.new(quake, HIGH * lift - 5 - c.drop - 0.02, 0), if lift > 0.005 then 1 else 0)
 		end
 		-- faiscas do machado arrastado e a lamina esquentando
 		local tip = weapon.CFrame * Vector3.new(0, 0, -2.9)

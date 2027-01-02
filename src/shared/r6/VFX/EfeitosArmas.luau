@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Mira = require(ReplicatedStorage:WaitForChild("Mira") :: ModuleScript) :: any
 local Energia = require(ReplicatedStorage:WaitForChild("Energia") :: ModuleScript) :: any
 local Efeitos = require(script.Parent:WaitForChild("Efeitos") :: ModuleScript) :: any
+local Pedras = require(script.Parent:WaitForChild("Pedras") :: ModuleScript) :: any
 local util = (require(script.Parent:WaitForChild("EfeitosEclipse") :: ModuleScript) :: any).util
 local base = Efeitos.util
 local newAnchor, animate, easeOut, smooth = base.newAnchor, base.animate, base.easeOut, base.smooth
@@ -121,9 +122,12 @@ function Ataques.estocada(root: BasePart, reach: number, power: number?)
 	Debris:AddItem(anchor, 0.6 + 0.2 * size)
 end
 
--- Pancada no chao: rachaduras, pedras, poeira e claroes. size = raio aproximado.
+-- Pancada no chao: rachaduras, pedras, poeira e claroes. size = raio aproximado. As fortes partem o chao em lajes (Pedras.cratera).
 function Ataques.pancada(at: Vector3, size: number, color: string)
 	local anchor = newAnchor(CFrame.new(at))
+	if size >= 5 then
+		Pedras.cratera(at, size * 0.55, 0.35 + size * 0.04)
+	end
 	local cracks = {}
 	for i = 1, 9 do
 		local angle = (i + rnd(-0.3, 0.3)) / 9 * math.pi * 2

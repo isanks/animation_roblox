@@ -111,6 +111,22 @@ O que foi aproveitado, com os números, está em [referencia-andar-correr.md](re
 - [Cavaleiro de brasa](https://creativepool.com/asheesbasnet/projects/crimson-ember-knight-dark-fantasy-character)
 - Explosão: [lava que racha o chão](https://realtimevfx.com/t/groundbreaking-lava-attack-vfx-breakdown/17186), [crítica de uma explosão](https://realtimevfx.com/t/looking-for-feedback-on-explosion-vfx/29528), [explosão estilizada](https://80.lv/articles/creating-league-of-legends-inspired-explosion-vfx-with-ue5), [explosões em jogos](https://www.pcgamer.com/uk/how-great-game-explosions-are-made/)
 
+## Efeitos e finais refeitos
+
+### Pedras e crateras (no lugar dos blocos quadrados)
+
+- Crateras e destroços: [Rock Module](https://devforum.roblox.com/t/rock-module-v10-craters-explosions-and-more-effects/3041562), [Bezier Debris](https://devforum.roblox.com/t/bezier-debris-10/4755754), [como fazer a cratera de pedras](https://devforum.roblox.com/t/how-do-i-create-this-craterrock-effect/2796810)
+- Forma das pedras: [busca de imagens](https://www.bing.com/images/search?q=stylized+low+poly+rocks+artstation), entre elas "Stylized Low Poly Rocks 01", no ArtStation
+
+### Fim do Céu (cajado)
+
+- [Ataque em área de um chefe, quadro a quadro](https://zenn.dev/kurie/articles/62049e2d3808b4). Não achei uma quebra de ataque com planetas: a ordem, os planos e as batidas são nossos.
+
+### Fênix da Sentença e sol do machado (pesquisa feita, peças a seguir)
+
+- Fênix do Diluc: [KQM](https://keqingmains.com/diluc/), [biblioteca do KQM](https://library.keqingmains.com/characters/pyro/diluc), [Icy Veins](https://www.icy-veins.com/genshin-impact/diluc-profile-talents-constellations)
+- Sol do Escanor: [Cruel Sun](https://7dsgc.fandom.com/wiki/Blue_%22The_One%22_Escanor?oldid=7419), [Sunshine](https://all-worlds-alliance.fandom.com/wiki/Sunshine_(Seven_Deadly_Sins)?oldid=6143)
+
 ## Inimigos e chefes
 
 - Mobs de gelo: [Ice Golem](https://terraria.wiki.gg/wiki/Ice_Golems), [Yeti](https://tds.fandom.com/wiki/Yeti), [Yuki-onna](https://www.dndbeyond.com/monsters/858200-yuki-onna), [Frozum](https://www.kidicaruswiki.org/wiki/Frozum), [busca de imagens](https://www.bing.com/images/search?q=ice+knight+golem+frost+wraith+enemy+concept+art+stylized+game)

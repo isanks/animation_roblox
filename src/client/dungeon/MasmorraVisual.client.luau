@@ -21,6 +21,8 @@ local Sons = require(ReplicatedStorage:WaitForChild("Sons") :: ModuleScript) :: 
 local Inimigos = require(ReplicatedStorage:WaitForChild("Inimigos") :: ModuleScript) :: any
 local Itens = require(ReplicatedStorage:WaitForChild("Itens") :: ModuleScript) :: any
 local Gelo = (require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosGelo") :: ModuleScript) :: any).util
+local Pedras = require(ReplicatedStorage.VFX:WaitForChild("Pedras") :: ModuleScript) :: any
+local Energia = require(ReplicatedStorage:WaitForChild("Energia") :: ModuleScript) :: any
 
 local rgb = Color3.fromRGB
 local RED, HOT, BONE, GOLD = rgb(255, 44, 62), rgb(255, 150, 96), rgb(236, 232, 226), rgb(255, 196, 96)
@@ -423,7 +425,26 @@ local function warnLine(root: BasePart, low: number, wide: number, long: number,
 	end)
 end
 
--- o chao racha: fendas acesas, lascas de pedra e poeira
+-- pedras que voam de um ponto. set(i) devolve o tamanho, de onde sai, a velocidade e a queda
+local function stones(at: Vector3, count: number, life: number, fall: number, set: (number) -> (Vector3, Vector3, Vector3))
+	local anchor = piece(Vector3.one * 0.1, CFrame.new(at), RED, 1)
+	local list = {}
+	for i = 1, count do
+		local size, from, speed = set(i)
+		list[i] = { part = Pedras.solta(anchor, size), from = from, speed = speed, turn = CFrame.Angles(random:NextNumber(0, 6), random:NextNumber(0, 6), 0), spin = random:NextUnitVector() * random:NextNumber(4, 10) }
+	end
+	animate(life, function(x)
+		local t = x * life
+		for _, s in list do
+			s.part.CFrame = CFrame.new(s.from + s.speed * t - Vector3.new(0, fall * t * t, 0)) * CFrame.Angles(s.spin.X * t, s.spin.Y * t, s.spin.Z * t) * s.turn
+			s.part.Transparency = smooth((x - 0.75) / 0.25)
+		end
+	end, function()
+		anchor:Destroy()
+	end)
+end
+
+-- o chao racha: as lajes levantam, fendas acesas correm entre elas, pedras e poeira
 local function crack(at: Vector3, radius: number)
 	shake(2.6, at)
 	local glow = disc(at + Vector3.new(0, 0.2, 0), radius * 0.4, 0.1, HOT, 0.2)
@@ -433,34 +454,31 @@ local function crack(at: Vector3, radius: number)
 	end, function()
 		glow:Destroy()
 	end)
+	Pedras.cratera(at + Vector3.new(0, 0.3, 0), math.clamp(radius * 0.62, 2.5, 9), 0.9)
+	local anchor = piece(Vector3.one * 0.1, CFrame.new(at), RED, 1)
+	local lines = {}
 	for i = 1, 9 do
-		local a = i / 9 * 2 * math.pi + random:NextNumber(-0.25, 0.25)
-		local from, turn = at, a
+		local from, turn = at + Vector3.new(0, 0.22, 0), i / 9 * 2 * math.pi + random:NextNumber(-0.25, 0.25)
 		for k = 1, 3 do
-			local long = radius * random:NextNumber(0.24, 0.38)
 			turn += random:NextNumber(-0.5, 0.5)
-			local to = from + Vector3.new(math.cos(turn), 0, math.sin(turn)) * long
-			local p = piece(Vector3.new(0.6 - k * 0.14, 0.1, long), CFrame.lookAt((from + to) / 2, to) + Vector3.new(0, 0.2, 0), RED, 0)
-			TweenService:Create(p, TweenInfo.new(1.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Transparency = 1, Color = rgb(60, 10, 16) }):Play()
-			Debris:AddItem(p, 1.4)
+			local to = from + Vector3.new(math.cos(turn), 0, math.sin(turn)) * radius * random:NextNumber(0.24, 0.38)
+			table.insert(lines, { part = Energia.raio(anchor, if i % 3 == 0 then "sombra" else "ruina"), from = from, to = to, late = (k - 1) * 0.06, wide = 2.6 - 0.5 * k })
 			from = to
 		end
 	end
-	for _ = 1, 12 do
+	animate(1.3, function(x)
+		for _, l in lines do
+			local grow = math.clamp((x * 1.3 - l.late) / 0.08, 0, 1)
+			Energia.esticar(l.part, l.from, l.from:Lerp(l.to, grow), l.wide, if grow <= 0 then 0 else 1 - smooth((x - 0.45) / 0.55), Vector3.yAxis)
+		end
+	end, function()
+		anchor:Destroy()
+	end)
+	stones(at, 14, 0.85, 32, function()
 		local a, s = random:NextNumber(0, 2 * math.pi), random:NextNumber(0.5, 1.5)
-		local r = radius * random:NextNumber(0.3, 0.9)
-		local p = piece(Vector3.new(s, s * 0.8, s * 1.2), CFrame.new(at), rgb(86, 88, 100), 0)
-		p.Material = Enum.Material.Slate
-		local start, dir = at + Vector3.new(math.cos(a), 0, math.sin(a)) * r, Vector3.new(math.cos(a), 0, math.sin(a)) * random:NextNumber(3, 8)
-		local up, spin = random:NextNumber(12, 24), CFrame.Angles(random:NextNumber(3, 9), random:NextNumber(3, 9), 0)
-		animate(0.8, function(x)
-			local t = x * 0.8
-			p.CFrame = CFrame.new(start + dir * x + Vector3.new(0, up * t - 32 * t * t, 0)) * CFrame.identity:Lerp(spin, x)
-			p.Transparency = smooth((x - 0.75) / 0.25)
-		end, function()
-			p:Destroy()
-		end)
-	end
+		local out = Vector3.new(math.cos(a), 0, math.sin(a))
+		return Vector3.new(s, s * 0.8, s * 1.1), at + out * radius * random:NextNumber(0.3, 0.9), out * random:NextNumber(3, 9) + Vector3.new(0, random:NextNumber(12, 24), 0)
+	end)
 	burst(at + Vector3.new(0, 0.5, 0), 22, function(e)
 		e.Texture, e.Color = "rbxasset://textures/particles/smoke_main.dds", ColorSequence.new(rgb(120, 112, 124))
 		e.Size, e.Transparency = NumberSequence.new(2, 5), NumberSequence.new(0.6, 1)
@@ -732,19 +750,10 @@ local function awaken(at: Vector3)
 		e.Size, e.Transparency = NumberSequence.new(1.6, 4), NumberSequence.new(0.4, 1)
 		e.Lifetime, e.Speed, e.Drag, e.SpreadAngle = NumberRange.new(0.5, 1.1), NumberRange.new(5, 13), 3, Vector2.new(180, 180)
 	end)
-	for _ = 1, 14 do
-		local s = random:NextNumber(0.25, 0.8)
-		local p = piece(Vector3.new(s, s * 0.6, s), CFrame.new(at), rgb(120, 116, 128), 0)
-		p.Material = Enum.Material.Slate
-		local dir = random:NextUnitVector() * random:NextNumber(4, 11)
-		local spin = CFrame.Angles(random:NextNumber(3, 9), random:NextNumber(3, 9), 0)
-		animate(0.9, function(x)
-			p.CFrame = CFrame.new(at + dir * (0.3 + x) + Vector3.new(0, 9 * x - 22 * x * x, 0)) * CFrame.identity:Lerp(spin, x)
-			p.Transparency = smooth((x - 0.7) / 0.3)
-		end, function()
-			p:Destroy()
-		end)
-	end
+	stones(at, 16, 0.9, 27, function()
+		local s, dir = random:NextNumber(0.3, 0.9), random:NextUnitVector() * random:NextNumber(4, 11)
+		return Vector3.new(s, s * 0.7, s), at + dir * 0.3, dir * 1.1 + Vector3.new(0, 10, 0)
+	end)
 end
 
 local function heal(at: Vector3)

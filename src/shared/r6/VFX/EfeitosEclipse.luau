@@ -7,6 +7,7 @@ local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Energia = require(ReplicatedStorage:WaitForChild("Energia") :: ModuleScript) :: any
+local Pedras = require(script.Parent:WaitForChild("Pedras") :: ModuleScript) :: any
 local util = (require(script.Parent:WaitForChild("Efeitos") :: ModuleScript) :: any).util
 local newAnchor, newArc, setArc = util.newAnchor, util.newArc, util.setArc
 local animate, easeOut, smooth = util.animate, util.easeOut, util.smooth
@@ -62,13 +63,9 @@ local function newLight(parent: Instance, color: Color3, range: number): PointLi
 	return light
 end
 
-local function rock(anchor: Part): Part
-	local p = Instance.new("Part")
-	p.Size = Vector3.new(rnd(0.2, 0.7), rnd(0.2, 0.55), rnd(0.2, 0.7))
-	p.Color, p.Material = Color3.fromRGB(62, 54, 74), Enum.Material.Slate
-	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-	p.Parent = anchor
-	return p
+-- pedra solta, da cor do chao onde a ancora esta
+local function rock(anchor: BasePart): BasePart
+	return Pedras.solta(anchor, Vector3.new(rnd(0.3, 0.95), rnd(0.3, 0.75), rnd(0.3, 0.95)))
 end
 
 local function groundY(root: BasePart): number

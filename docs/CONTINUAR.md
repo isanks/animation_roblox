@@ -41,6 +41,8 @@ Estilos prontos: cajado Astral e Necromante Lanterna (apertar 4 ou 5 de novo). E
 
 ## Em aberto
 
+**Foco pedido em 02/01/2027:** melhorar o que já existe antes de criar peças novas. Feito: pedras e lajes de malha no lugar dos blocos (`Pedras`, `ModelosPedras`) e a final do cajado, com os planetas indo um a um até o alvo (`EfeitosPlanetas`). Na ordem: fênix na final da Sentença, sol na final do machado, sons e música de fundo, habilidades próprias das lendárias que ainda usam as da família.
+
 **Agora:** a coleção de 10 armaduras e 10 armas originais, cada uma com seu poder. Lista e situação em [colecao.md](colecao.md). Prontas as armaduras Véspera, Forja Viva, Maré Funda e Espinheiro, a foice Minguante, o martelo Trovoada, o tridente Maré Alta e a tesoura Átropos (extra). Faltam seis armaduras e sete armas. Antes de cada arma, procurar modelos e ataques daquela mesma arma.
 
 A foice cresceu, e a foice, a tesoura, o martelo, o tridente e as raízes do Espinheiro têm sons próprios; todas as armas de lâmina usam o corte e o acerto novos (`EfeitosCorte`, explicado em [colecao.md](colecao.md)). Falta ouvir os sons e dizer quais trocar.
