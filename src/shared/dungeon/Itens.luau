@@ -51,6 +51,9 @@ Itens.LISTA = {
 	{ id = "forja", nome = "Coura\u{E7}a da Forja Viva", onde = "Couraca", raridade = 4, vida = 65, guarda = 0.06, poder = "fornalha", frase = "Fornalha: cada golpe levado esquenta a armadura. No quarto, ela explode em volta." },
 	{ id = "elmoforja", nome = "Elmo da Forja Viva", onde = "Coroa", raridade = 4, vida = 25, dano = 0.08, fechado = true },
 	{ id = "mantoforja", nome = "Manto da Forja Viva", onde = "Manto", raridade = 4, guarda = 0.14, vida = 10, recuo = 0.4 },
+	{ id = "mare", nome = "Coura\u{E7}a da Mar\u{E9} Funda", onde = "Couraca", raridade = 4, vida = 55, dano = 0.06, poder = "mare", frase = "Mar\u{E9}: a cada quatro golpes, uma onda corre para a frente e leva quem estiver no caminho." },
+	{ id = "elmomare", nome = "Elmo da Mar\u{E9} Funda", onde = "Coroa", raridade = 4, vida = 20, dano = 0.1, fechado = true },
+	{ id = "mantomare", nome = "Manto da Mar\u{E9} Funda", onde = "Manto", raridade = 4, guarda = 0.1, vida = 15, recuo = 0.5 },
 	{ id = "presa", nome = "Presa do Uivo Branco", onde = "Fio", raridade = 4, dano = 0.24, furto = 4, unico = true, dica = "Cai de Skarn, no covil atr\u{E1}s da gruta da Vila da Nevasca." },
 }
 

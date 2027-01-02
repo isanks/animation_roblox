@@ -1,6 +1,6 @@
 # Continuar daqui
 
-Passagem para outra sessão ou conta do Claude. Estado em 01/01/2027, depois dos conjuntos de armadura, do espadão de duas mãos, dos efeitos novos de gelo, dos cinco mobs novos, do andar e do espadão mais fluidos, do Rei Oco refeito e do chefe do 2º andar.
+Passagem para outra sessão ou conta do Claude. Estado em 02/01/2027, depois dos conjuntos de armadura, do espadão de duas mãos, dos efeitos novos de gelo, dos cinco mobs novos, do andar e do espadão mais fluidos, do Rei Oco refeito e do chefe do 2º andar.
 
 ## Mensagem para colar na outra conta
 
@@ -21,7 +21,7 @@ Teste no Studio nesta mesma sessão e faça commit e push ao fechar cada arma.
 
 ## O que já existe
 
-Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash, combo, guardar e sacar, 6 armas, 2 armas escondidas, a foice Minguante, a tesoura Átropos e o martelo Trovoada (saem dos baús dos chefes), armaduras que aparecem no corpo (seis conjuntos completos; a Véspera e a Forja Viva têm poder próprio), boneco que apanha e revida, efeitos e sons. Nos dois andares há dez tipos de inimigo, contando os dois chefes: o Rei Oco e Skarn, o Uivo Branco. Cada chefe tem uma cena de entrada, que dá para pular. São mais de 200 animações, contando as dos inimigos, todas geradas por código. Quem está perto também vê os efeitos.
+Personagem R6 de braços quadrados, em terceira pessoa, com andar, correr, dash, combo, guardar e sacar, 6 armas, 2 armas escondidas, a foice Minguante, a tesoura Átropos e o martelo Trovoada (saem dos baús dos chefes), armaduras que aparecem no corpo (sete conjuntos completos; a Véspera, a Forja Viva e a Maré Funda têm poder próprio), boneco que apanha e revida, efeitos e sons. Nos dois andares há dez tipos de inimigo, contando os dois chefes: o Rei Oco e Skarn, o Uivo Branco. Cada chefe tem uma cena de entrada, que dá para pular. São mais de 200 animações, contando as dos inimigos, todas geradas por código. Quem está perto também vê os efeitos.
 
 | Arma | Z | X | C (trava) | V | G (final com cena) | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -40,7 +40,7 @@ Estilos prontos: cajado Astral e Necromante Lanterna (apertar 4 ou 5 de novo). E
 
 ## Em aberto
 
-**Agora:** a coleção de 10 armaduras e 10 armas originais, cada uma com seu poder. Lista e situação em [colecao.md](colecao.md). Prontas as armaduras Véspera e Forja Viva, a foice Minguante, o martelo Trovoada e a tesoura Átropos (extra). A próxima é a armadura Maré Funda; depois, o tridente Maré Alta. Antes de cada arma, procurar referências da pegada.
+**Agora:** a coleção de 10 armaduras e 10 armas originais, cada uma com seu poder. Lista e situação em [colecao.md](colecao.md). Prontas as armaduras Véspera, Forja Viva e Maré Funda, a foice Minguante, o martelo Trovoada e a tesoura Átropos (extra). A próxima é o tridente Maré Alta, que usa a água já pintada para a Maré Funda. Antes de cada arma, procurar modelos e ataques daquela mesma arma (aqui, tridentes).
 
 A foice cresceu, e a foice, a tesoura e o martelo têm sons próprios; todas as armas de lâmina usam o corte e o acerto novos (`EfeitosCorte`, explicado em [colecao.md](colecao.md)). Falta ouvir os sons e dizer quais trocar.
 

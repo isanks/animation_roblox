@@ -23,6 +23,8 @@ local FX: { [string]: Fx } = {
 	vespera = { membro = "Torso", em = Vector3.new(0, 0.1, 0), cor = rgb(150, 70, 255), taxa = 9, tamanho = 0.16, sobe = 2.4, luz = 0.5, nevoa = rgb(44, 22, 84) },
 	forja = { membro = "Torso", em = Vector3.new(0, 0.5, -0.95), cor = rgb(255, 110, 30), taxa = 10, tamanho = 0.15, sobe = 3.4, luz = 0.9, fumo = { { "Left Arm", Vector3.new(-0.7, 2.2, 0.5) }, { "Left Arm", Vector3.new(-0.08, 2, 0.7) } } },
 	elmoforja = { membro = "Head", em = Vector3.new(0, 1.1, 0), cor = rgb(255, 130, 40), taxa = 6, tamanho = 0.13, sobe = 4, luz = 0.3 },
+	mare = { membro = "Torso", em = Vector3.new(0, 0.4, -0.95), cor = rgb(70, 226, 214), taxa = 7, tamanho = 0.16, sobe = 2, luz = 0.7 },
+	elmomare = { membro = "Head", em = Vector3.new(0, 0.86, -1.75), cor = rgb(150, 255, 240), taxa = 5, tamanho = 0.12, sobe = 0.8, luz = 0.8 }, -- a isca ilumina o caminho
 	mantorei = { membro = "Torso", em = Vector3.new(0, 0.64, -0.95), cor = rgb(255, 74, 60), taxa = 1.5, tamanho = 0.12, sobe = 1.5, luz = 0 },
 }
 

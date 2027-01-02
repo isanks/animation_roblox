@@ -111,19 +111,23 @@ function HURT.fornalha(player, root)
 	return nil
 end
 
--- Mare Funda: a cada quatro golpes, uma onda corre para a frente
+-- Mare Funda: a cada quatro golpes, uma onda corre para a frente e leva quem estiver no caminho (tempos iguais aos de EfeitosMare)
 function HIT.mare(player, root)
 	if counted(player, "mare", 4) then
 		local look = (root.CFrame.LookVector * FLAT).Unit
 		local from = CFrame.lookAlong(root.Position, look)
 		show(player, "mare", from)
 		local hit: { [any]: boolean } = {}
-		for i = 1, 5 do
-			task.wait(0.08)
-			for _, target in game_.targetsIn(from * CFrame.new(0, 0, -5 * i), V(11, 12, 6)) do
-				if not hit[target] then
-					hit[target] = true
-					game_.strike(player, look, target, blow(13, 20, 60))
+		local drag = blow(13, 20, 62, 20, 4)
+		drag.duracao = 0.42 -- a agua carrega, em vez de so empurrar
+		task.wait(0.12)
+		for i = 1, 6 do
+			task.wait(0.11)
+			for _, target in game_.targetsIn(from * CFrame.new(0, 0, -4.6 * i), V(14, 12, 6)) do
+				if not hit[target.root] then
+					hit[target.root] = true
+					show(player, "mareBate", target.root.Position)
+					game_.strike(player, look, target, drag)
 				end
 			end
 		end

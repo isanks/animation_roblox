@@ -234,7 +234,7 @@ return function(T)
 	end
 
 	local M = { NOMES = {} }
-	for _, name in { "Sombra", "Alvorada", "Rubra", "Ordem", "Vespera", "Forja" } do
+	for _, name in { "Sombra", "Alvorada", "Rubra", "Ordem", "Vespera", "Forja", "Mare" } do
 		local module = script:FindFirstChild(name)
 		if module then
 			for _, piece in require(module)(T) do

@@ -74,7 +74,22 @@ local RATTLE, DRAW = "rbxassetid://9120924561", "rbxassetid://9119742466" -- mad
 
 local ICE, GLASS = "rbxassetid://9114858583", "rbxassetid://9116938119" -- gelo rachando / espelho que se parte
 
+-- agua: onda que quebra no casco de um navio (forte de 0.3 a 1.6 s), onda que rola (cresce ate 1.2 s), mergulho fundo (0.15 a 0.5 s) e respingo curto (no inicio)
+local SURF, SWELL = "rbxassetid://9120610532", "rbxassetid://9120617236"
+local PLUNGE, SPLASH = "rbxassetid://9119476512", "rbxassetid://9119481909"
+
 local LISTA: { [string]: { Som } } = {
+	-- a armadura da mare
+	mareSobe = {
+		{ id = SWELL, volume = 3.8, inicio = 0.5, tom = { 1.25, 1.35 }, some = { 0.7, 0.5 } },
+		{ id = GUST, volume = 0.75, inicio = 0.45, tom = { 0.7, 0.75 }, some = { 0.5, 0.3 } },
+	},
+	mareQuebra = {
+		{ id = SURF, volume = 1.7, inicio = 0.3, tom = { 1, 1.05 }, some = { 1.5, 1.4 } },
+		{ id = PLUNGE, volume = 1, inicio = 0.13, tom = { 0.75, 0.8 } },
+		{ id = DEEP, volume = 0.4, tom = { 0.8, 0.8 } },
+	},
+	mareBate = { { id = SPLASH, volume = 1.7, tom = { 1, 1.2 } } },
 	acertoGelo = {
 		{ id = FLESH, outros = FLESHES, volume = 2, inicio = 0.07, tom = { 1, 1.15 } },
 		{ id = GLASS, volume = 0.5, tom = { 1.5, 1.7 }, some = { 0.15, 0.2 } },

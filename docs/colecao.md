@@ -13,7 +13,7 @@ O poder fica na couraça (campo `poder` em `Itens`). O elmo e a capa só somam n
 |---|------|------|-------|----------|
 | 1 | Véspera | roxa, lua minguante no ombro, crina acesa | **Vulto**: o dash deixa uma sombra que golpeia quem estiver em volta (18 de dano, raio 9,5, a cada 2,4 s) | pronta |
 | 2 | Forja Viva | crosta de ferro negro partida com lava nas frestas, boca de forno no peito, canos de fumaça, coroa de vidro negro | **Fornalha**: cada golpe levado esquenta a armadura; no quarto, ela explode em volta (40 de dano, raio 13) | pronta |
-| 3 | Maré Funda | azul petróleo, escamas e conchas | **Maré**: a cada quatro golpes dados, uma onda corre para a frente | poder escrito |
+| 3 | Maré Funda | escamas do azul petróleo ao verde-água, bronze comido pelo sal, caramujo em um ombro, conchas e coral no outro, elmo de peixe do fundo com dentes e isca acesa, capa de água-viva | **Maré**: a cada quatro golpes dados, uma onda corre 27 para a frente, derruba e arrasta quem estiver no caminho (20 de dano, 14 de largura) | pronta |
 | 4 | Espinheiro | madeira, musgo e flores | **Raízes**: quem bate fica preso; fora de perigo, cura devagar | poder escrito |
 | 5 | Tempestade | grafite e amarelo, penas de trovão | **Raio**: salta de um inimigo para outro, a cada 2,5 s | poder escrito |
 | 6 | Ossário | osso e verde | **Costelas**: seguram um golpe inteiro e se partem; voltam em 11 s | poder escrito |
@@ -28,7 +28,8 @@ O poder fica na couraça (campo `poder` em `Itens`). O elmo e a capa só somam n
 
 Cada uma é um estilo novo de uma família que já existe, com cor, poder no combo e habilidade final só dela.
 
-Antes de desenhar uma arma nova, procurar referências de como ela é segurada e de como bate. Cada uma tem a própria pegada: parada,
+Antes de desenhar uma arma nova, procurar modelos e ataques daquela mesma arma (tridente para tridente, adaga para adaga) e ver como ela é
+segurada e como bate. Cada uma tem a própria pegada: parada,
 andando, correndo, no dash e em cada golpe (campo `postura` em `Armas.ESCONDIDAS`).
 
 | # | Nome | Família | Poder no combo | Final | Situação |
@@ -79,6 +80,10 @@ conferir a pegada sem entrar em partida.
   `VFX/EfeitosPoderes` desenha.
 - Para criar outro: função em `DASH`, `HIT` ou `HURT`, o campo `poder` no item e uma função com o mesmo nome em `EfeitosPoderes`.
 - Poder que enche aos poucos: `counted` grava `PoderCarga` (0 a 1) no personagem, e `ArmadurasVisual` esquenta o brilho da armadura.
+- A água da Maré Funda está em `VFX/EfeitosMare`: a onda tem três camadas (corpo escuro, fios que sobem, espuma) na malha `vaga` de
+  `Energia`, e deixa uma renda de espuma no chão. As pinturas `vaga_*`, `respingo_mare`, `rastro_mare`, `fita_mare` e `brilho_mare` servem
+  também para o tridente Maré Alta. Elas são feitas depois das dos golpes comuns, para não atrasar a entrada de quem não usa água.
+- Os tempos da onda se repetem em `Poderes` e em `EfeitosMare` e precisam ser iguais.
 - O poder de uma arma fica no campo `poder` em `Armas.ESCONDIDAS`; a regra, em `WEAPON`, dentro de `Poderes`. Os modelos pesados
   (`Armas.PESADAS`) só são montados quando alguém ganha a arma. As que saem dos baús estão em `Armas.COLECAO`.
 

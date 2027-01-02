@@ -221,6 +221,11 @@ function Poderes.fornalha(character: Model, root: BasePart)
 	Debris:AddItem(anchor, 2.6)
 end
 
+---------------------------------------------------------------- Mare Funda: a onda tem o proprio modulo
+
+local Mare = require(script.Parent:WaitForChild("EfeitosMare") :: ModuleScript) :: any
+Poderes.mare, Poderes.mareBate = Mare.onda, Mare.bate
+
 ---------------------------------------------------------------- as armas: cada uma tem o proprio modulo de efeitos
 
 local Foice = require(script.Parent:WaitForChild("EfeitosFoice") :: ModuleScript) :: any

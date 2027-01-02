@@ -7,7 +7,7 @@ Projeto de animação e desenvolvimento no Roblox. Para retomar o trabalho, come
 - `animations/r6/GeradorR6.luau`: monta o personagem R6, as seis armas, os esqueletos, o boneco de treino, os controles e todas as animações (versão atual)
 - `animations/r6/ModelosArmas.luau`: o desenho liso das armas, feito com `Malhas`. `ModelosArmasV1.luau` guarda a versão anterior; para voltar a uma arma, copie o bloco dela
 - `animations/r6/ModelosArmaduras.luau`: o desenho liso das armaduras, capas, coroa e anéis, e como cada peça se prende ao corpo
-- `animations/r6/ModelosConjuntos.luau` e `animations/r6/conjuntos`: as cinco armaduras completas, uma por arquivo. A coleção nova (10 armaduras e 10 armas, cada uma com seu poder) está em [docs/colecao.md](docs/colecao.md)
+- `animations/r6/ModelosConjuntos.luau` e `animations/r6/conjuntos`: as armaduras completas, uma por arquivo. A coleção nova (10 armaduras e 10 armas, cada uma com seu poder) está em [docs/colecao.md](docs/colecao.md)
 - `animations/r6/ModelosGeada.luau`: as peças de gelo das skills da Geada (dragão, asas, pétalas, espinhos, floco). `ModelosCristais.luau` tem os cristais de cada efeito (ouriço, rachadura, onda, bloco, lança, lascas)
 - `animations/r6/ModelosEsqueletos.luau`: o desenho liso dos seis esqueletos
 - `animations/r6/Malhas.luau`: cria as formas lisas por código (tubos, bolas, lâminas, panos). `src/server/r6/RefazMalhas.server.luau` as refaz quando o lugar é aberto, porque o arquivo `.rbxl` não as guarda
@@ -57,7 +57,7 @@ Para ter mais bonecos, duplique `Workspace.BonecoTreino`. Os valores ficam em `B
 
 ## Remontar o R6 em um lugar novo
 
-1. Copie `GeradorR6.luau`, `Malhas.luau`, `ModelosArmas.luau`, `ModelosArmaduras.luau`, `ModelosConjuntos.luau`, `ModelosGeada.luau`, `ModelosCristais.luau`, `ModelosEsqueletos.luau`, `ModelosInimigos.luau`, `ModelosMobs.luau`, `ModelosMobsGelo.luau` e `ModelosChefes.luau` para ModuleScripts com os mesmos nomes em `ServerStorage`. Os cinco de `conjuntos` ficam dentro de `ModelosConjuntos`.
+1. Copie `GeradorR6.luau`, `Malhas.luau`, `ModelosArmas.luau`, `ModelosArmaduras.luau`, `ModelosConjuntos.luau`, `ModelosGeada.luau`, `ModelosCristais.luau`, `ModelosEsqueletos.luau`, `ModelosInimigos.luau`, `ModelosMobs.luau`, `ModelosMobsGelo.luau` e `ModelosChefes.luau` para ModuleScripts com os mesmos nomes em `ServerStorage`. Todos os de `conjuntos` ficam dentro de `ModelosConjuntos`.
 2. Em `StarterPlayer.StarterCharacterScripts`: `Movimento`, `CameraOmbro` e `Animate` como LocalScript e `Cena` como ModuleScript.
 3. Em `StarterPlayer.StarterPlayerScripts`: `Impactos`, `Vizinhos`, `BarraSkills`, `InvocadosVisual`, `MiraVisual`, `ArmasVisual`, `ArmadurasVisual`, `PoderesVisual` e `Molejo` como LocalScript. Em `ServerScriptService`: `Combate` como Script, `Invocados` e `Poderes` como ModuleScript. Em `ReplicatedStorage`: `Sons`, `Energia`, `Armas` e `Mira` como ModuleScript e uma pasta `VFX` com os módulos de `src/shared/r6/VFX`. O `Combate` também precisa dos módulos da dungeon, e as telas de `src/client/ui` vão em `StarterPlayerScripts`; a tabela está em [docs/dungeons.md](docs/dungeons.md).
 4. Na barra de comando do Studio, rode:

@@ -40,6 +40,7 @@ local PALETAS: { [string]: { Color3 } } = {
 	temporal = { Color3.fromRGB(4, 6, 24), Color3.fromRGB(14, 22, 78), Color3.fromRGB(84, 120, 240) }, -- o azul escuro em volta dos raios
 	ferro = { Color3.fromRGB(28, 30, 52), Color3.fromRGB(86, 90, 128), Color3.fromRGB(158, 162, 200), Color3.fromRGB(255, 218, 60), Color3.fromRGB(255, 252, 214) },
 	tambor = { Color3.fromRGB(14, 18, 50), Color3.fromRGB(34, 42, 106), Color3.fromRGB(140, 88, 18), Color3.fromRGB(250, 188, 54), Color3.fromRGB(255, 238, 120) },
+	mare = { Color3.fromRGB(2, 26, 54), Color3.fromRGB(8, 92, 132), Color3.fromRGB(58, 204, 204), Color3.fromRGB(240, 255, 252) },
 	fumaca = { Color3.fromRGB(120, 112, 140), Color3.fromRGB(190, 182, 210), Color3.fromRGB(245, 240, 255) },
 }
 
@@ -292,6 +293,118 @@ local function onda(u: number, v: number): (number, number)
 	local body = smooth((barb - d) / 0.07)
 	return core + 0.35 * body, clamp(core + body * 0.75 + 0.35 * math.exp(-d / 0.05), 0, 1) * smooth((1 - r) / 0.05)
 end
+-- Agua, para a mare. Na onda, v sobe do pe (0), passa pela crista e termina na beirada que cai (1)
+-- renda de espuma: bolhas redondas, grandes e pequenas, e a parede clara entre elas
+local GRAIN = 32
+local seeds: { Vector3 } = table.create(GRAIN * GRAIN)
+do
+	local random = Random.new(77)
+	for i = 1, GRAIN * GRAIN do
+		seeds[i] = Vector3.new(random:NextNumber(0.12, 0.88), random:NextNumber(0.12, 0.88), 0)
+	end
+end
+local function parede(x: number, y: number, thick: number): number
+	local cx, cy, first, second = math.floor(x), math.floor(y), 9, 9
+	for i = -1, 1 do
+		for j = -1, 1 do
+			local seed = seeds[((cy + j) % GRAIN) * GRAIN + (cx + i) % GRAIN + 1]
+			local dx, dy = cx + i + seed.X - x, cy + j + seed.Y - y
+			local d = math.sqrt(dx * dx + dy * dy)
+			if d < first then
+				first, second = d, first
+			elseif d < second then
+				second = d
+			end
+		end
+	end
+	return smooth(1 - (second - first) / thick)
+end
+local function renda(x: number, y: number): number
+	local bx, by = x + 0.5 * noise(x * 0.8, y * 0.8, 4), y + 0.5 * noise(x * 0.8, y * 0.8, 9)
+	local body = noise(x * 0.7, y * 0.7, 2) -- aqui a espuma e grossa, ali ja se abriu
+	local big = parede(bx, by, clamp(0.3 + 0.5 * body, 0.08, 0.6))
+	local small = parede(bx * 2.3 + 9, by * 2.3, clamp(0.34 + 0.7 * body, 0.05, 0.7)) * smooth((body + 0.2) / 0.3)
+	return math.max(big, small * 0.85)
+end
+local function vagaCorpo(u: number, v: number): (number, number)
+	local strand = clamp(1 - math.abs(noise(u * 15 + noise(v * 3, u * 4) * 0.7, v * 1.7, 3)) * 4, 0, 1)
+	local thin = smooth((v - 0.3) / 0.6) -- perto da crista a agua e fina e a luz passa
+	return 0.06 + 0.56 * thin + 0.1 * noise(u * 5, v * 4, 8) + 0.13 * strand * (0.4 + thin), smooth(v / 0.14) * (0.8 + 0.14 * strand)
+end
+local function vagaFios(u: number, v: number): (number, number) -- repete em v: corre para a crista
+	local c, s = math.cos(v * TAU) * 0.3, math.sin(v * TAU) * 0.3
+	local bent = u * 15 + noise(c * 2, s * 2, u * 3) * 0.9
+	local line = clamp(1 - math.abs(noise(bent, c, s) + 0.3 * noise(bent * 2.4, c * 1.6, s * 1.6)) * 3, 0, 1) ^ 1.6
+	local gap = smooth((noise(u * 6, c * 2.6, s * 2.6 + 5) + 0.28) / 0.3)
+	return 0.6 + 0.4 * line, line * gap * 0.7 * smooth(u / 0.05) * smooth((1 - u) / 0.05)
+end
+local function vagaEspuma(u: number, v: number): (number, number)
+	local comb = clamp(math.abs(noise(u * 9, 2.2)) * 1.3 + math.abs(noise(u * 23, 5.1)) * 0.7, 0, 1) -- dedos que escorrem para tras
+	local lip = smooth((v - 0.9 + 0.3 * comb) / 0.05)
+	local web = renda(u * 13, v * 8)
+	local holes = smooth((noise(u * 26, v * 20, 3) - 0.16) / 0.1)
+	local reach = smooth((v - 0.3) / 0.5)
+	local foot = smooth((0.2 + 0.1 * noise(u * 12, 1) - v) / 0.08) * smooth(v / 0.05) * clamp(0.5 + noise(u * 18, v * 18, 7) * 1.6, 0, 1)
+	return 0.76 + 0.24 * math.max(lip * (1 - 0.6 * holes), web), clamp(math.max(lip * (1 - 0.35 * holes), web * (0.06 + 0.8 * reach), foot * 0.8), 0, 1)
+end
+-- a espuma que fica no chao
+local function rastro(u: number, v: number): (number, number)
+	local x, y = u * 2 - 1, v * 2 - 1
+	local r = math.sqrt(x * x + y * y)
+	local inside = smooth((0.82 + 0.3 * noise(x * 2.2, y * 2.2, 5) - r) / 0.28)
+	local web = renda(x * 5.5 + 12, y * 5.5 + 12)
+	return 0.4 + 0.6 * web, inside * clamp(0.14 + 0.86 * web * (0.45 + 0.55 * inside), 0, 1)
+end
+-- jato de agua: uma lamina branca que sobe, se rasga em dedos abertos em leque e solta gotas pelas pontas
+local function respingo(): Pintura
+	local random, blobs = Random.new(12), {}
+	for i = 1, 9 do
+		local side = (i - 5) / 4
+		local turn, long = side * 0.5 + random:NextNumber(-0.06, 0.06), random:NextNumber(0.5, 0.86) * (1 - 0.3 * side * side)
+		local function at(f: number): (number, number)
+			return side * 0.2 + math.sin(turn) * long * f * (0.6 + 0.4 * f), long * f - 0.12 * math.abs(side) * f ^ 3
+		end
+		for k = 0, 8 do
+			local f = 0.4 + 0.6 * k / 8
+			local x, y = at(f)
+			table.insert(blobs, Vector3.new(x, y, 0.085 * ((1 - f) / 0.6) ^ 1.3 + 0.007))
+		end
+		for _ = 1, 4 do -- gotas que passaram da ponta
+			local x, y = at(random:NextNumber(0.9, 1.25))
+			table.insert(blobs, Vector3.new(x + random:NextNumber(-0.05, 0.05), math.min(0.95, y), random:NextNumber(0.005, 0.014)))
+		end
+	end
+	-- cada canto da pintura so olha as gotas que chegam ate ele: sem isto, pintar leva 16 s
+	local COLS, ROWS, WIDE, cells = 12, 16, 1.04, {}
+	for j = 0, ROWS - 1 do
+		for i = 0, COLS - 1 do
+			local x, y, list = ((i + 0.5) / COLS - 0.5) * WIDE, (j + 0.5) / ROWS, {}
+			for _, b in blobs do
+				if math.sqrt((b.X - x) ^ 2 + (b.Y - y) ^ 2) - b.Z < 0.12 then
+					table.insert(list, b)
+				end
+			end
+			cells[j * COLS + i] = list
+		end
+	end
+	return function(u, v)
+		local up, x = 1 - v, (u - 0.5) * WIDE
+		local near = (up - 0.42 * (1 - (x / 0.4) ^ 2)) * 0.8 -- a lamina
+		for _, b in cells[math.min(ROWS - 1, math.floor(up * ROWS)) * COLS + math.min(COLS - 1, math.floor(u * COLS))] do
+			local dx, dy = b.X - x, b.Y - up
+			local d = math.sqrt(dx * dx + dy * dy) - b.Z
+			local blend = math.max(0, 0.05 - math.abs(near - d)) -- uma se funde na outra, como agua
+			near = math.min(near, d) - blend * blend * 5
+		end
+		near += 0.03 * noise(u * 13, v * 7, 3) + 0.012 * noise(u * 34, v * 20, 8)
+		local fan = x / (0.3 + 0.8 * up) -- os veios abrem junto com o leque
+		local streak = smooth((noise(fan * 7, up * 1.8, 1) + 0.35 * noise(fan * 17, up * 4, 5) + 0.02) / 0.3) -- largos e macios: finos, viram cristal de gelo
+		local rim = smooth((0.085 + near) / 0.07)
+		local froth = smooth((0.3 + 0.3 * noise(u * 8, v * 8, 6) - up) / 0.25)
+		local torn = smooth((noise(fan * 8, up * 9, 12) + 0.55 - 0.6 * up) / 0.3) -- furos perto das pontas
+		return math.max(0.44 + 0.16 * up + 0.3 * streak, 0.5 + 0.5 * rim, froth), smooth(-near / 0.012) * (0.62 + 0.38 * math.max(rim, streak * 0.6, froth)) * (0.35 + 0.65 * torn) * smooth(up / 0.12) * smooth(math.min(u, 1 - u) / 0.05)
+	end
+end
 -- u vai da borda de dentro para a de fora
 local function aneis(u: number, v: number): (number, number)
 	local grain = noise(u * 46, 3.3) + 0.6 * noise(u * 15, 8.1)
@@ -515,6 +628,26 @@ local function buildAll()
 		end
 		return { at = Vector3.new((if c > 0 then slice[3] else -slice[2]) * long, slice[1], (if s > 0 then 1 else -1) * slice[4] * wide), uv = Vector2.new(f, g), alpha = 1 }
 	end)
+	-- onda do mar, que avanca para -Z: um perfil que sobe por tras, passa pela crista e se enrola; baixa nas pontas, que ficam para tras
+	local PROFILE = { { 0.5, -0.5 }, { 0.28, -0.36 }, { 0.1, -0.04 }, { -0.03, 0.27 }, { -0.17, 0.46 }, { -0.33, 0.47 }, { -0.45, 0.32 }, { -0.5, 0.12 }, { -0.43, -0.05 } }
+	local function roll(f: number, g: number): Vector3
+		local at = g * (#PROFILE - 1)
+		local i = math.min(math.floor(at), #PROFILE - 2)
+		local t, a, b = at - i, PROFILE[i + 1], PROFILE[i + 2]
+		local p, q = PROFILE[math.max(1, i)], PROFILE[math.min(#PROFILE, i + 3)]
+		local list = {}
+		for k = 1, 2 do
+			list[k] = 0.5 * (2 * a[k] + (b[k] - p[k]) * t + (2 * p[k] - 5 * a[k] + 4 * b[k] - q[k]) * t * t + (3 * a[k] - p[k] - 3 * b[k] + q[k]) * t * t * t)
+		end
+		local middle = smooth(math.min(f, 1 - f) * 2.6)
+		local high = (0.26 + 0.74 * middle) * (0.88 + 0.24 * noise(f * 5, 2.4))
+		return Vector3.new(f - 0.5, clamp((list[2] + 0.5) * high - 0.5, -0.5, 0.5), clamp(list[1] * 0.8 - 0.1 + 0.2 * (1 - middle), -0.5, 0.5))
+	end
+	for name, repeats in { vaga = Vector2.one, vagaCorre = Vector2.new(1, 1.3) } do
+		build(name, 30, 16, if name == "vaga" then Vector2.zero else Vector2.new(0, -1.5), function(f, g)
+			return { at = roll(f, g), uv = Vector2.new(f, g) * repeats, alpha = smooth(math.min(f, 1 - f) / 0.08) * smooth(g / 0.1) }
+		end)
+	end
 	-- floco de nuvem: uma bola coberta de gomos
 	build("nuvem", 34, 20, Vector2.zero, function(f, g)
 		local x, y, z = esfera(f, g)
@@ -595,6 +728,11 @@ function Energia.preparar()
 		warn("Energia: texturas indisponiveis, efeitos simplificados:", problem)
 		return
 	end
+	-- a agua so e de quem veste a Mare Funda: nao atrasa os golpes de todos
+	texturas.vaga_corpo, texturas.vaga_fios, texturas.vaga_espuma = paint(256, 128, PALETAS.mare, vagaCorpo), paint(256, 192, PALETAS.mare, vagaFios), paint(512, 256, PALETAS.mare, vagaEspuma)
+	texturas.rastro_mare, texturas.respingo_mare = paint(256, 256, PALETAS.mare, rastro), paint(192, 256, PALETAS.mare, respingo())
+	texturas.fita_mare, texturas.brilho_mare = paint(512, 128, PALETAS.mare, fita), paint(128, 128, PALETAS.mare, brilho)
+	manter()
 	-- os planetas so aparecem em habilidades finais: ficam por ultimo
 	for name, fn in { planeta_mar = mar, planeta_gas = gas, planeta_lua = lua(), planeta_lunar = lua(), planeta_lava = lava } do
 		texturas[name] = paint(384, 192, PALETAS[name], fn)
