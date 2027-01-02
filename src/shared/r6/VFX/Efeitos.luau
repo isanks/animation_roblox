@@ -255,6 +255,8 @@ function Efeitos.corte(root: BasePart, index: any)
 	end
 	local halo = newArc(anchor, 3, false)
 	local tint = TINTS[(root.Parent and root.Parent:GetAttribute("Estilo") or "") :: string]
+	local Corte = require(script.Parent:WaitForChild("EfeitosCorte") :: ModuleScript) :: any -- so aqui: ele tambem usa este modulo
+	local palette: string? = Corte.paleta(root.Parent)
 	if tint then
 		for i, arc in arcs do
 			for _, beam in arc.beams do
@@ -267,6 +269,10 @@ function Efeitos.corte(root: BasePart, index: any)
 	if tint then
 		require(script.Parent:WaitForChild("EfeitosGelo") :: ModuleScript).corte(anchor, root, index, cut, tint ~= TINTS.Geada and tint or nil) -- so aqui: ele tambem usa este modulo
 	end
+	if palette then
+		Corte.rasgo(anchor, cut, palette)
+	end
+	local glare = if palette then 0.45 else 1 -- com a meia-lua pintada, os fios de luz so a acompanham
 	local from, to = math.rad(cut.from), math.rad(cut.to)
 	animate(0.62 + late, function(t, x)
 		anchor.CFrame = root.CFrame * plane
@@ -279,7 +285,7 @@ function Efeitos.corte(root: BasePart, index: any)
 				-- lua crescente: zero nas duas pontas, mais cheia perto da frente
 				return strand[2] * math.sin(math.clamp(f, 0, 1) ^ 1.7 * math.pi) * (0.15 + 0.85 * fade)
 			end, function(f)
-				return strand[3] * fade * smooth(f / 0.55) * smooth((1 - f) / 0.18)
+				return strand[3] * (if i <= 3 then glare else 1) * fade * smooth(f / 0.55) * smooth((1 - f) / 0.18)
 			end)
 		end
 		setArc(halo, 3.2 + 2.6 * easeOut(x), head, head + math.pi * 1.5, function()

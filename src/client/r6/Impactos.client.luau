@@ -48,11 +48,17 @@ local STYLES: { Style } = {
 	{ cor = Color3.fromRGB(110, 205, 255), tamanho = 1.8, tremor = 1.6, forte = true, som = "acertoGelo" }, -- 24 = Geada forte, congela
 	{ cor = Color3.fromRGB(255, 70, 76), tamanho = 1.2, tremor = 0.8, forte = false, som = "acertoPesado" }, -- 25 = Sentenca
 	{ cor = Color3.fromRGB(255, 32, 48), tamanho = 2.1, tremor = 2.2, forte = true, som = "acertoPesado" }, -- 26 = Sentenca forte, executa
-	{ cor = Color3.fromRGB(206, 166, 255), tamanho = 1.05, tremor = 0.6, forte = false, som = "acertoFaca" }, -- 27 = Minguante
-	{ cor = Color3.fromRGB(154, 76, 255), tamanho = 1.9, tremor = 1.9, forte = true, som = "acertoForte" }, -- 28 = Minguante forte, a lua
-	{ cor = Color3.fromRGB(255, 150, 200), tamanho = 1.05, tremor = 0.6, forte = false, som = "acertoFaca" }, -- 29 = Atropos
-	{ cor = Color3.fromRGB(255, 52, 146), tamanho = 1.9, tremor = 1.9, forte = true, som = "acertoForte" }, -- 30 = Atropos forte, a linha cortada
+	{ cor = Color3.fromRGB(206, 166, 255), tamanho = 1.05, tremor = 0.6, forte = false, som = "acertoFoice" }, -- 27 = Minguante
+	{ cor = Color3.fromRGB(154, 76, 255), tamanho = 1.9, tremor = 1.9, forte = true, som = "acertoFoiceForte" }, -- 28 = Minguante forte, a lua
+	{ cor = Color3.fromRGB(255, 150, 200), tamanho = 1.05, tremor = 0.6, forte = false, som = "acertoTesoura" }, -- 29 = Atropos
+	{ cor = Color3.fromRGB(255, 52, 146), tamanho = 1.9, tremor = 1.9, forte = true, som = "acertoTesouraForte" }, -- 30 = Atropos forte, a linha cortada
 }
+-- golpes de lamina: a cor do risco que fica no ponto do acerto (EfeitosCorte). Magia e alma tem os proprios efeitos
+local SLASHES: { [number]: string } = {
+	"vortice", "vortice", "vortice", "vortice", "eclipse", [7] = "ruina", [8] = "vortice", [9] = "ruina", [11] = "lamina", [12] = "lamina", [13] = "lamina", [14] = "lamina", [15] = "selo", [16] = "selo",
+	[21] = "brasa", [22] = "brasa", [23] = "lamina", [24] = "lamina", [25] = "ruina", [26] = "ruina", [27] = "vortice", [28] = "vortice", [29] = "fio", [30] = "fio",
+}
+local SLANT = { 0.3, -0.3, 1.25, 1.05 } -- inclinacao do risco na tela, pela reacao: da direita, da esquerda, de baixo, para o alto
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -68,6 +74,8 @@ local EfeitosCeu = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("E
 local EfeitosCova = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosCova") :: ModuleScript) :: any
 local EfeitosGeada = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosGeada") :: ModuleScript) :: any
 local EfeitosGelo = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosGelo") :: ModuleScript) :: any
+local Armas = require(ReplicatedStorage:WaitForChild("Armas") :: ModuleScript) :: any
+local EfeitosCorte = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosCorte") :: ModuleScript) :: any
 local EfeitosSelo = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosSelo") :: ModuleScript) :: any
 local random = Random.new()
 task.spawn(Sons.preparar)
@@ -451,7 +459,7 @@ local function newAnchor(position: Vector3): Part
 	return p
 end
 
-local function damageNumber(position: Vector3, amount: number, index: number)
+local function damageNumber(position: Vector3, amount: number, index: number, color: Color3)
 	local style = STYLES[index]
 	local anchor = newAnchor(position)
 	anchor.Parent = workspace -- antes do BillboardGui, senao ele nao aparece
@@ -460,7 +468,7 @@ local function damageNumber(position: Vector3, amount: number, index: number)
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency, label.Size = 1, UDim2.fromScale(1, 1)
 	label.Font, label.TextScaled, label.Text = Enum.Font.GothamBlack, true, tostring(amount)
-	label.TextColor3, label.Rotation = style.cor, random:NextNumber(-10, 10)
+	label.TextColor3, label.Rotation = color, random:NextNumber(-10, 10)
 	local stroke = Instance.new("UIStroke")
 	stroke.Thickness, stroke.Color = 3, Color3.fromRGB(30, 20, 26)
 	stroke.Parent = label
@@ -482,7 +490,7 @@ local function damageNumber(position: Vector3, amount: number, index: number)
 end
 
 -- Riscos de luz que saem do ponto de contato, virados para a camera.
-local function sparks(position: Vector3, index: number)
+local function sparks(position: Vector3, index: number, color: Color3)
 	local anchor = newAnchor(position)
 	local camera = workspace.CurrentCamera
 	if camera then
@@ -495,7 +503,7 @@ local function sparks(position: Vector3, index: number)
 		a.Parent, b.Parent = anchor, anchor
 		beam.Attachment0, beam.Attachment1, beam.FaceCamera, beam.Segments = a, b, true, 1
 		beam.LightEmission, beam.LightInfluence = 0.8, 0
-		beam.Color = ColorSequence.new(Color3.new(1, 1, 1), STYLES[index].cor)
+		beam.Color = ColorSequence.new(Color3.new(1, 1, 1), color)
 		beam.Parent = anchor
 		local angle = (i + random:NextNumber(-0.4, 0.4)) * 2 * math.pi / (if strong then 20 else 12)
 		streaks[i] = {
@@ -598,13 +606,20 @@ impactRemote.OnClientEvent:Connect(function(model: Model?, impact: Impact)
 		localHurt(model, impact)
 	end
 	flash(model, if view then nil else Color3.fromRGB(255, 70, 70))
-	Sons.tocar(STYLES[impact.golpe].som, impact.ponto)
-	sparks(impact.ponto, impact.golpe)
+	local blow = STYLES[impact.golpe]
+	local attacker = impact.atacante and impact.atacante.Character
+	local look = Armas.acerto(attacker and attacker:GetAttribute("Estilo"), impact.golpe, blow.forte) -- cor e som de quem bateu
+	local color = STYLES[look].cor
+	Sons.tocar(if SLASHES[impact.golpe] then STYLES[look].som else blow.som, impact.ponto)
+	sparks(impact.ponto, impact.golpe, color)
+	if SLASHES[impact.golpe] then
+		EfeitosCorte.acerto(impact.ponto, SLASHES[look], blow.forte, (SLANT[impact.reacao] or 0.3) + random:NextNumber(-0.2, 0.2), look >= 29)
+	end
 	if impact.golpe == 23 or impact.golpe == 24 then
 		EfeitosGelo.acerto(impact.ponto, impact.golpe == 24)
 	end
 	if impact.dano > 0 then -- quem desaba com o chefe nao levou golpe nenhum
-		damageNumber(impact.ponto, impact.dano, impact.golpe)
+		damageNumber(impact.ponto, impact.dano, impact.golpe, color)
 	end
 	if impact.atacante == player then
 		attackerFeel(impact.golpe, impact.pausa)

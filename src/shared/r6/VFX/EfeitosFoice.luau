@@ -53,6 +53,35 @@ local function flat(part: MeshPart?, cframe: CFrame, size: number, alpha: number
 	show(part, cframe, V(size, size, 0.05), alpha)
 end
 
+---------------------------------------------------------------- o combo
+
+-- A volta inteira solta meias-luas em roda, rente ao chao, com poeira levantada pelo vento da lamina.
+function Foice.roda(root: BasePart, count: number)
+	local anchor = newAnchor(root.CFrame)
+	local moons = {}
+	for i = 1, count do
+		moons[i] = { part = Energia.peca(anchor, "plano", "corte_lua"), a = i / count * TAU, late = 0.02 + 0.24 * i / count, tilt = rnd(-0.3, 0.3), far = rnd(8.5, 11) }
+	end
+	anchor.Parent = workspace
+	local start = math.atan2(-root.CFrame.LookVector.Z, root.CFrame.LookVector.X) - PI / 2
+	local center = root.Position
+	task.delay(0.12, function()
+		wave(V(center.X, util.groundY(root) + 0.1, center.Z), 8, 0.6, DUSK, 0.45)
+	end)
+	animate(0.8, function(t: number)
+		if root.Parent then
+			center = center:Lerp(root.Position, 0.3)
+		end
+		for _, m in moons do
+			local u = math.clamp((t - m.late) / 0.45, 0, 1)
+			local dir = CFrame.Angles(0, start + m.a + 0.5 * easeOut(u), 0) * Vector3.xAxis
+			local alpha = if u <= 0 then 0 else 0.95 * (1 - smooth((u - 0.35) / 0.65))
+			flat(m.part, blade(center + dir * (4 + (m.far - 4) * easeOut(u)) + UP * 0.1, dir, m.tilt), 3 + 2.2 * easeOut(u), alpha)
+		end
+	end)
+	Debris:AddItem(anchor, 0.9)
+end
+
 ---------------------------------------------------------------- as marcas de lua
 
 local marks: { [Model]: BasePart } = setmetatable({}, { __mode = "k" }) :: any
@@ -79,6 +108,7 @@ function Foice.lua(_character: Model, _root: BasePart, model: Model?, count: num
 	local glow, moon, flash = Energia.peca(anchor, "plano", "brilho_lua"), Energia.peca(anchor, "plano", "fase_" .. ({ 1, 2, 4 })[count]), Energia.peca(anchor, "plano", "estrela_vortice")
 	anchor.Parent = workspace
 	dust(anchor, 5 + 3 * count, 0.24, 9)
+	Sons.tocar("lua" .. math.clamp(count, 1, 3), start)
 	local gone: number? = nil
 	animate(6, function(t: number)
 		if marks[model] ~= anchor then
@@ -133,7 +163,7 @@ function Foice.luaEstoura(_character: Model, _root: BasePart, model: Model?, cou
 			dust(anchor, 12 + 9 * count, 0.36, 20 + 6 * count)
 			veilOf(anchor, 4 + 3 * count, 3 + count, 10)
 			wave(V(chest.X, util.groundY(body), chest.Z), reach * 0.7, 0.8, DUSK, if full then 0.9 else 0.5)
-			Sons.tocar(if full then "luaBranca" else "corteFacaForte", chest)
+			Sons.tocar(if full then "luaCheia" else "luaQuebra", chest)
 		end
 		local before = if since < 0 then 1 else 0
 		face(moon, anchor.Position, 3.2 * (1 - 0.3 * fall), 0.42 - 3 * fall, before)
@@ -145,7 +175,7 @@ function Foice.luaEstoura(_character: Model, _root: BasePart, model: Model?, cou
 			face(c.a, anchor.Position, reach * (0.55 + 0.6 * easeOut(u * 1.6)), c.roll + c.turn * 2.1 * easeOut(u * 1.3), alpha)
 			face(c.b, behind(anchor.Position, -0.5), reach * (0.35 + 0.35 * easeOut(u * 1.6)), c.roll + PI - c.turn * 1.6 * easeOut(u * 1.3), 0.8 * alpha)
 		end
-		light.Brightness = if since < 0 then 1.5 else 5 * (1 - smooth(since / 0.5))
+		light.Brightness = if since < 0 then 1 else 2 * (1 - smooth(since / 0.5))
 	end)
 	Debris:AddItem(anchor, 1.3)
 end

@@ -138,16 +138,16 @@ local Habilidades: { [string]: Skill } = {
 	UltimoFio = {
 		carga = 5, volta = 1.5, recarga = 20, erro = 5, somCarga = "trava", somSolta = "estilhaca", tremor = 3.4,
 		abertura = {
-			solta = 0.34, volta = 0.35, somCarga = "cargaFaca", somSolta = "agulha",
+			solta = 0.34, volta = 0.35, somCarga = "abreTesoura", somSolta = "agulha",
 			lancar = Tesoura.lancar,
 		},
 		marcas = {
 			{ em = 0.34, som = "puxaFio", noAlvo = true, tremor = 0.5 },
 			{ em = 1.08, som = "costura", tremor = 0.7 }, { em = 1.42, som = "costura", tremor = 0.7 }, { em = 1.72, som = "costura", tremor = 0.8 },
-			{ em = 1.98, som = "costura", tremor = 0.8 }, { em = 2.22, som = "corteForte", tremor = 1 },
+			{ em = 1.98, som = "costura", tremor = 0.8 }, { em = 2.22, som = "tesoura", tremor = 1 },
 			{ em = 2.76, som = "cargaAlma" },
 			{ em = 3.1, som = "abreTesoura", tremor = 0.5 },
-			{ em = 4.34, som = "tesouraForte", tremor = 2.6, quadro = true },
+			{ em = 4.34, som = "tesouraGigante", tremor = 2.6, quadro = true },
 			{ em = 4.9, som = "aviso" },
 		},
 		carregar = Tesoura.destino,
@@ -155,19 +155,19 @@ local Habilidades: { [string]: Skill } = {
 	},
 	-- Minguante, a foice: a final
 	NoiteCheia = {
-		carga = 5, volta = 1.5, recarga = 20, erro = 5, somCarga = "trava", somSolta = "estilhaca", tremor = 3.6,
+		carga = 5, volta = 1.5, recarga = 20, erro = 5, somCarga = "trava", somSolta = "luaParte", tremor = 3.6,
 		abertura = {
-			solta = 0.34, volta = 0.35, somCarga = "cargaFaca", somSolta = "corteFacaForte",
+			solta = 0.34, volta = 0.35, somCarga = "foiceArrasta", somSolta = "foiceCrava",
 			lancar = Foice.lancar,
 		},
 		marcas = {
 			{ em = 0.5, som = "cargaAlma" },
-			{ em = 1.32, som = "corteForte", tremor = 0.8 }, { em = 1.67, som = "corteForte", tremor = 0.9 },
-			{ em = 2.02, som = "corteForte", tremor = 1 }, { em = 2.37, som = "machado", tremor = 1.4 },
+			{ em = 1.32, som = "foice", tremor = 0.8 }, { em = 1.36, som = "lua1" }, { em = 1.67, som = "foice", tremor = 0.9 }, { em = 1.71, som = "lua2" },
+			{ em = 2.02, som = "foice", tremor = 1 }, { em = 2.06, som = "lua3" }, { em = 2.37, som = "foiceVolta", tremor = 1.4 },
 			{ em = 2.76, som = "furacao", tremor = 1 },
-			{ em = 3, som = "laminaCresce" },
-			{ em = 4.1, som = "dash" },
-			{ em = 4.38, som = "luaBranca", tremor = 2.6, quadro = true },
+			{ em = 3, som = "luaNasce" },
+			{ em = 4.1, som = "foiceVolta" },
+			{ em = 4.38, som = "luaCheia", tremor = 2.6, quadro = true },
 			{ em = 4.86, som = "aviso" },
 		},
 		carregar = Foice.noite,

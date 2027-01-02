@@ -8,7 +8,9 @@ local PI, TAU = math.pi, math.pi * 2
 
 return function(T)
 	local p, at, core, claw, ring, turned, wrap, disc, sideways, toward = T.p, T.at, T.core, T.claw, T.ring, T.turned, T.wrap, T.disc, T.sideways, T.toward
-	local F = 2.85 -- o eixo da lamina
+	local F = 3.3 -- o eixo da lamina
+	local K = 1.26 -- a cabeca inteira (lamina, meia-lua e eclipse) cresce em volta do eixo; a haste nao engrossa
+	local TAIL = -2.5 -- onde a haste acaba e comeca o contrapeso
 	local FLAT = V(1, 0, 0)
 
 	local function desenho(d)
@@ -98,15 +100,22 @@ return function(T)
 			end
 		end
 		d.giro = CFrame.identity
+		-- ate aqui so a cabeca foi desenhada
+		local O = p(F)
+		for _, group in d.ordem do
+			for i, q in group.points do
+				group.points[i] = O + (q - O) * V(1.1, K, K)
+			end
+		end
 
 		-- a haste: laca escura, um pouco torta, com dois fios em espiral perto da cabeca
 		local function bend(f)
-			return 0.07 * math.sin((f + 2.2) / 5 * TAU)
+			return 0.08 * math.sin((f - TAIL) / (F - TAIL) * TAU)
 		end
 		local list, radii = {}, {}
 		for i = 0, 14 do
-			local f = F - 0.2 - 4.75 * i / 14
-			list[i + 1], radii[i + 1] = p(f, bend(f) * math.clamp((math.abs(f) - 0.7) / 0.5, 0, 1)), 0.098 + 0.014 * math.cos(i * 1.3)
+			local f = F - 0.2 + (TAIL - F) * i / 14
+			list[i + 1], radii[i + 1] = p(f, bend(f) * math.clamp((math.abs(f) - 1) / 0.5, 0, 1)), 0.098 + 0.014 * math.cos(i * 1.3)
 		end
 		d:tubo(deep, list, radii, { lados = 14, passo = 3, tom = function(t)
 			return 0.82 + 0.18 * math.sin(t * 70) ^ 2
@@ -114,40 +123,40 @@ return function(T)
 		for s = 0, 1 do
 			local turn = {}
 			for i = 0, 30 do
-				local a, f = i * 0.46 + s * PI, 1.05 + i * 0.046
+				local a, f = i * 0.46 + s * PI, 1.4 + i * 0.042
 				turn[i + 1] = p(f, bend(f) + math.cos(a) * 0.106, math.sin(a) * 0.106)
 			end
 			d:tubo(if s == 0 then rim else glow, turn, if s == 0 then 0.02 else 0.014, { lados = 6, passo = 2 })
 		end
-		turned(d, violet, { { F - 0.3, 0.12 }, { F - 0.38, 0.2 }, { F - 0.5, 0.21 }, { F - 0.6, 0.15 }, { F - 0.7, 0.13 } }, 18)
-		for _, f in { 1, 0.74, -0.74, -1.5 } do
+		turned(d, violet, { { F - 0.36, 0.13 }, { F - 0.44, 0.22 }, { F - 0.58, 0.23 }, { F - 0.7, 0.16 }, { F - 0.8, 0.13 } }, 18)
+		for _, f in { 1.34, 1.06, -1.16, -1.9 } do
 			ring(d, rim, f, 0.118, 0.034)
 		end
-		wrap(d, { rgb(74, 46, 140), Fabric }, 0.7, -0.7, 0.118, 10)
+		wrap(d, { rgb(74, 46, 140), Fabric }, 1.02, -1.12, 0.118, 15)
 		-- contrapeso: uma lua pequena e a ponta
-		turned(d, violet, { { -1.9, 0.1 }, { -1.98, 0.17 }, { -2.08, 0.18 }, { -2.2, 0.1 } }, 16)
-		lua(steel, p(-2.38, 0), 20, 340, 0.27, 0.15, 0.1, 30)
-		d:bola(glow, p(-2.38), 0.17)
-		claw(d, rim, p(-2.16), p(-2.62), p(-2.84), 0.09, 0.6)
+		turned(d, violet, { { TAIL + 0.2, 0.1 }, { TAIL + 0.12, 0.17 }, { TAIL + 0.02, 0.18 }, { TAIL - 0.1, 0.1 } }, 16)
+		lua(steel, p(TAIL - 0.3, 0), 20, 340, 0.3, 0.17, 0.11, 30)
+		d:bola(glow, p(TAIL - 0.3), 0.19)
+		claw(d, rim, p(TAIL - 0.06), p(TAIL - 0.56), p(TAIL - 0.84), 0.1, 0.6)
 
 		-- panos rasgados no pescoco da arma
 		for s = -1, 1, 2 do
 			d:pano({ if s > 0 then rgb(96, 46, 176) else rgb(60, 30, 122), Fabric }, 4, 14, function(u, v)
 				local torn = 0.14 * math.abs(math.sin(u * 7 + s))
-				return p(F - 0.48 - v * (1.35 + 0.25 * s - torn), (0.12 + 0.2 * v + 0.08 * math.sin(v * 7 + s)) * (if s > 0 then 1 else 0.6) + (u - 0.5) * 0.26 * (1 - v * 0.55), 0.12 * s * (1 + 0.8 * math.sin(v * 5))), 0.66 + 0.34 * math.cos(v * 9 + u * 3)
+				return p(F - 0.56 - v * (1.5 + 0.3 * s - torn), (0.12 + 0.2 * v + 0.08 * math.sin(v * 7 + s)) * (if s > 0 then 1 else 0.6) + (u - 0.5) * 0.26 * (1 - v * 0.55), 0.12 * s * (1 + 0.8 * math.sin(v * 5))), 0.66 + 0.34 * math.cos(v * 9 + u * 3)
 			end, 0.02)
 		end
 		-- pingente: corrente, lua de prata e uma gota de luz, numa dobradica
-		local hinge = CFrame.new(p(F - 0.44, 0.2))
+		local hinge = CFrame.new(p(F - 0.52, 0.22))
 		local function hung(ink)
 			return { ink[1], ink[2], ink[3], ink[4], hinge }
 		end
 		for i = 0, 4 do
-			d:argola(hung(rim), CFrame.new(p(F - 0.48 - i * 0.085, 0.2)) * (if i % 2 == 0 then CFrame.Angles(0, PI / 2, 0) else CFrame.Angles(PI / 2, 0, 0)), 0.05, 0.014, 12)
+			d:argola(hung(rim), CFrame.new(p(F - 0.56 - i * 0.085, 0.22)) * (if i % 2 == 0 then CFrame.Angles(0, PI / 2, 0) else CFrame.Angles(PI / 2, 0, 0)), 0.05, 0.014, 12)
 		end
-		lua(hung(steel), p(F - 1.07, 0.2), 200, 520, 0.19, 0.11, 0.07, 24)
-		d:bola(hung(glow), p(F - 1.07, 0.2), 0.1)
+		lua(hung(steel), p(F - 1.15, 0.22), 200, 520, 0.19, 0.11, 0.07, 24)
+		d:bola(hung(glow), p(F - 1.15, 0.22), 0.1)
 	end
 
-	return { bainha = T.onBack(-0.65) * T.FLIP, cor = rgb(38, 26, 78), brilho = p(F), fio = { p(F - 1.2, -3.8), p(F + 0.6, -1.3) }, desenho = desenho }
+	return { bainha = T.onBack(-0.65) * T.FLIP, cor = rgb(38, 26, 78), brilho = p(F), fio = { p(F - 1.2 * K, -3.8 * K), p(F + 0.6 * K, -1.3 * K) }, desenho = desenho }
 end

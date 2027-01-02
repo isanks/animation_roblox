@@ -40,6 +40,12 @@ local WHIP, WHIPS = "rbxassetid://9119751604", { { "rbxassetid://9119750538", 0.
 local FLICK, FLICKS = "rbxassetid://9119738811", { { "rbxassetid://9119738017", 0 } } -- faca: seco e curto
 local SHING, ZING = "rbxassetid://9119076600", "rbxassetid://9113450910" -- aco que canta: 0.1 s / fio raspando em fio: 0.1 s
 local GUST, GUST_LOW = "rbxassetid://9113080188", "rbxassetid://9113080102" -- massa de ar que passa: pico em 0.75 s / 0.6 s
+local RINGING = "rbxassetid://9119076604" -- lamina grande que canta, mais grave que SHING: 0.2 a 0.3 s
+-- tesouras: tesourao de metal (estalo em 0.04 s), tesoura de poda (a batida, em 0.11 s), tesoura pequena (0.1 a 0.28 s) e fio no fio (0.5 a 0.65 s)
+local SNIP, SNIPS = "rbxassetid://9125934168", { { "rbxassetid://9125934073", 0 }, { "rbxassetid://9125933861", 0.02 } }
+local CLACK, CLACKS = "rbxassetid://9114794521", { { "rbxassetid://9114794685", 0.08 } }
+local QUICK, QUICKS = "rbxassetid://9118818192", { { "rbxassetid://9118816543", 0.08 } }
+local RASP, HEDGE = "rbxassetid://9125901929", "rbxassetid://9116222675"
 -- acertos
 local FLESH, FLESHES = "rbxassetid://9114485291", { { "rbxassetid://9114483898", 0.08 }, { "rbxassetid://9114483899", 0.28 } } -- corte na carne
 local STAB, STABS = "rbxassetid://9116197520", { { "rbxassetid://9116197517", 0 }, { "rbxassetid://9116197790", 0 } } -- facada
@@ -153,31 +159,174 @@ local LISTA: { [string]: { Som } } = {
 		{ id = BLADE, volume = 0.36, tom = { 1.15, 1.25 } },
 		{ id = FLAME, volume = 0.9, inicio = 0.42, tom = { 1.2, 1.3 }, some = { 0.2, 0.25 } },
 	},
-	-- tesoura: fio raspa em fio e as laminas se batem
+	-- espadao (Sentenca): a mesma espada, com o peso de um portao
+	espadao = {
+		{ id = GUST_LOW, volume = 1.1, inicio = 0.5, tom = { 0.82, 0.9 } },
+		{ id = BLADE, volume = 0.5, tom = { 0.52, 0.58 } },
+		{ id = AIRCUT, volume = 1, inicio = 0.1, tom = { 0.5, 0.56 } },
+		{ id = SHING, volume = 0.14, inicio = 0.1, tom = { 0.6, 0.66 }, some = { 0.25, 0.4 } },
+	},
+	espadaoCrava = {
+		{ id = AIRCUT, volume = 1.3, inicio = 0.12, tom = { 0.44, 0.5 } },
+		{ id = FLAME, volume = 1, inicio = 0.35, tom = { 0.75, 0.85 } },
+		{ id = STEEL, volume = 0.9, inicio = 0.3, tom = { 0.48, 0.52 }, atraso = 0.07 },
+		{ id = BLAST, volume = 0.7, tom = { 0.9, 1 }, atraso = 0.07, some = { 0.4, 0.4 } },
+		{ id = ROCKS, volume = 0.6, tom = { 0.75, 0.85 }, atraso = 0.08 },
+	},
+	-- foice: muito ar, grave, e a lamina comprida cantando por cima
+	foice = {
+		{ id = GUST_LOW, volume = 1, inicio = 0.52, tom = { 0.95, 1.08 } },
+		{ id = AIRCUT, volume = 1.1, inicio = 0.1, tom = { 0.6, 0.7 } },
+		{ id = RINGING, volume = 0.5, inicio = 0.13, tom = { 0.72, 0.82 }, some = { 0.3, 0.5 } },
+		{ id = BLADE, volume = 0.28, tom = { 0.6, 0.66 } },
+	},
+	foiceVolta = { -- da a volta inteira: o ar passa duas vezes
+		{ id = GUST_LOW, volume = 1.25, inicio = 0.45, tom = { 0.8, 0.86 } },
+		{ id = AIRCUT, volume = 1.1, inicio = 0.1, tom = { 0.55, 0.6 } },
+		{ id = AIRCUT, volume = 1.1, inicio = 0.1, tom = { 0.68, 0.74 }, atraso = 0.17 },
+		{ id = GUST, volume = 0.7, inicio = 0.66, tom = { 1, 1.1 }, atraso = 0.12 },
+		{ id = RINGING, volume = 0.6, inicio = 0.13, tom = { 0.6, 0.66 }, some = { 0.5, 0.6 } },
+	},
+	foiceCrava = { -- desce do alto e a ponta entra no chao
+		{ id = AIRCUT, volume = 1.3, inicio = 0.12, tom = { 0.5, 0.55 } },
+		{ id = RINGING, volume = 0.45, inicio = 0.15, tom = { 0.9, 0.98 }, some = { 0.3, 0.4 } },
+		{ id = STEEL, volume = 0.75, inicio = 0.3, tom = { 0.6, 0.66 }, atraso = 0.07 },
+		{ id = SUB, volume = 1, tom = { 0.8, 0.86 }, atraso = 0.07 },
+		{ id = ROCKS, volume = 0.5, tom = { 0.85, 0.95 }, atraso = 0.08 },
+	},
+	foiceCravaForte = {
+		{ id = STEEL, volume = 1, inicio = 0.3, tom = { 0.5, 0.54 } },
+		{ id = RINGING, volume = 0.7, inicio = 0.18, tom = { 0.55, 0.6 }, some = { 0.6, 0.7 } },
+		{ id = BLAST, volume = 0.8, tom = { 0.85, 0.9 }, some = { 0.5, 0.5 } },
+		{ id = ROCKS, volume = 0.7, tom = { 0.85, 0.9 } },
+		{ id = DEEP_LONG, volume = 0.5, tom = { 1, 1 } },
+		{ id = RUBBLE, volume = 0.35, inicio = 0.05, tom = { 1, 1 } },
+	},
+	foiceArrasta = { -- a ponta raspa no chao enquanto a forca junta
+		{ id = SHEATH, volume = 0.75, inicio = 0.12, tom = { 0.68, 0.75 } },
+		{ id = RINGING, volume = 0.3, inicio = 0.1, tom = { 0.5, 0.55 }, some = { 0.4, 0.4 } },
+		{ id = SUCK, volume = 0.3, inicio = 0.85, tom = { 0.9, 0.9 }, some = { 0.6, 0.15 } },
+	},
+	foiceMoinho = {
+		{ id = GUST_LOW, volume = 1.1, inicio = 0.5, tom = { 0.9, 0.95 } },
+		{ id = AIRCUT, volume = 1, inicio = 0.1, tom = { 0.6, 0.64 }, atraso = 0.05 },
+		{ id = AIRCUT, volume = 1.05, inicio = 0.1, tom = { 0.66, 0.7 }, atraso = 0.31 },
+		{ id = GUST, volume = 0.8, inicio = 0.66, tom = { 1, 1.05 }, atraso = 0.36 },
+		{ id = AIRCUT, volume = 1.1, inicio = 0.1, tom = { 0.72, 0.76 }, atraso = 0.57 },
+		{ id = AIRCUT, volume = 1.2, inicio = 0.1, tom = { 0.56, 0.6 }, atraso = 0.83 },
+		{ id = RINGING, volume = 0.55, inicio = 0.13, tom = { 0.62, 0.66 }, atraso = 0.83, some = { 0.4, 0.6 } },
+	},
+	-- marcas de lua: um sino distante que sobe a cada fase, e a lua que se parte
+	lua1 = { { id = BELL, volume = 0.16, inicio = 0.06, tom = { 1.5, 1.5 }, some = { 0.3, 0.5 } }, { id = GLOW, volume = 1.4, inicio = 0.05, tom = { 1.2, 1.2 } } },
+	lua2 = { { id = BELL, volume = 0.2, inicio = 0.06, tom = { 1.68, 1.68 }, some = { 0.3, 0.5 } }, { id = GLOW, volume = 1.6, inicio = 0.05, tom = { 1.35, 1.35 } } },
+	lua3 = { { id = BELL, volume = 0.26, inicio = 0.06, tom = { 2, 2 }, some = { 0.5, 0.6 } }, { id = GLOW, volume = 2, inicio = 0.05, tom = { 1.6, 1.6 } }, { id = TWIRL, volume = 0.35, tom = { 1.2, 1.2 } } },
+	luaQuebra = {
+		{ id = GLASS, volume = 0.5, tom = { 0.9, 0.95 } },
+		{ id = BELL, volume = 0.3, inicio = 0.06, tom = { 0.9, 0.9 }, some = { 0.4, 0.5 } },
+		{ id = DEEP, volume = 0.45, tom = { 1, 1 } },
+	},
+	luaCheia = {
+		{ id = BELL, volume = 0.75, inicio = 0.06, tom = { 0.55, 0.55 } },
+		{ id = GLASS, volume = 0.9, tom = { 0.62, 0.66 } },
+		{ id = BLAST, volume = 0.9, tom = { 0.8, 0.85 }, some = { 0.6, 0.6 } },
+		{ id = RINGING, volume = 0.5, inicio = 0.18, tom = { 0.5, 0.52 }, some = { 0.5, 0.6 } },
+		{ id = DEEP, volume = 0.8, tom = { 0.8, 0.8 } },
+	},
+	luaNasce = {
+		{ id = BELL, volume = 0.55, inicio = 0.06, tom = { 0.7, 0.7 } },
+		{ id = GLOW, volume = 1.8, inicio = 0.05, tom = { 0.8, 0.8 } },
+		{ id = SUCK, volume = 0.6, inicio = 0.65, tom = { 1, 1 }, some = { 0.8, 0.15 } },
+	},
+	luaParte = { -- a final: um unico talho de ponta a ponta do ceu
+		{ id = AIRCUT, volume = 1.7, inicio = 0.12, tom = { 0.42, 0.42 } },
+		{ id = STEEL, volume = 1, inicio = 0.3, tom = { 0.48, 0.48 } },
+		{ id = SHING, volume = 0.45, inicio = 0.1, tom = { 0.5, 0.5 }, some = { 0.7, 0.8 } },
+		{ id = GLASS, volume = 1.6, tom = { 0.55, 0.55 }, atraso = 0.06 },
+		{ id = GLASS, volume = 1, tom = { 0.9, 0.9 }, atraso = 0.18 },
+		{ id = BLAST, volume = 1.6, tom = { 0.62, 0.62 } },
+		{ id = DEEP, volume = 0.95, tom = { 0.75, 0.75 } },
+		{ id = BELL, volume = 0.9, inicio = 0.06, tom = { 0.45, 0.45 } },
+	},
+	-- tesoura: as laminas correm uma na outra e fecham com um estalo de metal
+	tesouraTalho = { -- as duas juntas, como uma espada que tilinta
+		{ id = BLADE, volume = 0.45, tom = { 1, 1.1 } },
+		{ id = AIRCUT, volume = 0.6, inicio = 0.1, tom = { 0.95, 1.05 } },
+		{ id = RASP, volume = 0.3, inicio = 0.5, tom = { 1.2, 1.35 }, some = { 0.06, 0.1 } },
+		{ id = SNIP, outros = SNIPS, volume = 0.4, tom = { 1.1, 1.25 }, atraso = 0.09 },
+	},
 	tesoura = {
-		{ id = ZING, volume = 0.55, inicio = 0.06, tom = { 1.25, 1.35 }, some = { 0.1, 0.1 } },
-		{ id = BLADE, volume = 0.45, tom = { 1.1, 1.2 } },
-		{ id = STEEL, volume = 0.6, inicio = 0.18, tom = { 1.3, 1.4 }, atraso = 0.07, some = { 0.15, 0.2 } },
+		{ id = BLADE, volume = 0.35, tom = { 1.1, 1.2 } },
+		{ id = RASP, volume = 0.4, inicio = 0.48, tom = { 1.35, 1.45 }, some = { 0.05, 0.06 } },
+		{ id = SNIP, outros = SNIPS, volume = 1.2, tom = { 0.88, 0.96 }, atraso = 0.04 },
+		{ id = CLACK, outros = CLACKS, volume = 1.4, inicio = 0.08, tom = { 0.85, 0.92 }, atraso = 0.05 },
 	},
 	tesouraForte = {
-		{ id = ZING, volume = 0.8, inicio = 0.06, tom = { 0.85, 0.9 }, some = { 0.12, 0.1 } },
-		{ id = BLADE, volume = 0.6, tom = { 0.7, 0.75 } },
-		{ id = STEEL, volume = 1, inicio = 0.18, tom = { 0.85, 0.9 }, atraso = 0.06 },
-		{ id = AXE, outros = AXES, volume = 0.7, tom = { 1.1, 1.15 }, atraso = 0.07 },
+		{ id = BLADE, volume = 0.5, tom = { 0.72, 0.78 } },
+		{ id = RASP, volume = 0.6, inicio = 0.5, tom = { 0.9, 0.96 }, some = { 0.08, 0.08 } },
+		{ id = SNIP, outros = SNIPS, volume = 1.6, tom = { 0.6, 0.66 }, atraso = 0.02 },
+		{ id = CLACK, outros = CLACKS, volume = 2, inicio = 0.08, tom = { 0.58, 0.64 }, atraso = 0.03 },
+		{ id = STEEL, volume = 0.45, inicio = 0.3, tom = { 0.8, 0.86 }, atraso = 0.07 },
+		{ id = SUB, volume = 0.8, tom = { 0.9, 0.95 }, atraso = 0.06 },
+		{ id = SHING, volume = 0.2, inicio = 0.1, tom = { 0.8, 0.85 }, atraso = 0.07, some = { 0.3, 0.5 } },
+	},
+	tesouraGigante = { -- a final: as laminas do tamanho de uma casa
+		{ id = RASP, volume = 1, inicio = 0.5, tom = { 0.55, 0.55 }, some = { 0.14, 0.12 } },
+		{ id = SNIP, volume = 2, tom = { 0.42, 0.42 } },
+		{ id = CLACK, volume = 2.6, inicio = 0.08, tom = { 0.42, 0.42 }, atraso = 0.03 },
+		{ id = STEEL, volume = 0.9, inicio = 0.3, tom = { 0.5, 0.5 }, atraso = 0.07 },
+		{ id = SHING, volume = 0.4, inicio = 0.1, tom = { 0.5, 0.5 }, atraso = 0.07, some = { 0.6, 0.8 } },
+		{ id = SUB, volume = 1.1, tom = { 0.7, 0.7 }, atraso = 0.07 },
+		{ id = DEEP, volume = 0.9, tom = { 0.8, 0.8 }, atraso = 0.07 },
+	},
+	tesouraRajada = { -- seis talhos, um a cada 0.11 s: a tesoura abre e fecha cada vez mais aguda
+		{ id = SNIP, volume = 0.7, tom = { 0.95, 1 } },
+		{ id = QUICK, outros = QUICKS, volume = 1.6, inicio = 0.08, tom = { 1, 1.05 }, atraso = 0.11 },
+		{ id = SNIP, volume = 0.75, tom = { 1.1, 1.15 }, atraso = 0.22 },
+		{ id = QUICK, outros = QUICKS, volume = 1.7, inicio = 0.08, tom = { 1.15, 1.2 }, atraso = 0.33 },
+		{ id = SNIP, volume = 0.8, tom = { 1.25, 1.3 }, atraso = 0.44 },
+		{ id = QUICK, outros = QUICKS, volume = 1.8, inicio = 0.08, tom = { 1.3, 1.35 }, atraso = 0.55 },
+		{ id = BLADE, volume = 0.3, tom = { 1, 1.1 } },
+		{ id = BLADE, volume = 0.3, tom = { 1.2, 1.3 }, atraso = 0.33 },
 	},
 	abreTesoura = {
-		{ id = ZING, volume = 0.6, inicio = 0.02, tom = { 0.5, 0.5 } },
+		{ id = RASP, volume = 0.8, inicio = 0.44, tom = { 0.5, 0.52 }, some = { 0.35, 0.25 } },
+		{ id = HEDGE, volume = 0.5, inicio = 0.1, tom = { 0.5, 0.52 }, some = { 0.4, 0.2 } },
 		{ id = SUCK, volume = 0.45, inicio = 0.35, tom = { 1, 1 }, some = { 1, 0.2 } },
 	},
-	fioCorta = {
-		{ id = FLICK, outros = FLICKS, volume = 1.5, tom = { 0.9, 1 } },
-		{ id = WHIP, outros = WHIPS, volume = 0.7, tom = { 1.5, 1.7 } },
-		{ id = SHING, volume = 0.3, inicio = 0.08, tom = { 1.2, 1.3 }, some = { 0.2, 0.3 } },
+	fioCorta = { -- um estalo seco e a linha esticada que chicoteia
+		{ id = SNIP, outros = SNIPS, volume = 1, tom = { 1.2, 1.3 } },
+		{ id = QUICK, outros = QUICKS, volume = 1.2, inicio = 0.1, tom = { 1.1, 1.2 } },
+		{ id = WHIP, outros = WHIPS, volume = 1, inicio = 0.1, tom = { 1.5, 1.7 } },
+		{ id = SHING, volume = 0.22, inicio = 0.1, tom = { 1.2, 1.3 }, some = { 0.2, 0.3 } },
 	},
 	agulha = { { id = ZIP_SHORT, volume = 0.7, tom = { 1.3, 1.4 } }, { id = FLICK, outros = FLICKS, volume = 1.2, tom = { 1.5, 1.6 } } },
 	puxaFio = { { id = WHIP, outros = WHIPS, volume = 0.8, tom = { 1.1, 1.2 } }, { id = TWIRL, volume = 0.5, tom = { 1, 1 } } },
-	costura = { { id = AIRCUT, volume = 0.8, inicio = 0.06, tom = { 1.15, 1.3 } }, { id = ZIP_SHORT, volume = 0.5, tom = { 1.5, 1.7 } }, { id = SHING, volume = 0.2, inicio = 0.08, tom = { 1.3, 1.5 }, some = { 0.15, 0.2 } } },
+	costura = { { id = AIRCUT, volume = 0.7, inicio = 0.1, tom = { 1.1, 1.25 } }, { id = ZIP_SHORT, volume = 0.45, tom = { 1.5, 1.7 } }, { id = QUICK, outros = QUICKS, volume = 1.5, inicio = 0.08, tom = { 1.05, 1.25 } } },
 	-- acertos
+	acertoFoice = { -- corte comprido: a carne abre e a lamina continua cantando
+		{ id = FLESH, outros = FLESHES, volume = 2.8, inicio = 0.07, tom = { 0.82, 0.92 } },
+		{ id = BONE, outros = BONES, volume = 1.2, tom = { 0.85, 0.95 } },
+		{ id = RINGING, volume = 0.3, inicio = 0.2, tom = { 1.05, 1.2 }, some = { 0.2, 0.35 } },
+		{ id = THWACK, volume = 0.3, inicio = 0.05, tom = { 0.95, 1.1 }, some = { 0.15, 0.12 } },
+	},
+	acertoFoiceForte = {
+		{ id = FLESH, outros = FLESHES, volume = 2.8, inicio = 0.07, tom = { 0.66, 0.74 } },
+		{ id = CRACK, volume = 0.8, inicio = 0.06, tom = { 0.75, 0.85 } },
+		{ id = SUB, volume = 1, tom = { 0.8, 0.86 } },
+		{ id = BELL, volume = 0.28, inicio = 0.06, tom = { 0.6, 0.6 }, some = { 0.6, 0.7 } },
+	},
+	acertoTesoura = { -- as laminas fecham em cima do alvo
+		{ id = STAB, outros = STABS, volume = 2.1, tom = { 1, 1.15 } },
+		{ id = QUICK, outros = QUICKS, volume = 1.3, inicio = 0.1, tom = { 1.05, 1.25 } },
+		{ id = BONE, outros = BONES, volume = 1, tom = { 1.1, 1.25 } },
+		{ id = THWACK, volume = 0.22, inicio = 0.05, tom = { 1.3, 1.5 }, some = { 0.12, 0.1 } },
+	},
+	acertoTesouraForte = {
+		{ id = FLESH, outros = FLESHES, volume = 2.7, inicio = 0.07, tom = { 0.75, 0.85 } },
+		{ id = SNIP, outros = SNIPS, volume = 1.1, tom = { 0.74, 0.8 } },
+		{ id = CRACK, volume = 0.8, inicio = 0.06, tom = { 0.85, 0.95 } },
+		{ id = SUB, volume = 0.9, tom = { 0.88, 0.95 } },
+	},
 	acerto = {
 		{ id = FLESH, outros = FLESHES, volume = 2.8, inicio = 0.07, tom = { 0.95, 1.12 } },
 		{ id = BONE, outros = BONES, volume = 1.7, tom = { 0.95, 1.1 } },

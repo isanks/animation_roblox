@@ -49,12 +49,23 @@ andando, correndo, no dash e em cada golpe (campo `postura` em `Armas.ESCONDIDAS
 
 | Arma | Parada e andando | Correndo | Golpe |
 |------|------------------|----------|-------|
-| Minguante | mãos afastadas no cabo, lâmina no alto, atrás do ombro | arrasta a lâmina atrás do corpo | o cabo desliza na mão da frente; o corpo todo gira |
+| Minguante | mãos afastadas no cabo, mais alto que a pessoa; lâmina no alto, atrás do ombro | arrasta a lâmina atrás do corpo | o cabo desliza na mão da frente; o corpo todo gira |
 | Átropos | fechada atrás do corpo, em uma mão só | na mesma mão, com as lâminas para trás | a outra mão entra na segunda argola: abre, morde e fecha |
 
 O motor fica em `GeradorR6` (`haft` e `grasp`: a mão é colocada no cabo e o braço é calculado a partir dela).
 `animations/r6/PreviaPoses.luau` (em `ServerStorage`) monta uma fila de bonecos parados, cada um num instante da animação, para
 conferir a pegada sem entrar em partida.
+
+## O corte, o acerto e o som de cada arma
+
+- `VFX/EfeitosCorte` desenha todo golpe de lâmina. `rasgo` é a meia-lua pintada (miolo branco, pinceladas, borda escura) que varre, para
+  e se desfaz em fiapos; `acerto` é o risco afiado no ponto em que a lâmina pega; `fecha` são as duas linhas da tesoura que se cruzam.
+- A cor sai da arma: tabela `PALETTES` em `EfeitosCorte`. As pinturas (`rasgo0` a `rasgo2` e `risco`) estão em `Energia`. Arma com cor
+  nova precisa entrar na lista de paletas de lá.
+- Luz dos efeitos: entre 0,7 e 1,2. Acima de 2 ela pinta o chão inteiro e deixa os personagens lavados.
+- Som próprio nas habilidades da família: campo `sons` em `Armas.ESCONDIDAS` (`Armas.som` troca um nome pelo outro).
+- Cor, número e som do acerto nas habilidades também são os da arma na mão (`Armas.acerto`, lido por `Impactos`).
+- Os sons são gravações grátis da ProSoundEffects na loja do Roblox. Nenhum foi copiado de outro jogo.
 
 ## Como os poderes funcionam
 

@@ -224,7 +224,7 @@ function Tesoura.fioCorta(_character: Model, _root: BasePart, model: Model?, cou
 		end
 		face(star, nearer(middle, wide + 0.5), reach * 1.3 * easeOut(since / 0.08), 0.4 + since, if since < 0 then 0 else 1 - smooth(since / 0.28))
 		face(burst, middle, reach * (0.6 + 0.8 * easeOut(since / 0.2)), 1.2, if since < 0 then 0 else 0.9 * (1 - smooth(since / 0.35)))
-		light.Brightness = if since < 0 then 1 else 4.5 * (1 - smooth(since / 0.45))
+		light.Brightness = if since < 0 then 0.7 else 1.8 * (1 - smooth(since / 0.45))
 	end)
 	Debris:AddItem(anchor, 1.3)
 end

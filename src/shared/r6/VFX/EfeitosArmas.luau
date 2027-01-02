@@ -86,6 +86,8 @@ function Ataques.estocada(root: BasePart, reach: number, power: number?)
 		lines[i] = { s = util.newStreak(anchor, if i % 3 == 0 then WHITE else Color3.fromRGB(190, 225, 255), COLORS.lamina), off = Vector3.new(math.cos(angle), math.sin(angle), 0) * rnd(0, 0.8) * size, from = rnd(0, 4), width = rnd(0.06, 0.24) * size, late = rnd(0, 0.05) }
 	end
 	local cores = { Energia.peca(anchor, "tubo", "tubo_sombra"), Energia.peca(anchor, "tubo", "tubo_lamina"), Energia.peca(anchor, "tubo", "tubo_lamina") }
+	local Corte = require(script.Parent:WaitForChild("EfeitosCorte") :: ModuleScript) :: any
+	local spike = Energia.peca(anchor, "plano", "risco_lamina")
 	local flare = Energia.peca(anchor, "plano", "estrela_lamina")
 	local rings = { Energia.peca(anchor, "plano", "anel_fumaca"), Energia.peca(anchor, "plano", "anel_fumaca") }
 	local sparkle = burst(anchor, 10 * size, COLORS.lamina, 4 * size, 0)
@@ -102,6 +104,7 @@ function Ataques.estocada(root: BasePart, reach: number, power: number?)
 			fadeTo(l.s.beam, 0, 0.9 * fade)
 		end
 		local length = math.max(0.1, head - tail)
+		Corte.agulha(spike, frame * Vector3.new(0, 0, -tail * 0.9), frame * Vector3.new(0, 0, -head * 1.12), 2.4 * size * (1 - smooth(x)) + 0.05, 0.95 * fade)
 		for i, core in cores do
 			local wide = ({ 1.5, 1.1, 0.6 })[i] * size * (1 - 0.5 * x)
 			show(core, frame * CFrame.new(0, 0, -(head + tail) / 2) * CFrame.Angles(0, 0, t * 20 + i), Vector3.new(wide, wide, length), 0.9 * fade)
@@ -136,7 +139,7 @@ function Ataques.pancada(at: Vector3, size: number, color: string)
 		rocks[i] = { part = util.rock(anchor), from = out * rnd(0.5, size * 0.6), speed = out * rnd(3, 9) + Vector3.yAxis * rnd(14, 26) * (0.6 + size / 24), spin = random:NextUnitVector() * 9 }
 	end
 	local sparkle = burst(anchor, math.floor(14 + size), COLORS[color], size * 0.8, 0.7)
-	local light = util.newLight(anchor, COLORS[color], size * 2)
+	local light = util.newLight(anchor, COLORS[color], size * 1.6)
 	anchor.Parent = workspace
 	animate(1.1, function(t)
 		local grow = easeOut(t / 0.16)
@@ -159,7 +162,7 @@ function Ataques.pancada(at: Vector3, size: number, color: string)
 			r.part.Transparency = smooth((t - 0.7) / 0.35)
 		end
 		sparkle(at, t)
-		light.Brightness = 2 * (1 - smooth(t / 0.5))
+		light.Brightness = 1 - smooth(t / 0.5)
 	end)
 	Debris:AddItem(anchor, 1.3)
 end
@@ -243,7 +246,7 @@ function Ataques.fita(root: BasePart, cut: any, palette: string)
 			local at = head + (if left then -0.14 else 0.14) * (i - 1)
 			local turn = if left then CFrame.Angles(math.pi, HEAD - at, 0) else CFrame.Angles(0, HEAD + at, 0)
 			local wide = (9.9 + 0.9 * x - 0.9 * i) * (cut.escala or 1)
-			show(part, frame * turn, Vector3.new(wide, wide * (0.3 + 0.1 * i), wide), ({ 0.4, 0.7, 0.5 })[i] * alpha)
+			show(part, frame * turn, Vector3.new(wide, wide * (0.3 + 0.1 * i), wide), ({ 0.25, 0.4, 0.3 })[i] * alpha)
 		end
 	end)
 	Debris:AddItem(anchor, pace + 0.4)
@@ -252,6 +255,10 @@ end
 -- Tesoura: as duas laminas se juntam no mesmo ponto (em SHUT) e dali o corte segue reto para a frente
 local SHUT = 0.08
 function Ataques.mordida(root: BasePart, reach: number, palette: string)
+	local Corte = require(script.Parent:WaitForChild("EfeitosCorte") :: ModuleScript) :: any -- so aqui: ele carrega depois deste
+	Corte.fecha(function()
+		return ahead(root)
+	end, reach * 1.35, palette, 0.85, SHUT)
 	local anchor = newAnchor(root.CFrame)
 	local star, splash = Energia.peca(anchor, "plano", "estrela_" .. palette), Energia.peca(anchor, "plano", "estouro_" .. palette)
 	local line = { Energia.peca(anchor, "tubo", "tubo_" .. palette), Energia.peca(anchor, "tubo", "tubo_sombra") }
@@ -272,7 +279,7 @@ function Ataques.mordida(root: BasePart, reach: number, palette: string)
 			show(part, frame * CFrame.new(0, 0.1, -reach * 0.5 - long / 2) * CFrame.Angles(0, 0, t * 16), Vector3.new(wide, wide, long), shown * (1 - 0.35 * (i - 1)) * (1 - smooth((since - 0.05) / 0.3)))
 		end
 		sparkle(at, since)
-		light.Brightness = 3 * shown * (1 - smooth(since / 0.3))
+		light.Brightness = 1.2 * shown * (1 - smooth(since / 0.3))
 	end)
 	Debris:AddItem(anchor, 0.9)
 end
@@ -295,6 +302,10 @@ function Ataques.golpe(root: BasePart, visual: any)
 	end
 	if visual.estocada then
 		Ataques.estocada(root, visual.estocada)
+	end
+	if visual.luas then -- meias-luas que saem em roda (a foice)
+		local Foice = require(script.Parent:WaitForChild("EfeitosFoice") :: ModuleScript) :: any
+		Foice.roda(root, visual.luas)
 	end
 	if visual.orbe then
 		Ataques.orbe(root, tone(root.Parent, visual.orbe), visual.tamanho)

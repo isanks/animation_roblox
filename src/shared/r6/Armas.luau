@@ -78,7 +78,7 @@ Armas.Adagas = {
 -- combo = os golpes que so ela tem; postura = Movimento usa as animacoes que terminam com esse nome (parado, andar, dash, skills)
 local function swing(index: number, dura: number, damage: number, cut: any, heavy: boolean?): any
 	return {
-		anim = "EspadaoGolpe" .. index, dura = dura, avanco = if heavy then 32 else 22, som = if heavy then "machado" else "corteForte", visual = { corte = cut, chao = heavy and "ruina" or nil },
+		anim = "EspadaoGolpe" .. index, dura = dura, avanco = if heavy then 32 else 22, som = if heavy then "espadaoCrava" else "espadao", visual = { corte = cut, chao = heavy and "ruina" or nil },
 		caixa = if heavy then V(8, 8, 12) else V(16, 6, 10.5), golpe = if heavy then 26 else 25, dano = damage, empurrao = if heavy then 42 else 26, duracao = if heavy then 0.28 else 0.18, subida = 0,
 		pausa = if heavy then 0.13 else 0.08, reacao = if index == 2 then 2 elseif index == 1 then 1 else 3,
 	}
@@ -87,8 +87,8 @@ end
 local function reap(index: number, dura: number, damage: number, cut: any): any
 	local last = index == 4
 	return {
-		anim = "FoiceGolpe" .. index, dura = dura, avanco = if last then 30 else 22, som = if last then "machado" else "corteForte", visual = { corte = cut, fita = "vortice", chao = last and "vortice" or nil },
-		caixa = if last then V(8, 8, 13) elseif index == 3 then V(20, 7, 20) else V(17, 6, 11), emVolta = index == 3, puxa = if last then 26 else nil, golpe = if last then 28 else 27, dano = damage,
+		anim = "FoiceGolpe" .. index, dura = dura, avanco = if last then 30 else 22, som = if last then "foiceCrava" elseif index == 3 then "foiceVolta" else "foice", visual = { corte = cut, fita = "vortice", chao = last and "vortice" or nil, luas = index == 3 and 7 or nil },
+		caixa = if last then V(9, 8, 15) elseif index == 3 then V(24, 7, 24) else V(20, 6, 13), emVolta = index == 3, puxa = if last then 26 else nil, golpe = if last then 28 else 27, dano = damage,
 		empurrao = if last then 8 else 16, duracao = 0.18, subida = 0, pausa = if last then 0.12 else 0.06, reacao = if last then 3 else (index - 1) % 2 + 1,
 	}
 end
@@ -97,21 +97,22 @@ local function snip(index: number, dura: number, damage: number, visual: any): a
 	local last = index == 4
 	visual.fita = "fio"
 	return {
-		anim = "TesouraGolpe" .. index, dura = dura, avanco = if last then 30 else 22, som = if last then "tesouraForte" elseif index == 2 then "tesoura" else "corteForte", visual = visual,
+		anim = "TesouraGolpe" .. index, dura = dura, avanco = if last then 30 else 22, som = if last then "tesouraForte" elseif index == 2 then "tesoura" else "tesouraTalho", visual = visual,
 		caixa = if last then V(10, 8, 13) elseif index == 2 then V(10, 6, 12) else V(16, 7, 11), golpe = if last then 30 else 29, dano = damage,
 		empurrao = if last then 32 else 14, duracao = if last then 0.24 else 0.16, subida = 0, pausa = if last then 0.13 elseif index == 2 then 0.08 else 0.06, reacao = ({ 1, 3, 2, 3 })[index],
 	}
 end
+-- sons = nas habilidades da familia, o som que esta arma toca no lugar do som de sempre
 -- poder = o que a arma faz alem do golpe (modulo Poderes, no servidor); porte = como ela e carregada, no lugar do da familia
 local CHEST = "Lend\u{E1}ria: pode sair do ba\u{FA} de um chefe"
 Armas.ESCONDIDAS = {
-	Minguante = { dica = CHEST, golpes = { 27, 27, 27, 28 }, poder = "lua", postura = "Foice", skills = { "Arranque", "Terremoto", "Mordaca", "Moinho", "NoiteCheia" }, combo = {
-		reap(1, 0.5, 10, { roll = -5, from = -45, to = 228, escala = 1.32 }),
-		reap(2, 0.48, 11, { roll = 5, from = 228, to = -45, escala = 1.32 }),
-		reap(3, 0.62, 14, { roll = -3, from = -70, to = 300, escala = 1.4, tempo = 0.3 }),
-		reap(4, 0.86, 22, { roll = 86, from = 172, to = -12, escala = 1.45 }),
+	Minguante = { dica = CHEST, golpes = { 27, 27, 27, 28 }, poder = "lua", postura = "Foice", skills = { "Arranque", "Terremoto", "Mordaca", "Moinho", "NoiteCheia" }, sons = { cargaSol = "foiceArrasta", terremoto = "foiceCravaForte", machado = "foiceMoinho" }, combo = {
+		reap(1, 0.5, 10, { roll = -5, from = -45, to = 228, escala = 1.56 }),
+		reap(2, 0.48, 11, { roll = 5, from = 228, to = -45, escala = 1.56 }),
+		reap(3, 0.62, 14, { roll = -3, from = -70, to = 300, escala = 1.66, tempo = 0.3 }),
+		reap(4, 0.86, 22, { roll = 86, from = 172, to = -12, escala = 1.7 }),
 	}, cor = Color3.fromRGB(186, 130, 255), efeito = "Cada acerto acende uma fase da lua sobre o alvo. O \u{FA}ltimo golpe a derruba; a lua cheia estoura em volta." },
-	Atropos = { dica = CHEST, golpes = { 29, 29, 29, 30 }, poder = "fio", postura = "Tesoura", skills = { "Eclipse", "Vortice", "Selo", "Laminas", "UltimoFio" }, combo = {
+	Atropos = { dica = CHEST, golpes = { 29, 29, 29, 30 }, poder = "fio", postura = "Tesoura", skills = { "Eclipse", "Vortice", "Selo", "Laminas", "UltimoFio" }, sons = { carga = "abreTesoura", cargaLaminas = "abreTesoura", laminas = "tesouraRajada", laminasFim = "tesouraForte", selo = "agulha" }, combo = {
 		snip(1, 0.46, 10, { corte = { roll = -5, from = -45, to = 225, escala = 1.28 } }),
 		snip(2, 0.48, 11, { corte = { roll = 0, from = -20, to = 84, escala = 1.3, tempo = 0.1 }, corte2 = { roll = 0, from = 200, to = 96, escala = 1.3, tempo = 0.1 }, mordida = 7 }),
 		snip(3, 0.48, 12, { corte = { roll = 78, from = -25, to = 168, escala = 1.3 } }),
@@ -127,6 +128,21 @@ Armas.ESCONDIDAS = {
 } :: { [string]: any }
 function Armas.liberada(player: Player, style: string): boolean
 	return not Armas.ESCONDIDAS[style] or player:GetAttribute("Tem_" .. style) == true
+end
+
+-- o som de uma habilidade na voz da arma em uso
+function Armas.som(style: string?, name: string): string
+	local hidden = Armas.ESCONDIDAS[style or ""]
+	return hidden and hidden.sons and hidden.sons[name] or name
+end
+
+-- o numero do golpe que da a cor e o som do acerto: nas habilidades da familia, uma arma da colecao usa os dela
+function Armas.acerto(style: string?, blow: number, strong: boolean): number
+	local hidden = Armas.ESCONDIDAS[style or ""]
+	if not hidden or not hidden.skills or not hidden.golpes or blow < 5 or blow > 16 then
+		return blow
+	end
+	return hidden.golpes[if strong then #hidden.golpes else 1]
 end
 
 -- as skills de uma arma no estilo em uso

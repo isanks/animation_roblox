@@ -755,10 +755,10 @@ local function haft(P, grip, blade, edge, o)
 end
 -- Foice: center = meio do caminho entre as maos; tip = para onde a lamina curva aponta; slide = lugar da mao direita no cabo;
 -- spread = distancia entre as maos
-local SCYTHE = { 0.75, 1.7 }
+local SCYTHE = { 0.85, 1.95 }
 local function scythe(P, center, blade, tip, slide, spread)
 	slide, spread = slide or SCYTHE[1], spread or SCYTHE[2]
-	return haft(P, center + blade.Unit * spread / 2, blade, -tip, { mao = V(0, 0, -slide), outra = V(0, 0, spread - slide), corpo = { -2.5, 1.6 } })
+	return haft(P, center + blade.Unit * spread / 2, blade, -tip, { mao = V(0, 0, -slide), outra = V(0, 0, spread - slide), corpo = { -3, 1.8 } })
 end
 
 local function freeGait(o)
@@ -1845,10 +1845,10 @@ local function foice(rows)
 	for i, r in rows do
 		local tip = if r[5] == "E" then UP:Cross(r[4]) elseif r[5] == "D" then -UP:Cross(r[4]) else r[5]
 		local blade, edge = aim(r[2], r[4], -tip)
-		local m = r.m or if type(r[5]) == "string" then V(0.42, 1.5, 0) else V(SCYTHE[1], SCYTHE[2], 0)
+		local m = r.m or if type(r[5]) == "string" then V(0.5, 1.75, 0) else V(SCYTHE[1], SCYTHE[2], 0)
 		keys[i] = {
 			t = r[1], torso = r[2], grip = r[3] + blade.Unit * m.Y / 2, blade = blade, edge = edge, la = ZERO, ll = r[6], rl = r[7], head = r[8] or ZERO, off = r[9] or ZERO,
-			mao = V(0, 0, -m.X), outra = V(0, 0, m.Y - m.X), extra = ZERO, corpo = { -2.5, 1.6 },
+			mao = V(0, 0, -m.X), outra = V(0, 0, m.Y - m.X), extra = ZERO, corpo = { -3, 1.8 },
 		}
 	end
 	return keys
@@ -2050,9 +2050,9 @@ FOICE[4] = foice({
 	{ 0.25, V(18, -10, 3), V(0.35, 1.45, -0.6), V(0.06, 0.6, 0.8), V(0, 0.8, -0.6), V(-22, 6, 0), V(-48, -8, 0), V(-6, 0, 0), V(0, 2.2, 0) },
 	{ 0.34, V(13, -2, 0), V(0.2, 1.42, -0.9), V(0, 0.96, -0.28), V(0, -0.28, -0.96), V(28, 5, 0), V(-54, -10, 0), V(-10, 0, 0), V(0, 2, 0) },
 	{ 0.4, V(-16, 5, 0), V(0.08, 0.6, -1.6), V(0, 0.62, -0.78), V(0, -0.78, -0.62), V(48, 5, 0), V(-54, -16, 0), V(-8, 0, 0), V(0, 0.8, 0) },
-	{ 0.45, V(-38, 8, 0), V(0.05, 0, -1.55), V(0, 0.24, -0.97), V(0, -0.97, -0.24), V(60, 5, 0), V(-60, -18, 0), V(-4, 0, 0) },
-	{ 0.56, V(-42, 8, 0), V(0.05, -0.05, -1.55), V(0, 0.22, -0.97), V(0, -0.97, -0.22), V(63, 5, 0), V(-62, -18, 0), V(-6, 0, 0) },
-	{ 0.72, V(-18, -16, 2), V(0.45, -0.2, -1.2), V(0.05, 0.3, -0.95), V(0, -0.95, -0.3), V(44, 5, 0), V(-34, -20, 0), V(6, 8, 0), V(0, -0.3, 0) },
+	{ 0.45, V(-38, 8, 0), V(0.05, 0.1, -1.55), V(0, 0.46, -0.89), V(0, -0.89, -0.46), V(60, 5, 0), V(-60, -18, 0), V(-4, 0, 0) },
+	{ 0.56, V(-42, 8, 0), V(0.05, 0.05, -1.55), V(0, 0.43, -0.9), V(0, -0.9, -0.43), V(63, 5, 0), V(-62, -18, 0), V(-6, 0, 0) },
+	{ 0.72, V(-18, -16, 2), V(0.45, -0.1, -1.2), V(0.05, 0.42, -0.91), V(0, -0.91, -0.42), V(44, 5, 0), V(-34, -20, 0), V(6, 8, 0), V(0, -0.3, 0) },
 	{ 0.9, V(-16, -18, 2), V(0.5, -0.2, -1.2), V(0.08, 0.34, -0.94), V(0, -0.94, -0.34), V(38, 5, 0), V(-32, -20, 0), V(4, 8, 0), V(0, -0.2, 0) },
 	{ 1.1, V(-8, -14, 0), V(0.6, 0.1, -1.25), V(0.15, 0.96, 0.1), V(0.9, -0.1, 0.3), V(20, 5, 0), V(-20, -21, 0) },
 	reaper(1.32),
@@ -3221,6 +3221,14 @@ function M.definicoes()
 	-- o dash e as skills do machado com as duas maos na haste da foice
 	for _, name in { "DashFrente", "DashFrente2", "DashTras", "DashEsq", "DashDir", "Arranque", "Terremoto", "Mordaca", "Moinho" } do
 		d[name .. "Foice"] = duas(d[name], function(P, grip, blade, edge)
+			-- a lamina e comprida: quanto mais a ponta olha para o chao, mais a haste levanta, e so a ponta enterra
+			local up = P.torso:VectorToObjectSpace(UP)
+			local axis, down, now = blade:Cross(up), math.clamp((edge:Dot(up) - 0.3) / 0.4, 0, 1), math.asin(math.clamp(blade:Dot(up), -1, 1))
+			local want = math.rad(27) * down * down * (3 - 2 * down)
+			if axis.Magnitude > 0.05 and down > 0 and now < want then
+				local turn = CFrame.fromAxisAngle(axis.Unit, (want - now) * down)
+				blade, edge = turn * blade, turn * edge
+			end
 			return scythe(P, grip - blade * 0.2, blade, -edge)
 		end)
 	end

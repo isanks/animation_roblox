@@ -41,6 +41,7 @@ Estilos prontos: cajado Astral e Necromante Lanterna (apertar 4 ou 5 de novo). E
 
 **Agora:** a coleção de 10 armaduras e 10 armas originais, cada uma com seu poder. Lista e situação em [colecao.md](colecao.md). Prontas as armaduras Véspera e Forja Viva, a foice Minguante e a tesoura Átropos (extra). A próxima é o martelo Trovoada: começar pelas referências de pegada de martelo de duas mãos.
 
+A foice cresceu, e a foice e a tesoura ganharam sons próprios; todas as armas de lâmina usam o corte e o acerto novos (`EfeitosCorte`, explicado em [colecao.md](colecao.md)). Falta ouvir os sons e dizer quais trocar.
 
 Refazer o visual por referência. Prontos: as oito armas, os planetas das skills, os seis esqueletos e os sons (cada arma tem os seus: aço, vento, fogo, magia, almas; volumes medidos com `AudioAnalyzer`). Falta ouvir e dizer quais trocar.
 

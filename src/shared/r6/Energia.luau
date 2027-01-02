@@ -9,7 +9,7 @@
 local AssetService = game:GetService("AssetService")
 local RunService = game:GetService("RunService")
 
-local Energia = { pronta = false }
+local Energia = { pronta = false, TALHO = 4, TALHO_CURTO = 2 } -- abertura do arco de um corte, em radianos: os largos e os de meio giro
 
 local TAU = math.pi * 2
 local noise, clamp = math.noise, math.clamp
@@ -26,6 +26,7 @@ local PALETAS: { [string]: { Color3 } } = {
 	astral = { Color3.fromRGB(30, 40, 150), Color3.fromRGB(255, 196, 84), Color3.fromRGB(255, 250, 232) },
 	alma = { Color3.fromRGB(0, 84, 50), Color3.fromRGB(60, 240, 140), Color3.fromRGB(240, 255, 246) },
 	sombra = { Color3.fromRGB(6, 0, 14), Color3.fromRGB(26, 4, 44), Color3.fromRGB(150, 40, 200) },
+	breu = { Color3.fromRGB(6, 5, 12), Color3.fromRGB(26, 20, 38), Color3.fromRGB(78, 66, 104) }, -- a borda escura dos cortes, que serve a qualquer cor
 	planeta_mar = { Color3.fromRGB(34, 78, 190), Color3.fromRGB(60, 132, 236), Color3.fromRGB(130, 214, 246), Color3.fromRGB(226, 206, 146), Color3.fromRGB(112, 176, 92), Color3.fromRGB(74, 134, 76), Color3.fromRGB(150, 140, 126), Color3.fromRGB(246, 250, 255) },
 	planeta_gas = { Color3.fromRGB(112, 48, 26), Color3.fromRGB(184, 96, 48), Color3.fromRGB(226, 162, 98), Color3.fromRGB(246, 220, 176), Color3.fromRGB(255, 246, 226) },
 	planeta_lua = { Color3.fromRGB(40, 22, 72), Color3.fromRGB(92, 60, 150), Color3.fromRGB(150, 112, 206), Color3.fromRGB(226, 206, 255) },
@@ -183,6 +184,33 @@ local function minguante(u: number, v: number): (number, number)
 	local streak = clamp(1 - math.abs(noise(turn * 1.3, f * 9, 4) + 0.4 * noise(turn * 3, f * 22, 9)) * 3.2, 0, 1)
 	local body = (1 - f) ^ 1.5
 	return body + 0.45 * streak * (1 - f), clamp(0.18 + body + 0.5 * streak * (1 - 0.6 * f), 0, 1) * smooth(math.min(a, b) / 0.03)
+end
+-- o rasto de uma lamina: u da cauda a ponta, v da borda de dentro a de fora. Miolo branco perto do fio, pinceladas atras dele e a
+-- cauda em fiapos; cada etapa (0, 1, 2) come um pouco mais do desenho, para o corte se desfazer em vez de so apagar
+local function rasgo(stage: number): Pintura
+	return function(u, v)
+		local w = v + noise(u * 2.6, v * 2, 3) * 0.1
+		local broad, fine = noise(u * 2.4, w * 8, 11), noise(u * 5.5, w * 30, 17)
+		local strand = clamp(1 - math.abs(broad + 0.5 * fine) * 3.2, 0, 1)
+		local tail = smooth(u / 0.6)
+		local field = 0.2 + 0.75 * broad + 0.45 * fine + 0.8 * tail + 0.3 * v * v - 0.3 * (1 - v)
+		local kept = smooth((field - 0.14 - stage * 0.36) / 0.13)
+		local rim = smooth((v - 0.86) / 0.06) * smooth((1 - v) / 0.03)
+		local belly = math.exp(-((v - 0.7) / 0.17) ^ 2)
+		local edge = smooth(v / 0.1) * smooth((1 - v) / 0.03) * smooth(u / 0.1) * smooth((1 - u) / 0.04)
+		return 0.1 + belly * 0.85 * tail + strand * 0.4 * v + rim * 0.55 - stage * 0.13, kept * (0.4 + 0.6 * math.max(belly, strand, rim)) * edge
+	end
+end
+-- risco de um acerto: fuso comprido de miolo branco, com as bordas em farpas
+local function risco(u: number, v: number): (number, number)
+	local x, y = u * 2 - 1, v * 2 - 1
+	local half = 0.34 * (1 - math.abs(x) ^ 1.5)
+	local side = if y > 0 then 4.1 else 9.3
+	local barb = half * (1.15 + 2.2 * clamp(noise(x * 15 + y * 2.2, side) + 0.5 * noise(x * 37 + y * 3, side), 0, 0.75))
+	local d = math.abs(y)
+	local core = smooth((half * 0.55 - d) / 0.05)
+	local body = smooth((barb - d) / 0.06)
+	return core + 0.5 * body * (1 - d / math.max(barb, 0.01)), clamp(core + body * 0.85, 0, 1) * smooth((1 - math.abs(x)) / 0.06)
 end
 -- luz redonda e macia, sem raios
 local function brilho(u: number, v: number): (number, number)
@@ -349,6 +377,16 @@ local function buildAll()
 		local angle = f * 4.4
 		return { at = Vector3.new(math.cos(angle) * radius, g * width * 2.6 - 0.22, math.sin(angle) * radius), uv = Vector2.new(f, g), alpha = smooth(f / 0.3) * smooth((1 - f) / 0.12) }
 	end)
+	-- meia-lua inteira de um corte: a ponta fica no fim do arco. Duas, espelhadas, porque a borda de fora sempre sobe
+	for _, side in { "E", "D", "CurtoE", "CurtoD" } do
+		local short = #side > 1
+		build("talho" .. side, if short then 28 else 48, 5, Vector2.zero, function(f, g)
+			local width = (if short then 0.2 else 0.25) * math.sin(f ^ 1.35 * math.pi) ^ 0.85
+			local radius, angle = 0.5 - width * (1 - g), f * (if short then Energia.TALHO_CURTO else Energia.TALHO)
+			local rise = (g * width * 0.8 - 0.1) * (if side:sub(-1) == "E" then -1 else 1)
+			return { at = Vector3.new(math.cos(angle) * radius, rise, math.sin(angle) * radius), uv = Vector2.new(f, g), alpha = 1 }
+		end)
+	end
 	-- fita que sai do centro e se abre
 	build("espiral", 64, 4, Vector2.new(-0.7, 0), function(f, g)
 		local width = 0.19 * math.sin(f ^ 0.9 * math.pi)
@@ -442,6 +480,14 @@ function Energia.preparar()
 		for _, name in { "eclipse", "fio", "vortice", "ruina", "brasa", "selo", "lamina", "alma", "astral" } do
 			texturas["estrela_" .. name] = paint(128, 128, PALETAS[name], estrela)
 		end
+		for _, name in { "vortice", "fio", "ruina", "lamina", "selo", "brasa", "breu" } do
+			for stage = 0, 2 do
+				texturas["rasgo" .. stage .. "_" .. name] = paint(384, 96, PALETAS[name], rasgo(stage))
+			end
+		end
+		for _, name in { "vortice", "fio", "ruina", "lamina", "selo", "brasa", "eclipse" } do
+			texturas["risco_" .. name] = paint(256, 64, PALETAS[name], risco)
+		end
 		texturas.anel_fumaca = paint(512, 512, PALETAS.fumaca, anel)
 		for k = 0, 4 do
 			texturas["fase_" .. k] = paint(128, 128, PALETAS.luar, fase(k))
@@ -508,6 +554,13 @@ function Energia.peca(parent: Instance, mesh: string, texture: string): MeshPart
 	track(part, malhas[mesh])
 	part.Parent = parent
 	return part
+end
+
+-- Troca a pintura de uma peca que ja esta em cena (as etapas de um corte que se desfaz).
+function Energia.trocar(part: MeshPart?, texture: string)
+	if part and texturas[texture] then
+		part.TextureContent = texturas[texture]
+	end
 end
 
 -- 0 = invisivel. O maximo fica abaixo de 1: peca opaca perde a transparencia da textura.

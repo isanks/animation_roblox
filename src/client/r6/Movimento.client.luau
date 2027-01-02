@@ -605,7 +605,8 @@ local function cast(name: string)
 	track:Play(0.08)
 	character:SetAttribute("Skill", name) -- a camera escolhe o enquadramento por aqui
 	character:SetAttribute("CargaEm", now)
-	Sons.tocar(skill.somCarga, root)
+	local voice = character:GetAttribute("Estilo") :: string?
+	Sons.tocar(Armas.som(voice, skill.somCarga), root)
 	if skill.quadro then
 		EfeitosEclipse.escurecer(skill.carga)
 	end
@@ -617,7 +618,7 @@ local function cast(name: string)
 			if humanoid.Health <= 0 then
 				return
 			end
-			Sons.tocar(marca.som, if marca.noAlvo and victim then victim.Position else root)
+			Sons.tocar(Armas.som(voice, marca.som), if marca.noAlvo and victim then victim.Position else root)
 			if marca.quadro then
 				EfeitosEclipse.quadroImpacto(true)
 			end
@@ -637,7 +638,7 @@ local function cast(name: string)
 	end
 	character:SetAttribute("SoltaEm", os.clock())
 	tremble(skill.tremor or 2)
-	Sons.tocar(skill.somSolta, root)
+	Sons.tocar(Armas.som(voice, skill.somSolta), root)
 	if skill.quadro then
 		EfeitosEclipse.quadroImpacto()
 	end
