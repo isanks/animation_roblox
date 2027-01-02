@@ -355,6 +355,40 @@ local function rastro(u: number, v: number): (number, number)
 	local web = renda(x * 5.5 + 12, y * 5.5 + 12)
 	return 0.4 + 0.6 * web, inside * clamp(0.14 + 0.86 * web * (0.45 + 0.55 * inside), 0, 1)
 end
+-- agua que corre, sem emenda nos dois sentidos: fios claros sobre o corpo escuro, para a tromba e os jatos grossos
+local function correnteza(u: number, v: number): (number, number)
+	local c, s = math.cos(u * TAU) * 0.55, math.sin(u * TAU) * 0.55
+	local c2, s2 = math.cos(v * TAU) * 0.5, math.sin(v * TAU) * 0.5
+	local warp = noise(c * 2 + c2, s * 2, s2) * 0.7
+	local broad = noise(c * 2.6 + c2 + 4, s * 2.6 + s2, warp)
+	local fine = noise(c * 6 + c2 * 1.6, s * 6 + s2 * 1.6, warp * 2 + 7)
+	local line = clamp(1 - math.abs(broad + 0.45 * fine) * 4, 0, 1)
+	return 0.2 + 0.34 * (broad + 0.3) + 0.2 * fine + 0.6 * line ^ 2.2, 0.84 + 0.14 * line
+end
+-- redemoinho visto de cima: bracos de espuma em espiral, olho escuro e a beirada branca
+local function redemoinho(u: number, v: number): (number, number)
+	local x, y = u * 2 - 1, v * 2 - 1
+	local r = math.sqrt(x * x + y * y)
+	local a = math.atan2(y, x) + 3.4 * math.log(r + 0.07)
+	local c, s = math.cos(a), math.sin(a)
+	local broad = noise(c * 1.5, s * 1.5, r * 2.2 + 3)
+	local fine = noise(c * 3.6 + 5, s * 3.6, r * 5)
+	local line = clamp(1 - math.abs(broad + 0.45 * fine) * 3.8, 0, 1) ^ 1.6
+	local edge = 0.88 + 0.09 * noise(c * 2.5, s * 2.5, 11)
+	local rim = math.exp(-((r - edge + 0.05) / 0.04) ^ 2) * clamp(0.55 + fine * 2, 0, 1)
+	local eye = smooth((0.24 - r) / 0.2)
+	return 0.14 + 0.3 * r + 0.55 * line * (1 - eye) + 0.55 * rim - 0.3 * eye, smooth((edge - r) / 0.09) * clamp(0.82 + 0.18 * line, 0, 1)
+end
+-- coroa de respingo: a parede de agua que abre em volta de uma queda. u da a volta, v sobe; em cima ela se rasga em dedos brancos
+local function coroa(u: number, v: number): (number, number)
+	local c, s = math.cos(u * TAU), math.sin(u * TAU)
+	local tooth = math.abs(noise(c * 3.4, s * 3.4, 2)) * 1.5 + math.abs(noise(c * 8, s * 8, 6)) * 0.8
+	local top = clamp(0.3 + 0.66 * tooth, 0.26, 0.97)
+	local streak = smooth((noise(c * 6, s * 6, v * 1.5) + 0.35 * noise(c * 14, s * 14, v * 3) + 0.04) / 0.3)
+	local rim = smooth((v - top + 0.15) / 0.12)
+	local torn = smooth((noise(c * 8, s * 8, v * 7) + 0.55 - 0.5 * v) / 0.3)
+	return 0.3 + 0.22 * v + 0.26 * streak + 0.5 * rim, smooth((top - v) / 0.03) * (0.6 + 0.4 * math.max(rim, streak * 0.7)) * (0.4 + 0.6 * torn) * smooth(v / 0.06)
+end
 -- jato de agua: uma lamina branca que sobe, se rasga em dedos abertos em leque e solta gotas pelas pontas
 local function respingo(): Pintura
 	local random, blobs = Random.new(12), {}
@@ -584,6 +618,17 @@ local function buildAll()
 		local radius = 0.17 + 0.33 * f ^ 1.5
 		return { at = Vector3.new(math.cos(angle) * radius, f - 0.5, math.sin(angle) * radius), uv = Vector2.new(g * 2 + f * 0.9, f * 1.2), alpha = smooth(f / 0.12) * smooth((1 - f) / 0.5) }
 	end)
+	-- tromba d'agua: funil inteiro com tres gomos torcidos, que aparecem quando ele gira
+	build("tromba", 42, 18, Vector2.new(-0.9, 0.5), function(g, f)
+		local angle = g * TAU
+		local radius = (0.15 + 0.31 * f ^ 1.3) * (1 + 0.085 * math.sin(angle * 3 - f * 11))
+		return { at = Vector3.new(math.cos(angle) * radius, f - 0.5, math.sin(angle) * radius), uv = Vector2.new(g * 3 + f * 1.3, f * 1.5), alpha = smooth(f / 0.05) * smooth((1 - f) / 0.22) }
+	end)
+	-- coroa: tigela sem fundo que abre para cima
+	build("coroa", 40, 8, Vector2.zero, function(g, f)
+		local radius = 0.3 + 0.2 * f ^ 1.7
+		return { at = Vector3.new(math.cos(g * TAU) * radius, f - 0.5, math.sin(g * TAU) * radius), uv = Vector2.new(g, f), alpha = 1 }
+	end)
 	-- quadrado em pe (estouro, estrela) ou deitado (anel)
 	build("plano", 1, 1, Vector2.zero, function(f, g)
 		return { at = Vector3.new(f - 0.5, 0.5 - g, 0), uv = Vector2.new(f, g), alpha = 1 }
@@ -733,6 +778,14 @@ function Energia.preparar()
 	texturas.rastro_mare, texturas.respingo_mare = paint(256, 256, PALETAS.mare, rastro), paint(192, 256, PALETAS.mare, respingo())
 	texturas.fita_mare, texturas.brilho_mare = paint(512, 128, PALETAS.mare, fita), paint(128, 128, PALETAS.mare, brilho)
 	manter()
+	-- o tridente Mare Alta corta, fura e gira com ela
+	texturas.tubo_mare, texturas.estrela_mare, texturas.estouro_mare = paint(256, 256, PALETAS.mare, tubo), paint(128, 128, PALETAS.mare, estrela), paint(256, 256, PALETAS.mare, estouro)
+	for stage = 0, 2 do
+		texturas["rasgo" .. stage .. "_mare"] = paint(384, 96, PALETAS.mare, rasgo(stage))
+	end
+	texturas.risco_mare, texturas.correnteza = paint(256, 64, PALETAS.mare, risco), paint(256, 256, PALETAS.mare, correnteza)
+	texturas.coroa, texturas.redemoinho = paint(512, 192, PALETAS.mare, coroa), paint(384, 384, PALETAS.mare, redemoinho)
+	manter()
 	-- os planetas so aparecem em habilidades finais: ficam por ultimo
 	for name, fn in { planeta_mar = mar, planeta_gas = gas, planeta_lua = lua(), planeta_lunar = lua(), planeta_lava = lava } do
 		texturas[name] = paint(384, 192, PALETAS[name], fn)
@@ -811,9 +864,9 @@ function Energia.encarar(part: MeshPart, position: Vector3, size: number, roll: 
 end
 
 -- Raio com detalhe, que treme sozinho.
--- A tinta escura que vai por baixo de cada cor: azul de tempestade sob o amarelo do trovao, roxo quase preto sob as outras
+-- A tinta escura que vai por baixo de cada cor: azul fundo sob o amarelo do trovao e sob a agua, roxo quase preto sob as outras
 function Energia.escura(palette: string): string
-	return if palette == "trovao" then "temporal" else "sombra"
+	return if palette == "trovao" or palette == "mare" then "temporal" else "sombra"
 end
 
 function Energia.raio(parent: Instance, palette: string): MeshPart?

@@ -31,17 +31,26 @@ local function solid(parent: Instance, size: Vector3, color: Color3, material: E
 	p.Parent = parent
 	return p
 end
-local function newFeather(parent: Instance, size: number): Part
-	return solid(parent, Vector3.new(0.32, 0.05, 1.3) * size, if math.random() < 0.3 then WIND else WHITE, Enum.Material.Neon, true)
+local function newFeather(parent: Instance, size: number, color: Color3?): Part
+	return solid(parent, Vector3.new(0.32, 0.05, 1.3) * size, if math.random() < 0.3 then color or WIND else WHITE, Enum.Material.Neon, true)
+end
+-- as habilidades na cor da arma (o tridente): paleta, a tinta escura que vai por baixo e a cor viva. owner = personagem ou nome da arma
+local function colors(owner: any): (string, string, Color3)
+	local own = Ataques.tom(owner, "lamina")
+	if own == "lamina" then
+		return own, "sombra", WIND
+	end
+	return own, Energia.escura(own), Ataques.CORES[own]:Lerp(WHITE, 0.3)
 end
 
 -- Lanca de vento: haste fina, ponta de folha e duas penas no cabo. Aponta para -Z.
 type Spear = (CFrame, number) -> ()
-local function newWindSpear(parent: Instance): Spear
+local function newWindSpear(parent: Instance, owner: any?): Spear
+	local tint, _, color = colors(owner)
 	local shaft = solid(parent, Vector3.new(0.13, 0.13, 6), WHITE, Enum.Material.Neon)
-	local tip = solid(parent, Vector3.new(0.6, 0.14, 1.9), WIND, Enum.Material.Neon, true)
-	local wings = { newFeather(parent, 0.9), newFeather(parent, 0.9) }
-	local glow = Energia.peca(parent, "tubo", "tubo_lamina")
+	local tip = solid(parent, Vector3.new(0.6, 0.14, 1.9), color, Enum.Material.Neon, true)
+	local wings = { newFeather(parent, 0.9, color), newFeather(parent, 0.9, color) }
+	local glow = Energia.peca(parent, "tubo", "tubo_" .. tint)
 	return function(at, alpha)
 		shaft.CFrame, tip.CFrame = at, at * CFrame.new(0, 0, -3.5)
 		shaft.Transparency, tip.Transparency = 1 - 0.85 * alpha, 1 - alpha
@@ -153,8 +162,9 @@ local function throw(root: BasePart, reach: number, speed: number, low: boolean)
 	local floor = util.groundY(root)
 	local anchor = newAnchor(CFrame.new(from))
 	local spear = newSpear(anchor, root.Parent)
-	local tail, dark = Energia.peca(anchor, "tubo", "tubo_lamina"), Energia.peca(anchor, "tubo", "tubo_sombra")
-	local flare = Energia.peca(anchor, "plano", "estrela_lamina")
+	local tint, shade = colors(root.Parent)
+	local tail, dark = Energia.peca(anchor, "tubo", "tubo_" .. tint), Energia.peca(anchor, "tubo", "tubo_" .. shade)
+	local flare = Energia.peca(anchor, "plano", "estrela_" .. tint)
 	local rings = {}
 	for i = 1, 4 do
 		rings[i] = Energia.peca(anchor, "plano", "anel_fumaca")
@@ -173,7 +183,7 @@ local function throw(root: BasePart, reach: number, speed: number, low: boolean)
 		if not stopped and far >= span then
 			stopped = t
 			if low and target then
-				Ataques.pancada(goal, 3, "lamina")
+				Ataques.pancada(goal, 3, tint)
 			end
 		end
 		local since = if stopped then t - stopped else 0
@@ -270,12 +280,13 @@ function Falcao.sombra(model: Model)
 		shades[i] = { part = p, size = size }
 	end
 	local flow = CFrame.lookAt(at, nail * FLAT + UP * floor)
-	local spear = newWindSpear(anchor)
+	local owner = model:GetAttribute("TravadoPor") -- a arma de quem prendeu
+	local spear = newWindSpear(anchor, owner)
 	local threads = {}
 	for i in LIMBS do
 		threads[i] = { Energia.raio(anchor, "sombra"), Energia.raio(anchor, "lamina") }
 	end
-	local ring, flare = Energia.peca(anchor, "plano", "anel_fumaca"), Energia.peca(anchor, "plano", "estrela_lamina")
+	local ring, flare = Energia.peca(anchor, "plano", "anel_fumaca"), Energia.peca(anchor, "plano", "estrela_" .. colors(owner))
 	anchor.Parent = workspace
 	local freeAt: number?, finished = nil, false
 	animate(12, function(t)
@@ -329,8 +340,9 @@ function Falcao.agulhasCarga(character: Model, duration: number): () -> ()
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart
 	local anchor = newAnchor(root.CFrame)
 	local lines = {}
+	local tint, _, color = colors(character)
 	for i = 1, NEEDLES do
-		lines[i] = { thin = solid(anchor, Vector3.one * 0.05, WIND, Enum.Material.Neon), flare = Energia.peca(anchor, "plano", "estrela_lamina") }
+		lines[i] = { thin = solid(anchor, Vector3.one * 0.05, color, Enum.Material.Neon), flare = Energia.peca(anchor, "plano", "estrela_" .. tint) }
 	end
 	anchor.Parent = workspace
 	local stopped: number? = nil
@@ -358,10 +370,11 @@ function Falcao.agulhas(root: BasePart)
 	local frame = ahead(root)
 	local anchor = newAnchor(frame)
 	local lines = {}
+	local tint, shade, color = colors(root.Parent)
 	for i = 1, NEEDLES do
-		lines[i] = { spear = newWindSpear(anchor), glow = Energia.peca(anchor, "tubo", "tubo_lamina"), dark = Energia.peca(anchor, "tubo", "tubo_sombra"), flare = Energia.peca(anchor, "plano", "estrela_lamina"), ring = Energia.peca(anchor, "plano", "anel_fumaca") }
+		lines[i] = { spear = newWindSpear(anchor, root.Parent), glow = Energia.peca(anchor, "tubo", "tubo_" .. tint), dark = Energia.peca(anchor, "tubo", "tubo_" .. shade), flare = Energia.peca(anchor, "plano", "estrela_" .. tint), ring = Energia.peca(anchor, "plano", "anel_fumaca") }
 	end
-	local light = util.newLight(anchor, WIND, 24)
+	local light = util.newLight(anchor, color, 24)
 	anchor.Parent = workspace
 	animate(0.75, function(t)
 		for i, l in lines do

@@ -23,7 +23,7 @@ Armas.Espada = {
 
 -- alcance longo e estreito, rapida
 Armas.Lanca = {
-	nome = "Lança", porte = "PorteLanca", skills = { "Perfurar", "Helice", "Cravar", "MilAgulhas", "QuedaDoFalcao" },
+	nome = "Lança", estilos = { "Lanca", "MareAlta" }, porte = "PorteLanca", skills = { "Perfurar", "Helice", "Cravar", "MilAgulhas", "QuedaDoFalcao" },
 	golpes = {
 		{ anim = "LancaGolpe1", dura = 0.34, avanco = 16, som = "estocada", visual = { estocada = 11 }, caixa = V(4.5, 6, 12), golpe = 13, dano = 9, empurrao = 14, duracao = 0.12, subida = 0, pausa = 0.04, reacao = 3 },
 		{ anim = "LancaGolpe2", dura = 0.34, avanco = 16, som = "estocada", visual = { estocada = 11 }, caixa = V(4.5, 6, 12), golpe = 13, dano = 9, empurrao = 14, duracao = 0.12, subida = 0, pausa = 0.04, reacao = 3 },
@@ -112,6 +112,16 @@ local function pound(index: number, dura: number, damage: number, cut: any): any
 		empurrao = ({ 26, 22, 44, 36 })[index], duracao = if last or ram then 0.26 else 0.18, subida = 0, pausa = if last then 0.15 else 0.09, reacao = ({ 1, 2, 3, 3 })[index],
 	}
 end
+-- o tridente: estocada longa, torcao que varre, volta inteira do corpo e o salto que crava. agua = o que a agua faz em cada um (EfeitosTridente)
+local function wash(index: number, dura: number, damage: number, cut: any): any
+	local last, ring = index == 4, index == 3
+	return {
+		anim = "TridenteGolpe" .. index, dura = dura, avanco = ({ 26, 20, 16, 32 })[index], som = ({ "tridenteEstoca", "tridente", "tridenteVolta", "tridenteCrava" })[index],
+		visual = { corte = cut, fita = cut and "mare" or nil, agua = index },
+		caixa = ({ V(6, 7, 15), V(18, 7, 12), V(23, 7, 23), V(11, 9, 14) })[index], emVolta = ring, golpe = if last then 34 else 33, dano = damage,
+		empurrao = ({ 18, 16, 24, 30 })[index], duracao = if last then 0.24 else 0.16, subida = 0, pausa = if last then 0.13 else 0.06, reacao = ({ 3, 2, 1, 3 })[index],
+	}
+end
 -- sons = nas habilidades da familia, o som que esta arma toca no lugar do som de sempre
 -- poder = o que a arma faz alem do golpe (modulo Poderes, no servidor); porte = como ela e carregada, no lugar do da familia
 local CHEST = "Lend\u{E1}ria: pode sair do ba\u{FA} de um chefe"
@@ -128,6 +138,12 @@ Armas.ESCONDIDAS = {
 		pound(3, 0.62, 17, nil),
 		pound(4, 1.04, 27, { roll = 86, from = 172, to = -12, escala = 1.5 }),
 	}, cor = Color3.fromRGB(255, 216, 64), efeito = "Cada golpe acende um tambor atr\u{E1}s de voc\u{EA}, e o raio salta do alvo para quem estiver perto. O \u{FA}ltimo golpe toca todos: o c\u{E9}u cai em cada um que o raio tocou." },
+	MareAlta = { dica = CHEST, golpes = { 33, 33, 33, 34 }, poder = "correnteza", postura = "Tridente", skills = { "Perfurar", "Helice", "Cravar", "MilAgulhas", "Redemoinho" }, sons = { cargaVento = "tridenteCarga", estocada = "tridenteEstoca", furacao = "tridenteTromba", agulhas = "tridenteAgulhas", laminasFim = "tridenteFura" }, combo = {
+		wash(1, 0.46, 10, nil),
+		wash(2, 0.5, 11, { roll = 5, from = 204, to = -42, escala = 1.45 }),
+		wash(3, 0.66, 13, { roll = -3, from = -60, to = 318, escala = 1.5, tempo = 0.32 }),
+		wash(4, 0.92, 21, nil),
+	}, cor = Color3.fromRGB(92, 226, 220), efeito = "Cada acerto prende um anel de \u{E1}gua nas pernas do alvo e o deixa mais lento. O \u{FA}ltimo golpe faz os an\u{E9}is subirem num jato, que fere mais quanto mais an\u{E9}is houver." },
 	Atropos = { dica = CHEST, golpes = { 29, 29, 29, 30 }, poder = "fio", postura = "Tesoura", skills = { "Eclipse", "Vortice", "Selo", "Laminas", "UltimoFio" }, sons = { carga = "abreTesoura", cargaLaminas = "abreTesoura", laminas = "tesouraRajada", laminasFim = "tesouraForte", selo = "agulha" }, combo = {
 		snip(1, 0.46, 10, { corte = { roll = -5, from = -45, to = 225, escala = 1.28 } }),
 		snip(2, 0.48, 11, { corte = { roll = 0, from = -20, to = 84, escala = 1.3, tempo = 0.1 }, corte2 = { roll = 0, from = 200, to = 96, escala = 1.3, tempo = 0.1 }, mordida = 7 }),
@@ -176,10 +192,10 @@ end
 -- nomes das skills com acento ou espaco; as outras usam o proprio nome
 Armas.NOMES_SKILLS = { BigornaDoCeu = "Bigorna do C\u{E9}u", UltimoFio = "\u{DA}ltimo Fio", NoiteCheia = "Noite Cheia", SoproBranco = "Sopro Branco", LuaBranca = "Lua Branca", Lotus = "L\u{F3}tus", DragaoDeNeve = "Drag\u{E3}o de Neve", AsasDoInverno = "Asas do Inverno", Vortice = "Vórtice", Laminas = "Lâminas", Ruina = "Ruína", MaosDaCova = "Mãos da Cova", Orbita = "Órbita", SemPeso = "Sem Peso", Constelacao = "Constelação", FimDoCeu = "Fim do Céu", Helice = "Hélice", MilAgulhas = "Mil Agulhas", QuedaDoFalcao = "Queda do Falcão", Mordaca = "Mordaça", JuizoDaMontanha = "Juízo da Montanha", CruzRubra = "Cruz Rubra", RodaDeFacas = "Roda de Facas", DancaDasSombras = "Dança das Sombras", SeteSombras = "Sete Sombras" }
 
-Armas.NOMES = { Trovoada = "Trovoada", Minguante = "Minguante", Atropos = "\u{C1}tropos", Sentenca = "Senten\u{E7}a", Geada = "Geada", Astral = "Cajado Astral", Lanterna = "Necromante Lanterna" }
+Armas.NOMES = { MareAlta = "Mar\u{E9} Alta", Trovoada = "Trovoada", Minguante = "Minguante", Atropos = "\u{C1}tropos", Sentenca = "Senten\u{E7}a", Geada = "Geada", Astral = "Cajado Astral", Lanterna = "Necromante Lanterna" }
 
 -- as armas da colecao (docs/colecao.md): saem dos baus dos chefes
-Armas.COLECAO = { "Minguante", "Atropos", "Trovoada" }
+Armas.COLECAO = { "Minguante", "Atropos", "Trovoada", "MareAlta" }
 
 -- na ordem das teclas 1, 2, 3...
 Armas.ORDEM = { "Espada", "Lanca", "Machado", "Cajado", "Necromante", "Adagas" }

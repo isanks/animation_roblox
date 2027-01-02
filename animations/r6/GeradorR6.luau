@@ -2256,6 +2256,153 @@ do
 		return haft(P, g.palm + V(0, drop, 0), r * g.blade, r * V(0, -0.66, 0.75), { mao = V(0, 0, 0.3), outra = V(0, 0, 0.85), solta = 1 })
 	end
 end
+-- Tridente. Parado ele fica em pe ao lado, com o pe do cabo no chao e so a mao direita, como as sentinelas. Para bater, a esquerda
+-- entra na frente, longe da direita, e a haste corre por dentro dela. Linha: { t, tronco, palma direita (no tronco), lamina, dentes,
+-- pernaE, pernaD, cabeca, deslocamento }. Dentes: "H" = deitados no plano do chao; "L" = abertos de lado a lado. m e e = onde a
+-- direita e a esquerda seguram; o = 1: so a direita (la = braco esquerdo); loc = lamina e dentes nos eixos do tronco.
+do
+	local T = { golpes = {}, PE = -3.15 }
+	M.tridente = T
+	T.guarda = { torso = V(-1, -10, 0), palm = V(1.62, 0.12, -1), blade = V(0.05, 1, -0.07), ll = V(5, 8, -4), rl = V(-7, -20, 5), la = V(3, 0, -10) }
+	local LEFT = V(-1, 0, 0)
+	local function forca(rows)
+		local keys = {}
+		for i, r in rows do
+			local teeth = if r[5] == "H" then UP:Cross(r[4]) elseif r[5] == "L" then LEFT else r[5]
+			local blade, edge = aim(r[2], r[4], teeth)
+			if r.loc then
+				blade, edge = r[4].Unit, teeth.Unit
+			end
+			keys[i] = {
+				t = r[1], torso = r[2], grip = r[3], blade = blade, edge = edge, la = r.la or V(20, 0, -12), ll = r[6], rl = r[7], head = r[8] or ZERO, off = r[9] or ZERO,
+				mao = V(0, 0, -(r.m or -1.2)), outra = V(0, 0, -(r.e or 0.4)), extra = V(0, r.o or 0, 0), corpo = { -3, 2.6 },
+			}
+		end
+		return keys
+	end
+	local function rest(t, turn, off)
+		local g, yaw = T.guarda, V(0, turn or 0, 0)
+		local spun = ori(0, turn or 0, 0)
+		return { t, g.torso + yaw, g.palm, spun * g.blade, spun * LEFT, g.ll + yaw, g.rl + yaw, yaw, off, m = 0, e = 1.4, o = 1, la = g.la }
+	end
+	-- 1. estocada: recolhe na cintura, de lado, e a haste corre pela mao da frente ate o braco esticar
+	T.golpes[1] = forca({
+		rest(0),
+		{ 0.14, V(-8, -66, 4), V(1.2, -0.35, -0.75), V(0, 0.05, -1), "H", V(34, 8, 0), V(-36, -36, 0), ZERO, V(0, -0.15, 0), m = -1.5, e = 0.55 },
+		{ 0.2, V(-18, -16, 1), V(0.45, -0.2, -1.4), V(0, 0.03, -1), "H", V(47, 6, 0), V(-47, -24, 0), ZERO, V(0, -0.1, 0), m = -1.6, e = -0.5 },
+		{ 0.25, V(-26, 14, -2), V(0.1, -0.02, -1.65), V(0, 0.01, -1), "H", V(55, 5, 0), V(-55, -18, 0), V(-4, 0, 0), m = -1.8, e = -1.3 },
+		{ 0.38, V(-25, 16, -2), V(0.1, -0.02, -1.62), V(0, 0.02, -1), "H", V(53, 5, 0), V(-53, -18, 0), V(-4, 0, 0), m = -1.8, e = -1.3 },
+		{ 0.58, V(-14, -22, 0), V(0.75, -0.2, -1.2), V(0.04, 0.16, -0.98), "H", V(36, 8, 0), V(-38, -22, 0), m = -1.1, e = 0.5 },
+		{ 0.82, V(-5, -18, 0), V(1.4, 0.05, -1.05), V(0.12, 0.86, -0.5), "L", V(14, 10, -2), V(-16, -22, 3), m = -0.3, e = 1.2, o = 0.5 },
+		rest(1.06),
+	})
+	-- 2. prende o que os dentes acharam, torce para a esquerda e varre de volta ate a direita
+	T.golpes[2] = forca({
+		{ 0, V(-20, 8, 0), V(0.25, -0.1, -1.5), V(0, 0.02, -1), "H", V(46, 6, 0), V(-46, -18, 0), m = -1.6, e = -0.8 },
+		{ 0.13, V(-12, 58, -5), V(0.4, 0.05, -1.3), round(-96, 0.12), "H", V(36, 16, 0), V(-32, -8, 0), V(0, -8, 0), V(0, -0.2, 0), m = -1.2, e = -0.1 },
+		{ 0.2, V(-15, 24, -1), V(0.3, -0.05, -1.45), round(-42, 0.02), "H", V(-20, 22, 0), V(28, -6, 0), m = -1.3, e = -0.2 },
+		{ 0.26, V(-16, -16, 3), V(0.4, -0.08, -1.42), round(18, 0), "H", V(-38, 25, 0), V(40, -8, 0), m = -1.3, e = 0 },
+		{ 0.33, V(-14, -50, 5), V(0.8, 0, -1.15), round(82, 0.03), "H", V(-44, 26, 0), V(44, -10, 0), m = -1.3, e = 0.4 },
+		{ 0.47, V(-11, -66, 6), V(1.05, 0.05, -0.85), round(118, 0.1), "H", V(-41, 25, 0), V(41, -12, 0), m = -1.3, e = 0.6 },
+		{ 0.68, V(-7, -48, 4), V(1.2, 0.1, -0.9), V(0.66, 0.66, 0.34), "H", V(-26, 20, 0), V(26, -14, 0), m = -0.9, e = 0.7 },
+		{ 0.9, V(-3, -20, 1), V(1.5, 0.15, -1), V(0.14, 0.97, 0.05), "L", V(-6, 12, -2), V(5, -18, 4), m = -0.2, e = 1.3, o = 0.5 },
+		rest(1.1),
+	})
+	-- 3. a roda: uma volta inteira do corpo com o tridente esticado, puxando a agua em volta
+	do
+		local rows = {
+			{ 0, V(-10, -60, 5), V(1.05, 0.05, -0.85), round(112, 0.1), "H", V(-38, 25, 0), V(38, -12, 0), m = -1.3, e = 0.6 },
+			{ 0.14, V(-18, -76, 7), V(1.1, -0.2, -0.8), round(130, -0.02), "H", V(24, 4, 0), V(-34, -50, 0), V(2, 14, 0), V(0, -0.3, 0), m = -1.3, e = 0.5 },
+		}
+		for i = 0, 7 do -- o corpo puxa, o tridente vem um pouco atras
+			local yaw = -40 + 54 * i
+			local up = math.sin(i / 7 * math.pi)
+			table.insert(rows, { 0.2 + 0.038 * i, V(-12, yaw, -4), V(0.5, 0, -1.45), round(64 - yaw - 8 * i, 0.04), "H", V(26, yaw + 10, -4), V(-30, yaw - 10, 5), V(0, math.min(yaw + 30, 360), 0), V(0, 0.7 * up, 0), m = -1.7, e = -0.6 })
+		end
+		for _, row in {
+			{ 0.56, V(-17, 384, -3), V(0.3, -0.05, -1.45), round(-52, 0), "H", V(46, 366, 0), V(-46, 342, 0), V(0, 360, 0), m = -1.6, e = -0.5 },
+			{ 0.7, V(-14, 388, -3), V(0.3, 0, -1.42), round(-62, 0.06), "H", V(42, 366, 0), V(-42, 342, 0), V(0, 360, 0), m = -1.5, e = -0.4 },
+			{ 0.94, V(-5, 352, 0), V(1.35, 0.1, -1.05), V(0.05, 0.93, -0.35), "L", V(14, 366, -2), V(-15, 340, 4), V(0, 360, 0), m = -0.3, e = 1.2, o = 0.5 },
+			rest(1.16, 360),
+		} do
+			table.insert(rows, row)
+		end
+		T.golpes[3] = forca(rows)
+	end
+	-- 4. o arpao: salta com o tridente erguido nas duas maos e crava os tres dentes no chao
+	T.golpes[4] = forca({
+		{ 0, V(-15, 24, -2), V(0.3, 0, -1.42), round(-50, 0.05), "H", V(40, 6, 0), V(-40, -18, 0), m = -1.5, e = -0.4 },
+		{ 0.14, V(-24, -8, 0), V(0.85, -0.05, -1.15), V(0.1, 0.72, -0.68), "L", V(56, 8, 0), V(-28, -16, 0), V(8, 0, 0), V(0, -0.55, 0), m = -0.5, e = 0.9 },
+		{ 0.27, V(14, -34, 0), V(1, 1.5, -0.35), V(0, 0.2, -0.98), "L", V(-18, 6, 0), V(-52, -10, 0), V(-6, 0, 0), V(0, 2.7, 0), m = -0.9, e = 0.6 },
+		{ 0.38, V(18, -38, 0), V(1.05, 1.6, -0.2), V(0, -0.14, -0.99), "L", V(24, 6, 0), V(-60, -12, 0), V(-14, 0, 0), V(0, 3.1, 0), m = -0.9, e = 0.6 },
+		{ 0.45, V(-12, -10, 0), V(0.55, 0.75, -1.35), V(0, -0.5, -0.87), "L", V(48, 5, 0), V(-56, -14, 0), V(-10, 0, 0), V(0, 1.4, 0), m = 0, e = 1.3 },
+		{ 0.49, V(-30, 2, 0), V(0.3, -0.02, -1.5), V(0, -0.57, -0.82), "L", V(62, 5, 0), V(-58, -18, 0), V(-6, 0, 0), m = 0.8, e = 1.75 },
+		{ 0.6, V(-34, 2, 0), V(0.28, -0.06, -1.5), V(0, -0.58, -0.81), "L", V(64, 5, 0), V(-60, -18, 0), V(-6, 0, 0), m = 0.8, e = 1.75 },
+		{ 0.8, V(-31, 2, 0), V(0.28, -0.04, -1.5), V(0, -0.57, -0.82), "L", V(61, 5, 0), V(-58, -18, 0), V(-2, 0, 0), m = 0.8, e = 1.75 },
+		{ 0.98, V(-16, -16, 0), V(0.7, 0.2, -1.3), V(0.06, 0.1, -0.99), "L", V(40, 6, 0), V(-40, -20, 0), V(4, 0, 0), m = -0.4, e = 1 },
+		{ 1.18, V(-5, -14, 0), V(1.4, 0.12, -1.05), V(0.08, 0.95, -0.3), "L", V(16, 10, -2), V(-17, -20, 3), m = -0.2, e = 1.3, o = 0.5 },
+		rest(1.4),
+	})
+	-- Redemoinho, a final. Abertura: ergue o tridente em pe e bate o pe do cabo no chao em 0.34: dali corre a onda
+	local function stamped(t)
+		return { t, V(-20, -14, 0), V(1, -0.12, -1.25), V(0.02, 1, -0.06), "L", V(50, 6, 0), V(-44, -22, 0), V(4, 0, 0), m = 0, e = 1.3, o = 0 }
+	end
+	T.abre = forca({
+		rest(0),
+		{ 0.17, V(10, -12, 0), V(1, 1.25, -0.9), V(0.02, 1, 0.05), "L", V(-10, 8, 0), V(-22, -16, 0), V(8, 0, 0), V(0, 0.45, 0), m = 0, e = 1.3 },
+		{ 0.26, V(-4, -12, 0), V(1, 0.9, -1.1), V(0.02, 1, 0), "L", V(34, 8, 0), V(-34, -18, 0), V(2, 0, 0), V(0, 0.2, 0), m = 0, e = 1.3 },
+		stamped(0.34), stamped(0.5), stamped(1.5),
+		rest(1.9),
+	})
+	-- A cena: segura o tridente em pe enquanto o redemoinho abre; puxa o mar para cima com ele (1.3); corre pela tromba d'agua, dando a
+	-- volta nela, ate passar por cima do alvo (3.85); mergulha pelo olho e crava em 4.4; o mar se fecha em 5.
+	-- Segundos iguais aos de EfeitosTridente e de Cena.
+	local rows = {
+		stamped(0), stamped(0.5),
+		{ 0.86, V(-34, -46, 4), V(1.1, -0.45, -0.85), round(34, -0.22), "H", V(58, 8, 0), V(-40, -40, 0), V(6, 0, 0), V(0, -0.7, 0), m = -1, e = 0.7 },
+		{ 1.06, V(-10, -14, 0), V(0.6, 0.5, -1.4), V(0.05, 0.5, -0.86), "L", V(36, 8, 0), V(-34, -22, 0), V(12, 0, 0), m = -1, e = 0.5 },
+		{ 1.3, V(12, -6, 0), V(0.5, 1.5, -0.85), V(0.02, 1, -0.05), "L", V(16, 8, 0), V(-22, -18, 0), V(18, 0, 0), V(0, 0.25, 0), m = -1, e = 0.1 },
+		{ 1.95, V(14, -8, 1), V(0.5, 1.55, -0.8), V(0.03, 1, 0), "L", V(16, 8, 0), V(-24, -18, 0), V(22, 0, 0), V(0, 0.35, 0), m = -1, e = 0.1 },
+		{ 2.16, V(-32, -38, 0), V(0.95, -0.2, -1.05), V(0.5, 0.2, -0.84), "H", V(66, 6, 0), V(-34, -20, 0), V(16, 0, 0), V(0, -1, 0), m = -1, e = 0.6 },
+	}
+	-- a volta pela tromba: { t, guinada, x, altura, z } em torno do alvo, 12 studs a frente
+	for i, q in { { 2.36, -62, 2.4, 3.4, -4.6 }, { 2.6, -14, 6.8, 6.4, -9 }, { 2.86, 42, 6.4, 9.4, -15.6 }, { 3.12, 96, 0.6, 12.6, -19 }, { 3.36, 150, -5.8, 15.8, -16 }, { 3.58, 214, -5.2, 18.6, -10 } } do
+		local low = if i % 2 == 0 then 6 else -6
+		table.insert(rows, { q[1], V(-24, q[2], 18), V(0.9, -0.3, -1.05), V(0.86, -0.12, 0.3), V(0, 0.2, 1), V(52 + low, q[2] + 20, -6), V(-46 + low, q[2] - 24, 6), V(6, q[2] + 24, 10), V(q[3], q[4], q[5]), m = -1.2, e = -0.1, loc = true })
+	end
+	local DOWN = V(0, -1, -0.06)
+	for _, row in {
+		{ 3.84, V(-8, 352, 0), V(0.5, 1.5, -0.8), V(0, -0.96, -0.26), "L", V(30, 366, -6), V(-36, 350, 6), V(-20, 360, 0), V(0, 21, -10.6), m = -1.2, e = 0.1 },
+		{ 4.16, V(-14, 356, 0), V(0.5, 1.58, -0.75), DOWN, "L", V(40, 366, -6), V(-44, 350, 6), V(-30, 360, 0), V(0, 21.6, -10.6), m = -1.2, e = 0.1 },
+		{ 4.3, V(-30, 360, 0), V(0.4, 1.1, -1.1), DOWN, "L", V(-6, 364, -3), V(-30, 352, 3), V(-34, 360, 0), V(0, 12, -10.4), m = -1, e = 0.3 },
+		{ 4.4, V(-42, 360, 0), V(0.35, 0.75, -1.35), DOWN, "L", V(58, 368, 0), V(-22, 346, 0), V(-16, 360, 0), V(0, 3.2, -10.1), m = -1, e = 0.3 },
+		{ 4.55, V(-46, 360, 0), V(0.35, 0.7, -1.35), DOWN, "L", V(64, 368, 0), V(-20, 346, 0), V(-12, 360, 0), V(0, 2.9, -10.1), m = -1, e = 0.3 },
+		{ 4.96, V(-44, 360, 0), V(0.35, 0.72, -1.35), DOWN, "L", V(62, 368, 0), V(-20, 346, 0), V(-8, 360, 0), V(0, 2.95, -10.1), m = -1, e = 0.3 },
+		{ 5.18, V(10, 350, 0), V(0.9, 0.9, -1.1), V(0.1, 0.6, -0.8), "L", V(30, 368, 0), V(-34, 346, 0), V(4, 360, 0), V(0, 7, -7.6), m = -0.6, e = 0.8 },
+		{ 5.5, V(-28, 346, 0), V(1, -0.1, -1.15), V(0.1, 0.94, -0.3), "L", V(54, 368, 0), V(-46, 340, 0), V(10, 360, 0), V(0, -0.2, -5), m = -0.1, e = 1.3, o = 0.3 },
+		rest(5.8, 360, V(0, 0, -5)), rest(5.98, 360, V(0, 0, -5)),
+		{ 6.16, V(6, 352, 0), V(1.6, 0.1, -1), V(0.1, 0.9, -0.4), "L", V(30, 366, 0), V(-20, 346, 0), V(-4, 360, 0), V(0, 2.8, -2.6), m = 0, e = 1.4, o = 1, la = V(30, 0, -40) },
+		{ 6.36, V(-20, 352, 0), V(1.5, 0.3, -1), V(0.08, 0.98, -0.16), "L", V(44, 366, 0), V(-40, 342, 0), V(8, 360, 0), m = 0, e = 1.4, o = 1, la = V(10, 0, -22) },
+		rest(6.7, 360),
+	} do
+		table.insert(rows, row)
+	end
+	T.mar = forca(rows)
+	-- em pe ao lado do corpo: a altura da mao e a que deixa o pe do cabo `lift` studs acima do chao
+	function T.planta(P, palm, blade, lift)
+		blade = blade.Unit
+		P.ra, P.blade = P.ra or CFrame.identity, P.blade or V(0, 0, -1) -- solve quer o braco, que so fica pronto abaixo
+		local floor = solve(P).low
+		local tr = P.torso.Rotation
+		local foot = (P.torso * (palm + tr:VectorToObjectSpace(blade) * T.PE)).Y
+		palm += tr:VectorToObjectSpace(V(0, floor + lift - foot, 0))
+		return haft(P, palm, tr:VectorToObjectSpace(blade), tr:VectorToObjectSpace(LEFT), { mao = ZERO, outra = V(0, 0, -1.4), solta = 1 })
+	end
+	-- correndo e no dash: numa mao so, deitado para a frente
+	function T.leva(P, palm, blade, edge)
+		return haft(P, palm, blade, edge, { mao = V(0, 0, 0.3), outra = V(0, 0, -1.4), solta = 1 })
+	end
+end
 -- uma animacao de uma mao refeita com as duas: o cabo vem para a frente do peito, ate a mao esquerda alcancar
 local function duas(def, long)
 	local copy = table.clone(def)
@@ -3403,6 +3550,68 @@ function M.definicoes()
 	d.BigornaAbre.priority, d.BigornaDoCeu.priority, d.BigornaDoCeu.fps = Enum.AnimationPriority.Action2, Enum.AnimationPriority.Action2, 60
 	for _, name in { "DashFrente", "DashFrente2", "DashTras", "DashEsq", "DashDir", "Arranque", "Terremoto", "Mordaca", "Moinho" } do
 		d[name .. "Martelo"] = duas(d[name], H.assenta)
+	end
+	-- Tridente: em pe, apoiado no chao; de vez em quando a pessoa o ergue um palmo e bate o pe do cabo
+	local T = M.tridente
+	d.ParadoTridente = {
+		length = 6, loop = true, priority = Enum.AnimationPriority.Idle, ground = "follow",
+		fn = function(t)
+			local a = TAU * t / 6
+			local b, w, late, slow = math.sin(2 * a), math.sin(a), math.sin(2 * a - 0.9), math.sin(a - 0.6)
+			local knock = if t > 4 and t < 4.62 then (if t < 4.42 then math.sin((t - 4) / 0.42 * math.pi / 2) ^ 2 else 1 - ((t - 4.42) / 0.2) ^ 2) else 0
+			local g = T.guarda
+			local P = {
+				torso = CFrame.new(-0.07 * w, 0, 0) * ori(g.torso.X - 1.4 * b + 2 * knock, g.torso.Y + 3 * w, 1.5 - 1.4 * w),
+				head = ori(1 + 1.2 * b, 8 * slow, 0.8 * w), ll = ori(g.ll.X - 1.2 * w, g.ll.Y, g.ll.Z), rl = ori(g.rl.X - 1.2 * w, g.rl.Y, g.rl.Z),
+				la = ori(0, 0, g.la.Z - 1.5 * late) * ori(g.la.X + 2.5 * slow, 0, 0),
+			}
+			return T.planta(P, g.palm, g.blade + V(0.012 * slow, 0, 0.016 * late), 0.42 * knock)
+		end,
+	}
+	d.ArTridente = {
+		length = 0.8, loop = true, priority = Enum.AnimationPriority.Movement, ground = "clamp",
+		fn = function(t)
+			local b = math.sin(TAU * t / 0.8)
+			local P = { torso = ori(-8, -14, 0), head = ori(-4, 0, 0), ll = ori(44 + 3 * b, 0, 0), rl = ori(-26 - 3 * b, 0, 0), liftL = V(0, 0.45, 0), la = ori(0, 0, -60 - 5 * b) * ori(16, 0, 0) }
+			return T.leva(P, V(1.75, 0.5 + 0.05 * b, -0.7), P.torso:VectorToObjectSpace(V(0.22, 0.62, -0.75)), P.torso:VectorToObjectSpace(V(-1, 0, 0)))
+		end,
+	}
+	-- andando, o pe do cabo sai do chao e o tridente se inclina para a frente a cada passo
+	local function marching(P, sink, side)
+		return T.planta(P, T.guarda.palm + V(0, 0, 0.1 * side), V(0.06, 1, -0.2 - 0.05 * sink), 0.5 - 0.09 * sink)
+	end
+	d.AndarTridente = freeVariant(FREE_WALK, { torsoYaw = -6, twist = 9, lean = -6, longa = marching })
+	d.AndarTridenteEsq = freeVariant(FREE_WALK, { torsoYaw = 38, legYaw = 80, lean = -6, twist = 7, headYaw = 4, longa = marching })
+	d.AndarTridenteDir = freeVariant(FREE_WALK, { torsoYaw = -38, legYaw = -80, lean = -6, twist = 7, headYaw = -6, longa = marching })
+	local function leveled(P, sink, side, arms)
+		local blade = ori(-2.5 * sink, 3 * side, 0) * V(0.1, 0.16, -0.98)
+		return T.leva(P, V(1.5, -0.62 + 0.05 * sink, -0.25 - 0.16 * arms), P.torso:VectorToObjectSpace(blade), P.torso:VectorToObjectSpace(ori(0, 0, -28) * V(-1, 0, 0)))
+	end
+	d.CorrerTridente = freeVariant(FREE_RUN, { torsoYaw = -12, twist = 14, lean = -24, longa = leveled })
+	d.CorrerTridenteEsq = freeVariant(FREE_RUN, { torsoYaw = 50, legYaw = 84, lean = -20, headYaw = 12, twist = 10, longa = leveled })
+	d.CorrerTridenteDir = freeVariant(FREE_RUN, { torsoYaw = -55, legYaw = -84, lean = -20, headYaw = -12, twist = 10, longa = leveled })
+	for i, cut in { { 0.18, 0.32 }, { 0.15, 0.4 }, { 0.17, 0.54 }, { 0.4, 0.56 } } do
+		local def = action(T.golpes[i], cut[1], cut[2])
+		def.priority, def.fps, def.attrs.Volta = Enum.AnimationPriority.Action2, 60, true
+		d["TridenteGolpe" .. i] = def
+	end
+	d.RedemoinhoAbre, d.Redemoinho = action(T.abre), action(T.mar)
+	d.RedemoinhoAbre.priority, d.Redemoinho.priority, d.Redemoinho.fps = Enum.AnimationPriority.Action2, Enum.AnimationPriority.Action2, 60
+	for _, name in { "DashFrente", "DashFrente2", "DashTras", "DashEsq", "DashDir", "Helice", "Cravar" } do -- a helice e o arremesso sao de uma mao so
+		local def = d[name]
+		local copy = table.clone(def)
+		copy.fn = function(t)
+			local P = def.fn(t)
+			local ba = P.ra:VectorToObjectSpace(P.blade)
+			return T.leva(P, V(1, 0.5, 0) + P.ra * PALM, P.blade, (P.ra * CFrame.Angles(math.atan2(ba.Y, -ba.Z), 0, 0)).XVector)
+		end
+		d[name .. "Tridente"] = copy
+	end
+	for _, name in { "Perfurar", "MilAgulhas" } do
+		d[name .. "Tridente"] = duas(d[name], function(P, grip, blade)
+			local across = P.torso:VectorToObjectSpace(UP):Cross(blade)
+			return haft(P, grip, blade, if across.Magnitude > 0.2 then across else V(-1, 0, 0), { mao = V(0, 0, 1.3), outra = V(0, 0, 0.1), corpo = { -3, 2.6 } })
+		end)
 	end
 	-- o dash e as skills do machado com as duas maos na haste da foice
 	for _, name in { "DashFrente", "DashFrente2", "DashTras", "DashEsq", "DashDir", "Arranque", "Terremoto", "Mordaca", "Moinho" } do

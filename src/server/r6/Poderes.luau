@@ -368,6 +368,58 @@ function WEAPON.trovao(player, target, look, last)
 	end
 end
 
+-- Mare Alta: cada acerto prende um anel de agua nas pernas do alvo (ate tres), e cada anel tira 20% da velocidade dele (10% num chefe).
+-- O ultimo golpe faz os aneis subirem num jato; com os tres, ele respinga, e quem estiver perto sai com um anel
+local HOLD = 4.2
+type Tide = { count: number, till: number, pace: number }
+local tides: { [any]: Tide } = setmetatable({}, { __mode = "k" }) :: any
+local function free(target: any)
+	local m = tides[target]
+	if m then
+		tides[target] = nil
+		target.humanoid.WalkSpeed = m.pace
+		target.model:SetAttribute("Lento", nil)
+	end
+end
+local function slow(target: any, count: number)
+	local m = tides[target] or { count = 0, till = 0, pace = target.humanoid.WalkSpeed }
+	m.count, m.till = count, os.clock() + HOLD
+	tides[target] = m
+	target.humanoid.WalkSpeed = m.pace * (1 - count * (if target.kind and target.kind.chefe then 0.1 else 0.2))
+	target.model:SetAttribute("Lento", count)
+	task.delay(HOLD + 0.03, function()
+		if tides[target] == m and os.clock() >= m.till then
+			free(target)
+		end
+	end)
+end
+function WEAPON.correnteza(player, target, look, last)
+	local m = tides[target]
+	if not last then
+		local count = math.min(3, (if m then m.count else 0) + 1)
+		slow(target, count)
+		show(player, "prende", target.model, count)
+	elseif m then
+		local count = m.count
+		show(player, "jorra", target.model, count)
+		task.wait(0.2)
+		free(target)
+		if not target.root.Parent then
+			return
+		end
+		local at, full = target.root.Position, count == 3
+		game_.strike(player, look, target, blow(34, 7 * count, 10, if full then 36 else 14, if full then 4 else 3))
+		if full then
+			for _, other in around(at, 10) do
+				if other ~= target and not other.dead then
+					slow(other, math.max(1, if tides[other] then tides[other].count else 0))
+					show(player, "prende", other.model, tides[other].count)
+				end
+			end
+		end
+	end
+end
+
 function Poderes.arma(player: Player, name: string, target: any, look: Vector3, last: boolean)
 	if WEAPON[name] and not target.dead and os.clock() >= target.downUntil and not target.model:GetAttribute("Dormindo") then
 		task.spawn(WEAPON[name], player, target, look, last)

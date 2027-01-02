@@ -54,6 +54,8 @@ local STYLES: { Style } = {
 	{ cor = Color3.fromRGB(255, 52, 146), tamanho = 1.9, tremor = 1.9, forte = true, som = "acertoTesouraForte" }, -- 30 = Atropos forte, a linha cortada
 	{ cor = Color3.fromRGB(255, 226, 110), tamanho = 1.2, tremor = 1, forte = false, som = "acertoMartelo" }, -- 31 = Trovoada
 	{ cor = Color3.fromRGB(255, 206, 36), tamanho = 2.1, tremor = 2.4, forte = true, som = "acertoMarteloForte" }, -- 32 = Trovoada forte, o raio
+	{ cor = Color3.fromRGB(150, 242, 236), tamanho = 1.05, tremor = 0.6, forte = false, som = "acertoTridente" }, -- 33 = Mare Alta
+	{ cor = Color3.fromRGB(64, 218, 214), tamanho = 1.9, tremor = 2, forte = true, som = "acertoTridenteForte" }, -- 34 = Mare Alta forte, o jato
 }
 -- golpes de lamina: a cor do risco que fica no ponto do acerto (EfeitosCorte). Magia e alma tem os proprios efeitos
 local SLASHES: { [number]: string } = {
@@ -79,6 +81,7 @@ local EfeitosGelo = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("
 local Armas = require(ReplicatedStorage:WaitForChild("Armas") :: ModuleScript) :: any
 local EfeitosCorte = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosCorte") :: ModuleScript) :: any
 local EfeitosTrovao = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosTrovao") :: ModuleScript) :: any
+local EfeitosTridente = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosTridente") :: ModuleScript) :: any
 local EfeitosSelo = require(ReplicatedStorage:WaitForChild("VFX"):WaitForChild("EfeitosSelo") :: ModuleScript) :: any
 local random = Random.new()
 task.spawn(Sons.preparar)
@@ -617,6 +620,8 @@ impactRemote.OnClientEvent:Connect(function(model: Model?, impact: Impact)
 	sparks(impact.ponto, impact.golpe, color)
 	if look == 31 or look == 32 then -- martelo: pancada, nao corte
 		EfeitosTrovao.acerto(impact.ponto, blow.forte)
+	elseif look == 33 or look == 34 then -- tridente: tres furos lado a lado
+		EfeitosTridente.acerto(impact.ponto, blow.forte, (SLANT[impact.reacao] or 0.3) + random:NextNumber(-0.2, 0.2))
 	elseif SLASHES[impact.golpe] then
 		EfeitosCorte.acerto(impact.ponto, SLASHES[look], blow.forte, (SLANT[impact.reacao] or 0.3) + random:NextNumber(-0.2, 0.2), look >= 29)
 	end

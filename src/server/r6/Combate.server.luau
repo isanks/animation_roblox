@@ -60,6 +60,7 @@ local SKILLS: { [string]: Skill } = {
 	},
 	JuizoDaMontanha = { golpe = 16, dano = 80, empurrao = 50, duracao = 0.9, subida = 58, pausa = 0.14, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(16, 16, 24), giro = true, caido = 3.9, palco = 12, rota = { { 0.1, 2.2, 12, 30 } }, raio = { alcance = 30, velocidade = 70, largura = 6, cena = 5, erro = 5 } },
 	UltimoFio = { golpe = 30, dano = 82, empurrao = 20, duracao = 0.7, subida = 34, pausa = 0.14, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(16, 18, 26), giro = true, caido = 3.9, palco = 12, rota = { { 0.1, 0.4, 12, 34 }, { 0.38, 3.4, 12, 22 } }, raio = { alcance = 36, velocidade = 80, largura = 6, cena = 5, erro = 5 } },
+	Redemoinho = { golpe = 34, dano = 84, empurrao = 34, duracao = 0.9, subida = 62, pausa = 0.16, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(18, 18, 26), giro = true, caido = 3.9, palco = 12, rota = { { 0.1, 0.1, 12, 30 }, { 1, 10, 12, 22 }, { 3.3, 11.5, 12, 8 }, { 4.24, 0.1, 12, 90 } }, raio = { alcance = 36, velocidade = 80, largura = 6, cena = 5, erro = 5 } },
 	BigornaDoCeu = { golpe = 32, dano = 86, empurrao = 40, duracao = 0.9, subida = 62, pausa = 0.16, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(17, 18, 26), giro = true, caido = 3.9, palco = 12, rota = { { 0.08, 3.3, 12, 60 } }, raio = { alcance = 36, velocidade = 80, largura = 6, cena = 5, erro = 5 } },
 	NoiteCheia = { golpe = 28, dano = 82, empurrao = 34, duracao = 0.9, subida = 58, pausa = 0.14, reacao = 4, espera = 0.34, recarga = 20, caixa = Vector3.new(16, 16, 26), giro = true, caido = 3.9, palco = 12, rota = { { 0.1, 1.6, 12, 30 } }, raio = { alcance = 36, velocidade = 80, largura = 6, cena = 5, erro = 5 } },
 	CruzRubra = { golpe = 22, dano = 36, empurrao = 70, duracao = 0.5, subida = 30, pausa = 0.12, reacao = 4, espera = 0.45, recarga = 7, caixa = Vector3.new(9, 8, 22) },
@@ -849,6 +850,7 @@ skillRemote.OnServerEvent:Connect(function(player: Player, name: unknown)
 		if target then
 			hit()
 			if skill.trava then
+				target.model:SetAttribute("TravadoPor", (player.Character :: Model):GetAttribute("Estilo"))
 				bind(target, skill.trava, skill.prende or (player.Character :: Model):GetAttribute("Estilo")) -- as correntes saem na cor da arma
 			elseif skill.noAr then
 				target.downUntil = 0

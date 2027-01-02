@@ -72,6 +72,9 @@ local function moveJets(list: { Jet }, t: number, life: number)
 	end
 end
 
+-- a agua que o tridente tambem usa
+Mare.util = { drops = drops, mist = mist, newJet = newJet, moveJets = moveJets }
+
 function Mare.onda(character: Model, root: BasePart, from: CFrame)
 	local params = RaycastParams.new()
 	local skip: { Instance } = CollectionService:GetTagged("Alvo")

@@ -26,6 +26,7 @@ local STYLES: { [string]: Style } = {
 	Machado = { cor = rgb(255, 176, 48), paleta = "selo", halo = 1.9, taxa = 7, tamanho = 0.16, sobe = 3.2, ritmo = 1.1 },
 	Minguante = { cor = rgb(146, 66, 255), paleta = "vortice", halo = 1.5, taxa = 7, tamanho = 0.17, sobe = 1.4, nevoa = rgb(52, 24, 104), ritmo = 1 },
 	Trovoada = { cor = rgb(255, 206, 40), paleta = "trovao", halo = 1.6, taxa = 7, tamanho = 0.16, sobe = -0.8, nevoa = rgb(70, 72, 130), ritmo = 1.7 },
+	MareAlta = { cor = rgb(72, 220, 216), paleta = "mare", halo = 1.5, taxa = 8, tamanho = 0.15, sobe = -2.2, nevoa = rgb(60, 150, 164), ritmo = 1.1 },
 	Atropos = { cor = rgb(255, 52, 146), paleta = "fio", halo = 1.2, taxa = 6, tamanho = 0.15, sobe = -0.5, nevoa = rgb(70, 16, 46), ritmo = 1.5 },
 	Cajado = { cor = rgb(255, 46, 74), paleta = "ruina", halo = 2.8, taxa = 8, tamanho = 0.16, sobe = 0.8, ritmo = 1.4, giro = 1.5 },
 	Astral = { cor = rgb(255, 196, 84), paleta = "astral", halo = 2.9, taxa = 8, tamanho = 0.2, sobe = -0.8, ritmo = 1.2, giro = 1.8 },

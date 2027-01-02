@@ -19,7 +19,15 @@ local Eclipse, Vortice, Ruina = load("EfeitosEclipse"), load("EfeitosVortice"), 
 local Selo, Laminas = load("EfeitosSelo"), load("EfeitosLaminas")
 local Ataques, Cova, Ceu = load("EfeitosArmas"), load("EfeitosCova"), load("EfeitosCeu")
 local Falcao, Montanha, Adagas = load("EfeitosFalcao"), load("EfeitosMontanha"), load("EfeitosAdagas")
-local Geada, Foice, Tesoura, Trovao = load("EfeitosGeada"), load("EfeitosFoice"), load("EfeitosTesoura"), load("EfeitosTrovao")
+local Geada, Foice, Tesoura, Trovao, Tridente = load("EfeitosGeada"), load("EfeitosFoice"), load("EfeitosTesoura"), load("EfeitosTrovao"), load("EfeitosTridente")
+-- uma habilidade da lanca que o tridente faz com agua
+local function wet(dry: (BasePart) -> (), own: (BasePart) -> ()): (BasePart) -> ()
+	return function(root)
+		local style = root.Parent and root.Parent:GetAttribute("Estilo")
+		local act = if style == "MareAlta" then own else dry
+		act(root)
+	end
+end
 
 export type Opening = { solta: number, volta: number, somCarga: string, somSolta: string, lancar: (BasePart) -> (() -> ()) }
 export type Mark = { em: number, som: string, noAlvo: boolean?, tremor: number?, quadro: boolean? }
@@ -56,13 +64,13 @@ local Habilidades: { [string]: Skill } = {
 	Perfurar = {
 		carga = 0.48, volta = 0.45, recarga = 7, somCarga = "cargaVento", somSolta = "laminasFim", quadro = true, impulso = { 34, 0.14 },
 		carregar = Ataques.carga("lamina", 4),
-		soltar = Ataques.perfurar,
+		soltar = wet(Ataques.perfurar, Tridente.perfurar),
 	},
 	-- lanca: coluna de vento; prega a sombra por 3 s; oito linhas que acertam juntas; e a final
 	Helice = {
 		carga = 0.5, volta = 0.65, recarga = 10, somCarga = "cargaVento", somSolta = "furacao", tremor = 1.2,
 		carregar = Ataques.carga("lamina", 4),
-		soltar = Falcao.helice,
+		soltar = wet(Falcao.helice, Tridente.tromba),
 	},
 	Cravar = {
 		carga = 0.35, volta = 0.35, recarga = 12, erro = 5, somCarga = "cargaVento", somSolta = "estocada", tremor = 0.5,
@@ -173,6 +181,27 @@ local Habilidades: { [string]: Skill } = {
 		},
 		carregar = Trovao.tempestade,
 		soltar = Trovao.partir,
+	},
+	-- Mare Alta, o tridente: a final
+	Redemoinho = {
+		carga = 5, volta = 1.5, recarga = 20, erro = 5, somCarga = "marAbre", somSolta = "marQuebra", tremor = 4,
+		abertura = {
+			solta = 0.34, volta = 0.35, somCarga = "tridenteCarga", somSolta = "marBate",
+			lancar = Tridente.lancar,
+		},
+		marcas = {
+			{ em = 0.95, som = "marPuxa", noAlvo = true, tremor = 0.8 },
+			{ em = 1.3, som = "marErgue", tremor = 1.8 },
+			{ em = 2.2, som = "tridente" },
+			{ em = 2.4, som = "marCorre" },
+			{ em = 2.95, som = "tridenteVolta" },
+			{ em = 3.62, som = "marCala" },
+			{ em = 4.18, som = "tridenteEstoca" },
+			{ em = 4.4, som = "marCrava", tremor = 3, quadro = true },
+			{ em = 4.52, som = "marFecha", tremor = 1.2 },
+		},
+		carregar = Tridente.mar,
+		soltar = Tridente.fechar,
 	},
 	-- Minguante, a foice: a final
 	NoiteCheia = {

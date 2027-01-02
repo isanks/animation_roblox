@@ -20,10 +20,10 @@ local WHITE = Color3.new(1, 1, 1)
 local COLORS: { [string]: Color3 } = {
 	lamina = Color3.fromRGB(80, 205, 255), selo = Color3.fromRGB(255, 180, 60), ruina = Color3.fromRGB(255, 60, 60), brasa = Color3.fromRGB(255, 100, 34),
 	fio = Color3.fromRGB(255, 56, 146), vortice = Color3.fromRGB(170, 110, 255), alma = Color3.fromRGB(90, 255, 150), astral = Color3.fromRGB(255, 205, 100),
-	trovao = Color3.fromRGB(255, 212, 44),
+	trovao = Color3.fromRGB(255, 212, 44), mare = Color3.fromRGB(64, 218, 214),
 }
--- Armas que trocam a cor das habilidades da familia pela propria: rubi na Lua de Rubi, dourado no Astral, violeta na Minguante, rosa na Atropos, amarelo na Trovoada
-local TONES: { [string]: { [string]: string } } = { Cajado = { lamina = "ruina" }, Astral = { lamina = "astral" }, Minguante = { selo = "vortice" }, Trovoada = { selo = "trovao" }, Atropos = { selo = "fio", lamina = "fio", vortice = "fio" } }
+-- Armas que trocam a cor das habilidades da familia pela propria: rubi na Lua de Rubi, dourado no Astral, violeta na Minguante, rosa na Atropos, amarelo na Trovoada, agua na Mare Alta
+local TONES: { [string]: { [string]: string } } = { Cajado = { lamina = "ruina" }, Astral = { lamina = "astral" }, Minguante = { selo = "vortice" }, Trovoada = { selo = "trovao" }, MareAlta = { lamina = "mare" }, Atropos = { selo = "fio", lamina = "fio", vortice = "fio" } }
 -- owner = personagem ou o nome da arma
 local function tone(owner: any, palette: string): string
 	local style = if typeof(owner) == "Instance" then owner:GetAttribute("Estilo") else owner
@@ -307,6 +307,10 @@ function Ataques.golpe(root: BasePart, visual: any)
 	if visual.batida then -- a onda que sai da cabeca do martelo
 		local Trovao = require(script.Parent:WaitForChild("EfeitosTrovao") :: ModuleScript) :: any
 		Trovao.batida(root, visual.batida)
+	end
+	if visual.agua then -- o que o tridente levanta
+		local Tridente = require(script.Parent:WaitForChild("EfeitosTridente") :: ModuleScript) :: any
+		Tridente.golpe(root, visual.agua)
 	end
 	if visual.luas then -- meias-luas que saem em roda (a foice)
 		local Foice = require(script.Parent:WaitForChild("EfeitosFoice") :: ModuleScript) :: any

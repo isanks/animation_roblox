@@ -77,6 +77,11 @@ local ICE, GLASS = "rbxassetid://9114858583", "rbxassetid://9116938119" -- gelo 
 -- agua: onda que quebra no casco de um navio (forte de 0.3 a 1.6 s), onda que rola (cresce ate 1.2 s), mergulho fundo (0.15 a 0.5 s) e respingo curto (no inicio)
 local SURF, SWELL = "rbxassetid://9120610532", "rbxassetid://9120617236"
 local PLUNGE, SPLASH = "rbxassetid://9119476512", "rbxassetid://9119481909"
+-- baleia que passa debaixo d'agua, um sopro grosso e borbulhado (pico em 1.1 s / 0.7 s); onda de choque submersa (1.1 s / 1.5 s);
+-- respingo gigante (de 0.4 s em diante); hidrante aberto (constante); bolhas que sobem (1.6 s)
+local WHALE, WHALES = "rbxassetid://9120653862", { { "rbxassetid://9120653665", 0.42 } }
+local SHOCK, SHOCK_BIG = "rbxassetid://9120351586", "rbxassetid://9120352001"
+local GEYSER, GUSH, BUBBLES = "rbxassetid://9114588063", "rbxassetid://9120559990", "rbxassetid://9113603907"
 
 local LISTA: { [string]: { Som } } = {
 	-- a armadura da mare
@@ -90,6 +95,114 @@ local LISTA: { [string]: { Som } } = {
 		{ id = DEEP, volume = 0.4, tom = { 0.8, 0.8 } },
 	},
 	mareBate = { { id = SPLASH, volume = 1.7, tom = { 1, 1.2 } } },
+	-- o tridente: os dentes cortam o ar e a agua vem atras
+	tridente = {
+		{ id = AIRCUT, volume = 0.75, inicio = 0.07, tom = { 0.86, 0.95 } },
+		{ id = WHALE, outros = WHALES, volume = 1.3, inicio = 0.82, tom = { 1.5, 1.65 }, some = { 0.3, 0.25 } },
+		{ id = SPLASH, volume = 0.7, tom = { 1.1, 1.3 }, atraso = 0.1 },
+	},
+	tridenteEstoca = {
+		{ id = AIRCUT, volume = 0.7, inicio = 0.07, tom = { 1.15, 1.3 } },
+		{ id = WHALE, outros = WHALES, volume = 1.2, inicio = 0.92, tom = { 1.9, 2.1 }, some = { 0.2, 0.2 } },
+		{ id = ZING, volume = 0.25, inicio = 0.1, tom = { 1.1, 1.25 }, some = { 0.1, 0.15 } },
+		{ id = SPLASH, volume = 0.9, tom = { 1.3, 1.5 }, atraso = 0.08 },
+	},
+	tridenteVolta = {
+		{ id = AIRCUT, volume = 0.9, inicio = 0.07, tom = { 0.68, 0.74 } },
+		{ id = WHALE, volume = 1.7, inicio = 0.75, tom = { 1.1, 1.2 }, some = { 0.5, 0.35 } },
+		{ id = GUSH, volume = 0.7, inicio = 0.4, tom = { 1, 1.1 }, some = { 0.3, 0.35 } },
+	},
+	tridenteCrava = {
+		{ id = AIRCUT, volume = 1, inicio = 0.07, tom = { 0.6, 0.66 } },
+		{ id = PLUNGE, volume = 1.5, inicio = 0.13, tom = { 0.9, 1 }, atraso = 0.07 },
+		{ id = SHOCK, volume = 1.1, inicio = 0.98, tom = { 1.1, 1.2 }, atraso = 0.07, some = { 0.35, 0.4 } },
+		{ id = ROCKS, volume = 0.25, tom = { 0.95, 1.05 }, atraso = 0.08, some = { 0.4, 0.3 } },
+	},
+	tridenteCarga = { -- a agua se junta nos dentes
+		{ id = BUBBLES, volume = 1.1, inicio = 1.1, tom = { 1, 1.1 }, some = { 0.4, 0.2 } },
+		{ id = GUST, volume = 0.3, inicio = 0.35, tom = { 0.85, 0.9 }, some = { 0.45, 0.2 } },
+	},
+	tridenteFura = { -- Perfurar
+		{ id = AIRCUT, volume = 1, inicio = 0.07, tom = { 0.8, 0.85 } },
+		{ id = WHALE, volume = 1.8, inicio = 0.85, tom = { 1.3, 1.4 }, some = { 0.4, 0.35 } },
+		{ id = GUSH, volume = 1, inicio = 0.35, tom = { 1.2, 1.25 }, some = { 0.25, 0.4 } },
+		{ id = DEEP, volume = 0.35, tom = { 1.2, 1.2 } },
+	},
+	tridenteTromba = { -- Helice
+		{ id = WHALE, volume = 1.7, inicio = 0.7, tom = { 0.8, 0.85 } },
+		{ id = GUSH, volume = 1.2, inicio = 0.35, tom = { 0.9, 0.95 }, some = { 0.8, 0.5 } },
+		{ id = PLUNGE, volume = 0.9, inicio = 0.13, tom = { 0.85, 0.85 } },
+		{ id = GUST_LOW, volume = 0.5, inicio = 0.4, tom = { 0.8, 0.8 } },
+	},
+	tridenteAgulhas = { -- oito pontas de agua, juntas
+		{ id = FLICK, outros = FLICKS, volume = 1.2, tom = { 1.1, 1.2 } },
+		{ id = SPLASH, volume = 1.2, tom = { 1.3, 1.4 } },
+		{ id = SPLASH, volume = 1.1, tom = { 1.5, 1.6 }, atraso = 0.1 },
+		{ id = SPLASH, volume = 1, tom = { 1.7, 1.8 }, atraso = 0.2 },
+		{ id = WHALE, volume = 1.2, inicio = 0.9, tom = { 1.7, 1.7 }, some = { 0.3, 0.3 } },
+	},
+	acertoTridente = { -- tres furos e o respingo
+		{ id = STAB, outros = STABS, volume = 1.1, tom = { 0.9, 1.05 } },
+		{ id = BONE, outros = BONES, volume = 1.3, tom = { 0.95, 1.1 } },
+		{ id = SPLASH, volume = 1.2, tom = { 1.15, 1.4 } },
+	},
+	acertoTridenteForte = {
+		{ id = STAB, outros = STABS, volume = 1.2, tom = { 0.7, 0.8 } },
+		{ id = SUB, volume = 0.9, tom = { 0.85, 0.95 } },
+		{ id = CRACK, volume = 0.6, inicio = 0.06, tom = { 0.8, 0.9 } },
+		{ id = PLUNGE, volume = 1.2, inicio = 0.13, tom = { 1.1, 1.25 } },
+	},
+	-- o poder: cada anel que fecha soa mais agudo; os tres sobem num jato
+	anelAgua1 = { { id = BUBBLES, volume = 1, inicio = 1.5, tom = { 1.1, 1.1 }, some = { 0.2, 0.2 } }, { id = SPLASH, volume = 0.6, tom = { 0.9, 0.9 } } },
+	anelAgua2 = { { id = BUBBLES, volume = 1.1, inicio = 1.5, tom = { 1.35, 1.35 }, some = { 0.2, 0.2 } }, { id = SPLASH, volume = 0.65, tom = { 1.1, 1.1 } } },
+	anelAgua3 = { { id = BUBBLES, volume = 1.2, inicio = 1.5, tom = { 1.65, 1.65 }, some = { 0.25, 0.25 } }, { id = SPLASH, volume = 0.7, tom = { 1.3, 1.3 } }, { id = TWIRL, volume = 0.4, inicio = 0.12, tom = { 1.1, 1.1 }, some = { 0.3, 0.3 } } },
+	jorro1 = { { id = PLUNGE, volume = 1.2, inicio = 0.13, tom = { 1.2, 1.2 }, atraso = 0.17 }, { id = GEYSER, volume = 0.5, inicio = 0.5, tom = { 1.25, 1.25 }, atraso = 0.19, some = { 0.25, 0.4 } } },
+	jorro2 = { { id = PLUNGE, volume = 1.4, inicio = 0.13, tom = { 1.05, 1.05 }, atraso = 0.17 }, { id = GEYSER, volume = 0.7, inicio = 0.5, tom = { 1.15, 1.15 }, atraso = 0.19, some = { 0.35, 0.5 } } },
+	jorro3 = {
+		{ id = WHALE, volume = 1.2, inicio = 0.8, tom = { 1.5, 1.5 }, some = { 0.2, 0.15 } },
+		{ id = PLUNGE, volume = 1.7, inicio = 0.13, tom = { 0.85, 0.85 }, atraso = 0.16 },
+		{ id = GEYSER, volume = 1, inicio = 0.5, tom = { 1, 1 }, atraso = 0.18, some = { 0.5, 0.7 } },
+		{ id = SHOCK, volume = 1, inicio = 1, tom = { 1, 1 }, atraso = 0.18, some = { 0.5, 0.5 } },
+	},
+	-- a final, na ordem em que acontecem
+	marBate = { -- o pe do cabo no chao, e a crista que sai dele
+		{ id = SLEDGE, volume = 0.5, tom = { 0.6, 0.6 } },
+		{ id = PLUNGE, volume = 1.1, inicio = 0.13, tom = { 0.9, 0.9 } },
+		{ id = GUSH, volume = 1, inicio = 0.35, tom = { 1.1, 1.1 }, some = { 0.4, 0.3 } },
+	},
+	marAbre = {
+		{ id = WHALE, volume = 1.8, inicio = 0.7, tom = { 0.7, 0.7 } },
+		{ id = BUBBLES, volume = 1, inicio = 0.9, tom = { 0.8, 0.8 }, some = { 0.9, 0.5 } },
+		{ id = GUSH, volume = 0.6, inicio = 0.3, tom = { 0.7, 0.7 }, some = { 4, 0.4 } }, -- a agua girando, ate o mergulho
+	},
+	marPuxa = { { id = PLUNGE, volume = 1.1, inicio = 0.13, tom = { 1, 1 } }, { id = WHALE, volume = 1.2, inicio = 0.8, tom = { 1.1, 1.1 } } },
+	marErgue = { -- as ondas em pe
+		{ id = SWELL, volume = 4, inicio = 0.35, tom = { 1.05, 1.05 }, some = { 1.1, 0.6 } },
+		{ id = DEEP_LONG, volume = 0.6, tom = { 0.8, 0.8 } },
+		{ id = GEYSER, volume = 0.45, inicio = 0.5, tom = { 0.7, 0.7 }, some = { 1.2, 0.8 } },
+	},
+	marCorre = {
+		{ id = GUSH, volume = 1.3, inicio = 0.35, tom = { 1.3, 1.3 }, some = { 0.95, 0.25 } },
+		{ id = GUST, volume = 0.6, inicio = 0.3, tom = { 0.9, 0.9 } },
+	},
+	marCala = { -- tudo para, so as bolhas
+		{ id = SUCK, volume = 0.5, inicio = 0.95, tom = { 1, 1 }, some = { 0.45, 0.1 } },
+		{ id = BUBBLES, volume = 0.6, inicio = 1.9, tom = { 0.7, 0.7 }, some = { 0.5, 0.3 } },
+	},
+	marCrava = {
+		{ id = PLUNGE, volume = 1.8, inicio = 0.13, tom = { 0.7, 0.7 } },
+		{ id = SHOCK, volume = 1.6, inicio = 1, tom = { 0.9, 0.9 }, some = { 0.5, 0.5 } },
+		{ id = STAB, volume = 1, tom = { 0.6, 0.6 } },
+		{ id = SUB, volume = 1, tom = { 0.75, 0.75 } },
+	},
+	marFecha = { { id = SWELL, volume = 3.6, inicio = 0.75, tom = { 1, 1 }, some = { 0.42, 0.1 } } },
+	marQuebra = { -- o mar inteiro no mesmo lugar
+		{ id = GEYSER, volume = 1.5, inicio = 0.42, tom = { 0.8, 0.8 }, some = { 1.8, 1.6 } },
+		{ id = SHOCK_BIG, volume = 1.9, inicio = 1.35, tom = { 0.9, 0.9 } },
+		{ id = PLUNGE, volume = 1.6, inicio = 0.13, tom = { 0.55, 0.55 } },
+		{ id = SURF, volume = 1.5, inicio = 0.3, tom = { 0.85, 0.85 }, some = { 1.5, 1.5 } },
+		{ id = DEEP, volume = 0.7, tom = { 0.7, 0.7 } },
+	},
 	acertoGelo = {
 		{ id = FLESH, outros = FLESHES, volume = 2, inicio = 0.07, tom = { 1, 1.15 } },
 		{ id = GLASS, volume = 0.5, tom = { 1.5, 1.7 }, some = { 0.15, 0.2 } },

@@ -239,7 +239,7 @@ local STRANDS = {
 }
 
 -- cor do corte das armas escondidas, pelo atributo Estilo de quem ataca; as outras cortam em branco
-local TINTS: { [string]: Color3 } = { Geada = Color3.fromRGB(112, 200, 255), Sentenca = Color3.fromRGB(255, 34, 52), Minguante = Color3.fromRGB(146, 70, 255), Atropos = Color3.fromRGB(255, 46, 142), Trovoada = Color3.fromRGB(255, 204, 36) }
+local TINTS: { [string]: Color3 } = { Geada = Color3.fromRGB(112, 200, 255), Sentenca = Color3.fromRGB(255, 34, 52), Minguante = Color3.fromRGB(146, 70, 255), Atropos = Color3.fromRGB(255, 46, 142), Trovoada = Color3.fromRGB(255, 204, 36), MareAlta = Color3.fromRGB(56, 206, 206) }
 -- index = numero da tabela acima ou um corte proprio, com `escala` para armas maiores e `tempo` para as voltas mais longas
 function Efeitos.corte(root: BasePart, index: any)
 	local cut: any = if type(index) == "table" then index else CUTS[index]

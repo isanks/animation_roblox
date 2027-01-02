@@ -36,7 +36,7 @@ andando, correndo, no dash e em cada golpe (campo `postura` em `Armas.ESCONDIDAS
 |---|------|---------|----------------|-------|----------|
 | 1 | Minguante, a foice da Véspera (violeta) | machado | **Fases da lua**: cada acerto acende uma fase sobre o alvo (até três); o último golpe a derruba e a cheia estoura em volta. Sai do baú de um chefe (60%) | Noite Cheia | pronta |
 | 2 | Trovoada, o martelo de tambor (amarelo e azul) | machado | **Tambores**: cada acerto acende um tambor atrás de quem bate (até três) e um raio salta do alvo para mais dois inimigos (5 de dano, até 17 de distância); o último golpe toca todos, e cai um raio em cada inimigo ligado. Sai do baú de um chefe | Bigorna do Céu | pronta |
-| 3 | Tridente Maré Alta (azul petróleo) | lança | deixa o alvo lento | Redemoinho | |
+| 3 | Maré Alta, o tridente (azul petróleo, coral e espuma) | lança | **Correnteza**: cada acerto prende um anel de água nas pernas do alvo (até três), e cada anel tira 20% da velocidade dele (10% num chefe) por 4 s; o último golpe faz os anéis subirem num jato (7 de dano por anel), que com os três respinga um anel em quem estiver perto. Sai do baú de um chefe | Redemoinho | pronta |
 | 4 | Espadão de brasa (laranja) | espadão | queimadura | Dia em Chamas | |
 | 5 | Espada de vidro negro | espada | cacos que voam | Mil Reflexos | |
 | 6 | Cajado Raiz-Mestra (verde) | cajado | prende no chão | Floresta Engole | |
@@ -52,6 +52,7 @@ andando, correndo, no dash e em cada golpe (campo `postura` em `Armas.ESCONDIDAS
 |------|------------------|----------|-------|
 | Minguante | mãos afastadas no cabo, mais alto que a pessoa; lâmina no alto, atrás do ombro | arrasta a lâmina atrás do corpo | o cabo desliza na mão da frente; o corpo todo gira |
 | Trovoada | no ombro direito, só com a mão direita no cabo; a cabeça descansa atrás do ombro | igual, com o corpo mais deitado e o braço esquerdo livre | a esquerda entra no cabo e as duas batem; o peso da cabeça puxa o corpo, e o último golpe salta e crava no chão |
+| Maré Alta | em pé ao lado do corpo, só com a mão direita, o pé do cabo no chão como cajado de guarda | deitado ao lado do quadril, na mesma mão, com os dentes para a frente | as duas mãos bem afastadas no cabo: estoca da cintura, varre, roda em volta do corpo e salta para cravar |
 | Átropos | fechada atrás do corpo, em uma mão só | na mesma mão, com as lâminas para trás | a outra mão entra na segunda argola: abre, morde e fecha |
 
 O motor fica em `GeradorR6` (`haft` e `grasp`: a mão é colocada no cabo e o braço é calculado a partir dela).
@@ -64,6 +65,8 @@ conferir a pegada sem entrar em partida.
   e se desfaz em fiapos; `acerto` é o risco afiado no ponto em que a lâmina pega; `fecha` são as duas linhas da tesoura que se cruzam.
 - A cor sai da arma: tabela `PALETTES` em `EfeitosCorte`. As pinturas (`rasgo0` a `rasgo2` e `risco`) estão em `Energia`. Arma com cor
   nova precisa entrar na lista de paletas de lá.
+- O tridente fura: `VFX/EfeitosTridente` desenha os jatos dos golpes, os três furos do acerto, os anéis do poder, a tromba da Hélice e a final.
+  Os tempos da final se repetem em `GeradorR6` (animação), `Cena` (câmera), `Habilidades` (sons) e `Combate` (rota do alvo).
 - O martelo não corta: `VFX/EfeitosTrovao` desenha a batida, o acerto, o raio do céu, os tambores do poder e a final. As bordas escuras
   dele usam a paleta `temporal` (azul) no lugar da `sombra` (roxa); quem escolhe é `Energia.escura`.
 - Luz dos efeitos: entre 0,7 e 1,2. Acima de 2 ela pinta o chão inteiro e deixa os personagens lavados.
@@ -82,7 +85,8 @@ conferir a pegada sem entrar em partida.
 - Poder que enche aos poucos: `counted` grava `PoderCarga` (0 a 1) no personagem, e `ArmadurasVisual` esquenta o brilho da armadura.
 - A água da Maré Funda está em `VFX/EfeitosMare`: a onda tem três camadas (corpo escuro, fios que sobem, espuma) na malha `vaga` de
   `Energia`, e deixa uma renda de espuma no chão. As pinturas `vaga_*`, `respingo_mare`, `rastro_mare`, `fita_mare` e `brilho_mare` servem
-  também para o tridente Maré Alta. Elas são feitas depois das dos golpes comuns, para não atrasar a entrada de quem não usa água.
+  também para o tridente Maré Alta, que tem ainda `correnteza`, `coroa` e `redemoinho`. Gota grande parece neve e coroa esticada parece
+  cristal: gotas até 0,3 e coroas mais largas do que altas. Elas são feitas depois das dos golpes comuns, para não atrasar a entrada de quem não usa água.
 - Os tempos da onda se repetem em `Poderes` e em `EfeitosMare` e precisam ser iguais.
 - O poder de uma arma fica no campo `poder` em `Armas.ESCONDIDAS`; a regra, em `WEAPON`, dentro de `Poderes`. Os modelos pesados
   (`Armas.PESADAS`) só são montados quando alguém ganha a arma. As que saem dos baús estão em `Armas.COLECAO`.

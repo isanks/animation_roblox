@@ -234,5 +234,7 @@ local Tesoura = require(script.Parent:WaitForChild("EfeitosTesoura") :: ModuleSc
 Poderes.fio, Poderes.fioCorta = Tesoura.fio, Tesoura.fioCorta
 local Trovao = require(script.Parent:WaitForChild("EfeitosTrovao") :: ModuleScript) :: any
 Poderes.tambor, Poderes.dispara = Trovao.tambor, Trovao.dispara
+local Tridente = require(script.Parent:WaitForChild("EfeitosTridente") :: ModuleScript) :: any
+Poderes.prende, Poderes.jorra = Tridente.prende, Tridente.jorra
 
 return Poderes

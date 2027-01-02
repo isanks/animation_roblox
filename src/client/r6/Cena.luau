@@ -16,7 +16,7 @@ local character = script.Parent :: Model
 
 -- segundos desde o comeco da cena; o golpe sai em 4.4, como em Movimento e Combate
 local SURGE, LAUNCH, FACE, BURST, VICTIM, BLADE, SLAM, FALL = 0.08, 0.6, 1.35, 2.2, 3.1, 3.6, 4.2, 5.15
-local ENDS: { [string]: number } = { Ruina = 8, Cortejo = 8.3, FimDoCeu = 8.3, QuedaDoFalcao = 7.9, JuizoDaMontanha = 8.6, SeteSombras = 8.1, AsasDoInverno = 8.9, NoiteCheia = 6.9, UltimoFio = 7, BigornaDoCeu = 7, ReiOco = 9.3, Uivo = 10.4 } -- quando o alvo termina de se levantar
+local ENDS: { [string]: number } = { Ruina = 8, Cortejo = 8.3, FimDoCeu = 8.3, QuedaDoFalcao = 7.9, JuizoDaMontanha = 8.6, SeteSombras = 8.1, AsasDoInverno = 8.9, NoiteCheia = 6.9, UltimoFio = 7, BigornaDoCeu = 7, Redemoinho = 7, ReiOco = 9.3, Uivo = 10.4 } -- quando o alvo termina de se levantar
 local BLEND = 0.7 -- volta para a camera normal: corta e assenta
 
 -- spot = onde o alvo estava quando o raio o pegou, no espaco do personagem. Na entrada de um chefe, base e o chefe, victim a cabeca
@@ -440,6 +440,42 @@ local function thunder(t: number, s: State): (Vector3, Vector3, number)
 	local near = smooth(part(6.1, 7.4))
 	return v + Vector3.new(-13 + 5 * near, 1.2 - 1.1 * near, 3.5 - 6 * near), v + Vector3.new(0, -1.9 * near, 0), 62 - 8 * near
 end
+-- Redemoinho: o chao que vira agua nos pes do alvo, ele se agacha, o mar que sobe em volta, a corrida pela tromba com a camera junto, o
+-- silencio la em cima visto de baixo, o mergulho de longe, as ondas que se fecham, o jato, queda.
+local function tide(t: number, s: State): (Vector3, Vector3, number)
+	local function part(from: number, to: number): number
+		return math.clamp((t - from) / (to - from), 0, 1)
+	end
+	local v = s.base:PointToObjectSpace(s.seen)
+	if t < 0.74 then
+		local u = smooth(part(0, 0.74))
+		return Vector3.new(v.X - 7.6 + 0.8 * u, -0.4 + 1.6 * u, v.Z + 8.4 - 0.8 * u), Vector3.new(v.X, v.Y - 1.7, v.Z), 64
+	elseif t < 1.3 then
+		local u = part(0.74, 1.3)
+		return Vector3.new(3.6, -2, -7.8 - 0.6 * u), Vector3.new(0.2, 1 + 0.9 * u, 0), 70
+	elseif t < 2.24 then
+		local u = smooth(part(1.3, 2.24))
+		return Vector3.new(11.8 - 0.8 * u, -1.5 + 0.6 * u, -20 + 0.8 * u), Vector3.new(-1.5, 3.2 + 2.6 * u, -5.5), 86
+	elseif t < 3.62 then
+		local torso = character:FindFirstChild("Torso") :: BasePart?
+		local me = if torso then s.base:PointToObjectSpace(torso.Position) else Vector3.zero
+		local a = math.rad(34 - 273 * part(2.34, 3.58)) -- na frente de quem corre: o tridente vem atras do corpo
+		return Vector3.new(14 * math.cos(a), me.Y - 0.6, -12 + 14 * math.sin(a)), me + Vector3.new(0, 0.8, 0), 78
+	elseif t < 4.18 then
+		local u = part(3.62, 4.18)
+		return Vector3.new(7.4 - 0.8 * u, 7.5 + 0.8 * u, -20.5 + 0.8 * u), Vector3.new(0, 18, -11.4), 74 - 6 * u
+	elseif t < 4.48 then
+		return Vector3.new(-11.6, 2.4, -6), Vector3.new(0, 7.2, -11.4), 88
+	elseif t < 5.04 then
+		local u = part(4.48, 5.04)
+		return Vector3.new(7.4 - 0.7 * u, -2.2, -19 + 0.8 * u), Vector3.new(-0.4, 2.2 + 0.8 * u, -11), 80
+	elseif t < 6.1 then
+		local out = 1 - (1 - part(5.04, 6.1)) ^ 3
+		return Vector3.new(21 + 10 * out, 3 + 5 * out, 1 + 7 * out), Vector3.new(0, 8.5 + 1.5 * out, -12), 74 + 4 * out
+	end
+	local near = smooth(part(6.1, 7.4))
+	return v + Vector3.new(-13 + 5 * near, 1.2 - 1.1 * near, 3.5 - 6 * near), v + Vector3.new(0, -1.9 * near, 0), 62 - 8 * near
+end
 -- Por cima do ombro da pessoa, com o chefe parado la no fundo: a camera avanca devagar.
 local function arrival(s: State, u: number, high: number): (Vector3, Vector3, number)
 	local back = (s.spot * FLAT).Unit
@@ -496,7 +532,7 @@ local function howler(t: number, s: State): (Vector3, Vector3, number)
 	local out = 1 - (1 - part(8.35, 10.4)) ^ 3
 	return Vector3.new(-3 - 1.4 * out, -2.6 + 0.4 * out, -7.2 - 3.6 * out) * k, Vector3.new(0, 1.9 + 0.3 * out, 0) * k, 62
 end
-local SHOTS: { [string]: (number, State) -> (Vector3, Vector3, number) } = { ReiOco = king, Uivo = howler, Ruina = shot, Cortejo = funeral, FimDoCeu = heaven, QuedaDoFalcao = falcon, JuizoDaMontanha = judgment, SeteSombras = shadows, AsasDoInverno = winter, NoiteCheia = moonlight, UltimoFio = fate, BigornaDoCeu = thunder }
+local SHOTS: { [string]: (number, State) -> (Vector3, Vector3, number) } = { ReiOco = king, Uivo = howler, Ruina = shot, Cortejo = funeral, FimDoCeu = heaven, QuedaDoFalcao = falcon, JuizoDaMontanha = judgment, SeteSombras = shadows, AsasDoInverno = winter, NoiteCheia = moonlight, UltimoFio = fate, BigornaDoCeu = thunder, Redemoinho = tide }
 
 -- Recebe o enquadramento normal e devolve o da cena (ou o proprio, fora dela).
 function Cena.enquadrar(normal: CFrame, normalFov: number, shake: CFrame, ignore: { Instance }): (CFrame, number)

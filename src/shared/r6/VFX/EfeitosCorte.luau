@@ -15,11 +15,11 @@ local rnd, show, face = util.rnd, util.show, util.face
 local V, PI, WHITE = Vector3.new, math.pi, Color3.new(1, 1, 1)
 -- paleta do corte de cada modelo de arma; quem nao esta aqui (cajados) nao corta
 local PALETTES: { [string]: string } = {
-	Espada = "vortice", Sentenca = "ruina", Geada = "lamina", Lanca = "lamina", Machado = "selo", Minguante = "vortice", Atropos = "fio", Trovoada = "trovao", Adagas = "brasa",
+	Espada = "vortice", Sentenca = "ruina", Geada = "lamina", Lanca = "lamina", Machado = "selo", Minguante = "vortice", Atropos = "fio", Trovoada = "trovao", MareAlta = "mare", Adagas = "brasa",
 }
 local COLORS: { [string]: Color3 } = {
 	vortice = Color3.fromRGB(150, 84, 255), ruina = Color3.fromRGB(255, 52, 62), lamina = Color3.fromRGB(80, 205, 255), selo = Color3.fromRGB(255, 180, 60),
-	fio = Color3.fromRGB(255, 56, 146), brasa = Color3.fromRGB(255, 100, 34), eclipse = Color3.fromRGB(255, 70, 190), trovao = Color3.fromRGB(255, 212, 44),
+	fio = Color3.fromRGB(255, 56, 146), brasa = Color3.fromRGB(255, 100, 34), eclipse = Color3.fromRGB(255, 70, 190), trovao = Color3.fromRGB(255, 212, 44), mare = Color3.fromRGB(64, 218, 214),
 }
 -- o arco da malha fica deitado em XZ; estes giros o deitam no plano do corte (X direita, Y frente), para um lado e para o outro
 local LAY_E = CFrame.fromMatrix(Vector3.zero, Vector3.xAxis, -Vector3.zAxis, Vector3.yAxis)
